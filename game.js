@@ -979,7 +979,9 @@
       const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
       for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
         const a = k / NA * Math.PI * 2, x = cx + Math.cos(a) * RR[j], z = cz + Math.sin(a) * RR[j], s = j > 0 && seaAt(x, z);
-        pos.push(x, s ? co.y - (co.lines ? 1.5 : 0.3) : farY + 2, z); const c = s ? cS : cL; cols.push(c.r, c.g, c.b);
+        // land: under the hole near it, then up to the survey's ground (its edge carried on) from 600 m out, so the hills sit on it
+        const yl = RR[j] < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3);
+        pos.push(x, s ? co.y - (co.lines ? 1.5 : 0.3) : yl, z); const c = s ? cS : cL; cols.push(c.r, c.g, c.b);
       }
       for (let j = 0; j < RR.length - 1; j++) for (let k = 0; k < NA; k++) { const a = j * NA + k, b2 = j * NA + (k + 1) % NA; idx.push(a, b2, a + NA, b2, b2 + NA, a + NA); }
       const g = new THREE.BufferGeometry();
@@ -1072,7 +1074,7 @@
       spires(R * 0.5, 460, 24, 44, 0x5fa552, 0x71);
       spires(R * 0.72, 420, 40, 64, 0x86bb84, 0x72);
     } else if (st === 'coast') {   // round 11: the real coast: no ring on the sea side; low hills inland, standing on the survey's ground
-      const landY = (a) => Math.min(hole.height(cx + Math.cos(a) * R * 0.8, cz + Math.sin(a) * R * 0.8), hole.height(cx + Math.cos(a) * R * 0.6, cz + Math.sin(a) * R * 0.6)) - 4;
+      const landY = (a) => Math.min(hole.height(cx + Math.cos(a) * R * 0.8, cz + Math.sin(a) * R * 0.8), hole.height(cx + Math.cos(a) * (R * 0.8 + 60), cz + Math.sin(a) * (R * 0.8 + 60))) - 5;
       const sea = []; for (let k = 0; k <= 240; k++) sea.push(seaDir(k / 240 * Math.PI * 2, R * 0.5, R * 1.1));
       const seaA = (a) => sea[Math.round(((a % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 240)];
       const HH = th.hillH || [14, 36];
