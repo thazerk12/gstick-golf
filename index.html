@@ -640,7 +640,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 15.1</div>
+    <div id="verLabel">Round 16</div>
   </div>
 
   <!-- TOUR -->
@@ -4761,27 +4761,40 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // down.impactGain, into the ball); a gap that would take longer than `max` s is covered in `max` s at constant acceleration
     // floor (round 9): from the reversal to the ball takes at least this long, however fast the flick: a shorter downswing is only a few
     // frames of a huge arc and reads as choppy
-    commit: { floor: 0.24, base: 0.015, perDeg: 1 / 4000, min: 0.02, max: 0.032, v1Gain: 2.3, v1Add: 200 },   // max: brief said 0.05; 0.032 keeps contact within 2 frames of a fast flick
+    commit: { floor: 0.21, base: 0.015, perDeg: 1 / 4000, min: 0.02, max: 0.032, v1Gain: 2.3, v1Add: 200 },   // max: brief said 0.05; 0.032 keeps contact within 2 frames of a fast flick
     // putter (round 8): it meets the ball at the ball's speed / smash, at constant acceleration, in min..max s (was 0.09-0.3 s whatever
     // the putt, so the ball left 117-183 ms after the flick, off a putter that was hardly moving)
     putterCommit: { min: 0.03, max: 0.075, smash: 1.65 },
-    follow: { Tf: 0.95, nMin: 2.5, nMax: 5, putterTf: 0.55, putterN: 1.6, putterNMax: 6, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // round 9: nMax 14 -> 5, Tf 0.8 -> 0.95: at 14 half the follow-through was over in one frame
+    follow: { Tf: 0.95, nMin: 2.5, nMax: 5, putterTf: 0.55, putterN: 1.6, putterNMax: 6, putterOver: 1.15, settleDeg: 5, settleRate: 2.5,   // round 9: nMax 14 -> 5, Tf 0.8 -> 0.95 (putters still use Tf, n and over)
+      // round 16 (full swings): the club carries its contact speed through the ball, stops hard at the end of the arc, rocks back and
+      // settles, as Golf Dreams does. The arm and wrists turn together through over x past the finish at a speed that falls as
+      // 1 - k^m (k = t / T: near full speed for most of the way, then a sharp stop), starting at speedK x the club's own speed over
+      // the last frame before contact (speedWin s; Golf Dreams' head runs at about half its downswing speed after the ball). T = (m + 1)/m x angle / speed, held in Tmin..Tmax. Then an
+      // underdamped spring (omega rad/s, zeta) brings it back to the finish
+      m: 3, over: 0.06, speedWin: 1 / 60, speedK: 0.45, Tmin: 0.1, Tmax: 0.36, omega: 12, zeta: 0.7 },
     // round 8: no slow motion at contact. The ball, its sound and the club happen on the contact frame; the rest follows one job a
     // frame (afterContact): debris, divot, card swap, then the popup after a frame's rest. The camera holds the address view for
     // camHold s, then its target eases over to the flight view in camEase s (putts: at once, over puttEase s)
-    contact: { camHold: 0.2, camEase: 0.5, puttEase: 0.6 },
+    // round 16 (full shots): the camera stays exactly where it was through the swing and camHold s past contact, then cuts in one
+    // frame to the flight view (cut: true; false eases over camEase s as before). Golf Dreams holds 0.8 s in every swing we measured
+    contact: { camHold: 0.8, camEase: 0.5, cut: true, puttEase: 0.6 },
     // motion blur (round 9): a soft swept fan behind the moving club, over the last `win` s, from `from` x the shaft's length down to
     // the head; its strength follows the club's speed (deg/s) between v0 and v1
     blur: { win: 0.034, from: 0.3, alpha: 0.85, v0: 350, v1: 1900 },
     // power you can feel (round 9): the lens closes in by loadFov (share) as the club loads, and opens by kickFov degrees x power^2 at
     // contact, easing back over kickTau s; a soft tick when the pull reaches 100%
-    power9: { loadFov: 0.045, kickFov: 3, kickTau: 0.16, loadTau: 0.09 },
+    power9: { loadFov: 0, kickFov: 0, kickTau: 0.16, loadTau: 0.09 },   // round 16: no lean-in and no kick (were 0.045 and 3), the lens holds still; the 100% tick stays
     // swing path (round 5): f = tan(phi), phi = the flick's angle from straight up (lowest point -> where it crosses the start
     // line, right +). |f| <= dead: dev 0; else dev = sign(f)(|f| - dead)/span, clamped to +-max. PURE needs |f| <= pure (plus
     // power, tempo and lie). The club's sideways tilt uses the same mapping once the finger has risen minRise px, low-passed
     // (tiltTau s). Direction fan over the ball (full swings): radii fanR0..fanR1 x swingLen, half-angle = the STRAIGHT window
     // atan(dead + 0.12 span), the PURE band atan(pure); alphas; fade in fanIn s from the press, out fanOut s from contact
-    path: { dead: 0.05, span: 0.9, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
+    // round 16, your natural line: the median flick of your last n full swings (pulls of minPull or more, flicks within +-keep, so a
+    // swipe you meant isn't counted) is taken as straight, k of it, at most cap (about 20 px over a full driver flick), from min swings.
+    // It applies in full from a pull of `to`, fading out below `from` (Taylor's first shot log: his long swings flick about 0.1 left
+    // of his pull line, his chips don't)
+    learn: { n: 15, min: 5, k: 0.9, cap: 0.1, keep: 0.3, minPull: 0.85, from: 0.55, to: 0.9 },
+    path: { dead: 0.06, span: 0.9, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
@@ -4790,7 +4803,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // over releaseWidth s once the club is releaseLead s from the ball (round 5: timed by the downswing's own clock), stays 0 for
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
     // out of the swing plane, as a share of the in-plane bend (so the bend reads from behind the ball)
-    flex: { omega: 42, zeta: 0.2, alphaTau: 0.01, alphaMax: 900, releaseLead: 0.046, releaseWidth: 0.006, releaseHold: 0.08, releaseBack: 0.12, droop: 0.5,
+    flex: { omega: 42, zeta: 0.2, finishZeta: 0.45, alphaTau: 0.01, alphaMax: 900, releaseLead: 0.046, releaseWidth: 0.006, releaseHold: 0.08, releaseBack: 0.12, droop: 0.5,
       c: { driver: 5.9e-4, wood: 4.4e-4, iron: 3.1e-4, wedge: 2.35e-4, putter: 0 } },   // round 8: 1.3x round 5 (peak tip about 0.23 m driver, 0.11 m irons); same spring, so it settles as fast
     tempoLift: 5.38,   // round 13.1: x0.7 with the shorter pull (7.68 before)                                       // px: the downswing clock starts at the last sample this close to the lowest point (round 7: 6 x 1.28, with the pull)
     // sounds. Impacts: noise burst (0.3 ms attack, `burst` s) through resonant bandpass modes [Hz, Q, gain]; `decay` = time to
@@ -4839,7 +4852,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
     // A quick flick (upstroke q0 -> q1 s) on a near-full swing adds up to `add` power and exaggerates the swipe by `wild`
-    over: { gain: 2.5, rnd: 0.5, dead: 0.05 },   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
+    over: { gain: 2.5, rnd: 0.5, dead: 0.45, max: 0.15 },   // round 16: on the thumb's real pull, not the 1.12 cap: overswing from 1.45 x swingLen (Taylor's log: his full pulls run 1.06-1.43, median 1.2; round 15: dead 0.05 of the capped pull, 28 of his 30 full swings)   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
     quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
     // round 10, the top of the swing: after `free` s of holding, the coil slowly lets go: power eases to 1 - lose over about tau s and the
     // club sinks with it (never on putts); sway: the club breathes by this share of its backswing while held
@@ -5266,7 +5279,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       } else if (CV.phase === 'follow') g = E.smoothstep(F.releaseHold, F.releaseHold + F.releaseBack, CV.t);
     }
     CV.flexG = g;
-    const acc = -F.omega * F.omega * (CV.bend + CV.flexC * CV.flexAl * g) - 2 * F.zeta * F.omega * CV.bendV;
+    const zt = CV.phase === 'finish' && CV.thF ? F.finishZeta : F.zeta;   // round 16: the shaft's wobble off the hard stop dies out in about two swings
+    const acc = -F.omega * F.omega * (CV.bend + CV.flexC * CV.flexAl * g) - 2 * zt * F.omega * CV.bendV;
     CV.bendV += acc * h; CV.bend += CV.bendV * h;
   }
   // quadratic bow from the bottom of the grip (0) to the hosel (full); head and ferrule ride the tip
@@ -5318,6 +5332,17 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // round 10: measured against the thumb's own pull line, not straight up: a thumb pivots, so it pulls down-right and flicks back up-left
   function backTan(s) { const B = FEEL.path.baseMax, h = s.yLow - s.y0; return h > 1 ? clamp((s.x0 - s.xLow) / h, -B, B) * E.smoothstep(12, 40, h) : 0; }
   function flickTan(x, y, s) { return (x - s.xLow) / Math.max(1, s.yLow - y) - backTan(s); }
+  // round 16: the player's own straight line (FEEL.learn), kept in the save
+  function flickBias(pull) {
+    const L = FEEL.learn, q = save.flickLearn; if (isPutter() || !q || q.length < L.min) return 0;
+    const w = E.smoothstep(L.from, L.to, pull == null ? 1 : pull); if (w <= 0) return 0;
+    const v = q.slice().sort((a, b) => a - b), m = v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+    return clamp(m * L.k, -L.cap, L.cap) * w;
+  }
+  function flickLearn(f, pull) {
+    const L = FEEL.learn; if (isPutter() || Math.abs(f) > L.keep || pull < L.minPull) return;
+    const q = save.flickLearn = Array.isArray(save.flickLearn) ? save.flickLearn : []; q.push(+f.toFixed(4)); while (q.length > L.n) q.shift(); persist();
+  }
   // predicted time (s, on the touch clock) the finger reaches the start line, from the samples since its lowest point
   function fingerCross(s) {
     const q = s.ls;
@@ -5422,11 +5447,22 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       }
       case 'finish':
         CV.t += dt;
-        if (sp.type !== 'putter') CV.a = -CV.aFin + FEEL.follow.settleDeg * (1 - Math.exp(-CV.t * FEEL.follow.settleRate));
+        if (sp.type !== 'putter') {
+          // round 16: the rock back off the hard stop, an underdamped spring from the overshoot (at rest) to the finish
+          const F = FEEL.follow, w = F.omega, z = F.zeta, wd = w * Math.sqrt(1 - z * z), x = Math.exp(-z * w * CV.t) * (Math.cos(wd * CV.t) + z * w / wd * Math.sin(wd * CV.t));
+          const th = CV.thF * (1 + F.over * x); CV.a = -th * CV.aFin / CV.thF; CV.b = -th * CV.bFin / CV.thF;
+        }
         break;
     }
   }
   function followPose() {
+    if (CV.thF) {
+      // round 16: carry, then a hard stop past the finish (see FEEL.follow.m)
+      const m = FEEL.follow.m, k = Math.min(1, CV.t / CV.Tf), g = (m + 1) / m * (k - Math.pow(k, m + 1) / (m + 1)), th = CV.thF * (1 + FEEL.follow.over) * g;
+      CV.a = -th * CV.aFin / CV.thF; CV.b = -th * CV.bFin / CV.thF;
+      if (k >= 1) { CV.phase = 'finish'; CV.t = 0; }
+      return;
+    }
     const k = Math.min(1, CV.t / CV.Tf), e = 1 - Math.pow(1 - k, CV.nF);
     CV.a = -CV.aFin * e;
     CV.b = -CV.bFin * E.smoothstep(0.05, 0.7, e);
@@ -5460,14 +5496,24 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     }
     CV.v0 = clamp(CV.v, -2.5 * CV.aS / CV.Tc, 0);
   }
+  // round 16: the club's turn (arm + wrists, deg/s) over the last FEEL.follow.speedWin s before contact (it is at 0 at contact)
+  function contactSpeed() {
+    if (BL.n < 2) return 0;
+    const at = (q) => (BL.n - 1 - q) % 32, tNow = CV.tSub, win = FEEL.follow.speedWin;
+    let q = 0; while (q < 30 && q < BL.n - 1 && tNow - BL.t[at(q)] < win) q++;
+    const dt = tNow - BL.t[at(q)]; return dt > 1e-4 ? Math.abs(BL.ab[at(q)]) / dt : 0;
+  }
   function setFollow(power) {
     const sp = CV.spec, pw = Math.min(power, 1);
-    CV.phase = 'follow'; CV.t = 0;
+    CV.phase = 'follow'; CV.t = 0; CV.thF = 0;
     const F = FEEL.follow;
     if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = F.putterTf; CV.nF = clamp(Math.abs(CV.v1) * CV.Tf / CV.aFin, F.putterN, F.putterNMax); }
     else {
-      CV.aFin = sp.aFin * (0.5 + 0.5 * pw); CV.bFin = sp.bFin * (0.6 + 0.4 * pw); CV.Tf = F.Tf;
-      CV.nF = clamp(Math.abs(CV.v1 || 1500) * CV.Tf / CV.aFin, F.nMin, F.nMax);
+      CV.aFin = sp.aFin * (0.5 + 0.5 * pw); CV.bFin = sp.bFin * (0.6 + 0.4 * pw);
+      // round 16: the follow-through starts at the club's own speed (arm + wrists) over the last frame before contact
+      CV.thF = CV.aFin + CV.bFin;
+      const w0 = Math.max(200, contactSpeed() * F.speedK), m = F.m;
+      CV.Tf = clamp((m + 1) / m * CV.thF * (1 + F.over) / w0, F.Tmin, F.Tmax); CV.w0 = w0;
     }
   }
   function clubImpact() {
@@ -5568,7 +5614,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     CV.abPrev = ab;
     // sideways tilt: the path mapping of the finger's drift (at the line once it has crossed), low-passed so thumb wobble is not
     // copied onto the club; back to square at address
-    if (m === 'swing' && G.swing && G.swing.phase === 'down' && G.swing.yLow - G.swing.y >= FEEL.path.minRise) CV.alphaT = pathMap(flickTan(G.swing.x, G.swing.y, G.swing));
+    if (m === 'swing' && G.swing && G.swing.phase === 'down' && G.swing.yLow - G.swing.y >= FEEL.path.minRise) CV.alphaT = pathMap(flickTan(G.swing.x, G.swing.y, G.swing) - flickBias(G.swing.pull));
     if (CV.phase === 'address' || CV.phase === 'back') { CV.alphaT = 0; CV.alpha *= Math.exp(-dt * 6); }
     else CV.alpha += (CV.alphaT - CV.alpha) * (1 - Math.exp(-dt / FEEL.path.tiltTau));
     const P = CV.shot || G.ball, sp = CV.spec, a = CV.a * D2R, b = CV.b * D2R;
@@ -5969,7 +6015,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     let dev = rawDev;
     const tags = [];
     // round 13.1: full swings stop at 100% power; the overswing (the pull past full, or a direct call's power past 1) still exaggerates the swipe
-    const ov = Math.max(0, (over != null ? over : Math.max(0, power - 1)) - FEEL.over.dead);
+    const ov = Math.min(FEEL.over.max, Math.max(0, (over != null ? over : Math.max(0, power - 1)) - FEEL.over.dead));
     if (!club.putter) power = Math.min(power, 1);
     if (ov > 0) { dev = dev * (1 + ov * FEEL.over.gain) + clamp(gauss(), -2, 2) * ov * FEEL.over.rnd; tags.push('OVERSWING'); }
     if (tempoMul < 0.96) tags.push('SLOW TEMPO');
@@ -6887,6 +6933,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function easeCam() {
     const F = G.camFrom; if (!F) return;
     const C = FEEL.contact, putt = G.shot && G.shot.putt; F.t += G.lastDt || 0;
+    if (!putt && C.cut) {
+      // round 16: hold the address view exactly, then cut to the flight view, moving with the ball from its first frame
+      if (F.t < C.camHold) { cam.tPos.copy(F.pos); cam.tLook.copy(F.look); cam.tFov = F.fov; return; }
+      G.camFrom = null; G.camCut = true; return;
+    }
     const e = putt ? E.smoothstep(0, C.puttEase, F.t) : E.smoothstep(C.camHold, C.camHold + C.camEase, F.t);
     if (e >= 1) { G.camFrom = null; return; }
     cam.tPos.lerpVectors(F.pos, cam.tPos, e); cam.tLook.lerpVectors(F.look, cam.tLook, e); cam.tFov = lerp(F.fov, cam.tFov, e);
@@ -6914,7 +6965,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function flightTilt(dt) {
     if (G.paused) { if ((G.camTilt || 0) > 1e-5) camera.rotateX(G.camTilt); return; }
     let need = 0;
-    if (G.mode === 'flight' && G.shot && !G.shot.putt) {
+    if (G.mode === 'flight' && G.shot && !G.shot.putt && !(G.camFrom && FEEL.contact.cut)) {   // round 16: not while the camera holds still
       camera.updateMatrixWorld(); _ft.set(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z).project(camera);
       // round 6: room for the distance label that rides above the ball, too
       const top = 1 - 2 * (hudTopBottom() + FEEL.cam.flightTopPad + FEEL.label.gap + FEEL.label.h) / VH, t = Math.tan(camera.fov * D2R / 2);
@@ -6938,6 +6989,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function updateCamera(dt) {
     if (G.freeCam) { camera.position.copy(G.freeCam.pos); camera.lookAt(G.freeCam.look); return; }
     const w = cam.k * FEEL.cam.kToOmega;
+    if (G.camCut) {
+      // round 16: the cut after contact: straight onto the flight view, already moving at the ball's speed
+      G.camCut = false; camHardSet(); G.camTilt = 0;
+      const b = G.ball; if (b && b.state === 'air') { cam.vel.set(b.vx, 0, b.vz); cam.lvel.set(b.vx, b.vy, b.vz); }
+    }
     springV3(cam.pos, cam.vel, cam.tPos, w, dt); springV3(cam.look, cam.lvel, cam.tLook, w, dt);
     if (G.hole) {
       const gh = G.hole.height(cam.pos.x, cam.pos.z) + 0.35;
@@ -6953,12 +7009,37 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   /* =================== main loop =================== */
   let last = performance.now();
+  // round 16: steady frame pacing. A frame's timestamp can come a little early or late (touch handling, a busy main thread),
+  // and drawing each frame with its raw time makes the club step unevenly. The game clock runs on a grid of the screen's refresh
+  // period P (the median of the first frame times, then locked to the timestamps): each frame advances it by a whole number of
+  // periods, and a tenth of what's left over pulls it back in phase, so the clock never drifts from real time
+  const PACE = { n: 0, buf: new Float32Array(24), P: 0, ts: 0, V: 0, slowT: 0, told: false };
+  function paceDt(raw) {
+    const Q = PACE; Q.ts += raw;
+    if (!Q.P) {
+      Q.buf[Q.n++] = raw; Q.V = Q.ts;
+      if (Q.n >= 16) { const v = Array.from(Q.buf.subarray(0, Q.n)).filter((x) => x > 5 && x < 60).sort((x, y) => x - y); if (v.length >= 10) Q.P = v[v.length >> 1]; else Q.n = 0; }
+      return raw;
+    }
+    if (raw > 4 * Q.P || raw <= 0) { Q.V = Q.ts; if (raw > 0.25 * Q.P && raw < 60) Q.P = 0, Q.n = 0; return raw; }   // a long stall or a new refresh rate: start over
+    const V0 = Q.V, n = Math.max(1, Math.round((Q.ts - Q.V) / Q.P)); Q.V += n * Q.P;
+    const e = Q.ts - Q.V; Q.V += 0.1 * e; Q.P += 0.002 * e;
+    if (Math.abs(Q.ts - Q.V) > 2 * Q.P) { Q.V = Q.ts; Q.P = 0; Q.n = 0; return raw; }
+    return Q.V - V0;
+  }
+  // round 16: at 30 frames a second (Low Power Mode on an iPhone) say once a session why the swing looks choppier
+  function paceNote(dt) {
+    const Q = PACE; if (Q.told) return;
+    Q.slowT = Q.P > 25 && G.mode === 'aim' && !G.paused && !menuCovers() ? Q.slowT + dt : 0;
+    if (Q.slowT > 2.5) { Q.told = true; showToast('30 FPS', 'Low Power Mode caps the game at 30 frames a second. Turning it off makes the swing smoother', 3600); }
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     if (G.manual) { last = now; return; }
     const raw = now - last;
-    const dt = Math.min(0.05, raw / 1000); last = now;
+    const dt = Math.min(0.05, paceDt(raw) / 1000); last = now;
     runFrame(dt, true);
+    paceNote(dt);
     perfFrame(raw, now);
   }
   function runFrame(dt, draw) {
@@ -7155,9 +7236,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       // so the first sample that has risen is credited at most one frame (17 ms) of travel
       if (s.maxDy - dy <= FEEL.tempoLift) { s.tLift = now; s.lifted = false; }
       else if (!s.lifted) { s.lifted = true; s.tLift = Math.max(s.tLift, now - 17); }
-      s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull) * (s.leak || 1);
+      s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1);
       if (s.maxDy > 10 && dy < s.maxDy - Math.max(14, s.maxDy * 0.12)) { s.phase = 'down'; s.tDown = s.tLift; }
-    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
+    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
     // club reversal (how the club moves only; the shot's threshold above is unchanged): the first sample revPx above the
     // lowest point starts the club down, and finger progress u (0 at the lowest point, 1 at the start line) drives it
     const rise = s.maxDy - dy;
@@ -7265,7 +7346,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // club path from the flick's angle (round 5): the upstroke from the lowest point to where it crosses the start line, from
     // straight up, right +. Right-handed: right is in-to-out (push-draw), left is out-to-in (pull-fade/slice). f = tan(phi) goes
     // through FEEL.path (a dead zone, then a soft slope). The backswing's own angle (press -> lowest point) is kept for display only
-    const f = flickTan(s.ix, s.y0, s), swipe = pathMap(f);
+    const fRaw = flickTan(s.ix, s.y0, s), bias = flickBias(s.pull), f = fRaw - bias, swipe = pathMap(f);   // round 16: less your natural line
+    flickLearn(fRaw, s.pull);
     G.phi = Math.atan(f) * 180 / Math.PI;
     G.beta = Math.atan2(s.xLow - s.x0, Math.max(1e-3, s.yLow - s.y0)) * 180 / Math.PI;
     CV.alphaT = swipe;
@@ -7274,10 +7356,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const TP = FEEL.tempo, tempoMul = isPutter() ? 1 : td <= TP.slow ? 1 : clamp(1 - (td - TP.slow) * TP.perS, TP.min, 1);   // round 6: no tempo on putts
     const K = FEEL.quick, qk = isPutter() ? 0 : (1 - E.smoothstep(K.q1, K.q0, td)) * E.smoothstep(K.p0, 1, s.power);
     G.swingStats = { phi: G.phi, beta: G.beta };
-    G.logIn = { pull: +s.pull.toFixed(3), L: Math.round(L), f: +f.toFixed(4), swipe: +swipe.toFixed(4), td: +td.toFixed(3), tempoMul: +tempoMul.toFixed(3), qk: +qk.toFixed(3),
+    G.logIn = { pull: +s.pull.toFixed(3), L: Math.round(L), pullRaw: +(s.pullRaw || s.pull).toFixed(3), f: +f.toFixed(4), fRaw: +fRaw.toFixed(4), bias: +bias.toFixed(4), swipe: +swipe.toFixed(4), td: +td.toFixed(3), tempoMul: +tempoMul.toFixed(3), qk: +qk.toFixed(3),
       press: [Math.round(s.x0), Math.round(s.y0)], low: [Math.round(s.xLow - s.x0), Math.round(s.yLow - s.y0)], cross: Math.round(s.ix - s.x0), raw: thinRaw(s.raw || []) };
     // the finger commits the swing; the shot fires when the clubhead actually reaches the ball
-    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f, over: isPutter() ? 0 : Math.max(0, s.pull - 1) };   // round 13.1: over = the pull past full (power stays at 100%)
+    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f, over: isPutter() ? 0 : Math.max(0, (s.pullRaw || s.pull) - 1) };   // round 16: the real pull past full   // round 13.1: over = the pull past full (power stays at 100%)
     G.flashAt = { x: s.ix, y: s.y0 };
     if (!CV.spec || CV.ci !== G.club) setupClub(G.club);
     clubCommit();
@@ -7611,8 +7693,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
-    // round 13.1: a full swing reads 100% at most; past the full pull the number turns warn (the overswing costs accuracy)
-    const ovr = club.putter ? pw > 1 : G.swing ? G.swing.pull > 1 : G.pendingShot ? G.pendingShot.over > 0 : false;
+    // round 13.1: a full swing reads 100% at most; past the overswing point (round 16: 1.45 x the pull) the number turns warn
+    const ovD = FEEL.over.dead, ovr = club.putter ? pw > 1 : G.swing ? (G.swing.pullRaw || G.swing.pull) - 1 > ovD : G.pendingShot ? G.pendingShot.over > ovD : false;   // round 16: warn only where overswing starts
     hudSet('pwPct', 'class', 'brandtxt num' + (ovr ? ' over' : ''));
     if (club.putter) {
       // round 6: the flat roll this pull gives (big) and, smaller, the last putt on this hole
@@ -8371,7 +8453,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },
       phi: G.phi, beta: G.beta, ballVis: G.ballVis || 0, fanA: G.fanA || 0, flexG: CV.flexG, flexTau: CV.flexTau, addr: G.club != null ? addrFor(G.club) : null,
       camSpring: { omega: cam.k * FEEL.cam.kToOmega, vel: cam.vel.toArray(), lookVel: cam.lvel.toArray(), orbit: G.camOrbit ? G.camOrbit.t : null } }), Snd, greenTint, camera, ADDR, PALETTE, clubModels, snap: camHardSet, lieDecal, lieMesh, showToast, showBanner, showCard, CALLOUTS, callout, calloutLast: () => calloutLast, finishRound, world, nextShot, pathMap, ballMesh,
-    addrFor, swingLen, hVis, visOff, flickTan, ballScreen, sizeInfo, size: () => ({ VW, VH, DPR }),
+    addrFor, swingLen, hVis, visOff, paceDt, PACE, paceNote, flickBias, flickTan, ballScreen, sizeInfo, size: () => ({ VW, VH, DPR }),
     // round 6: the gesture decision, look mode, camera preset, putt curve, flight strip and label
     gesture: () => G.gesture, pressDecide, look: () => (G.look ? { phase: G.look.phase, t: G.look.t, px: G.look.px, pz: G.look.pz, zoom: G.look.zoom } : null), lookLast: () => G.lookLast || null,
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
