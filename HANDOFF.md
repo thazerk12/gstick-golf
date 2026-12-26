@@ -138,7 +138,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 - Cream cards on the course; the PURE toast. No swing meter (round 5).
 - **Flight (round 6):** from contact to the next address five small stat cards (`#hudStats`: clubhead speed = launch ball speed ÷ `FEEL.stats.smash`, power, back β, through φ, tempo; putts: power in ft and through) replace the top cards. A distance label rides above the ball (`drawDistLabel`, `FEEL.label`). A fast-forward button (hold) at the top right while the ball moves. `hudVis` decides what shows.
 - **Transient cards (round 5):** the toast and the popup sit in the band under the HUD cards (top inset + 166 px), one at a time (`hideTransients`). The contact toast shows above the bottom buttons while the ball is in the air (`#toast.low`). Toasts clear when the next address starts.
-- **Version label:** `#verLabel` on the main menu, bottom right ("Round 12"). Bump it every round.
+- **Version label:** `#verLabel` on the main menu, bottom right ("Round 12.1"). Bump it every round.
 - **Score popup (`#banner`, round 4):** the PURE toast's card, with a yellow underline under par and a warn one over par. The hole-number intro uses the same element.
 - **Hole card and results (`#scrCard`, `#scrResults`, round 4):**
   - a cream panel on a dim green backdrop;
@@ -241,7 +241,7 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 ## Round 12 (shot callouts)
 
 - **Lines:** `CALLOUTS` in game.js, one list per kind (pure, slice, hook, fat, thin, longDrive, stuck, longPutt, shortPutt, holed). `callout(kind)` picks one at random, never the line shown last (across all lists), records the kind in `G.shot.calls` and returns it upper-cased. Thresholds: `FEEL.callout`.
-- **Where:** pure / slice / hook / fat at contact (`G.shot.callLabel` becomes the contact toast's headline, the shape and tags after it); longDrive / stuck / thin when the shot ends (`shotEnded`, the shape moves into the detail line); longPutt / shortPutt in the putt's end toast; holed in the score popup's second line (`finishHole`).
+- **Where:** pure / slice / hook at contact (`G.shot.callLabel` becomes the contact toast's headline, the shape and tags after it); longDrive / stuck / fat / thin when the shot ends (`shotEnded`, the shape moves into the detail line; fat and thin come from `badShot`: well short of the pin or the club's full carry `G.shot.reach`, or well past the pin and off the green; never after a tree hit, `G.shot.tree`); longPutt / shortPutt in the putt's end toast; holed in the score popup's second line (`finishHole`).
 - `showToast` takes a fifth argument `cls` ('pure' keeps the yellow underline when the headline is a callout); a headline over 14 characters gets `.q.long` (24 px, balanced wrap).
 - `G.shot` also stores `sy` (start height, for the thin rule), `tempo`, `shape` and `calls`. Nothing is saved; the save format is unchanged.
 - `__tempo.CALLOUTS`, `__tempo.callout`, `__tempo.calloutLast()`. Test: `test/callouts12.js`.
