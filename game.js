@@ -1764,7 +1764,8 @@
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
     // A quick flick (upstroke q0 -> q1 s) on a near-full swing adds up to `add` power and exaggerates the swipe by `wild`
-    over: { gain: 2.5, rnd: 0.5, dead: 0.05 },   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past) quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
+    over: { gain: 2.5, rnd: 0.5, dead: 0.05 },   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
+    quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
     // round 10, the top of the swing: after `free` s of holding, the coil slowly lets go: power eases to 1 - lose over about tau s and the
     // club sinks with it (never on putts); sway: the club breathes by this share of its backswing while held
     hold: { free: 0.6, lose: 0.3, tau: 1.6, sink: 0.55, sway: 0.012, slack: 4 },
