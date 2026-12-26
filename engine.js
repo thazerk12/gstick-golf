@@ -1026,24 +1026,64 @@
     return res;
   }
 
+  // round 14: the adult baseline bag (the carries above, at 105 mph with neutral clubs), kept so a bag can be rebuilt from it
+  const BASE = CLUBS.map((c) => Object.assign({}, c));
+  // solve the head speed for a full swing's carry, and the swing meter's linear-in-carry table (the round 1 calibration, per club)
+  const SOLVED = {};   // round 14: by carry | loft | spin, so rebuilding a bag only re-solves the clubs that changed
+  function solveClub(c) {
+    const target = c.carry / M2YD, key = c.carry.toFixed(2) + '|' + c.loft.toFixed(3) + '|' + Math.round(c.spin);
+    c.fullCarry = target;
+    const hit = SOLVED[key];
+    if (hit) { c.speed = hit.speed; c.table = hit.table; return; }
+    let lo = 10, hi = 95;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      const r = simCarry(c, mid, 1, 1);
+      if (r.carry < target) lo = mid; else hi = mid;
+    }
+    c.speed = (lo + hi) / 2;
+    c.table = []; // [speedFraction, carry]
+    for (let sf = 0.1; sf <= 1.1301; sf += 0.03) c.table.push([sf, simCarry(c, c.speed, sf, 1).carry]);
+    SOLVED[key] = { speed: c.speed, table: c.table };
+  }
   let calibrated = false;
   function calibrate() {
     if (calibrated) return;
-    for (const c of CLUBS) {
-      if (c.putter) continue;
-      const target = c.carry / M2YD;
-      c.fullCarry = target;
-      let lo = 10, hi = 95;
-      for (let i = 0; i < 24; i++) {
-        const mid = (lo + hi) / 2;
-        const r = simCarry(c, mid, 1, 1);
-        if (r.carry < target) lo = mid; else hi = mid;
+    for (const c of CLUBS) if (!c.putter) solveClub(c);
+    calibrated = true;
+  }
+  // round 14: build the bag. spec[i] (one per slot, null = empty) gives the final multipliers for that slot's club: carryMul (swing
+  // speed, head, shaft and flex fit already multiplied in), launchDelta, spinMul, devMul, curveMul, drawBias, mishitKeep; the putter's
+  // puttDevMul, torqueFree, moi; plus name / item for display. The CLUBS entries are changed in place, so every index-based caller
+  // keeps working. An empty slot keeps a neutral club (scaled by speed) so nothing breaks if it is ever reached, flagged empty
+  function calibrateBag(spec, speedMul) {
+    for (let i = 0; i < CLUBS.length; i++) {
+      const b = BASE[i], c = CLUBS[i], f = spec && spec[i];
+      for (const k of Object.keys(c)) delete c[k];
+      Object.assign(c, b);
+      c.empty = !f;
+      if (b.putter) {
+        c.puttDevMul = f && f.puttDevMul != null ? f.puttDevMul : 1; c.torqueFree = !!(f && f.torqueFree); c.moi = (f && f.moi) || 'mid';
+      } else {
+        const sm = f && f.carryMul != null ? f.carryMul : (speedMul ? speedMul[i] : 1);
+        c.carry = b.carry * sm;
+        c.loft = b.loft + (f ? f.launchDelta || 0 : 0);
+        c.spin = b.spin * (f ? f.spinMul || 1 : 1);
+        c.dev = b.dev * (f ? f.devMul || 1 : 1);
+        c.curve = b.curve * (f ? f.curveMul || 1 : 1);
+        c.drawBias = f ? f.drawBias || 0 : 0;
+        c.mishitKeep = f && f.mishitKeep != null ? f.mishitKeep : 0.95;
+        solveClub(c);
       }
-      c.speed = (lo + hi) / 2;
-      c.table = []; // [speedFraction, carry]
-      for (let sf = 0.1; sf <= 1.1301; sf += 0.03) c.table.push([sf, simCarry(c, c.speed, sf, 1).carry]);
+      if (f) { c.item = f.item || null; if (f.label) c.label = f.label; }
     }
     calibrated = true;
+  }
+  // round 14: a poor-tempo strike keeps more (mishitKeep up) or less of its distance; 0.95 is today's club (no change)
+  function tempoKeep(club, tempoMul) {
+    if (!(tempoMul < 1)) return tempoMul;
+    const k = club.mishitKeep != null ? clamp((1 - club.mishitKeep) / 0.05, 0.3, 2) : 1;
+    return 1 - (1 - tempoMul) * k;
   }
   function tableInv(t, dist) {
     if (dist <= t[0][1]) return t[0][0] * dist / t[0][1];
@@ -1080,7 +1120,8 @@
       // round 10: real ball flight. The face sends the ball most of the way toward the swipe, the gap between face and path curves it back:
       // swipe left = starts left, fades right. The start angle grows less than the curve, so a wild swipe still ends up offline
       // irons curve a little more for the same swipe than a wood would; the lofted clubs hardly curve and go where they are swiped
-      side: dev * (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve * ctl,
+      // round 14: drawBias is the club's own lean, a constant curve (positive = draw, which curves left like a negative swipe)
+      side: (dev * ctl - (club.drawBias || 0)) * (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve,
       aimOff: dev * (4.6 + 8 * smoothstep(22, 38, club.loft)) / (1 + 0.45 * Math.abs(dev)) * club.dev * ctl * Math.PI / 180,
     };
   }
@@ -1157,7 +1198,7 @@
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
+    TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
