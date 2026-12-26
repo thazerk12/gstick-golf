@@ -1127,10 +1127,37 @@
   // Melbourne West and Composite, Grey Oaks Palm, Sage Valley), then round 11's real courses in their old order
   const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 31, 32, 33, 34, 37, 38, 39, 35, 36, 28, 27, 29, 30, 25, 26, 24];
 
+  // round 13.1: an aim whose full-power shot (no wind, no error) flies clear of every tree. The default aim follows the line of play,
+  // which on a real hole can run straight through the trees at a dogleg's corner (Pebble Beach 3). Returns aim0 when that shot is
+  // clear; otherwise the nearest aim within maxDeg (tried 1 degree at a time, either side) whose shot is clear and lands on the tee,
+  // fairway, fringe or green, else the nearest clear one that lands anywhere but water or out of bounds, else aim0
+  function clearAim(hole, x, y, z, club, lie, upg, aim0, maxDeg) {
+    const sim = Object.create(hole); sim.wind = { x: 0, z: 0, speed: 0 }; sim.pin = { x: 1e9, z: 1e9, y: 0 };
+    const sp = shotParams(club, 1, 0, lie, upg), b = new Ball(), ev = [];
+    const fly = (a) => {
+      b.x = x; b.y = y; b.z = z; b.tIgn = null; b.launch(sp.speed, sp.launch, a + (sp.aimOff || 0), sp.spin, sp.side || 0); b.path = null;
+      for (let n = 0; n < 6000 && b.state === 'air' && !b.landed; n++) {
+        ev.length = 0; b.step(sim, DT * 2, ev);
+        for (let i = 0; i < ev.length; i++) if (ev[i].type === 'tree') return { tree: true };
+      }
+      return { tree: false, surf: b.state === 'water' ? S.WATER : hole.surface(b.x, b.z) };
+    };
+    if (!fly(aim0).tree) return aim0;
+    const good = (sf) => sf === S.FAIRWAY || sf === S.GREEN || sf === S.FRINGE || sf === S.TEE;
+    let fallback = null;
+    for (let k = 1; k <= (maxDeg || 25); k++) for (const sd of [1, -1]) {
+      const a = aim0 + sd * k * Math.PI / 180, r = fly(a);
+      if (r.tree || r.surf === S.WATER || r.surf === S.OB) continue;
+      if (good(r.surf)) return a;
+      if (fallback == null) fallback = a;
+    }
+    return fallback == null ? aim0 : fallback;
+  }
+
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT,
+    TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

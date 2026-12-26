@@ -123,6 +123,7 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .clubball b { font-size: 34px; line-height: 0.95; }
 .clubball b i { font-style: inherit; font-size: 0.74em; margin-left: 0.04em; }   /* the I, W or H after a number: smaller, so 8I does not read as 81 */
 .clubball span { font-size: 12px; font-weight: 700; color: var(--yellow); margin-top: 3px; white-space: nowrap; }
+.clubball span:empty { display: none; }   /* round 13.1: the putter shows no distance */
 
 /* round 6: in flight five small stat cards replace the top cards (putts: two). Brand face for the values, Archivo labels */
 .hud-stats {
@@ -457,7 +458,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="tGuide">Landing guide <i id="tGuideV">On</i></button>
       </div>
     </div>
-    <div id="verLabel">Round 13</div>
+    <div id="verLabel">Round 13.1</div>
   </div>
 
   <!-- TOUR -->
