@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 16)
+# G$tick Golf: engineering handoff (after beta round 16.1)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -318,6 +318,7 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 
 - **Follow-through:** `FEEL.follow` m 3, over 0.06, speedK 0.45, speedWin 1/60, Tmin 0.1, Tmax 0.36, omega 12, zeta 0.7. `contactSpeed()` reads the arm-plus-wrist turn over the last frame before contact from the blur buffer (`BL`). `setFollow` sets `CV.thF` (aFin + bFin) and `CV.Tf`; `followPose` and the `finish` case use them when `CV.thF` is set (full swings). `FEEL.flex.finishZeta` 0.45 damps the shaft in the finish. Target from the Golf Dreams clips: finish at about 240-280 ms, the head 40-48 pt a frame for 6-7 frames, then a hard stop and a rock back of about 55 pt.
 - **Contact camera:** `FEEL.contact` camHold 0.8, cut true (false: the old ease over camEase). `easeCam` holds `G.camFrom` exactly, then sets `G.camCut`; `updateCamera` hard-sets onto the flight target with the ball's velocity. `flightTilt` waits for the cut. `FEEL.power9` loadFov 0, kickFov 0.
+- **Round 16.1:** after the hold the camera glides (`FEEL.contact.glide` 0.45 s, smoothstep, drawn exactly via `G.camGlide`, then the spring takes over from the glide's speed); `glide` 0 is round 16's cut. `flightTilt` waits for the glide to end, then rises at most `FEEL.cam.tiltRise` 1.2 rad/s. The swing fan points straight at the target (`FEEL.path.fanLean` false; true = round 10's lean along the pull line). `test/rig16/glide.js` prints the camera's speed and turn per frame after contact.
 - **Downswing:** `FEEL.commit.floor` 0.21 (was 0.24). On screen ours already put 66% of the head's path in the last 4 frames (Golf Dreams 57-59%), so the τ curve is unchanged.
 - **Frame clock:** `paceDt(raw)` in `frame()`: the refresh period from the median of the first 16 frame times, then the game clock advances by whole periods, phase-locked to the timestamps (0.1 of the error, 0.002 into the period); a stall over 4 periods or a drift over 2 restarts it. `paceNote` toasts "30 FPS" once a session after 2.5 s at address at a period over 25 ms. `__tempo.paceDt`, `PACE`, `paceNote`.
 - **Your straight line:** `FEEL.learn` n 15, min 5, k 0.9, cap 0.1, keep 0.3, minPull 0.85, from 0.55, to 0.9 (tuned on Taylor's first shot log: long flicks about 0.1 left of the pull line, chips not). `flickLearn(fRaw, pull)` keeps raw full flicks in `save.flickLearn`; `flickBias(pull)` (0 for putters, scaled in by the pull) is taken off `f` in `fire` and off the club's tilt. `FEEL.path.dead` 0.06.

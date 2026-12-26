@@ -1700,9 +1700,11 @@
     // round 8: no slow motion at contact. The ball, its sound and the club happen on the contact frame; the rest follows one job a
     // frame (afterContact): debris, divot, card swap, then the popup after a frame's rest. The camera holds the address view for
     // camHold s, then its target eases over to the flight view in camEase s (putts: at once, over puttEase s)
-    // round 16 (full shots): the camera stays exactly where it was through the swing and camHold s past contact, then cuts in one
-    // frame to the flight view (cut: true; false eases over camEase s as before). Golf Dreams holds 0.8 s in every swing we measured
-    contact: { camHold: 0.8, camEase: 0.5, cut: true, puttEase: 0.6 },
+    // round 16 (full shots): the camera stays exactly where it was through the swing and camHold s past contact (Golf Dreams holds
+    // 0.8 s in every swing we measured). Round 16.1: then it glides to the flight view over glide s (ease in and out, drawn exactly,
+    // no spring lag), handing over at the flight camera's own speed; glide 0 = round 16's one-frame cut (Taylor: too harsh).
+    // cut: false = the round 8 ease over camEase s
+    contact: { camHold: 0.8, glide: 0.45, camEase: 0.5, cut: true, puttEase: 0.6 },
     // motion blur (round 9): a soft swept fan behind the moving club, over the last `win` s, from `from` x the shaft's length down to
     // the head; its strength follows the club's speed (deg/s) between v0 and v1
     blur: { win: 0.034, from: 0.3, alpha: 0.85, v0: 350, v1: 1900 },
@@ -1719,11 +1721,11 @@
     // It applies in full from a pull of `to`, fading out below `from` (Taylor's first shot log: his long swings flick about 0.1 left
     // of his pull line, his chips don't)
     learn: { n: 15, min: 5, k: 0.9, cap: 0.1, keep: 0.3, minPull: 0.85, from: 0.55, to: 0.9 },
-    path: { dead: 0.06, span: 0.9, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
+    path: { dead: 0.06, span: 0.9, fanLean: false, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
-    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
+    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
     // shaft bend (drawing only): bend'' = -w^2 (bend + c*alpha*g) - 2 z w bend', alpha = angular accel of a+b; g drops to 0
     // over releaseWidth s once the club is releaseLead s from the ball (round 5: timed by the downswing's own clock), stays 0 for
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
@@ -2873,7 +2875,7 @@
     paintNear(0, 0.6);
     G.ball.path = [];
     G.strokes = 0; G.lie = S.TEE; G.map = false; G.lastPutt = null;
-    resetClub(); G.pendingShot = null; G.after.length = 0; G.hold = false; G.camFrom = null; G.bprev.ok = false; G.sinkS = null;
+    resetClub(); G.pendingShot = null; G.after.length = 0; G.hold = false; G.camFrom = null; G.camGlide = null; G.bprev.ok = false; G.sinkS = null;
     addrReset();
     G.club = autoClub(); autoAim();
     lieDecal(null);
@@ -3861,6 +3863,12 @@
     if (!putt && C.cut) {
       // round 16: hold the address view exactly, then cut to the flight view, moving with the ball from its first frame
       if (F.t < C.camHold) { cam.tPos.copy(F.pos); cam.tLook.copy(F.look); cam.tFov = F.fov; return; }
+      if (C.glide > 0) {
+        // round 16.1: glide from the held view onto the flight view
+        const e = E.smoothstep(C.camHold, C.camHold + C.glide, F.t);
+        if (e >= 1) { G.camFrom = null; G.camGlide = 'end'; return; }
+        cam.tPos.lerpVectors(F.pos, cam.tPos, e); cam.tLook.lerpVectors(F.look, cam.tLook, e); cam.tFov = lerp(F.fov, cam.tFov, e); G.camGlide = 'on'; return;
+      }
       G.camFrom = null; G.camCut = true; return;
     }
     const e = putt ? E.smoothstep(0, C.puttEase, F.t) : E.smoothstep(C.camHold, C.camHold + C.camEase, F.t);
@@ -3890,14 +3898,15 @@
   function flightTilt(dt) {
     if (G.paused) { if ((G.camTilt || 0) > 1e-5) camera.rotateX(G.camTilt); return; }
     let need = 0;
-    if (G.mode === 'flight' && G.shot && !G.shot.putt && !(G.camFrom && FEEL.contact.cut)) {   // round 16: not while the camera holds still
+    if (G.mode === 'flight' && G.shot && !G.shot.putt && !(G.camFrom && FEEL.contact.cut)) {   // round 16: not while the camera holds still (16.1: or glides)
       camera.updateMatrixWorld(); _ft.set(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z).project(camera);
       // round 6: room for the distance label that rides above the ball, too
       const top = 1 - 2 * (hudTopBottom() + FEEL.cam.flightTopPad + FEEL.label.gap + FEEL.label.h) / VH, t = Math.tan(camera.fov * D2R / 2);
       if (_ft.z < 1 && _ft.y > top) need = Math.atan(_ft.y * t) - Math.atan(top * t);
     }
     const cur = G.camTilt || 0;
-    G.camTilt = need >= cur ? need : need + (cur - need) * Math.exp(-dt * FEEL.cam.tiltEase);
+    // round 16.1: after the hold and glide the tilt eases up at most tiltRise rad/s instead of jumping (it was always small before)
+    G.camTilt = need >= cur ? (G.shot && !G.shot.putt && FEEL.contact.cut ? Math.min(need, cur + dt * FEEL.cam.tiltRise) : need) : need + (cur - need) * Math.exp(-dt * FEEL.cam.tiltEase);
     if (G.camTilt > 1e-5) camera.rotateX(G.camTilt);
   }
   function camHardSet() { cam.pos.copy(cam.tPos); cam.look.copy(cam.tLook); cam.vel.set(0, 0, 0); cam.lvel.set(0, 0, 0); cam.fov = cam.tFov; cam.fovV = 0; }
@@ -3919,7 +3928,12 @@
       G.camCut = false; camHardSet(); G.camTilt = 0;
       const b = G.ball; if (b && b.state === 'air') { cam.vel.set(b.vx, 0, b.vz); cam.lvel.set(b.vx, b.vy, b.vz); }
     }
-    springV3(cam.pos, cam.vel, cam.tPos, w, dt); springV3(cam.look, cam.lvel, cam.tLook, w, dt);
+    if (G.camGlide && dt > 0) {
+      // round 16.1: the glide is drawn exactly; the spring takes over afterwards from the glide's own speed
+      cam.vel.subVectors(cam.tPos, cam.pos).multiplyScalar(1 / dt); cam.lvel.subVectors(cam.tLook, cam.look).multiplyScalar(1 / dt);
+      cam.pos.copy(cam.tPos); cam.look.copy(cam.tLook); cam.fov = cam.tFov; cam.fovV = 0;
+      if (G.camGlide === 'end') G.camGlide = null; else G.camGlide = G.camFrom ? G.camGlide : null;
+    } else { springV3(cam.pos, cam.vel, cam.tPos, w, dt); springV3(cam.look, cam.lvel, cam.tLook, w, dt); }
     if (G.hole) {
       const gh = G.hole.height(cam.pos.x, cam.pos.z) + 0.35;
       if (cam.pos.y < gh) { cam.pos.y = gh; if (cam.vel.y < 0) cam.vel.y = 0; }
@@ -4435,7 +4449,9 @@
     if (G.fanA <= 0.001) return;
     const [cx, cy] = ballScreen(), r0 = P.fanR0 * L, r1 = P.fanR1 * L;
     // round 10: the guide leans along your own pull line, the line a straight flick follows back
-    if (G.swing) { const t = Math.atan(backTan(G.swing)); G.fanT = (G.fanT || 0) + (t - (G.fanT || 0)) * (1 - Math.exp(-dt / 0.08)); }
+    // round 16.1: unless FEEL.path.fanLean, the guide points straight at the target; your pull line and learned flick line are
+    // taken care of in the scoring (Taylor: the lean along his down-right pull read as aiming left on every swing)
+    if (G.swing) { const t = P.fanLean ? Math.atan(backTan(G.swing)) : 0; G.fanT = (G.fanT || 0) + (t - (G.fanT || 0)) * (1 - Math.exp(-dt / 0.08)); }
     const up = -Math.PI / 2 + (G.fanT || 0);
     const th = Math.atan(P.dead + 0.12 * P.span), tp = Math.atan(P.pure), a = G.fanA, PL = PALETTE;
     const sector = (t0, t1) => { fx.beginPath(); fx.arc(cx, cy, r1, up + t0, up + t1); fx.arc(cx, cy, r0, up + t1, up + t0, true); fx.closePath(); fx.fill(); };
