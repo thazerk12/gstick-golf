@@ -94,6 +94,8 @@
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  // round 9: one colour grade for the whole course (a gentle S-curve and a little more colour), just before the fog
+  THREE.ShaderChunk.fog_fragment = '{ vec3 gc = clamp(gl_FragColor.rgb, 0.0, 1.0); gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.12); float gl9 = dot(gc, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = clamp(mix(vec3(gl9), gc, 1.06), 0.0, 1.0); }\n' + THREE.ShaderChunk.fog_fragment;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.03, 5000);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x445533, 0.58); scene.add(hemi);
@@ -103,16 +105,17 @@
   const skyMat = new THREE.ShaderMaterial({
     uniforms: {
       top: { value: new THREE.Color(0x3c80d2) }, horizon: { value: new THREE.Color(0xd4e6ef) },
-      sunDir: { value: new V3(-0.5, 0.5, 0.7).normalize() }, sunCol: { value: new THREE.Color(0xfff2d2) },
+      sunDir: { value: new V3(-0.5, 0.5, 0.7).normalize() }, sunCol: { value: new THREE.Color(0xfff2d2) }, noiseMap: { value: null },
     },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: [
-      'uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol;',
+      'uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform sampler2D noiseMap;',
       'varying vec3 vDir;',
       'void main() {',
       '  vec3 d = normalize(vDir);',
       '  float h = d.y;',
-      '  vec3 col = mix(horizon, top, pow(clamp(h, 0.0, 1.0), 0.48));',
+      '  vec3 col = mix(horizon, top * vec3(0.86, 0.93, 1.0), pow(clamp(h, 0.0, 1.0), 0.44));',
+      '  if (h > 0.02) { vec2 q = d.xz / (h + 0.12) * vec2(0.05, 0.13); float ci = dot(texture2D(noiseMap, q).gb, vec2(0.6, 0.4)); col = mix(col, vec3(1.0), smoothstep(0.5, 0.85, ci) * 0.34 * smoothstep(0.03, 0.22, h)); }',   // round 9
       '  col = mix(col, horizon, (1.0 - smoothstep(0.0, 0.06, h)) * 0.35);',
       '  if (h < 0.0) col = horizon;',
       '  float s = max(dot(d, sunDir), 0.0);',
@@ -152,7 +155,8 @@
     scene.fog.color.setHex(th.fog);
     renderer.setClearColor(th.fog);
     hemi.color.setHex(th.hemiSky); hemi.groundColor.setHex(th.hemiGround); hemi.intensity = th.hemiI;
-    sunL.color.setHex(th.sun); sunL.intensity = th.sunI;
+    sunL.color.setHex(th.sun); sunL.intensity = th.sunI * 1.12;
+    hemi.intensity *= 0.94;   // round 9: a stronger sun over slightly cooler shade
   }
 
   /* =================== materials =================== */
@@ -168,7 +172,7 @@
     g.font = 'bold 30px Arial, sans-serif'; g.fillStyle = '#d6402f'; g.fillText('1', 190, 180); g.fillText('1', 446, 180);
     return new THREE.CanvasTexture(c);
   })();
-  const matBall = new THREE.MeshPhongMaterial({ map: ballTex, color: 0xffffff, emissive: 0x262626, specular: 0x777777, shininess: 80 });
+  const matBall = new THREE.MeshPhongMaterial({ map: ballTex, color: 0xffffff, emissive: 0x6c6c68, specular: 0x777777, shininess: 80 });
   const matShadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 });
   const matRing = new THREE.MeshBasicMaterial({ color: 0xf4c531, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -20 });
   const matFlag = new THREE.MeshLambertMaterial({ color: 0xf4c531, side: THREE.FrontSide, emissive: 0x3a2a00 });   // two-sided cloth geometry (buildPin), so front faces only
@@ -282,18 +286,17 @@
   const greenTint = { uPinY: { value: 0 }, uTintA: { value: 0 }, uTintH: { value: 1 }, uRelief: { value: 1 } };
   function addDetail(mat, amt, tint) {
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.detailMap = { value: detailTex };
+      sh.uniforms.detailMap = { value: detailTex }; sh.uniforms.uTime = shaderTime;
       if (tint) Object.assign(sh.uniforms, greenTint);
       sh.vertexShader = 'varying vec3 vWPos;\n' + (tint ? 'attribute float tintW;\nvarying float vTintW;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (tint ? '\n  vTintW = tintW;' : ''));
-      sh.fragmentShader = 'uniform sampler2D detailMap;\nvarying vec3 vWPos;\n' + (tint ? 'uniform float uPinY;\nuniform float uTintA;\nuniform float uTintH;\nuniform float uRelief;\nvarying float vTintW;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
+      sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform float uTime;\nvarying vec3 vWPos;\n' + (tint ? 'uniform float uPinY;\nuniform float uTintA;\nuniform float uTintH;\nuniform float uRelief;\nvarying float vTintW;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
         '#include <map_fragment>',
-        '  float dCam = length(vWPos - cameraPosition);',
-        '  float gA = texture2D(detailMap, vWPos.xz * 0.63).r;',
-        '  float gB = texture2D(detailMap, vWPos.xz * 2.7).r;',
         '  float gC = texture2D(detailMap, vWPos.xz * 0.037).g;',
         '  float gD = texture2D(detailMap, vWPos.xz * 0.21).b;',
-        '  float nearF = (1.0 - smoothstep(5.0, 60.0, dCam)) * ' + amt.toFixed(3) + ';',
-        '  diffuseColor.rgb *= (0.965 + 0.07 * gC) * (0.98 + 0.04 * gD) * mix(1.0, 0.8 + 0.4 * (gA * 0.5 + gB * 0.5), nearF);',
+        '  diffuseColor.rgb *= (0.98 + 0.04 * gC) * (0.99 + 0.02 * gD);',
+        // round 9: clean, matte turf: no grain, only soft cloud shadows drifting over the course
+        '  float cs = texture2D(detailMap, vWPos.xz * 0.0011 + vec2(uTime * 0.0012, uTime * 0.0007)).g;',
+        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.88, 0.90, 0.94), smoothstep(0.56, 0.82, cs));',
         // GLSL ES 1.0 has no tanh
         // round 5: the green mesh is drawn with its relief exaggerated; the tint works from the physical height
         tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  diffuseColor.rgb *= 1.0 + uTintA * vTintW * (te - 1.0) / (te + 1.0);' : '',
@@ -318,11 +321,12 @@
         '  transformed.z += cos(swP * 0.8) * uSway * swH * ' + (amp * 0.6).toFixed(4) + ';',
       ].join('\n'));
     };
+    { const f0 = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.62, 0.72, 0.40);\n#include <fog_fragment>'); }; }
     mat.customProgramCacheKey = () => 'sway' + base + '_' + amp;
   }
 
   /* ---- materials ---- */
-  const matTerrain = new THREE.MeshLambertMaterial({ color: 0xffffff }); addDetail(matTerrain, 0.3);
+  const matTerrain = new THREE.MeshLambertMaterial({ color: 0xffffff }); addDetail(matTerrain, 0.08);   // round 9: 0.3 -> 0.08
   const matGreen = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); addDetail(matGreen, 0, true);
   const matBack = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const matInst = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -375,13 +379,15 @@
       '  col = mix(col, skyc, clamp(0.1 + fres * 0.85, 0.0, 0.88));',
       '  vec3 H = normalize(sunDir + V);',
       '  col += vec3(1.0, 0.97, 0.88) * pow(max(dot(N, H), 0.0), 260.0) * 1.5;',
+      '  float gl2 = texture2D(noiseMap, vW.xz * 1.9 + vec2(time * 0.05, time * 0.04)).r * texture2D(noiseMap, vW.zx * 1.3 - vec2(time * 0.04, 0.0)).r;',
+      '  col += vec3(1.0, 0.98, 0.9) * smoothstep(0.62, 0.8, gl2) * (0.12 + 0.6 * pow(max(dot(N, H), 0.0), 24.0)) * (1.0 - smoothstep(20.0, 140.0, length(cameraPosition - vW)));',   // round 9
       '  gl_FragColor = vec4(col, 1.0);',
       '  #include <fog_fragment>',
       '}',
     ].join('\n'),
     fog: true,
   });
-  matWater.uniforms.noiseMap.value = detailTex;
+  matWater.uniforms.noiseMap.value = detailTex; skyMat.uniforms.noiseMap.value = detailTex;
   matWater.uniforms.time = shaderTime;
 
   /* ---- low-poly templates (built once) ---- */
@@ -1312,7 +1318,9 @@
   // Angles are degrees, times seconds, omegas rad/s.
   const FEEL = {
     addressOmega: 10,                                      // club easing back to address
-    back: { omega: 16, zeta: 1.0, putterOmega: 13, hingeFrom: 0.1, hingeTo: 0.72 },
+    // round 9: the club rides with the thumb: its target moves smoothly between finger samples and the spring is fed the target's
+    // own speed (low-passed over ffTau s), so it no longer trails (it was ~100 ms behind)
+    back: { omega: 20, zeta: 1.0, putterOmega: 18, ffTau: 0.02, ff: 0.75, hingeFrom: 0.1, hingeTo: 0.72 },
     // downswing (non-putters): starts on the first finger sample revPx above the lowest point. The club runs on a smooth time
     // curve, not on finger position: angle = a0*(1 - tau^2) + v0*t*exp(-t/topDecay), where a0 and v0 are the club's angle and
     // speed at the reversal (the second term carries the backswing's last motion over the top, so nothing snaps) and tau runs
@@ -1323,15 +1331,23 @@
     down: { revPx: 3, tauLP: 0.03, arrive: 0.025, Tmin: 0.04, Tmax: 1, Tmax0: 0.4, remMin: 0.012, topDecay: 0.04, predictMin: 1 / 120, predictMax: 1 / 60, bEase: 0.04, impactGain: 1.15, putterOmega: 19, putterExp: 1.35, lagExp: 0.5 },
     // commit after the finger crosses: from the downswing it is always speed-matched (the club keeps its speed, rising by
     // down.impactGain, into the ball); a gap that would take longer than `max` s is covered in `max` s at constant acceleration
-    commit: { base: 0.015, perDeg: 1 / 4000, min: 0.02, max: 0.032, v1Gain: 2.3, v1Add: 200 },   // max: brief said 0.05; 0.032 keeps contact within 2 frames of a fast flick
+    // floor (round 9): from the reversal to the ball takes at least this long, however fast the flick: a shorter downswing is only a few
+    // frames of a huge arc and reads as choppy
+    commit: { floor: 0.24, base: 0.015, perDeg: 1 / 4000, min: 0.02, max: 0.032, v1Gain: 2.3, v1Add: 200 },   // max: brief said 0.05; 0.032 keeps contact within 2 frames of a fast flick
     // putter (round 8): it meets the ball at the ball's speed / smash, at constant acceleration, in min..max s (was 0.09-0.3 s whatever
     // the putt, so the ball left 117-183 ms after the flick, off a putter that was hardly moving)
     putterCommit: { min: 0.03, max: 0.075, smash: 1.65 },
-    follow: { Tf: 0.8, nMin: 2.5, nMax: 14, putterTf: 0.55, putterN: 1.6, putterNMax: 6, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // nMax 14 (was 8): the follow-through starts at the club's impact speed
+    follow: { Tf: 0.95, nMin: 2.5, nMax: 5, putterTf: 0.55, putterN: 1.6, putterNMax: 6, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // round 9: nMax 14 -> 5, Tf 0.8 -> 0.95: at 14 half the follow-through was over in one frame
     // round 8: no slow motion at contact. The ball, its sound and the club happen on the contact frame; the rest follows one job a
     // frame (afterContact): debris, divot, card swap, then the popup after a frame's rest. The camera holds the address view for
     // camHold s, then its target eases over to the flight view in camEase s (putts: at once, over puttEase s)
     contact: { camHold: 0.2, camEase: 0.5, puttEase: 0.6 },
+    // motion blur (round 9): a soft swept fan behind the moving club, over the last `win` s, from `from` x the shaft's length down to
+    // the head; its strength follows the club's speed (deg/s) between v0 and v1
+    blur: { win: 0.034, from: 0.3, alpha: 0.85, v0: 350, v1: 1900 },
+    // power you can feel (round 9): the lens closes in by loadFov (share) as the club loads, and opens by kickFov degrees x power^2 at
+    // contact, easing back over kickTau s; a soft tick when the pull reaches 100%
+    power9: { loadFov: 0.045, kickFov: 3, kickTau: 0.16, loadTau: 0.09 },
     // swing path (round 5): f = tan(phi), phi = the flick's angle from straight up (lowest point -> where it crosses the start
     // line, right +). |f| <= dead: dev 0; else dev = sign(f)(|f| - dead)/span, clamped to +-max. PURE needs |f| <= pure (plus
     // power, tempo and lie). The club's sideways tilt uses the same mapping once the finger has risen minRise px, low-passed
@@ -1393,7 +1409,9 @@
     // aim drag: rad per px of sideways drag (putter puttSens); on release the aim coasts at its last speed (measured over velWin
     // s, capped at coastMax rad/s), slowing with time constant coastTau s and stopping coastT s after release. The address
     // camera's yaw springs to the aim at camOmega rad/s (critically damped)
-    aim: { sens: 0.0026, puttSens: 0.0011, velWin: 0.08, coastMax: 1.4, coastTau: 0.06, coastT: 0.3, camOmega: 9 },
+    // round 9: slower and speed-sensitive: a slow drag turns `slow` x sens, a quick one up to sens (finger px/s between v0 and v1), so
+    // small corrections are fine and a big turn still takes one swipe; the drag is eased over tau s and glides further when let go
+    aim: { sens: 0.0021, puttSens: 0.0009, slow: 0.45, v0: 120, v1: 1100, tau: 0.05, velWin: 0.08, coastMax: 0.9, coastTau: 0.14, coastT: 0.7, camOmega: 9 },
     // aim beam (round 6, replaces the always-on aim line): shows while dragging and holdT s after, then fades over fadeT s. Cream,
     // alpha at the ball (fading to fadeTo x along it), soft edges; width w0 m at the ball + wK m per m, at most wMax m
     // It ends at the full-power landing spot (with the Landing guide on, round 8: no ring there; off: lenNoGuide m) or puttPast m
@@ -1726,13 +1744,16 @@
             // the club's own clock starts at this substep; tau from 0, T_est from the finger samples so far
             const D = FEEL.down;
             CV.tau = 0; CV.tr0 = CV.tSub - dt; CV.a0 = CV.a; CV.v0top = CV.v;
-            CV.Traw = clamp(fingerCross(s) + D.arrive - CV.tr0, D.Tmin, D.Tmax0); CV.Test = CV.Traw;
+            CV.Traw = clamp(fingerCross(s) + D.arrive - CV.tr0, FEEL.commit.floor, D.Tmax0); CV.Test = CV.Traw;
             Snd.whooshStart(Math.min(s.power, 1));
           }
         }
         // the club follows the finger: its backswing is the pull fraction (round 7: the shot's power is curved, the club is not)
-        if (sp.type === 'putter') springTo(Math.min(s.pull, 1.12) * sp.aTop, FEEL.back.putterOmega, dt);
-        else springTo(Math.min(s.pull, 1.12) * sp.aTop, FEEL.back.omega, dt, FEEL.back.zeta);
+        {
+          const w = sp.type === 'putter' ? FEEL.back.putterOmega : FEEL.back.omega, z = FEEL.back.zeta;
+          CV.tg += (CV.tgV || 0) * dt; CV.tgV2 += ((CV.tgV || 0) - CV.tgV2) * (1 - Math.exp(-dt / FEEL.back.ffTau));
+          CV.v += (w * w * (CV.tg - CV.a) + 2 * z * w * (CV.tgV2 * FEEL.back.ff - CV.v)) * dt; CV.a += CV.v * dt;
+        }
         const bT = sp.bTop * E.smoothstep(FEEL.back.hingeFrom, FEEL.back.hingeTo, CV.a / sp.aTop);
         // back from an aborted downswing: the wrists ease onto the backswing hinge instead of snapping
         if (CV.bBack) { CV.b += (bT - CV.b) * (1 - Math.exp(-dt / FEEL.down.bEase)); if (Math.abs(bT - CV.b) < 0.1) CV.bBack = false; }
@@ -1753,7 +1774,7 @@
         const D = FEEL.down;
         CV.t += dt;
         // a new finger sample only moves the predicted arrival; T_est follows it through a low-pass, so it changes the pace
-        if (s.useq !== CV.pseq) { CV.pseq = s.useq; CV.Traw = clamp(fingerCross(s) + D.arrive - CV.tr0, D.Tmin, D.Tmax); }
+        if (s.useq !== CV.pseq) { CV.pseq = s.useq; CV.Traw = clamp(fingerCross(s) + D.arrive - CV.tr0, FEEL.commit.floor, D.Tmax); }
         CV.Test += (CV.Traw - CV.Test) * (1 - Math.exp(-dt / D.tauLP));
         const el = CV.tSub - CV.tr0;
         CV.tau = Math.min(1, CV.tau + (1 - CV.tau) / Math.max(CV.Test - el, D.remMin) * dt);
@@ -1810,7 +1831,8 @@
       if (fromDown && vD > 0) {
         const vH = vD * FEEL.down.impactGain, Tm = 2 * CV.aS / (vD + vH);
         CV.v0 = -vD;
-        if (Tm <= C.max) { CV.Tc = Math.max(1e-3, Tm); CV.v1 = -vH; } else { CV.Tc = C.max; CV.v1 = -(2 * CV.aS / C.max - vD); }
+        const mx = Math.max(C.max, C.floor - (CV.tSub - CV.tr0));   // round 9
+        if (Tm <= mx) { CV.Tc = Math.max(1e-3, Tm); CV.v1 = -vH; } else { CV.Tc = mx; CV.v1 = -(2 * CV.aS / mx - vD); }
         return;
       }
       CV.Tc = clamp(C.base + CV.aS * C.perDeg, C.min, C.max); CV.v1 = -C.v1Gain * CV.aS / CV.Tc - C.v1Add;
@@ -1835,21 +1857,73 @@
     const P = G.pendingShot; G.pendingShot = null;
     setFollow(P ? P.power : 1);
     CV.hit = true;
+    if (P && !isPutter()) G.kick = FEEL.power9.kickFov * Math.min(1, P.power) ** 2;
     if (P) takeShot(P.power, P.dev, P.tempoMul, P.f);
+  }
+  // round 9 motion blur: the club's angles over the last few substeps, and the fan they swept (in the swing plane's own frame)
+  const BL = { n: 0, a: new Float32Array(32), ab: new Float32Array(32), t: new Float64Array(32), cols: 14 };
+  function blurPush(t) { const i = BL.n++ % 32; BL.a[i] = CV.a; BL.ab[i] = CV.a + CV.b; BL.t[i] = t; }
+  const blurMesh = (() => {
+    const N = BL.cols, g = new THREE.BufferGeometry(), I = [];
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 9), 3)); g.setAttribute('al', new THREE.BufferAttribute(new Float32Array(N * 3), 1));
+    for (let i = 0; i < N - 1; i++) for (let r = 0; r < 2; r++) { const q = i * 3 + r; I.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
+    g.setIndex(I);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(0xfff0b0) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'attribute float al; varying float vA; void main() { vA = al; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 col; varying float vA; void main() { gl_FragColor = vec4(col, vA); }' }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 5; planeG.add(m); return m;
+  })();
+  // round 9: the club's shadow on the ground, one ribbon from the grip to the head thrown along the sun, laid on the drawn ground
+  const SHN = 14, shadeMesh = (() => {
+    const g = new THREE.BufferGeometry(), I = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SHN * 6), 3));
+    for (let i = 0; i < SHN - 1; i++) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(I);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0c2410, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -30 }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); return m;
+  })();
+  const _sa = new V3(), _sb = new V3();
+  function drawClubShadow() {
+    const sp = CV.spec, P = shadeMesh.geometry.attributes.position.array, L = sunL.position, k = 1 / Math.max(0.45, L.y);   // a low sun's shadow is kept from running away
+    curClub.grp.updateWorldMatrix(true, false);
+    let px = 0, pz = 0;
+    for (let i = 0; i < SHN; i++) {
+      const head = i >= 9, u = head ? 0.96 + (i - 9) * 0.02 : i / 8 * 0.955;
+      const at = (v, q) => { v.set(-CV.bend * q * q, -sp.Ls * q, 0).applyMatrix4(curClub.grp.matrixWorld); const g0 = hFast(v.x, v.z), h = Math.max(0, v.y - g0); v.x -= L.x * k * h; v.z -= L.z * k * h; v.y = hFast(v.x, v.z) + visOff(v.x, v.z, 0) + 0.006; return v; };
+      const a = at(_sa, u); if (i < SHN - 1) { const b = at(_sb, Math.min(1.06, u + 0.02)); const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); if (l > 1e-5) { px = -dz / l; pz = dx / l; } }
+      const w = head ? [0.03, 0.055, 0.06, 0.05, 0.015][i - 9] * (sp.type === 'driver' || sp.type === 'putter' ? 1.25 : 0.85) : (u < 0.28 ? 0.02 : 0.013);
+      P[i * 6] = a.x + px * w; P[i * 6 + 1] = a.y; P[i * 6 + 2] = a.z + pz * w; P[i * 6 + 3] = a.x - px * w; P[i * 6 + 4] = a.y; P[i * 6 + 5] = a.z - pz * w;
+    }
+    shadeMesh.geometry.attributes.position.needsUpdate = true; shadeMesh.visible = true;
+  }
+  function drawBlur(now) {
+    const B = FEEL.blur, sp = CV.spec; blurMesh.visible = false;
+    if (sp.type === 'putter' || BL.n < 32 || CV.phase === 'address' || CV.phase === 'finish') return;
+    const at = (q) => (BL.n - 1 - q) % 32; let m = 0; while (m < 30 && now - BL.t[at(m + 1)] <= Math.max(B.win, Math.min(0.09, (G.lastDt || 0) * 1.6))) m++;   // at 30 frames a second the fan covers the longer gap
+    if (m < 2) return;
+    const swept = Math.abs(BL.ab[at(0)] - BL.ab[at(m)]), k = E.smoothstep(B.v0, B.v1, swept / Math.max(1e-3, BL.t[at(0)] - BL.t[at(m)]));
+    if (k <= 0.01) return;
+    const P = blurMesh.geometry.attributes.position.array, A = blurMesh.geometry.attributes.al.array, N = BL.cols, d0 = sp.Ls * B.from, d1 = sp.Ls * 0.84, d2 = sp.Ls * 1.02;
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), f = u * m, q = Math.min(m - 1, Math.floor(f)), w = f - q, a = lerp(BL.a[at(q)], BL.a[at(q + 1)], w) * D2R, ab = lerp(BL.ab[at(q)], BL.ab[at(q + 1)], w) * D2R;
+      const sx = -sp.rArm * Math.sin(a), sy = -sp.rArm * Math.cos(a), fade = (1 - u) * (1 - u) * k * B.alpha;
+      for (let r = 0; r < 3; r++) { const d = r === 0 ? d0 : r === 1 ? d1 : d2, o = (i * 3 + r) * 3; P[o] = sx - d * Math.sin(ab); P[o + 1] = sy - d * Math.cos(ab); P[o + 2] = 0; A[i * 3 + r] = r === 0 ? 0 : r === 1 ? fade * 0.22 : fade; }
+    }
+    blurMesh.geometry.attributes.position.needsUpdate = blurMesh.geometry.attributes.al.needsUpdate = true; blurMesh.visible = true;
   }
   function updateClub(dt) {
     const m = G.mode;
     let show = !!(G.round && G.hole) && (m === 'intro' || m === 'aim' || m === 'swing' || m === 'impact');
     if (CV.shot && G.shot && (m === 'flight' || m === 'settle')) show = G.shot.putt || (m === 'flight' && G.ball.t < 2.4);
-    clubRoot.visible = show;
+    clubRoot.visible = show; if (!show) shadeMesh.visible = false;
     if (!show) return;
     if (CV.ci !== G.club && CV.phase === 'address' && !CV.shot) setupClub(G.club);
     if (!CV.spec) setupClub(G.club);
     // small fixed steps keep the springs stable at any frame rate. Contact does not stop the loop: the club carries on into the
     // follow-through for the rest of the frame (subRem: club time left in this frame after the current substep)
     CV.hit = false;
+    // round 9: the backswing's target glides from where it was to the finger's latest pull over this frame
+    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, 1.12) * CV.spec.aTop; if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
     let rem = dt; const tEnd = performance.now() / 1000;
-    while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); rem -= h; }
+    while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); blurPush(CV.tSub); rem -= h; }
     // the whoosh follows the club's speed
     const ab = CV.a + CV.b;
     if (CV.phase === 'address' || CV.phase === 'finish') Snd.whooshStop();
@@ -1873,6 +1947,7 @@
     curClub.grp.position.set(-sp.rArm * Math.sin(a), -sp.rArm * Math.cos(a), 0);
     curClub.grp.rotation.set(0, 0, -(a + b));
     applyFlex(curClub, CV.bend);
+    drawBlur(tEnd); drawClubShadow();
   }
 
   /* =================== audio =================== */
@@ -2222,7 +2297,7 @@
       else shape = ad > 0.42 ? 'HOOK' : 'DRAW';
       G.shot.label = [shape].concat(tags).join(' · ');
     }
-    G.flash = { x: G.flashAt ? G.flashAt.x : VW / 2, y: G.flashAt ? G.flashAt.y : VH * 0.7, t: 0, perfect };
+    G.flash = null;
     G.flashAt = null;
     // the ball moves on the contact frame by exactly the time since contact (one step now, the rest interpolated); the flight
     // update adds this frame's sdt, so it is taken back off here. A direct call (no club contact this frame) steps once
@@ -2779,8 +2854,8 @@
       '8I': { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, '9I': { back: 9.61, up: 1.119, down: -1.263, fov: 40 },
       PW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, GW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 },
       SW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, LW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 } },
-    preset: { close: { k: 1 / 1.4 }, high: { horizonY: 0.375 } }, puttHighK: 1.7,
-    putt: { back0: 1.9, backK: 0.2, up0: 0.85, upK: 0.075, dMax: 4, look0: 1.2, lookK: 0.75, lookMax: 10, lookDown: 0.2 } };
+    preset: { close: { k: 1 / 1.4 }, std: { horizonY: 0.42 }, high: { horizonY: 0.335 } }   /* round 9: all three higher (std was 0.505, high 0.375) */, puttHighK: 1.7,
+    putt: { back0: 1.9, backK: 0.2, up0: 1.05, upK: 0.095, dMax: 4, look0: 1.2, lookK: 0.75, lookMax: 10, lookDown: 0.2 } };
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
   function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
@@ -2789,11 +2864,11 @@
   function addrFor(ci, preset) {
     const A = ADDR.club[E.CLUBS[ci].id] || ADDR.club.DR, p = preset || camPreset(), o = _addr;
     o.fov = A.fov;
-    if (p === 'close') { const k = ADDR.preset.close.k; o.back = A.back * k; o.up = A.up * k; o.down = solveDown(o.back, o.up, o.fov); }
-    else if (p === 'high') {
-      const t = Math.tan(A.fov * D2R / 2), d = Math.hypot(A.back, A.up), dep = Math.atan((2 * ADDR.ballY - 1) * t) + Math.atan((1 - 2 * ADDR.preset.high.horizonY) * t);
+    {
+      const t = Math.tan(A.fov * D2R / 2), d = Math.hypot(A.back, A.up) * (p === 'close' ? ADDR.preset.close.k : 1), hy = (p === 'high' ? ADDR.preset.high : ADDR.preset.std).horizonY;
+      const dep = Math.atan((2 * ADDR.ballY - 1) * t) + Math.atan((1 - 2 * hy) * t);
       o.back = d * Math.cos(dep); o.up = d * Math.sin(dep); o.down = solveDown(o.back, o.up, o.fov);
-    } else { o.back = A.back; o.up = A.up; o.down = A.down; }
+    }
     return o;
   }
   // the putting camera for a putt of d m (above the ball, behind it along the line): address and the roll share it
@@ -2993,7 +3068,14 @@
   }
   function camHardSet() { cam.pos.copy(cam.tPos); cam.look.copy(cam.tLook); cam.vel.set(0, 0, 0); cam.lvel.set(0, 0, 0); cam.fov = cam.tFov; cam.fovV = 0; }
   function applyLens() {
-    if (Math.abs(camera.fov - cam.fov) > 1e-6) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+    const f = cam.fov * (1 - FEEL.power9.loadFov * (G.load || 0)) + (G.kick || 0);   // round 9: the lens leans in with the pull and opens at contact
+    if (Math.abs(camera.fov - f) > 1e-6) { camera.fov = f; camera.updateProjectionMatrix(); }
+  }
+  function stepPower9(dt) {
+    const P = FEEL.power9, full = !isPutter(), s = G.swing, to = full && (G.mode === 'swing' && s || G.mode === 'impact') ? Math.min(1, s ? s.pull : CV.a / CV.spec.aTop) : 0;
+    G.load = (G.load || 0) + (to - (G.load || 0)) * (1 - Math.exp(-dt / P.loadTau)); if (G.load < 1e-4) G.load = 0;
+    G.kick = (G.kick || 0) * Math.exp(-dt / P.kickTau); if (G.kick < 1e-3) G.kick = 0;
+    if (G.mode === 'swing' && s && full) { if (s.pull >= 1 && !s.tick9) { s.tick9 = true; Snd.play('tick'); } else if (s.pull < 0.97) s.tick9 = false; }
   }
   function updateCamera(dt) {
     if (G.freeCam) { camera.position.copy(G.freeCam.pos); camera.lookAt(G.freeCam.look); return; }
@@ -3040,7 +3122,7 @@
     const sdt = dt; G.sdt = sdt;   // round 8: no slow motion, the shot always runs in real time
     stepAfter();
     // the club steps before the mode logic so a contact this frame starts the ball flying this frame
-    updateClub(sdt);
+    updateClub(sdt); stepPower9(sdt);
     // ambient birds
 
     cam.tFov = ADDR.fov0;   // the address and intro cameras set their own fov below
@@ -3077,7 +3159,7 @@
           if (k.right) { G.aim -= rate * dt; G.previewDirty = true; }
         }
         // round 6: the aim coasts after a drag; the camera's yaw springs after the aim
-        stepAimCoast(dt); stepCamYaw(dt);
+        stepAimDrag(dt); stepAimCoast(dt); stepCamYaw(dt);
         if (G.look) lookCam(dt); else addressCam();
         break;
       }
@@ -3256,12 +3338,18 @@
   }
   // aim drag: only the sideways part turns the aim (putter finer); on release it coasts (FEEL.aim)
   function aimSens() { return isPutter() ? FEEL.aim.puttSens : FEEL.aim.sens; }
-  function startAimDrag(p, x, now) { G.aimDrag = { id: p.id, x0: p.x0, a0: G.aim, hist: [[p.t0, G.aim]] }; aimDragTo(x, now); }
+  function startAimDrag(p, x, now) { G.aimDrag = { id: p.id, x: p.x0, t: p.t0, v: 0, to: G.aim, hist: [[p.t0, G.aim]] }; aimDragTo(x, now); }
   function aimDragTo(x, now) {
-    const d = G.aimDrag;
-    G.aim = d.a0 - (x - d.x0) * aimSens(); G.previewDirty = true; G.beamT = 0;
-    d.hist.push([now, G.aim]);
-    while (d.hist.length > 2 && now - d.hist[1][0] > FEEL.aim.velWin * 1000) d.hist.shift();   // ms clock, s tuning
+    const d = G.aimDrag, A = FEEL.aim, dx = x - d.x, dtS = Math.max(0.004, (now - d.t) / 1000);
+    d.v += (Math.abs(dx) / dtS - d.v) * (1 - Math.exp(-dtS / 0.04)); d.x = x; d.t = now;
+    d.to -= dx * aimSens() * lerp(A.slow, 1, E.smoothstep(A.v0, A.v1, d.v)); G.beamT = 0;
+    d.hist.push([now, d.to]);
+    while (d.hist.length > 2 && now - d.hist[1][0] > A.velWin * 1000) d.hist.shift();   // ms clock, s tuning
+  }
+  // each frame: the aim eases to where the finger has put it
+  function stepAimDrag(dt) {
+    const d = G.aimDrag; if (!d) return;
+    const e = (d.to - G.aim) * (1 - Math.exp(-dt / FEEL.aim.tau)); if (Math.abs(e) > 1e-7) { G.aim += e; G.previewDirty = true; G.beamT = 0; }
   }
   function endAimDrag(now) {
     const d = G.aimDrag; G.aimDrag = null; if (!d) return;
@@ -3269,13 +3357,14 @@
     let v = 0;
     if (now - l[0] <= A.velWin * 1000) { const f = h[0], dt = (l[0] - f[0]) / 1000; if (dt > 1e-3) v = (l[1] - f[1]) / dt; }
     v = clamp(v, -A.coastMax, A.coastMax);
-    G.aimCoast = Math.abs(v) > 1e-3 ? { v, t: 0 } : null; G.beamT = 0;
+    G.aimCoast = Math.abs(v) > 1e-3 || Math.abs(d.to - G.aim) > 1e-5 ? { v, t: 0, rest: d.to - G.aim } : null; G.beamT = 0;   // rest: what the ease still owes
   }
   // the coast: aim speed v e^(-t/coastTau), stopped at coastT s (exact integral per frame)
   function stepAimCoast(dt) {
     const c = G.aimCoast; if (!c) return;
     const A = FEEL.aim, t1 = Math.min(c.t + dt, A.coastT);
     G.aim += c.v * A.coastTau * (Math.exp(-c.t / A.coastTau) - Math.exp(-t1 / A.coastTau));
+    { const g = c.rest * (1 - Math.exp(-dt / A.tau)); G.aim += g; c.rest -= g; }
     c.t = t1; G.previewDirty = true;
     if (c.t >= A.coastT) G.aimCoast = null;
   }
