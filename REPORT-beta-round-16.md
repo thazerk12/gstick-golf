@@ -35,7 +35,7 @@ The 7-iron and sand wedge moved the same way (downswing 208 ms, finish at 258-27
 
 At 30 fps: the driver's downswing is 7 frames (8 before) and the biggest frame jump 187 pt (166 before). That's the cost of the quicker downswing, and it's the main reason for the 30 fps note.
 
-**Pulls and fades, from your shot log** (your 47 full swings replayed through the new rules): of the 30 full-power swings, 24 swiped left (pull-fade), 1 right and 5 straight before. Now 7 swipe left, 6 right and 17 straight, so the misses go both ways instead of always left. Your 17 chips stay about as they were (11 straight before and after).
+**Pulls and fades, from your shot log** (your 47 full swings replayed through the new rules): of the 30 full-power swings, 24 swiped left (pull-fade), 1 right and 5 straight before. Now 8 swipe left, 6 right and 16 straight, so the misses go both ways instead of mostly left. Your 17 chips stay about as they were (11 straight before and after).
 
 **With a simulated thumb** (30 driver swings, plus or minus 6 px of random wobble), drifting 20 px left over the flick: 30 of 30 pull-fades before; now 0 of the last 20, and all 20 PURE. A straight thumb: no change.
 
