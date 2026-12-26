@@ -99,6 +99,19 @@
     { key: 'torrey-north', name: 'Torrey Pines North', real: true, par: 72, greenK: 0.5, file: 'courses/torrey-north.js' },
     { key: 'sawgrass-stadium', name: 'TPC Sawgrass', real: true, par: 72, file: 'courses/sawgrass-stadium.js' },
     { key: 'old-course', name: 'The Old Course', real: true, par: 72, file: 'courses/old-course.js' },
+    // round 13: nine more real courses, same way (append only). The Little Course is nine par 3s, the tutorial-sized course:
+    // its event is tier 1 with a cut of +4 (`tier`, `cut`; the others take the real-course defaults, tier 6 and +8)
+    { key: 'little-course', name: 'The Little Course', real: true, par: 27, tier: 1, cut: 4, file: 'courses/little-course.js' },
+    { key: 'legends-north', name: 'Legends North', real: true, par: 72, file: 'courses/legends-north.js' },
+    { key: 'legends-south', name: 'Legends South', real: true, par: 71, file: 'courses/legends-south.js' },
+    { key: 'franklin-bridge', name: 'Franklin Bridge', real: true, par: 70, file: 'courses/franklin-bridge.js' },
+    { key: 'grey-oaks-palm', name: 'Grey Oaks Palm', real: true, par: 72, file: 'courses/grey-oaks-palm.js' },
+    { key: 'sage-valley', name: 'Sage Valley', real: true, par: 72, file: 'courses/sage-valley.js' },
+    { key: 'santaluz', name: 'Santaluz', real: true, par: 71, file: 'courses/santaluz.js' },
+    // Royal Melbourne: no lidar there, so its ground is a 30 m elevation model, and its greens come out as tilted planes up to 14%;
+    // greenK 0.4 brings the steepest to Augusta's steepest (about 5.5%)
+    { key: 'royal-melbourne-west', name: 'Royal Melbourne West', real: true, par: 72, greenK: 0.4, file: 'courses/royal-melbourne-west.js' },
+    { key: 'royal-melbourne-composite', name: 'Royal Melbourne Composite', real: true, par: 72, greenK: 0.4, file: 'courses/royal-melbourne-composite.js' },
   ];
   const REAL = 4, REAL_TIER = 6;
   const isReal = (idx) => !!(COURSES[idx] && COURSES[idx].real);
@@ -1107,9 +1120,12 @@
   // results and a round left half played still work
   EVENTS.push({ idx: 24, course: REAL, tier: REAL_TIER, cutRel: 8, name: COURSES[REAL].name });
   // round 11: one 18-hole event per new real course, open from the start like Augusta (tier and cut as Augusta's)
-  for (let c = 5; c < COURSES.length; c++) EVENTS.push({ idx: EVENTS.length, course: c, tier: REAL_TIER, cutRel: 8, name: COURSES[c].name });
+  // round 13: the same loop adds EVENTS[31..39] for COURSES[11..19]; a course's own `tier` and `cut` win (the Little Course only)
+  for (let c = 5; c < COURSES.length; c++) EVENTS.push({ idx: EVENTS.length, course: c, tier: COURSES[c].tier || REAL_TIER, cutRel: COURSES[c].cut != null ? COURSES[c].cut : 8, name: COURSES[c].name });
   // the tour: the nine six-hole events in order, then the real courses (open from the start), easiest first by slope rating
-  const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 28, 27, 29, 30, 25, 26, 24];
+  // round 13: the Little Course first, then Legends North and South, then the other new ones (Franklin Bridge, Santaluz, Royal
+  // Melbourne West and Composite, Grey Oaks Palm, Sage Valley), then round 11's real courses in their old order
+  const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 31, 32, 33, 34, 37, 38, 39, 35, 36, 28, 27, 29, 30, 25, 26, 24];
 
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,

@@ -109,6 +109,35 @@
     pine: [0x4c6a3a, 0x56743f], leaves: [0x6a8040, 0x75894a], hill: 0x9fa475, hill2: 0xb1b49c, ridgeTop: 0xb7b882, far: 0x5f8496, land: 0x8f9a60,
     style: 'coast', coast: { lines: [{ e: 1790, n: 650, brg: 123 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay; the Eden estuary
   });
+  // round 13: the nine more real courses. Middle Tennessee (the Little Course, Legends, Franklin Bridge): rolling hardwood country,
+  // cedars for the pines, white sand, rolling hills round it
+  const TENNESSEE = Object.assign({}, THEMES.meadow, {
+    skyTop: 0x579fd6, fog: 0xd9e8ee, hemiGround: 0x7a9653,
+    fairway: 0x94cb56, fairway2: 0x89c24d, first: 0x7cb546, rough: 0x67a03e, rough2: 0x71aa44, deep: 0x548636,
+    sand: 0xfbf4e0, sandRim: 0xd6c59e, straw: 0xa07a52, bank: 0x8b8a58, bed: 0x3d7f88, water: 0x4fa9bd, waterDeep: 0x2a7896,
+    leaves: [0x5c9a42, 0x68a64a, 0x4e8a3a, 0x77ad4f, 0x5a9440], pine: [0x3e7344, 0x487e4b, 0x35683d],
+    hill: 0x6a9a52, hill2: 0x86a0ad, ridgeTop: 0x80ae60, far: 0x588e47, style: 'tennessee',
+  });
+  THEMES['little-course'] = THEMES['legends-north'] = THEMES['legends-south'] = THEMES['franklin-bridge'] = TENNESSEE;
+  // Naples, Florida: as Sawgrass (flat, palms and lakes), the lakes a little bluer
+  THEMES['grey-oaks-palm'] = Object.assign({}, THEMES['sawgrass-stadium'], { water: 0x44949f, waterDeep: 0x266576, bed: 0x2e5e5a });
+  // Sage Valley, South Carolina: Augusta's flat pine country, darker longleaf pines, pine straw, white sand
+  THEMES['sage-valley'] = Object.assign({}, THEMES.augusta, { sand: 0xfdf8ec, straw: 0xb67b4e, pine: [0x4a8b44, 0x55974a, 0x3f7e3d] });
+  // Santaluz, inland San Diego: tan chaparral hills, dry deep rough, blue far ranges
+  THEMES.santaluz = Object.assign({}, COAST_CA, {
+    rough: 0x739f45, rough2: 0x7ca84a, deep: 0x9a9a5c, sand: 0xf3e3b8, sandRim: 0xcdb78a, straw: 0xab9566,
+    leaves: [0x6a8a46, 0x75944c, 0x5d7c40], pine: [0x4f7a42, 0x5a8748],
+    hill: 0xb0a376, hill2: 0x9fa9b4, ridgeTop: 0xc2b386, far: 0x96985f, style: 'chaparral',
+  });
+  delete THEMES.santaluz.coast;
+  // Royal Melbourne, the Melbourne sandbelt: firm pale fairways, heath rough, golden sand, grey-green gums, flat with low tree lines
+  THEMES['royal-melbourne-west'] = THEMES['royal-melbourne-composite'] = Object.assign({}, THEMES.meadow, {
+    skyTop: 0x5c9fd0, fog: 0xdfe7e6, hemiGround: 0x8a9358,
+    fairway: 0x9fc65c, fairway2: 0x95bd54, first: 0x8db24d, rough: 0x879a52, rough2: 0x90a25a, deep: 0x7a8048,
+    sand: 0xf4e4b8, sandRim: 0xcfb37e, straw: 0x9a8058, bank: 0x86805a, bed: 0x3c6a6a, water: 0x4f98a8, waterDeep: 0x2b6a80,
+    trunk: 0x9a8a78, leaves: [0x6f8a5a, 0x7a9462, 0x627d50, 0x84996a], pine: [0x4f6e45, 0x5a7a4c],
+    hill: 0x7f9460, far: 0x6c8a58, style: 'florida',
+  });
   const css = (hex) => '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
   const rgba = (hex, a) => 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + a + ')';
   // brand palette (the same values are CSS variables in the page); the HUD, club, tracer, pin marker and logo use only these
@@ -1083,6 +1112,13 @@
       ring(R * 0.5, 40, (a) => 6 + fbm(a, 3) * 5, th.far, th.hill);
       spires(R * 0.5, 420, 18, 32, 0x5d8f4c, 0x81);
       spires(R * 0.72, 380, 26, 42, 0x7fa98a, 0x82);
+    } else if (st === 'tennessee') {   // round 13: Middle Tennessee: rolling wooded hills all round, a softer blue ridge behind, no peaks
+      ring(R * 0.62, 50, (a) => 12 + fbm(a, 3) * 22, th.far, th.hill);
+      spires(R * 0.62, 420, 18, 34, 0x4f8a44, 0x91);
+      ring(R * 0.95, 80, (a) => 30 + fbm(a, 7) * 40, th.hill2, th.hill2);
+    } else if (st === 'chaparral') {   // round 13: inland San Diego: tan hills near, blue-grey ranges further out, no snow
+      ring(R * 0.78, 60, (a) => 18 + fbm(a, 3) * 42, th.hill, th.ridgeTop);
+      range(R * 1.15, 23, 70, 160, 1.1, 0x9a9f8e, 0xa3adba, 1e9, 0x93);
     } else if (st === 'forest') {
       ring(R * 0.78, 60, (a) => 30 + fbm(a, 3) * 55, th.far, th.hill);
       range(R * 1.12, 26, 135, 300, 0.95, 0x8a9f70, 0x9aacba, 120, 0x77);
@@ -1226,6 +1262,7 @@
   CLOUD['pebble-beach'] = CLOUD['cypress-point'] = CLOUD['torrey-south'] = CLOUD['torrey-north'] = { n: 20, lit: 0xffffff, shade: 0xc9d3de, base: 0xb3bfcc, h0: 190, h1: 460 };
   CLOUD['sawgrass-stadium'] = { n: 30, lit: 0xffffff, shade: 0xc2ccd8, base: 0xa9b6c4, h0: 230, h1: 520 };
   CLOUD['old-course'] = CLOUD.links;
+  CLOUD['royal-melbourne-west'] = CLOUD['royal-melbourne-composite'] = { n: 24, lit: 0xffffff, shade: 0xc7d0da, base: 0xb0bccb, h0: 200, h1: 480 };   // round 13
   const cloudSrc = new THREE.IcosahedronGeometry(1, 1).attributes.position.array;
   const matCloud = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   function buildClouds(hole, th, group, sun) {
