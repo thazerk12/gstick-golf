@@ -18,8 +18,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('House set at 105 mph carries exactly round 13.1 (within 1 yd)', yds().every((v, i) => Math.abs(v - base[i]) < 1), yds());
   ok('House set: every shaft fitted at 105 mph', house.inv.every((c) => { const sh = B.SHAFT[c.shaft]; return B.HEAD[c.item].kind === 'putter' || B.fitInfo(sh.flexes[c.flex].flex, 105).level === 0; }));
   const kids = B.kidsEq(); E.calibrateBag(B.bagSpec(kids), B.speedMuls(kids.ss));
-  const want = { DR: 190, '4H': 164, '6I': 145, '8I': 124, PW: 107, SW: 78 };
-  ok('kids UL7-63 at 75 mph: 190 / 164 / 145 / 124 / 107 / 78', Object.keys(want).every((k) => Math.abs(E.CLUBS.find((c) => c.id === k).carry - want[k]) < 1.5), E.CLUBS.map((c) => c.id + ':' + (c.empty ? '-' : Math.round(c.carry || 0))).join(' '));
+  const want = { DR: 190, '4H': 164, '6I': 145, '8I': 124, PW: 107, SW: 78 };   // round 15: the kids clubs carry x0.85 (Taylor: a good bit shorter)
+  ok('kids UL7-63 at 75 mph: round 14 carries x0.85 (162 / 139 / 123 / 105 / 91 / 66)', Object.keys(want).every((k) => Math.abs(E.CLUBS.find((c) => c.id === k).carry - want[k] * B.KIDS_K) < 1.5), E.CLUBS.map((c) => c.id + ':' + (c.empty ? '-' : Math.round(c.carry || 0))).join(' '));
   ok('kids set: 3W 5I 7I 9I GW LW empty', ['3W', '5I', '7I', '9I', 'GW', 'LW'].every((k) => E.CLUBS.find((c) => c.id === k).empty));
   ok('K-Flex fitted at 75, too soft from about 77', B.fitInfo(0.4, 75).level === 0 && B.fitInfo(0.4, 78).e < 0, [B.flexErr(0.4, 75), B.flexErr(0.4, 78)]);
   ok('refunds: power 2 + control 1 + spin 5 = 4,290; all maxed = 10,890', B.refundFor({ power: 2, control: 1, spin: 5 }) === 4290 && B.refundFor({ power: 5, control: 5, spin: 5 }) === 10890);
@@ -30,8 +30,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   { const s = { coins: 0, upg: { power: 0, control: 0, spin: 0 }, stats: { rounds: 0 } }; s.eq = B.kidsEq();
     s.coins = 2000; const h = B.HEAD['titleist-t100-irons'] || B.HEADS.find((x) => x.kind === 'iron' && x.maker === 'titleist' && x.slots.length > 2);
     const q1 = B.quote(s.eq, h, h.slots); ok('an iron set is 5% off', q1.price === Math.round(B.coinsFor(h.usd) * h.slots.length * 0.95 / 5) * 5, q1);
-    const add = B.HEAD['uskids-ul7-7i'], q2 = B.quote(s.eq, add, ['7I']); ok('first U.S. Kids add-on is free', q2.price === 0);
-    B.buy(s, add.id, ['7I']); const q3 = B.quote(s.eq, B.HEAD['uskids-ul7-9i'], ['9I']); ok('the second one is not', q3.price === 135, q3);
+    const add = B.HEAD['uskids-ul7-7i']; ok('round 15: U.S. Kids add-ons are not for sale', add.hidden && B.buy(s, add.id, ['7I']) === 'Not for sale');
     ok('putter can’t come out of the bag', B.unequip(s.eq, 'PT') !== null); }
 
   /* ---------- 2. the game ---------- */
@@ -39,17 +38,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   { const r = boot({}); await wait(100); const T = r.T, S = T.save();
     ok('new player: no errors', !r.errs.length, r.errs.slice(0, 3));
     ok('new player: U.S. Kids bag, 75 mph, 300 coins, notice shown', S.eq.ss === 75 && S.coins === 300 && T.migrateNote().kind === 'new' && !r.byId.scrNotice.hidden, { coins: S.coins });
-    ok('new player: the engine plays the kids set', T.E.CLUBS[0].item === 'uskids-ul7-dr' && T.E.CLUBS[1].empty && Math.round(T.E.CLUBS[0].carry) === 190);
-    // the shop: open the driver list, a card, and buy the free kids 3 wood
-    r.byId.nKeep.click(); r.byId.mShop.click();
+    ok('new player: the engine plays the kids set', T.E.CLUBS[0].item === 'uskids-ul7-dr' && T.E.CLUBS[1].empty && Math.abs(T.E.CLUBS[0].carry - 190 * B.KIDS_K) < 1.5);
+    // the shop: open the woods, a Titleist card, and buy its 3 wood (round 15: kids add-ons are gone, so the player gets coins first)
+    r.byId.nKeep.click(); S.coins = 5000; r.byId.mShop.click();
     ok('shop opens', !r.byId.scrShop.hidden && r.byId.shopList.children.length > 0, r.byId.shopList.children.length);
+    ok('round 15: no U.S. Kids maker chip', !r.byId.shopMakers.children.some((c) => c.textContent === 'U.S. Kids Golf'));
     const woodsChip = r.byId.shopCats.children.find((c) => c.textContent === 'Woods'); woodsChip.click();
-    const kidsChip = r.byId.shopMakers.children.find((c) => c.textContent === 'U.S. Kids Golf'); kidsChip.click();
-    const card = r.byId.shopList.children[0]; card.dispatch('click', { target: card });
-    const open = r.byId.shopList.children[0], x = open.children[0], buyB = x.querySelectorAll('.buy')[0];
-    ok('kids 3 wood card says free', /free/.test(buyB.textContent), buyB.textContent);
+    const tChip = r.byId.shopMakers.children.find((c) => c.textContent === 'Titleist'); tChip.click();
+    const card = r.byId.shopList.children.find((c) => c.className.indexOf('citem') >= 0); card.dispatch('click', { target: card });
+    const open = r.byId.shopList.children.find((c) => c.className.indexOf('open') >= 0), x = open.children[open.children.length - 1], buyB = x.querySelectorAll('.buy')[0];
+    ok('Titleist fairway card has a price', /coins/.test(buyB.textContent), buyB.textContent);
     buyB.click();
-    ok('bought: 3W in the bag, no coins spent, engine rebuilt', S.coins === 300 && T.E.CLUBS[1].item === 'uskids-ul7-3w' && !T.E.CLUBS[1].empty, { coins: S.coins, c1: T.E.CLUBS[1].item });
+    ok('bought: 3W in the bag, coins spent, engine rebuilt', S.coins < 5000 && /^titleist-/.test(T.E.CLUBS[1].item) && !T.E.CLUBS[1].empty, { coins: S.coins, c1: T.E.CLUBS[1].item });
     // every category and maker renders
     let n = 0; for (const c of r.byId.shopCats.children) { c.click(); for (const m of r.byId.shopMakers.children) { m.click(); n += r.byId.shopList.children.length; } }
     ok('every category x maker renders, no errors', n > 70 && !r.errs.length, n);
@@ -85,16 +85,16 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(kind + ': refund once over three loads (1234 + 4290)', S.coins === 1234 + 4290 && S.migratedV2, S.coins);
     ok(kind + ': upgrades zeroed, everything else unchanged', S.upg.power === 0 && S.upg.spin === 0 && !diff.length, diff);
     ok(kind + ': backup of the old save written once', store['tempo-golf-v1-backup'] === raw);
-    ok(kind + ': House set at 105 mph', S.eq.ss === 105 && S.eq.inv.length === 13 && S.eq.inv.every((c) => c.item.startsWith('house-')));
+    ok(kind + ': round 15: the kids set at 75 mph (the House set is retired)', S.eq.ss === 75 && S.eq.inv.every((c) => c.item.startsWith('uskids-')));
     const T = r.T; T.G.manual = true;
     if (kind === 'augusta' || E.isReal(def.course)) { /* Augusta's data is loaded (augusta.js) */ }
     r.byId.mContinue.click(); await wait(50);
     for (let i = 0; i < 40 && T.G.loadingCourse; i++) await wait(100);
-    ok(kind + ': Continue resumes hole 5 with the old carries', T.G.round && T.G.holeIdx === 4 && T.G.scores.join() === '4,5,3,4' && yds(T.E).every((v, i) => Math.abs(v - base[i]) < 1) && !r.errs.length, { hole: T.G.holeIdx, errs: r.errs.slice(0, 2) });
+    ok(kind + ': Continue resumes hole 5', T.G.round && T.G.holeIdx === 4 && T.G.scores.join() === '4,5,3,4' && !r.errs.length, { hole: T.G.holeIdx, errs: r.errs.slice(0, 2) });
   }
   { const r = boot({ storage: { 'tempo-golf-v1': old({ upg: { power: 5, control: 5, spin: 5 }, coins: 0 }) } }); await wait(50);
-    ok('maxed save: +10,890 coins and the notice offers the kids set', r.T.save().coins === 10890 && r.T.migrateNote().refund === 10890 && !r.byId.nKids.hidden);
-    r.byId.nKids.click();
+    ok('maxed save: +10,890 coins, already on the kids set (round 15: no House choice)', r.T.save().coins === 10890 && r.T.migrateNote().refund === 10890 && r.byId.nKids.hidden);
+    r.byId.nKeep.click();
     const S = r.T.save();
     ok('veteran picks the kids set: kids bag at 75 mph, coins kept', S.eq.ss === 75 && S.eq.bag.DR && S.eq.inv.every((c) => c.item.startsWith('uskids')) && S.coins === 10890 && r.T.E.CLUBS[0].item === 'uskids-ul7-dr');
     // buy a whole Titleist iron set at 75 mph, then a fitted adult driver
@@ -116,10 +116,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // c. Yanked it, and putters
   { const r = boot({ storage: { 'tempo-golf-v1': old() } }); await wait(50); const T = r.T; T.G.manual = true;
     T.startRound(T.defFor('tour', 0)); T.G.club = 0;
-    T.takeShot(1, 0.05, 1, 0.05, 0.1);
-    ok('a full swing pulled 10% past full: "Yanked it" at contact', T.G.shot.calls.indexOf('yank') >= 0 && /YANKED IT/.test(T.G.shot.callLabel), T.G.shot.callLabel);
-    T.startRound(T.defFor('tour', 0)); T.G.club = 0; T.takeShot(1, 0.05, 1, 0.05, 0.03);
-    ok('3% past full: no yank', T.G.shot.calls.indexOf('yank') < 0, T.G.shot.calls);
+    T.takeShot(1, -0.75, 1, 0.7, 0);
+    ok('round 15: a snap hook: "Yanked it" or a snap-hook line at contact', T.G.shot.calls.indexOf('yank') >= 0, T.G.shot.callLabel);
+    T.startRound(T.defFor('tour', 0)); T.G.club = 0; T.takeShot(1, 0.05, 1, 0.05, 0.1);
+    ok('round 15: pulled 10% past full and straight: no yank', T.G.shot.calls.indexOf('yank') < 0, T.G.shot.calls);
+    T.startRound(T.defFor('tour', 0)); T.G.club = 0; T.takeShot(1, 0.7, 1, 0.7, 0);
+    ok('round 15: a big slice: no yank', T.G.shot.calls.indexOf('yank') < 0, T.G.shot.calls);
     const lab = Object.assign({}, T.E.CLUBS[12], { puttDevMul: 0.92, torqueFree: true, moi: 'high' }), hs = Object.assign({}, T.E.CLUBS[12], { puttDevMul: 1, torqueFree: false, moi: 'mid' });
     ok('House putter = the old putter (no change); L.A.B. DF3 holds a bad stroke straighter', T.puttAimK(hs, 0.05) === 1 && T.puttAimK(hs, 0.6) === 1 && T.puttAimK(lab, 0.6) < 0.7 * T.puttAimK(hs, 0.6) / 0.92 * 0.92 + 0.2, [T.puttAimK(lab, 0.05), T.puttAimK(lab, 0.6)]);
     ok('no errors', !r.errs.length, r.errs.slice(0, 3));

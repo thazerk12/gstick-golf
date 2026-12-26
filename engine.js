@@ -1064,6 +1064,8 @@
       c.empty = !f;
       if (b.putter) {
         c.puttDevMul = f && f.puttDevMul != null ? f.puttDevMul : 1; c.torqueFree = !!(f && f.torqueFree); c.moi = (f && f.moi) || 'mid';
+        // round 15: off-centre pace (null = the House putter, which keeps the old behaviour), fitting, the grip's line and lean
+        c.speedNoiseMul = f && f.speedNoiseMul != null ? f.speedNoiseMul : null; c.fitted = !!(f && f.fitted); c.lineMul = (f && f.lineMul) || 1; c.puttLaunch = (f && f.puttLaunch) || 0;
       } else {
         const sm = f && f.carryMul != null ? f.carryMul : (speedMul ? speedMul[i] : 1);
         c.carry = b.carry * sm;
@@ -1073,9 +1075,13 @@
         c.curve = b.curve * (f ? f.curveMul || 1 : 1);
         c.drawBias = f ? f.drawBias || 0 : 0;
         c.mishitKeep = f && f.mishitKeep != null ? f.mishitKeep : 0.95;
+        // round 15: a wedge's grind and bounce (distance and contact kept from sand, rough and tight lies), a specialty club's own lie
+        // numbers (PING's BunkR from sand) and a chipper's carry cap
+        c.keeps = (f && f.keeps) || null; c.lieFx = (f && f.lieFx) || null;
+        if (f && f.maxCarry) c.carry = Math.min(c.carry, f.maxCarry);
         solveClub(c);
       }
-      if (f) { c.item = f.item || null; if (f.label) c.label = f.label; }
+      if (f) { c.item = f.item || null; if (f.label) c.label = f.label; c.vis = f.vis || null; }
     }
     calibrated = true;
   }
@@ -1104,6 +1110,17 @@
   function carryFor(club, power) { return power <= 1 ? power * club.fullCarry : tableFwd(club.table, power); }
   function powerFor(club, dist) { return dist <= club.fullCarry ? dist / club.fullCarry : tableInv(club.table, dist); }
 
+  // round 15: what a club's sole keeps from a lie (wedge grind and bounce; BunkR's sand numbers): ls distance, lsp spin, ld contact
+  // scatter multipliers, all 1 for a club without them. Tight lies (fairway, fringe) count half as much as sand and rough
+  function lieKeep(club, lie) {
+    const k = club.keeps, out = { ls: 1, lsp: 1, ld: 1 };
+    let v = null, w = 1;
+    if (k) { if (lie === S.SAND) v = k.sand; else if (lie === S.ROUGH) v = k.rough; else if (lie === S.FAIRWAY || lie === S.FRINGE) { v = k.tight; w = 0.5; } }
+    if (v != null) { const d = (v - 1) * w; out.ls = 1 + d; out.lsp = 1 + d * 1.5; out.ld = Math.max(0.3, 1 - d * 4); }
+    const lf = club.lieFx && lie === S.SAND ? club.lieFx.sand : null;
+    if (lf) { out.ls *= lf.carryMul || 1; out.ld *= lf.devMul || 1; }
+    return out;
+  }
   // full-swing launch parameters
   function shotParams(club, power, dev, lie, upg) {
     upg = upg || { power: 0, control: 0, spin: 0 };
@@ -1111,6 +1128,7 @@
     let ls = L.ls, lsp = L.lsp;
     if (lie === S.SAND && club.sand) { ls = 0.88; lsp = 0.8; }
     if (club.id === 'DR' && lie !== S.TEE) ls *= 0.9;
+    { const kp = lieKeep(club, lie); ls *= kp.ls; lsp *= kp.lsp; }
     const sf = speedFrac(club, power);
     const ctl = 1 - 0.11 * upg.control;
     return {
@@ -1198,7 +1216,7 @@
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
+    TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

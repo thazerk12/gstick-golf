@@ -38,9 +38,11 @@
     migrateNote = B.migrate(save, saveRaw);
     persist();
   }
+  // round 15: the U.S. Kids set is everyone's start; a save still on the House set moves to it once (clubs you bought stay)
+  { const m15 = B.migrate15(save); if (m15) { if (!migrateNote) migrateNote = m15; persist(); } }
   // round 14: the bag the engine plays. A round keeps the clubs it started with (save.round.eq), so Continue resumes it as it was;
   // shopping between holes changes the bag for the next round. Club models are rebuilt when a club in a slot changes
-  const bagKeyOf = (eq) => JSON.stringify([eq.ss, B.SLOTS.map((s) => { const c = B.slotClub(eq, s); return c ? [c.item, c.shaft, c.flex] : 0; })]);
+  const bagKeyOf = (eq) => JSON.stringify([eq.ss, B.SLOTS.map((s) => { const c = B.slotClub(eq, s); if (!c) return 0; const o = Object.assign({}, c); delete o.paid; delete o.at; delete o.from; return o; })]);   // round 15: the whole build
   function playEq() { return save.round && save.round.eq && save.round.eq.inv ? save.round.eq : save.eq; }
   let bagKey = bagKeyOf(playEq());
   E.calibrateBag(B.bagSpec(playEq()), B.speedMuls(playEq().ss));
@@ -1704,7 +1706,7 @@
     // power, tempo and lie). The club's sideways tilt uses the same mapping once the finger has risen minRise px, low-passed
     // (tiltTau s). Direction fan over the ball (full swings): radii fanR0..fanR1 x swingLen, half-angle = the STRAIGHT window
     // atan(dead + 0.12 span), the PURE band atan(pure); alphas; fade in fanIn s from the press, out fanOut s from contact
-    path: { dead: 0.04, span: 0.84, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
+    path: { dead: 0.05, span: 0.9, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
@@ -1751,15 +1753,18 @@
     tracer: { wPerM: 0.004, wMin: 0.025, wMax: 1.6, start: 0.3, coreA: 0.5, headBoost: 0.25, ballMax: 0.8, hold: 0.7, fade: 0.6 },   // half-width per m from the camera (min, max m); start taper; core alpha, x(1 + headBoost) at the flying ball; core at the ball <= ballMax x ball diameter; s (round 4: no edge, hold 1.2 -> 0.7; round 7: no glow, coreA 0.94 -> 0.5, headBoost 1.0 -> 0.25)
     // swingLen = len x height, clamped to lenMin..lenMax px (round 5). Round 6: no zone; any press can start a swing (FEEL.gesture).
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
-    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233 },   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
+    // round 15 (Taylor: chips and putts too easy to overhit): the pull for full power is longer on the short clubs (`clubK`: x1 woods,
+    // irons to x1.15 at the PW, wedges x1.3, putter x1.5, capped at capMax px, the rounds 7-12 length), and the wedges' power curve is
+    // gentler at the low end (power.wedgeExp), so a small pull is a small chip
+    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233, clubK: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.11, 1.15, 1.3, 1.3, 1.3, 1.5], capMax: 332.8 },   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
     // round 7: power from the pull fraction f = pull / swingLen on full swings: f^exp up to 1 (exp 1 = linear, as round 6), then
     // linear to the same 1.12 cap at the same full-overswing pull (f 1.12). Putts keep power = f (their roll is dMax x f^2)
-    power: { exp: 1.25 },
+    power: { exp: 1.25, wedgeExp: 1.55 },
     // tempo (lift to the start line, full swings): at most `slow` s is OK; past it the shot loses perS per s, to at least `min`.
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
     // A quick flick (upstroke q0 -> q1 s) on a near-full swing adds up to `add` power and exaggerates the swipe by `wild`
-    over: { gain: 2.5, rnd: 0.5 }, quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
+    over: { gain: 2.5, rnd: 0.5, dead: 0.05 },   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past) quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
     // round 10, the top of the swing: after `free` s of holding, the coil slowly lets go: power eases to 1 - lose over about tau s and the
     // club sinks with it (never on putts); sway: the club breathes by this share of its backswing while held
     hold: { free: 0.6, lose: 0.3, tau: 1.6, sink: 0.55, sway: 0.012, slack: 4 },
@@ -1809,10 +1814,11 @@
     // that wasn't a putt, or a putt from holedFrom m or more. A shot that hit a tree is never fat or thin
     callout: { wildM: 40, wildFrac: 0.2, purePow: 0.9, purePath: 0.035, driveK: 1.15, stuckFrom: 10, stuckK: 0.06, stuckMin: 0.9, stuckMax: 3.0, fatFrac: 0.6, fatMin: 10, thinFrac: 0.25, thinMin: 15,
       longM: 2.4, longFrac: 0.35, shortM: 0.9, shortFrac: 0.25, holedFrom: 1.8,
-      // round 14 (Taylor): "Yanked it" for a hard pull. A full swing pulled yankOver past full (106% or more) gets it at contact, in
-      // place of the slice / hook line; a putt gets it when the pull is the full putting stroke (yankPuttPull) and it runs yankPuttLong m
-      // or more past, or when the stroke is pulled hard left (yankPuttDev of swipe) and finishes left of the line
-      yankOver: 0.06, yankPuttPull: 1.0, yankPuttLong: 3, yankPuttDev: 0.45, yankPuttLeft: 0.05 },
+      // round 15 (Taylor): "Yanked it" only for a snap hook: a full swing swiped yankDev or more to the hook side (a hook is 0.42), in
+      // place of the hook line. Pulling past full and putts no longer yank. Results win over the swing: a tree hit says so in flight
+      // (the tree pool), and a ball that ends up behind where it started (backM m back along the aim) or barely moves (a full swing
+      // under dribbleFrac of where it was going, dribbleMin m short and under dribbleMax m in all) gets its own line at the end
+      yankDev: 0.62, backM: 0.5, dribbleFrac: 0.3, dribbleMin: 20, dribbleMax: 40 },
     // distance label (round 6): rides gap px above the drawn ball (h px tall, font px Archivo 700) in flight and on the roll;
     // at rest it holds restT s, then fades over fadeT s
     label: { gap: 6, h: 16, font: 14, restT: 1, fadeT: 0.4 },
@@ -1881,19 +1887,50 @@
   // round 14: the catalog head in a slot (null for the House set, which keeps the round 13 look), and its finish colours
   function clubHead(i) { const id = E.CLUBS[i].item, h = id && B.HEAD[id]; return h && h.maker !== 'house' ? h : null; }
   const FINISH = { chrome: [0xD5DADF, 0xA9B0B7], satin: [0xB9BEC3, 0x8E959C], black: [0x3A3D41, 0x232527], raw: [0x9C8F7E, 0x6F6558] };
+  // round 15: shape presets. Woods by outline, irons by construction, wedges by sole grind, putters by head and neck. Only shapes,
+  // sizes and plain colours: no marks of any kind
+  const WOOD_DIMS = [[0.122, 0.062, 0.115], [0.104, 0.043, 0.088], [0.094, 0.04, 0.064]], WOOD_CC = [460, 170, 110];
+  const IRON_TYPE = {   // sx, sy: head size; T: face plate; flD / flH: sole flange depth and height; cav: perimeter frame; mus: muscle pad; back: closed hollow back
+    blade: { sx: 0.95, sy: 0.95, T: 0.0072, flD: 0.010, flH: 0.010, cav: 0, mus: 1, back: 0, top: 0.0012 },
+    muscle: { sx: 0.97, sy: 0.97, T: 0.0072, flD: 0.013, flH: 0.012, cav: 0.5, mus: 1, back: 0, top: 0.0016 },
+    cavity: { sx: 1, sy: 1, T: 0.0062, flD: 0.018, flH: 0.013, cav: 1, mus: 0, back: 0, top: 0.0022 },
+    hollow: { sx: 1.02, sy: 1, T: 0.0062, flD: 0.02, flH: 0.013, cav: 0, mus: 0, back: 0.012, top: 0.0026 },
+    wide: { sx: 1.08, sy: 1.06, T: 0.0062, flD: 0.026, flH: 0.015, cav: 1, mus: 0, back: 0, top: 0.0032 },
+  };
+  const TOPLINE = { thin: 0.7, mid: 1, thick: 1.45 };
+  const SOLE = { full: 0.02, narrow: 0.013, crescent: 0.016, wide: 0.026, thin: 0.009, cambered: 0.024 };   // wedge flange depth by grind
+  // graphite shafts take their colour from the model's name (Ventus Blue, Tensei White...); steel stays bright
+  const SHAFT_HUE = [['black', 0x1E1F22], ['onyx', 0x1E1F22], ['blue', 0x2A5CAA], ['red', 0xB0262A], ['white', 0xF0F0EC], ['orange', 0xE0702A], ['green', 0x2E7D4A],
+    ['violet', 0x6A3FA0], ['purple', 0x6A3FA0], ['silver', 0xB8BEC4], ['frost', 0xC9CED3], ['charcoal', 0x3A3D40], ['smoke', 0x34373A], ['gold', 0xC9A227], ['teal', 0x2A9D9A],
+    ['slate', 0x5A6670], ['grey', 0x8A8F94], ['gray', 0x8A8F94], ['pink', 0xD9839F], ['yellow', 0xD8B53A]];
+  function shaftColour(sh) {
+    if (!sh) return 0xE6F1F4;
+    const n = (sh.model + ' ' + (sh.maker || '')).toLowerCase();
+    const steel = sh.kind === 'putter' ? !/carbon|graphite|accra|gears|tpt|diamana|tour ad|lab|bgt/.test(n) : sh.kind === 'iron' && !/graphite|mmt|recoil|cypher|alta|axiom|mci|speeder|tensei|ust|helium|elevate graph/.test(n);
+    if (steel) return /black|onyx|black pvd|matte black/.test(n) ? 0x2A2C2F : 0xE6F1F4;
+    for (const [w, c] of SHAFT_HUE) if (n.indexOf(w) >= 0) return c;
+    return 0x2B2D31;
+  }
+  const lighten = (hex, k) => { _cc.setHex(hex); _cc.r += (1 - _cc.r) * k; _cc.g += (1 - _cc.g) * k; _cc.b += (1 - _cc.b) * k; return _cc.getHex(); };
+  const darken = (hex, k) => { _cc.setHex(hex); _cc.multiplyScalar(1 - k); return _cc.getHex(); };
   function clubSpec(i) {
-    const c = E.CLUBS[i], hd = clubHead(i);
-    if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0, look: hd && hd.look };
+    const c = E.CLUBS[i], hd = clubHead(i), vis = Object.assign({}, c.vis);
+    if (vis.shaft) vis.shaftHex = shaftColour(B.SHAFT[vis.shaft]);
+    if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0, look: hd && hd.look, vis, cat: !!hd };
     if (i <= 2 && !(hd && hd.kind !== 'wood')) {
-      // round 14: a driver's head is drawn by its size (460cc = the round 13 head); fairways and hybrids keep their size for now
-      const ccK = i === 0 && hd && hd.look.cc ? Math.cbrt(hd.look.cc / 460) : 1;
+      // round 15: woods are drawn at their own size (cc; 460cc = the round 13 driver) and outline preset
+      const lk = hd && hd.look, base = WOOD_DIMS[i];
+      let dims = base;
+      if (lk && i === 0 && lk.dims) dims = lk.dims.map((v, k) => clamp(v, base[k] * 0.78, base[k] * 1.12));
+      else if (lk && lk.cc) { const k = clamp(Math.cbrt(lk.cc / WOOD_CC[i]), 0.82, 1.1); dims = base.map((v) => v * k); }
+      if (lk && (lk.shape === 'compact' || lk.shape === 'mini')) dims = [dims[0] * 0.97, dims[1] * 1.03, dims[2] * 0.94];
       return {
         type: 'wood', th: [48, 50, 53][i], rArm: 0.68, Ls: [1.0, 0.95, 0.9][i], loft: [10, 15, 21][i], graphite: true,
-        dims: [[0.122, 0.062, 0.115], [0.104, 0.043, 0.088], [0.094, 0.04, 0.064]][i].map((v) => v * ccK), aTop: 122, bTop: 112, aFin: 155, bFin: 95, look: hd && hd.look,
+        dims, aTop: 122, bTop: 112, aFin: 155, bFin: 95, look: lk, vis, cat: !!hd,
       };
     }
     const t = Math.max(0, (i - 3) / 8);
-    return { type: 'iron', th: lerp(56, 62, t), rArm: lerp(0.66, 0.62, t), Ls: lerp(0.85, 0.775, t), loft: c.loft * 1.2 + 6, wedge: i >= 9, aTop: lerp(116, 104, t), bTop: lerp(106, 98, t), aFin: lerp(150, 135, t), bFin: 92, look: hd && hd.look };
+    return { type: 'iron', th: lerp(56, 62, t), rArm: lerp(0.66, 0.62, t), Ls: lerp(0.85, 0.775, t), loft: c.loft * 1.2 + 6, wedge: i >= 9 || (hd && hd.kind === 'wedge'), aTop: lerp(116, 104, t), bTop: lerp(106, 98, t), aFin: lerp(150, 135, t), bFin: 92, look: hd && hd.look, vis, cat: !!hd };
   }
 
   const _m4 = new THREE.Matrix4(), _yAxis = new V3(0, 1, 0);
@@ -1901,59 +1938,108 @@
   // a hosel: cylinder from base along dir
   function neckGeo(base, dir, len, r0, r1, seg) { const g = new THREE.CylinderGeometry(r1, r0, len, seg).translate(0, len / 2, 0); g.applyMatrix4(_m4.compose(base, new THREE.Quaternion().setFromUnitVectors(_yAxis, dir), new V3(1, 1, 1))); return g; }
   const boxAt = (w, h, d, x, y, z, rx) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); return g.translate(x, y, z); };
+  const fract = (v) => v - Math.floor(v);
+  // round 15: the grip's colours and pattern (plain shapes and bands only), per face in the grip's own frame (axis y)
+  function gripColour(g, y0, y1) {
+    const base = g.base, band = g.band, pat = g.pattern || 'plain', dk = darken(base, 0.18);
+    return (cx, cy, cz) => {
+      const a = Math.atan2(cz, cx) / (2 * Math.PI) + 0.5, v = (cy - y0) / (y1 - y0);   // a: round the grip 0..1, v: 0 at the bottom, 1 at the cap
+      if (v > 0.93) return band;                                     // the band at the cap
+      if (pat === 'wrap') return fract(a * 2 + v * 9) < 0.22 ? band : base;
+      if (pat === 'cord') return fract(v * 34 + a * 6) < 0.5 ? dk : base;
+      if (pat === 'stripes') return fract(v * 5) < 0.12 ? band : base;
+      if (pat === 'twotone') return v < 0.45 ? band : base;
+      if (pat === 'align') return Math.abs(a - 0.5) < 0.07 ? band : base;
+      if (pat === 'dots') return fract(v * 12) < 0.35 && fract(a * 8) < 0.35 ? band : base;
+      if (pat === 'hex') return (Math.floor(v * 16) + Math.floor(a * 8)) % 2 ? dk : base;
+      return v < 0.06 ? band : base;                                 // plain: a thin band at the bottom too
+    };
+  }
+  // woods: the outline preset bends the round 13 pear outline (points [u, v] in (L, Dp); x toward the heel, v back from the face)
+  function woodOutline(O, shape) {
+    if (!shape || shape === 'pear') return O;
+    return O.map(([u, v]) => {
+      const back = clamp((-v - 0.2) / 0.6, 0, 1);
+      if (shape === 'square') return [u < 0 ? u * (1 + 0.1 * back) : u * (1 + 0.04 * back), v < -0.8 ? v * 0.985 : v];
+      if (shape === 'triangle') { const b2 = clamp((-v - 0.5) / 0.4, 0, 1); return [u * (1 + 0.04 * (1 - back)) * (1 - 0.32 * b2), v * (1 + 0.05 * b2)]; }
+      if (shape === 'round') { const a = Math.atan2(v + 0.45, u), r = 0.48; return [lerp(u, Math.cos(a) * r, 0.45), lerp(v, -0.45 + Math.sin(a) * 0.46, 0.45)]; }
+      if (shape === 'compact' || shape === 'mini') return [u * 0.98, v * (1 - 0.03 * back)];
+      return [u, v];
+    });
+  }
   // club frame: hands at the origin, shaft running down -y to the hosel; x = target direction in the swing plane
   // head frame: x toward the heel, y up, z out of the face; the sole sits on y = 0 and the face on z = 0
   function buildClubModel(i) {
     const sp = clubSpec(i), grp = new THREE.Group(), K = FEEL.club, PL = PALETTE, HS = sp.type === 'wood' ? K.headWood : K.head, SEG = K.seg;
-    const th = sp.th * D2R, s = Math.sin(th), c = Math.cos(th), shaftDir = new V3(c, s, 0);
+    const th = sp.th * D2R, s = Math.sin(th), c = Math.cos(th), shaftDir = new V3(c, s, 0), vis = sp.vis || {};
     const top = 0.13, len = sp.Ls + top;
-    // shaft (cream2), bent on the CPU
-    const shaftL = []; clubPart(shaftL, new THREE.CylinderGeometry(K.shaftR[0], K.shaftR[1], len, SEG, 12, true).translate(0, top - len / 2, 0), 0xE6F1F4);
+    // shaft: round 15 takes the fitted shaft's colour (graphite by its name, steel bright), bent on the CPU
+    const shaftL = []; clubPart(shaftL, new THREE.CylinderGeometry(K.shaftR[0], K.shaftR[1], len, SEG, 12, true).translate(0, top - len / 2, 0), sp.cat && vis.shaftHex != null ? vis.shaftHex : 0xE6F1F4);
     const shaft = new THREE.Mesh(mergeParts(shaftL), matClub); grp.add(shaft);
     const tipG = new THREE.Group(); tipG.position.set(0, -sp.Ls, 0); grp.add(tipG);
     const flex = { tip: tipG, Ls: sp.Ls, gb: top - 0.27, Lf: sp.Ls + top - 0.27, last: 0, defs: [] };
     const bendable = (mesh) => { const at = mesh.geometry.attributes.position; flex.defs.push({ attr: at, base: Float32Array.from(at.array) }); };
     bendable(shaft);
-    // grip (green) with a cream end cap
-    const gr = sp.type === 'putter' ? K.putterGripR : K.gripR, gripL = [];
-    clubPart(gripL, new THREE.CylinderGeometry(gr[0], gr[1], 0.27, SEG).translate(0, top - 0.135, 0), PL.green);
-    clubPart(gripL, new THREE.CylinderGeometry(gr[0] * 1.06, gr[0] * 1.06, 0.014, SEG).translate(0, top + 0.004, 0), PL.cream);
+    // grip: round 15 draws the fitted grip (colourway, pattern, size; putters pistol / flat / round); the House set keeps green
+    const gv = vis.grip, gripL = [];
+    let gr = sp.type === 'putter' ? K.putterGripR : K.gripR;
+    if (gv) {
+      const sz = { undersize: 0.96, standard: 1, midsize: 1.06, jumbo: 1.12, oversize: 1.12 }[gv.size] || (sp.type === 'putter' && /^\d(\.\d)?$/.test(gv.size || '') ? 0.95 + 0.06 * parseFloat(gv.size) : sp.type === 'putter' && /xl|large|jumbo|oversize/i.test(gv.size || '') ? 1.15 : 1);
+      gr = sp.type === 'putter' && (gv.taper === 'none' || gv.shape === 'flat' || gv.shape === 'paddle') ? [gr[0] * sz, gr[0] * sz * 0.97] : [gr[0] * sz, gr[1] * sz];
+      const g = new THREE.CylinderGeometry(gr[0], gr[1], 0.27, Math.max(SEG, 12), 16).translate(0, top - 0.135, 0);
+      if (sp.type === 'putter') { const sxz = gv.shape === 'flat' || gv.shape === 'paddle' ? [1.35, 0.82] : gv.shape === 'pistol' || gv.shape === 'claw' ? [1.12, 0.9] : [1, 1]; g.scale(sxz[1], 1, sxz[0]); }
+      clubPart(gripL, g, gripColour(gv, top - 0.27, top));
+      clubPart(gripL, new THREE.CylinderGeometry(gr[0] * 1.04, gr[0] * 1.04, 0.012, SEG).translate(0, top + 0.004, 0), gv.band);
+    } else {
+      clubPart(gripL, new THREE.CylinderGeometry(gr[0], gr[1], 0.27, SEG).translate(0, top - 0.135, 0), PL.green);
+      clubPart(gripL, new THREE.CylinderGeometry(gr[0] * 1.06, gr[0] * 1.06, 0.014, SEG).translate(0, top + 0.004, 0), PL.cream);
+    }
     grp.add(new THREE.Mesh(mergeParts(gripL), matClub));
     // head parts, built in the head frame at 1x and scaled by HS about the sole/face origin
     const H = [], k = Math.tan(sp.loft * D2R), fN = new V3(0, Math.sin(sp.loft * D2R), Math.cos(sp.loft * D2R));
     let Ph, cp;
     if (sp.type === 'wood') {
-      // pear-shaped head: a 15-point outline (wider at the back and heel, a flatter face), lofted through rings from the sole to
-      // a low domed crown. Colours by part: dark face, thin cream top-line where the crown meets it, green2 crown, cream2 sole,
-      // a yellow alignment mark. Outline in units of (L, Dp): x toward the heel, z out of the face (face at z ~ 0)
-      const L = sp.dims[0], Hh = sp.dims[1] * K.headH.wood, Dp = sp.dims[2], W = K.wood;
-      const O = W.outline, N = O.length, cx = W.crown[0] * L, cz = W.crown[1] * Dp;
+      // pear-shaped head: an outline (wider at the back and heel, a flatter face; round 15: bent by the model's preset), lofted through
+      // rings from the sole to a low domed crown. Colours by part: face, top-line, crown (carbon crowns: the rear panel a shade lighter), sole
+      const L = sp.dims[0], Hh = sp.dims[1] * K.headH.wood, Dp = sp.dims[2], W = K.wood, lk = sp.look;
+      const O = woodOutline(W.outline, lk && lk.shape), N = O.length, cx = W.crown[0] * L, cz = W.crown[1] * Dp;
       const ring = (sc, y) => O.map(([u, v]) => [cx + (u * L - cx) * sc, y, cz + (v * Dp - cz) * sc]);
       const Rg = { sole: ring(W.sole, 0), skirt: ring(1, W.skirt * Hh), edge: ring(W.edge[0], W.edge[1] * Hh), line: ring(W.line[0], W.line[1] * Hh), c1: ring(W.c1[0], W.c1[1] * Hh), c2: ring(W.c2[0], W.c2[1] * Hh) };
-      const top = [cx, Hh, cz], front = (j) => j < W.faceN;   // outline segments 0..faceN-1 run along the face
-      const groups = { face: [], line: [], crown: [], sole: [] };
-      const tri = (g, a, b, c) => g.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-      const band = (A, B, gFront, gBack) => { for (let j = 0; j < N; j++) { const q = (j + 1) % N, g = front(j) ? gFront : gBack; tri(g, A[j], B[q], B[j]); tri(g, A[j], A[q], B[q]); } };
+      const topP = [cx, Hh, cz], front = (j) => j < W.faceN;   // outline segments 0..faceN-1 run along the face
+      const groups = { face: [], line: [], crown: [], crown2: [], sole: [] }, weave = lk && lk.carbon;
+      const tri = (g, a, b, c2) => g.push(a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2]);
+      const band = (A, Bq, gFront, gBack, wv) => { for (let j = 0; j < N; j++) { const q = (j + 1) % N, g = front(j) ? gFront : gBack; tri(wv && j % 2 ? groups.crown2 : g, A[j], Bq[q], Bq[j]); tri(wv && j % 2 === 0 ? groups.crown2 : g, A[j], A[q], Bq[q]); } };
       band(Rg.sole, Rg.skirt, groups.face, groups.crown);      // lower body: the face at the front, crown colour round the sides
       band(Rg.skirt, Rg.edge, groups.face, groups.crown);
       band(Rg.edge, Rg.line, groups.line, groups.crown);       // the thin top-line along the face only
       band(Rg.line, Rg.c1, groups.crown, groups.crown);
       band(Rg.c1, Rg.c2, groups.crown, groups.crown);
-      for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(groups.crown, Rg.c2[j], Rg.c2[q], top); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }
+      for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(weave ? groups.crown2 : groups.crown, Rg.c2[j], Rg.c2[q], topP); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }   // round 15: a carbon crown's rear panel a shade lighter
       const mk = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return shearLoft(g, sp.loft); };
-      const lk = sp.look;   // round 14: the model's own crown, sole, face and accent colours (no marks of any kind)
-      H.push([mk(groups.face), lk ? lk.face : PL.green], [mk(groups.line), lk ? lk.accent : PL.cream], [mk(groups.crown), lk ? lk.crown : CLUB_HEAD], [mk(groups.sole), lk ? lk.sole : PL.cream2]);
-      // alignment mark: a short yellow bar on the crown, just behind the top-line, along the target line
-      { const z0 = W.mark[0] * Dp, z1 = W.mark[1] * Dp, y0 = W.mark[2] * Hh, y1 = W.mark[3] * Hh, len = Math.hypot(z1 - z0, y1 - y0);
-        const g = new THREE.BoxGeometry(W.mark[4], 0.0016, len); g.rotateX(Math.atan2(y1 - y0, -(z1 - z0))); g.translate(cx * 0.2, (y0 + y1) / 2 + 0.0004, (z0 + z1) / 2);
-        H.push([shearLoft(g, sp.loft), PL.yellow]); }
+      const crownC = lk ? lk.crown : CLUB_HEAD;
+      H.push([mk(groups.face), lk ? lk.face : PL.green], [mk(groups.line), lk ? lk.accent : PL.cream], [mk(groups.crown), crownC], [mk(groups.sole), lk ? lk.sole : PL.cream2]);
+      if (groups.crown2.length) H.push([mk(groups.crown2), lighten(crownC, 0.07)]);
+      // alignment mark: a short bar on the crown, just behind the top-line, along the target line (catalog heads: a plain light grey)
+      { const z0 = W.mark[0] * Dp, z1 = W.mark[1] * Dp, y0 = W.mark[2] * Hh, y1 = W.mark[3] * Hh, ml = Math.hypot(z1 - z0, y1 - y0);
+        const g = new THREE.BoxGeometry(W.mark[4] * (lk ? 0.6 : 1), 0.0016, ml * (lk ? 0.7 : 1)); g.rotateX(Math.atan2(y1 - y0, -(z1 - z0))); g.translate(cx * 0.2, (y0 + y1) / 2 + 0.0004, (z0 + z1) / 2);
+        H.push([shearLoft(g, sp.loft), lk ? 0xD9DCDF : PL.yellow]); }
+      // round 15: sole weight ports and a weight track (plain discs and a rail)
+      if (lk && lk.ports) for (let p = 0; p < Math.min(4, lk.ports); p++) {
+        const g = new THREE.CylinderGeometry(0.0075, 0.0075, 0.0016, 10).translate(cx + (p - (lk.ports - 1) / 2) * L * 0.28, -0.0006, cz - Dp * (p % 2 ? 0.15 : 0.32));
+        H.push([shearLoft(g, sp.loft), lk.accent]);
+      }
+      if (lk && (lk.track === 'front' || lk.track === 'back')) { const g = boxAt(L * 0.62, 0.0018, 0.008, cx, -0.0006, lk.track === 'front' ? -Dp * 0.12 : -Dp * 0.78); H.push([shearLoft(g, sp.loft), lighten(lk.sole, 0.25)]); }
       const base = new V3(L * W.hosel[0], Hh * W.hosel[1], Dp * W.hosel[2] - Hh * W.hosel[1] * k);
-      H.push([neckGeo(base, shaftDir, 0.034, 0.0078, 0.0068, SEG), PL.cream2]);
+      H.push([neckGeo(base, shaftDir, 0.034, 0.0078, 0.0068, SEG), lk ? darken(lk.accent, 0.2) : PL.cream2]);
       Ph = base.clone().addScaledVector(shaftDir, 0.034);
       // contact point: on the face (its bulge included) at the ball's centre height, a touch toward the toe
       cp = new V3(-L * 0.02 * HS, E.BALL_R, W.bulgeZ * Dp * HS - E.BALL_R * k);
     } else if (sp.type === 'iron') {
-      const sx = sp.wedge ? 1.05 : 1, sy = (sp.wedge ? 1.14 : 1) * K.headH.iron;
+      // round 15: the construction preset (blade, muscle cavity, cavity back, hollow body, wide-sole game improvement) sets the head's
+      // size, the face plate, the sole flange, the perimeter frame and the top-line; wedges take their sole width from the grind
+      const lk = sp.look, ty = IRON_TYPE[(lk && lk.type) || (sp.wedge ? 'blade' : 'cavity')] || IRON_TYPE.cavity;
+      const sx = (sp.wedge ? 1.05 : 1) * (sp.cat ? ty.sx : 1), sy = (sp.wedge ? 1.14 : 1) * K.headH.iron * (sp.cat ? ty.sy : 1);
+      const off = sp.cat ? -clamp(lk.offset != null ? lk.offset : 0.3, 0, 1) * 0.004 : 0;   // offset: the blade sits behind the hosel
       const P = (x, y) => [x * sx, y * sy];
       const sh = new THREE.Shape();
       sh.moveTo(...P(0.03, 0)); sh.lineTo(...P(-0.028, 0));
@@ -1962,40 +2048,103 @@
       sh.lineTo(...P(0.024, 0.037));
       sh.quadraticCurveTo(...P(0.034, 0.035), ...P(0.035, 0.026));
       sh.lineTo(...P(0.035, 0.008)); sh.quadraticCurveTo(...P(0.035, 0), ...P(0.03, 0));
-      const T = 0.0085;
+      const T = sp.cat ? ty.T + (ty.back || 0) : 0.0085;
       const blade = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 3 });
-      blade.translate(0, 0, -T); shearLoft(blade, sp.loft);
-      const fin = sp.look && (FINISH[sp.look.finish] || FINISH.chrome);   // round 14: the line's finish (chrome, satin, black, raw)
-      const bodyC = fin ? fin[0] : CLUB_HEAD, faceC = fin ? fin[1] : PL.cream2, badgeC = sp.look ? sp.look.accent : PL.green;
-      H.push([blade, (cx, cy, cz, nx, ny, nz) => nx * fN.x + ny * fN.y + nz * fN.z > 0.82 ? faceC : bodyC]);   // darker face, cream2 blade
+      blade.translate(0, 0, -T + off); shearLoft(blade, sp.loft);
+      const fk = vis.finish || (lk && lk.finish), fin = lk && (FINISH[fk] || FINISH.chrome);   // round 14: the line's finish; round 15: the finish you picked
+      const bodyC = lk ? (vis.finishHex != null ? vis.finishHex : lk.body != null && !vis.finish ? lk.body : fin[0]) : CLUB_HEAD, faceC = lk ? (vis.finishHex != null ? darken(vis.finishHex, 0.18) : fin[1]) : PL.cream2;
+      const badgeC = lk ? (lk.badge != null ? lk.badge : lk.accent) : PL.green;
+      H.push([blade, (cx, cy, cz, nx, ny, nz) => nx * fN.x + ny * fN.y + nz * fN.z > 0.82 ? faceC : bodyC]);
+      // sole flange: depth by construction (or the wedge's grind), narrower toward the toe on a crescent sole
+      const flD = sp.cat ? (sp.wedge && vis.sole && SOLE[vis.sole] ? SOLE[vis.sole] : ty.flD) : 0.018, flH = sp.cat ? ty.flH : 0.015;
+      const cres = vis.sole === 'crescent' || vis.sole === 'thin' ? 0.6 : 1;
       const fl = new THREE.Shape();
-      fl.moveTo(...P(0.028, 0)); fl.lineTo(...P(-0.03, 0)); fl.quadraticCurveTo(...P(-0.043, 0.002), ...P(-0.042, 0.015));
-      fl.lineTo(...P(0.03, 0.013)); fl.quadraticCurveTo(...P(0.032, 0.004), ...P(0.028, 0));
-      const flange = new THREE.ExtrudeGeometry(fl, { depth: 0.018, bevelEnabled: false, curveSegments: 3 });
-      flange.translate(0, 0, -0.018 - T * 0.6); shearLoft(flange, sp.loft * 0.5);
-      H.push([flange, bodyC]);
-      for (let g = 0; g < 4; g++) { const y = (0.012 + g * 0.0065) * sy; H.push([boxAt(0.046 * sx, 0.0013, 0.0012, -0.006, y, 0.0005 - y * k, -sp.loft * D2R), PL.green]); }   // grooves
-      { const y = 0.024 * sy; H.push([boxAt(0.026 * sx, 0.013 * sy, 0.002, -0.004, y, -T - 0.0009 - y * k, -sp.loft * D2R), badgeC]); }      // a plain colour panel on the back (no marks)
+      fl.moveTo(...P(0.028, 0)); fl.lineTo(...P(-0.03, 0)); fl.quadraticCurveTo(...P(-0.043, 0.002), ...P(-0.042, flH * cres));
+      fl.lineTo(...P(0.03, flH)); fl.quadraticCurveTo(...P(0.032, 0.004), ...P(0.028, 0));
+      const flange = new THREE.ExtrudeGeometry(fl, { depth: flD, bevelEnabled: false, curveSegments: 3 });
+      flange.translate(0, 0, -flD - T * 0.6 + off); shearLoft(flange, sp.loft * 0.5);
+      H.push([flange, vis.sole === 'cambered' ? lighten(bodyC, 0.08) : bodyC]);
+      if (sp.cat) {
+        const zb = -T + off - 0.0009;   // just behind the face plate
+        const tl = ty.top * (TOPLINE[lk.topline] || 1);   // top-line: a strip along the top edge
+        { const ax = -0.03 * sx, ay = 0.05 * sy, bx = 0.024 * sx, by = 0.037 * sy, ln = Math.hypot(bx - ax, by - ay), g = new THREE.BoxGeometry(ln, 0.0022, tl * 2 + 0.002);
+          g.rotateZ(Math.atan2(by - ay, bx - ax)); g.translate((ax + bx) / 2, (ay + by) / 2 - 0.0011, zb - tl); H.push([shearLoft(g, sp.loft), bodyC]); }
+        if (ty.cav) {   // perimeter frame round the toe and along the top of the cavity
+          const d = 0.006 * ty.cav;
+          H.push([shearLoft(boxAt(0.006 * sx, 0.034 * sy, d, -0.04 * sx, 0.024 * sy, zb - d / 2), sp.loft), bodyC]);
+          H.push([shearLoft(boxAt(0.05 * sx, 0.004 * sy, d, -0.004 * sx, 0.041 * sy, zb - d / 2), sp.loft), bodyC]);
+        }
+        if (ty.mus) H.push([shearLoft(boxAt(0.05 * sx, 0.014 * sy, 0.004, -0.006 * sx, 0.016 * sy, zb - 0.002), sp.loft), bodyC]);   // a muscle pad low behind the sweet spot
+        H.push([shearLoft(boxAt((ty.back ? 0.05 : 0.026) * sx, (ty.back ? 0.022 : 0.013) * sy, 0.0018, -0.004 * sx, 0.026 * sy, zb - (ty.mus ? 0.004 : ty.cav ? 0.002 : 0) - 0.0002), sp.loft), badgeC]);   // a plain colour panel (no marks)
+      } else { const y = 0.024 * sy; H.push([boxAt(0.026 * sx, 0.013 * sy, 0.002, -0.004, y, -T - 0.0009 - y * k, -sp.loft * D2R), badgeC]); }   // House: the round 13 back panel
+      for (let g = 0; g < 4; g++) { const y = (0.012 + g * 0.0065) * sy; H.push([boxAt(0.046 * sx, 0.0013, 0.0012, -0.006, y, 0.0005 - y * k + off, -sp.loft * D2R), lk ? darken(faceC, 0.35) : PL.green]); }   // grooves
       const base = new V3(0.031 * sx, 0.03 * sy, -0.005 - 0.03 * sy * k);
-      H.push([neckGeo(base, shaftDir, 0.058, 0.0076, 0.0066, SEG), PL.cream2]);
+      H.push([neckGeo(base, shaftDir, 0.058, 0.0076, 0.0066, SEG), lk ? bodyC : PL.cream2]);
       Ph = base.clone().addScaledVector(shaftDir, 0.058);
-      cp = new V3(-0.006 * HS, E.BALL_R, -E.BALL_R * k);
+      cp = new V3(-0.006 * HS, E.BALL_R, -E.BALL_R * k + off * HS);
     } else {
-      const sh = new THREE.Shape();
-      sh.moveTo(0.056, 0); sh.lineTo(-0.056, 0);
-      sh.bezierCurveTo(-0.064, 0.03, -0.05, 0.072, 0, 0.074);
-      sh.bezierCurveTo(0.05, 0.072, 0.064, 0.03, 0.056, 0);
-      const Hh = 0.024 * K.headH.putter;
-      const body = new THREE.ExtrudeGeometry(sh, { depth: Hh, bevelEnabled: false, curveSegments: 4 });
-      body.rotateX(-Math.PI / 2);
-      const pl = sp.look;   // round 14: the putter's body, face and sight-line colours (the shape stays the round 7 mallet until round 15)
-      H.push([body, pl ? pl.body : PL.green]);                                                                   // green mallet
+      // round 15: putter heads by shape (blade, Anser-style, mid mallet, fang, big mallet, L.A.B. styles), drawn low (headH) so the
+      // ball shows above them at address; neck by type; sight lines, dots or an arc in the model's paint colour
+      const pl = sp.look, Hh = 0.024 * K.headH.putter;
+      const shape = pl ? pl.shape : 'house', D0 = pl && pl.dims ? pl.dims : null;
+      const Lp = clamp(D0 ? D0[0] : shape === 'blade' || shape === 'anser' || shape === 'labblade' ? 0.09 : shape === 'midmallet' ? 0.095 : 0.105, 0.08, 0.125);
+      const Dp = clamp(D0 ? D0[2] : { blade: 0.03, anser: 0.03, labblade: 0.032, midmallet: 0.06, fang: 0.09, mallet: 0.09, labdf: 0.1, labmezz: 0.075, house: 0.074 }[shape] || 0.074, 0.026, 0.115);
+      const bodyC = pl ? (vis.finishHex != null ? vis.finishHex : pl.body) : PL.green, faceC = pl ? pl.face : PL.green2, sightC = pl ? pl.sight : PL.cream, inlayC = pl && pl.inlay != null ? pl.inlay : null;
+      const ext = (shp, h, y0) => { const g = new THREE.ExtrudeGeometry(shp, { depth: h, bevelEnabled: false, curveSegments: 5 }); g.rotateX(-Math.PI / 2); if (y0) g.translate(0, y0, 0); return g; };
+      const half = Lp / 2;
+      const outline = (pts) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) { const p = pts[q]; if (p.length === 4) sh.quadraticCurveTo(p[0], p[1], p[2], p[3]); else sh.lineTo(p[0], p[1]); } return sh; };
+      let alignLen = Dp * 0.6, prongX = null;
+      if (shape === 'house') {   // the round 7 mallet
+        const sh = new THREE.Shape(); sh.moveTo(0.056, 0); sh.lineTo(-0.056, 0); sh.bezierCurveTo(-0.064, 0.03, -0.05, 0.072, 0, 0.074); sh.bezierCurveTo(0.05, 0.072, 0.064, 0.03, 0.056, 0);
+        H.push([ext(sh, Hh), bodyC]);
+      } else if (shape === 'blade' || shape === 'anser' || shape === 'labblade') {
+        // a face bar the full height, a lower flange behind it, and heel and toe bumpers (Anser-style: squarer and a touch longer)
+        const r = shape === 'anser' ? 0.004 : 0.008, fb = 0.011;
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, fb], [half, fb]]), Hh), bodyC]);
+        H.push([ext(outline([[half - 0.002, fb], [-half + 0.002, fb], [-half + 0.002, Dp - r], [-half + 0.002 + r, Dp, -half + r * 2, Dp], [half - r * 2, Dp], [half - 0.002, Dp, half - 0.002, Dp - r]]), Hh * 0.5), inlayC != null ? inlayC : bodyC]);
+        for (const sx2 of [-1, 1]) H.push([ext(outline([[sx2 * half, fb], [sx2 * (half - 0.014), fb], [sx2 * (half - 0.014), Dp * 0.85], [sx2 * half, Dp * 0.85]]), Hh * 0.9), bodyC]);
+        if (shape === 'labblade') H.push([boxAt(0.01, Hh * 0.8, Dp * 0.5, half - 0.02, Hh * 1.2, -Dp * 0.4), bodyC]);   // the heel riser
+        alignLen = fb * 0.9;
+      } else if (shape === 'midmallet' || shape === 'labmezz') {
+        const back = shape === 'labmezz' ? [[half, 0], [-half, 0], [-half, Dp * 0.45, -half * 0.95, Dp * 0.95], [-half * 0.3, Dp, 0, Dp * 0.86], [half * 0.3, Dp, half * 0.95, Dp * 0.95], [half, Dp * 0.45, half, 0]]
+          : [[half, 0], [-half, 0], [-half, Dp * 0.55, -half * 0.7, Dp], [half * 0.7, Dp], [half, Dp * 0.55, half, 0]];
+        H.push([ext(outline(back), Hh), bodyC]);
+        if (inlayC != null) H.push([ext(outline([[half * 0.6, Dp * 0.3], [-half * 0.6, Dp * 0.3], [-half * 0.45, Dp * 0.8], [half * 0.45, Dp * 0.8]]), 0.0008, Hh), inlayC]);
+      } else if (shape === 'fang') {
+        const fb = 0.022, pw = 0.02;
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, fb], [half, fb]]), Hh), bodyC]);
+        for (const sx2 of [-1, 1]) H.push([ext(outline([[sx2 * half, fb], [sx2 * (half - pw), fb], [sx2 * (half - pw * 0.8), Dp], [sx2 * (half - 0.004), Dp, sx2 * half, Dp * 0.85]]), Hh * 0.85), inlayC != null ? inlayC : bodyC]);
+        H.push([ext(outline([[0.012, fb], [-0.012, fb], [-0.008, Dp * 0.55], [0.008, Dp * 0.55]]), Hh * 0.55), bodyC]);   // the centre spine
+        prongX = half - pw * 0.45;
+      } else if (shape === 'labdf') {   // a wide, flat, deep head with a scooped back
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.7, -half * 0.75, Dp], [-half * 0.2, Dp, 0, Dp * 0.8], [half * 0.2, Dp], [half * 0.75, Dp, half, Dp * 0.7], [half, 0]]), Hh), bodyC]);
+        if (inlayC != null) H.push([ext(outline([[half * 0.75, Dp * 0.25], [-half * 0.75, Dp * 0.25], [-half * 0.6, Dp * 0.7], [half * 0.6, Dp * 0.7]]), 0.0008, Hh), inlayC]);
+        alignLen = Dp * 0.75;
+      } else {   // mallet: a big rounded high-MOI head
+        H.push([ext(outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.6, -half * 0.75, Dp], [half * 0.75, Dp], [half * 1.02, Dp * 0.6, half, 0]]), Hh), bodyC]);
+        if (inlayC != null) H.push([ext(outline([[half * 0.7, Dp * 0.35], [-half * 0.7, Dp * 0.35], [-half * 0.55, Dp * 0.88], [half * 0.55, Dp * 0.88]]), 0.0008, Hh), inlayC]);
+      }
       const Hi = Math.min(0.016, Hh * 0.9);                                                                       // round 7: the insert no taller than the body
-      H.push([boxAt(0.092, Hi, 0.0018, 0, Hi / 2 + 0.002, 0.0006), pl ? pl.face : PL.green2]);                   // face insert
-      for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), pl ? pl.sight : PL.cream]);   // sight lines
-      const base = new V3(K.putterNeckX, Hh - 0.002, -0.009);   // round 7: the neck at the heel, clear of the ball from behind
-      H.push([neckGeo(base, shaftDir, 0.056, 0.0056, 0.005, SEG), PL.cream2]);
-      Ph = base.clone().addScaledVector(shaftDir, 0.056);
+      H.push([boxAt(Lp * 0.82, Hi, 0.0018, 0, Hi / 2 + 0.002, 0.0006), faceC]);                                 // face insert
+      const al = pl ? pl.align || 'line' : 'house', yT = (shape === 'blade' || shape === 'anser' || shape === 'labblade' ? Hh : Hh) + 0.0004;
+      if (al === 'house') for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), sightC]);
+      else if (al === 'line') H.push([boxAt(0.0022, 0.0008, alignLen, 0, yT, -alignLen / 2 - 0.002), sightC]);
+      else if (al === 'lines') for (const x of [-0.0065, 0, 0.0065]) H.push([boxAt(0.0018, 0.0008, alignLen * (x ? 0.85 : 1), x, yT, -alignLen / 2 - 0.002), sightC]);
+      else if (al === 'dots') for (const z of [0.4, 0.75]) H.push([new THREE.CylinderGeometry(0.0105, 0.0105, 0.0008, 16).translate(0, yT, -Dp * z), sightC]);
+      else if (al === 'arc') { H.push([new THREE.CylinderGeometry(0.0105, 0.0105, 0.0008, 16, 1, false, Math.PI / 2, Math.PI).translate(0, yT, -Dp * 0.45), sightC]); H.push([boxAt(0.0018, 0.0008, Dp * 0.3, 0, yT, -Dp * 0.25), sightC]); }
+      if (prongX != null && al !== 'none') for (const x of [-prongX, prongX]) H.push([boxAt(0.0018, 0.0008, Dp * 0.55, x, Hh * 0.85 + 0.0004, -Dp * 0.55), sightC]);
+      // necks: plumber's and L-necks rise from the heel on a short post; centre and onset necks sit near the middle; slant and flow
+      // necks come straight off the heel
+      const neck = pl ? pl.neck || 'plumber' : 'house', nx = neck === 'center' ? 0.012 : neck === 'onset' ? 0.016 : neck === 'single' || neck === 'double' ? 0.026 : K.putterNeckX;
+      let base = new V3(nx, Hh - 0.002, -0.009), nl = 0.056;
+      if (neck === 'plumber' || neck === 'lneck' || neck === 'jet' || neck === 'double') {
+        const ph = neck === 'jet' ? 0.006 : 0.011;
+        H.push([boxAt(0.007, ph, 0.006, nx - 0.004, Hh + ph / 2 - 0.001, -0.006), bodyC]);
+        H.push([boxAt(0.01, 0.005, 0.006, nx, Hh + ph - 0.002, -0.006), bodyC]);
+        base = new V3(nx + 0.002, Hh + ph - 0.001, -0.006); nl = 0.05 - ph;
+      } else if (neck === 'flow' || neck === 'slant') { base = new V3(nx - 0.004, Hh - 0.002, -0.012); nl = 0.05; }
+      H.push([neckGeo(base, shaftDir, nl, 0.0056, 0.005, SEG), pl ? bodyC : PL.cream2]);
+      Ph = base.clone().addScaledVector(shaftDir, nl);
       cp = new V3(0, E.BALL_R, 0);
     }
     // head axes in the club frame: heel-ward (0, c, -s), up (0, s, c), face normal (1, 0, 0); scaled by HS about its origin
@@ -2004,8 +2153,8 @@
     const hm = new THREE.Matrix4().compose(hp, hq, new V3(HS, HS, HS));
     const headL = [];
     for (const [g, col] of H) clubPart(headL, g, col, hm);
-    // ferrule: a yellow band where the shaft meets the hosel (tip frame)
-    clubPart(headL, new THREE.CylinderGeometry(K.shaftR[1] * 1.25, K.shaftR[1] * 1.35, 0.03, SEG).translate(0, 0.015, 0), PL.yellow);
+    // ferrule where the shaft meets the hosel (tip frame): yellow on the House set, black on catalog clubs
+    clubPart(headL, new THREE.CylinderGeometry(K.shaftR[1] * 1.25, K.shaftR[1] * 1.35, 0.03, SEG).translate(0, 0.015, 0), sp.cat ? 0x141414 : PL.yellow);
     tipG.add(new THREE.Mesh(mergeParts(headL), matClub));
     return { grp, sp, flex, meshes: 3, cp: cp.clone().applyQuaternion(hq).add(hp).add(tipG.position) };
   }
@@ -2551,8 +2700,9 @@
 
   function distToPin() { return Math.hypot(G.hole.pin.x - G.ball.x, G.hole.pin.z - G.ball.z); }
   function lieMul(c, lie) {
-    if (lie === S.SAND && c.sand) return 0.88;
-    return E.SP[lie].ls * (c.id === 'DR' && lie !== S.TEE ? 0.9 : 1);
+    const kp = E.lieKeep(c, lie).ls;   // round 15: the wedge's grind and bounce
+    if (lie === S.SAND && c.sand) return 0.88 * kp;
+    return E.SP[lie].ls * (c.id === 'DR' && lie !== S.TEE ? 0.9 : 1) * kp;
   }
   function effCarry(c) { return c.fullCarry * lieMul(c, G.lie); }
   function isPutter() { return E.CLUBS[G.club].putter; }
@@ -2698,11 +2848,14 @@
   const CALLOUTS = {
     pure: ['Flushed it', "You're an absolute stick piece", 'Pure', 'Slotted', 'Striped it', 'Piped', 'Nutted it', 'Laced it', 'Butter'],
     slice: ['Stay on the planet', 'Banana ball', 'Hello, parking lot', 'Out of the area code'],
-    hook: ['Stay on the planet', 'You hooked it', 'Snap hook', 'Duck hook', 'Shut the face', 'Turned it over. A lot.'],
+    hook: ['Stay on the planet', 'You hooked it', 'Shut the face', 'Turned it over. A lot.'],
     fat: ['Chunked it', 'Laid the sod over it'],
     thin: ['Skulled it', 'Worm burner'],
     longDrive: ['Mashed', 'Sent it', "That's a cart ride"],
-    yank: ['Yanked it'],   // round 14 (Taylor): a hard pull (FEEL.callout.yank*)
+    yank: ['Yanked it', 'Snap hook', 'Duck hook'],   // round 15 (Taylor): only a snap hook, right to left way too far (FEEL.callout.yankDev)
+    tree: ['Timber', "Tree'd it", 'Found the lumber', 'Knock on wood'],   // round 15: the ball hit a tree (said in flight)
+    dribble: ['Dribbler', 'Barely moved it', 'Did that count?', 'Swing harder'],   // round 15: a full swing that barely went anywhere
+    backwards: ['Wrong way', 'Went backwards', 'Reverse gear', 'Other way, champ'],   // round 15: finished behind where it started
     wild: ["That's a cart ride"],   // round 13.1 (Taylor): also for really errant shots (FEEL.callout.wildM / wildFrac, or out of bounds)
     stuck: ['Dotted', 'Stuck it', 'Kick-in range'],
     longPutt: ['Hammer hands', 'Easy, big dog', 'Bring a lunch'],
@@ -2730,7 +2883,7 @@
     let k = club.puttDevMul != null ? club.puttDevMul : 1;
     const bad = clamp((Math.abs(dev) - 0.15) / 0.35, 0, 1);
     k *= 1 + bad * (club.moi === 'high' ? -0.06 : club.moi === 'low' ? 0.08 : 0);
-    if (club.torqueFree) k *= 1 - bad * 0.8 * 0.35;
+    if (club.torqueFree) k *= 1 - bad * 0.8 * (club.fitted ? 0.35 : 0.15);   // round 15: L.A.B.'s face share cut is 0.65 fitted, 0.85 unfitted (SPEC.md 7.3)
     return k;
   }
   function takeShot(power, rawDev, tempoMul, pathF, over) {
@@ -2740,11 +2893,11 @@
     let dev = rawDev;
     const tags = [];
     // round 13.1: full swings stop at 100% power; the overswing (the pull past full, or a direct call's power past 1) still exaggerates the swipe
-    const ov = over != null ? over : Math.max(0, power - 1);
+    const ov = Math.max(0, (over != null ? over : Math.max(0, power - 1)) - FEEL.over.dead);
     if (!club.putter) power = Math.min(power, 1);
     if (ov > 0) { dev = dev * (1 + ov * FEEL.over.gain) + clamp(gauss(), -2, 2) * ov * FEEL.over.rnd; tags.push('OVERSWING'); }
     if (tempoMul < 0.96) tags.push('SLOW TEMPO');
-    const ld = E.SP[G.lie].ld * (club.sand && G.lie === S.SAND ? 0.5 : 1);
+    const ld = E.SP[G.lie].ld * (club.sand && G.lie === S.SAND ? 0.5 : 1) * E.lieKeep(club, G.lie).ld;   // round 15: the sole's contact from this lie
     if (!club.putter && ld) dev += gauss() * ld;
     let perfect = false;
     const fAbs = pathF != null ? Math.abs(pathF) : (rawDev ? Math.abs(rawDev) * FEEL.path.span + FEEL.path.dead : 0);
@@ -2761,9 +2914,13 @@
     G.shot = { club: club.id, putt: !!club.putter, sx: b.x, sy: b.y, sz: b.z, aim: G.aim, lie: G.lie, power, dev, tempo: tempoMul, landed: false, carry: 0, calls: [] };
     // the swing's back and through angles for the flight strip (fire() leaves them; a direct call has none)
     const sw = G.swingStats; G.swingStats = null;
+    G.shot.log = shotLogStart(club, power, rawDev, dev, tempoMul, ov, shotLie); G.logIn = null;
     if (club.putter) {
       // round 6: one curve, the same for every putt length; E.puttSpeed gives the speed for this green's stimp
-      const target = puttRoll(power);
+      let target = puttRoll(power);
+      // round 15: an off-centre (poorly swiped) stroke loses a little pace, less with a high-MOI head, a steadier shaft or grip
+      // (the putter's speedNoiseMul; the House putter has none and keeps the old behaviour)
+      if (club.speedNoiseMul != null) { const bad = clamp((Math.abs(dev) - 0.15) / 0.35, 0, 1); target *= 1 - bad * 0.07 * clamp(club.speedNoiseMul - 0.8, 0, 0.3) / 0.2 * (1 + (club.puttLaunch || 0) * 0.08); }
       const sp = E.puttSpeed(G.hole, target);
       G.shot.stats = { putt: true, roll: target, through: sw ? sw.phi : null };
       G.lastPutt = target;
@@ -2773,6 +2930,7 @@
     } else {
       const sp = E.shotParams(club, power * E.tempoKeep(club, tempoMul), dev, G.lie, null);   // round 14: the club's mishitKeep softens a slow tempo
       b.launch(sp.speed, sp.launch, G.aim + sp.aimOff, sp.spin, sp.side);
+      if (G.shot.log) G.shot.log.launch = { mps: +sp.speed.toFixed(2), deg: +sp.launch.toFixed(2), rpm: Math.round(sp.spin), side: Math.round(sp.side), startDeg: +(-sp.aimOff * 180 / Math.PI).toFixed(2) };   // + = starts right of the aim
       // round 6 flight strip: clubhead mph = launch ball speed / smash
       G.shot.stats = { putt: false, ball: sp.speed, speed: sp.speed * 2.23694 / smashFor(club), power: power * 100, over: ov > 0, back: sw ? sw.beta : null, through: sw ? sw.phi : null, slow: tempoMul < 0.96 };
       const pw = clamp(power, 0.1, 1.12);
@@ -2792,7 +2950,7 @@
       G.shot.reach = effCarry(club);   // round 12: the club's full carry from this lie, for the chunked / skulled rule
       // round 12: the contact callout (pure, slice, hook, then a heavy slow-tempo strike)
       const CO = FEEL.callout, clean = shape === 'PURE' && power >= CO.purePow && fAbs <= CO.purePath;   // round 12.2: pure lines only on a clean full swing
-      const kind = clean ? 'pure' : ov >= CO.yankOver ? 'yank' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : '';
+      const kind = clean ? 'pure' : shape === 'HOOK' && -dev >= CO.yankDev ? 'yank' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : '';
       if (kind) { const line = callout(kind); G.shot.callLine = line; G.shot.callLabel = (line === shape ? [line] : [line, shape]).concat(tags).join(' · '); }
     }
     G.flash = null;
@@ -2829,6 +2987,7 @@
       else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; }
       else if (e.type === 'tree') {   // one sound per hit, at most one per treeGap s
         const SD = FEEL.sound;
+        if (!G.shot.tree && !G.shot.putt) showToast(callout('tree'), '', 1500, 'low');   // round 15: the result wins over the swing line
         G.shot.tree = true;
         if (G.treeSndT == null || G.time - G.treeSndT >= SD.treeGap) { G.treeSndT = G.time; Snd.play(e.hard ? 'trunk' : 'canopy', clamp((e.vin || SD.treeVRef) / SD.treeVRef, 0, 1)); G.treeSnds = (G.treeSnds || 0) + 1; }
       }
@@ -2843,6 +3002,7 @@
     const b = G.ball, h = G.hole, shot = G.shot;
     flushAfter();
     G.trEnd = G.time;
+    shotLogEnd(shot, b, h);
     if (b.state === 'holed') { holeOut(); return; }
     if (b.state === 'water') {
       G.strokes++;
@@ -2872,18 +3032,16 @@
       shot.miss = diff;
       const C = FEEL.callout, miss = fmtFt(Math.abs(diff)) + (diff >= 0 ? ' long' : ' short');
       // round 12: way past the hole, or well short of it
-      const left = ((b.x - shot.sx) * uz - (b.z - shot.sz) * ux) / D;   // round 14: left of the start-to-cup line (+x is left looking down +z)
-      const yank = (shot.power >= C.yankPuttPull && diff >= C.yankPuttLong) || (shot.dev >= C.yankPuttDev && left >= C.yankPuttLeft);
-      const kind = yank ? 'yank' : diff >= C.longM && diff >= C.longFrac * D ? 'longPutt' : -diff >= C.shortM && -diff >= C.shortFrac * D ? 'shortPutt' : '';
+      const kind = diff >= C.longM && diff >= C.longFrac * D ? 'longPutt' : -diff >= C.shortM && -diff >= C.shortFrac * D ? 'shortPutt' : '';
       if (kind) showToast(callout(kind), miss + (G.ball.lipped ? ' · LIPPED' : ''), 1800);
       else showToast(miss, G.ball.lipped ? 'LIPPED' : '', 1500);
     } else {
       const carry = shot.carry || total, C = FEEL.callout, club = E.CLUBS.find(c => c.id === shot.club);
       // round 12: what the shot came to (the contact callout already had its say)
       const dPin = Math.hypot(b.x - h.pin.x, b.z - h.pin.z), dFrom = Math.hypot(shot.sx - h.pin.x, shot.sz - h.pin.z);
-      const kind = shot.club === 'DR' && shot.lie === S.TEE && club && total >= C.driveK * club.fullCarry ? 'longDrive'
+      const kind = resultShot(shot, b, h, total) || (shot.tree ? '' : shot.club === 'DR' && shot.lie === S.TEE && club && total >= C.driveK * club.fullCarry ? 'longDrive'
         : lie === S.GREEN && shot.lie !== S.GREEN && dFrom >= C.stuckFrom && dPin <= clamp(C.stuckK * dFrom, C.stuckMin, C.stuckMax) ? 'stuck'
-        : wildShot(shot, b, lie, total) || badShot(shot, b, h, lie, total);
+        : wildShot(shot, b, lie, total) || badShot(shot, b, h, lie, total));
       const shapeTxt = shot.label.split(' · ')[0], det = 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ' + E.SURF_NAMES[lie];
       if (kind) showToast(callout(kind), shapeTxt + ' · ' + det, 2400);
       else showToast(shapeTxt, det, 2200);
@@ -2892,6 +3050,61 @@
     G.mode = 'settle'; G.timer = shot.putt ? 0.8 : 1.3;
   }
 
+  // round 15: what happened beats how it was swung: a ball that finished behind where it started, or a full swing that barely moved it
+  function resultShot(shot, b, h, total) {
+    if (shot.putt || shot.aim == null) return '';
+    const C = FEEL.callout, along = (b.x - shot.sx) * Math.sin(shot.aim) + (b.z - shot.sz) * Math.cos(shot.aim);
+    if (along <= -C.backM) return 'backwards';
+    if (shot.tree) return '';
+    const D = Math.hypot(h.pin.x - shot.sx, h.pin.z - shot.sz), intent = Math.min(D, shot.reach || D);
+    return total < C.dribbleFrac * intent && intent - total >= C.dribbleMin && total < C.dribbleMax ? 'dribble' : '';
+  }
+  /* ---------- round 15: the shot log ----------
+     Every swing is kept on the device (localStorage 'gstick-shotlog-v1', the newest LOG_MAX), and Settings > Send shot log shares
+     everything since the last send as one JSON file (iOS share sheet, or a download), then clears what it sent. No network calls;
+     nothing about the player but the swings. Format: HANDOFF.md, "Shot log". */
+  const LOG_KEY = 'gstick-shotlog-v1', LOG_MAX = 600;
+  function thinRaw(r) { if (r.length <= 40) return r; const out = [], k = (r.length - 1) / 39; for (let i = 0; i < 40; i++) out.push(r[Math.round(i * k)]); return out; }
+  function shotLogStart(club, power, rawDev, dev, tempoMul, ov, lie) {
+    const h = G.hole, b = G.ball, d = G.def || {}, pin = Math.hypot(h.pin.x - b.x, h.pin.z - b.z);
+    const toPin = Math.atan2(h.pin.x - b.x, h.pin.z - b.z), aimDeg = ((toPin - G.aim) * 180 / Math.PI + 540) % 360 - 180;   // + = aimed right of the pin
+    return Object.assign({ at: Math.round(Date.now() / 1000), kind: d.kind || null, ev: d.idx != null ? d.idx : null, course: (E.COURSES[d.course] || {}).key || d.course, hole: G.holeIdx + 1, par: h.par, stroke: G.strokes,
+      club: club.id, item: club.item || null, lie: E.SURF_NAMES[lie], pinM: +pin.toFixed(2), aimDeg: +aimDeg.toFixed(2), ss: save.eq.ss,
+      power: +power.toFixed(3), over: +ov.toFixed(3), devIn: +rawDev.toFixed(4), dev: +dev.toFixed(4), tempo: +tempoMul.toFixed(3), cam: save.settings.cam }, G.logIn || {});
+  }
+  function shotLogEnd(shot, b, h) {
+    const L = shot && shot.log; if (!L || L.done) return;
+    L.done = true;
+    const dx = b.x - shot.sx, dz = b.z - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
+    Object.assign(L, { label: shot.label || '', calls: (shot.calls || []).slice(), carryM: +(shot.carry || 0).toFixed(2), totalM: +Math.hypot(dx, dz).toFixed(2),
+      alongM: +(dx * ax + dz * az).toFixed(2), offlineM: +(dz * ax - dx * az).toFixed(2),   /* + = right of the aim line */ end: b.state === 'holed' ? 'holed' : b.state === 'water' ? 'water' : E.SURF_NAMES[h.surface(b.x, b.z)],
+      pinAfterM: +Math.hypot(h.pin.x - b.x, h.pin.z - b.z).toFixed(2), tree: !!shot.tree });
+    delete L.done;
+    try {
+      const all = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); all.push(L);
+      while (all.length > LOG_MAX) all.shift();
+      localStorage.setItem(LOG_KEY, JSON.stringify(all));
+    } catch (e) { /* storage full: the log is best effort */ }
+    shot.log = null;
+    updateLogCount();
+  }
+  function logCount() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]').length; } catch (e) { return 0; } }
+  function updateLogCount() { const el = $('tLogV'); if (el) el.textContent = logCount(); }
+  async function sendShotLog() {
+    let all; try { all = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { all = []; }
+    if (!all.length) { showToast('NO SHOTS YET', 'Play a few holes, then send the log', 1600); return; }
+    const n = all.length, now = new Date(), pad = (v) => String(v).padStart(2, '0');
+    const name = 'gstick-shotlog-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + '.json';
+    const body = JSON.stringify({ v: 1, game: 'G$tick Golf', build: ($('verLabel') || {}).textContent || '', exported: now.toISOString(), screen: { w: VW, h: VH, dpr: DPR }, shots: all });
+    const done = () => { try { const left = JSON.parse(localStorage.getItem(LOG_KEY) || '[]').slice(n); localStorage.setItem(LOG_KEY, JSON.stringify(left)); } catch (e) { /* ignore */ } updateLogCount(); };
+    try {
+      const file = typeof File !== 'undefined' ? new File([body], name, { type: 'application/json' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'G$tick Golf shot log' }); done(); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }   // the share sheet was closed: keep the log
+    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    done();
+  }
   // round 13.1: way off where it was aimed: at least wildM m and wildFrac of the shot's length off the aim line, finishing off the
   // fairway and green (never after a tree hit, which has its own bounce)
   function wildShot(shot, b, lie, total) {
@@ -3062,7 +3275,7 @@
     }
     const b = G.ball;
     if (isPutter()) {
-      drawBeam(Math.min(distToPin() + B.puttPast, B.puttMax), 0.08, B.puttW, B.puttW, B.puttStep, B.puttLift, fade);
+      { const lm = E.CLUBS[G.club].lineMul || 1; drawBeam(Math.min(distToPin() * lm + B.puttPast, B.puttMax * lm), 0.08, B.puttW, B.puttW, B.puttStep, B.puttLift, fade); }   // round 15: a big putter grip shows the line a little further
     } else {
       const P = G.preview;
       if (save.settings.guide && P) {
@@ -3788,9 +4001,9 @@
 
   /* =================== swing input =================== */
   const touch = $('touch');
-  function swingLen() { const Z = FEEL.swingZone; return clamp(VH * Z.len, Z.lenMin, Z.lenMax); }
+  function swingLen() { const Z = FEEL.swingZone, k = Z.clubK[G.club] || 1; return Math.min(Z.capMax, clamp(VH * Z.len, Z.lenMin, Z.lenMax) * k); }
   // round 7: power for a pull fraction f (FEEL.power): full swings f^exp up to 1 (round 13.1: and no further; it was linear to a 1.12 cap); putts f
-  function pullPower(f) { f = clamp(f, 0, 1.12); return isPutter() ? f : Math.pow(Math.min(f, 1), FEEL.power.exp); }   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
+  function pullPower(f) { f = clamp(f, 0, 1.12); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
   // the carry the card and the ring show for a full-swing power (lie and upgrades, no wind)
   function pullCarry(pw) { const c = E.CLUBS[G.club]; return E.carryFor(c, pw) * lieMul(c, G.lie); }
   // finger trail for the swing overlay, kept in fixed arrays so moving the finger allocates nothing
@@ -3853,6 +4066,7 @@
   function swingMove(s, x, y, now, tS) {
     const px = s.x, py = s.y;
     s.x = x; s.y = y;
+    if (!s.raw) s.raw = []; if (s.raw.length < 120) s.raw.push([Math.round(x - s.x0), Math.round(y - s.y0), Math.round((tS != null ? tS : now) - s.t0)]);   // round 15: the shot log keeps the raw pull
     trailPush(s.x, s.y, now);
     // touch sample interval: mean of the last 4, clamped; it sets how far the downswing is predicted past a sample
     if (s.tm != null && tS > s.tm) { s.iv = s.iv || []; s.iv.push((tS - s.tm) / 1000); if (s.iv.length > 4) s.iv.shift(); let m = 0; for (const v of s.iv) m += v; s.touchDt = clamp(m / s.iv.length, FEEL.down.predictMin, FEEL.down.predictMax); }
@@ -3984,6 +4198,8 @@
     const TP = FEEL.tempo, tempoMul = isPutter() ? 1 : td <= TP.slow ? 1 : clamp(1 - (td - TP.slow) * TP.perS, TP.min, 1);   // round 6: no tempo on putts
     const K = FEEL.quick, qk = isPutter() ? 0 : (1 - E.smoothstep(K.q1, K.q0, td)) * E.smoothstep(K.p0, 1, s.power);
     G.swingStats = { phi: G.phi, beta: G.beta };
+    G.logIn = { pull: +s.pull.toFixed(3), L: Math.round(L), f: +f.toFixed(4), swipe: +swipe.toFixed(4), td: +td.toFixed(3), tempoMul: +tempoMul.toFixed(3), qk: +qk.toFixed(3),
+      press: [Math.round(s.x0), Math.round(s.y0)], low: [Math.round(s.xLow - s.x0), Math.round(s.yLow - s.y0)], cross: Math.round(s.ix - s.x0), raw: thinRaw(s.raw || []) };
     // the finger commits the swing; the shot fires when the clubhead actually reaches the ball
     G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f, over: isPutter() ? 0 : Math.max(0, s.pull - 1) };   // round 13.1: over = the pull past full (power stays at 100%)
     G.flashAt = { x: s.ix, y: s.y0 };
@@ -4505,28 +4721,68 @@
   /* =================== round 14: pro shop and bag =================== */
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const SHOP_CATS = [['DR', 'Drivers', ['DR']], ['FW', 'Woods', ['3W']], ['HY', 'Hybrids', ['4H']], ['IR', 'Irons', ['5I', '6I', '7I', '8I', '9I', 'PW']], ['WG', 'Wedges', ['GW', 'SW', 'LW']], ['PT', 'Putters', ['PT']]];
-  const SHOP_MAKERS = ['all', 'uskids', 'titleist', 'ping', 'taylormade', 'callaway', 'lab'];
+  const SHOP_MAKERS = ['all', 'titleist', 'ping', 'taylormade', 'callaway', 'lab'];   // round 15: the kids set isn't for sale
   const TIER = { kids: 'Kids', 'game-improvement': 'Game improvement', 'super-game-improvement': 'Super game improvement', 'players-distance': 'Players distance', players: 'Players', tour: 'Tour' };
-  const SH = { cat: 'DR', maker: 'all', open: null, sel: {} };
+  const SH = { cat: 'DR', maker: 'all', era: 'new', open: null, sel: {} };
   const slotLabel = (sl) => sl.replace(/^(\d)([A-Z])$/, '$1$2');
   const ydOf = (y) => (yd() ? Math.round(y) + ' yd' : Math.round(y / E.M2YD) + ' m');
   // carry at the player's speed for one club the way it would be built (head, shaft, flex)
-  function carryOf(item, slot, shaft, flex) {
-    const fx = B.clubFx({ item, slot, shaft, flex }, save.eq.ss);
+  function carryOf(item, slot, shaft, flex, build) {
+    const fx = B.clubFx(Object.assign({ item, slot, shaft, flex }, build || {}), save.eq.ss);
     return fx && fx.carryMul ? E.BASE[B.SLOTS.indexOf(slot)].carry * fx.carryMul : null;
   }
   function bar(v) { return '<i><b style="width:' + Math.round(clamp(v, 0.04, 1) * 100) + '%"></b></i>'; }
-  function barsFor(h) {
+  // round 15: the bars come from the club as it would be built (head, slot, loft, grind, weights, grip; not the shaft fit), so a
+  // grind or a loft changes them. Wedges add how they play from sand, rough and tight lies; putters their aim and pace
+  function barsFor(h, b) {
     if (h.kind === 'putter') {
-      const p = h.pfx;
-      return '<div class="bars"><span>Aim</span>' + bar((1.05 - p.puttDevMul) / 0.3) + '<span>Stability</span>' + bar(p.moi === 'high' ? 0.9 : p.moi === 'mid' ? 0.6 : 0.3) +
+      const fx = B.clubFx(Object.assign({ uid: 'x', item: h.id, slot: 'PT', shaft: (b && b.shaft) || h.shafts[0], flex: 'STD' }, b || {}), save.eq.ss), p = h.pfx;
+      return '<div class="bars"><span>Aim</span>' + bar((1.06 - fx.puttDevMul) / 0.3) + '<span>Pace</span>' + bar((1.06 - (fx.speedNoiseMul || 1)) / 0.26) + '<span>Stability</span>' + bar(p.moi === 'high' ? 0.9 : p.moi === 'mid' ? 0.6 : 0.3) +
         '<span>Torque-free</span>' + bar(p.torqueFree ? 1 : 0.05) + '</div>';
     }
-    const f = h.fx;
-    return '<div class="bars"><span>Distance</span>' + bar((f.carryMul - 0.94) / 0.12) + '<span>Forgiveness</span>' + bar(((1.15 - f.devMul) / 0.35 + (f.mishitKeep - 0.9) / 0.08) / 2) +
-      '<span>Spin</span>' + bar((f.spinMul - 0.85) / 0.3) + '<span>Workability</span>' + bar((f.curveMul - 0.8) / 0.35) + '</div>';
+    const slot = (b && b.slot && h.slots.indexOf(b.slot) >= 0 && b.slot) || h.slots[Math.floor(h.slots.length / 2)];
+    const c = Object.assign({ uid: 'x', item: h.id, slot, shaft: h.shafts[0], flex: null }, b || {});
+    if (b && b.wb && typeof b.wb === 'object') c.wb = b.wb[slot] || B.wedgeDefault(h, slot);
+    else if (h.kind === 'wedge') c.wb = B.wedgeDefault(h, slot);
+    if (b && b.lo && typeof b.lo === 'object') c.lo = b.lo[slot];
+    const fx = B.clubFx(c, B.SS_HOUSE) || h.fx, f = Object.assign({}, h.fx);
+    // the head's own numbers with the build (the shaft and speed fit are shown on the fit chip instead)
+    const sm = B.speedMul(slot, B.SS_HOUSE), carry = fx.carryMul / sm;
+    let out = '<div class="bars"><span>Distance</span>' + bar((carry - 0.92) / 0.16) + '<span>Forgiveness</span>' + bar(((1.15 - fx.devMul) / 0.4 + (fx.mishitKeep - 0.88) / 0.1) / 2) +
+      '<span>Spin</span>' + bar((fx.spinMul - 0.82) / 0.4) + '<span>Launch</span>' + bar((fx.launchDelta + 2.5) / 5) + '<span>Workability</span>' + bar((fx.curveMul - 0.75) / 0.45);
+    if (fx.keeps) out += '<span>Sand</span>' + bar((fx.keeps.sand - 0.9) / 0.2) + '<span>Rough</span>' + bar((fx.keeps.rough - 0.92) / 0.14) + '<span>Tight lies</span>' + bar((fx.keeps.tight - 0.9) / 0.2);
+    return out + '</div>';
   }
   function fitChip(info) { return '<span class="chip fit' + info.level + '" style="pointer-events:none">' + info.text + '</span>'; }
+  // small builders for the cards
+  const elx = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  function chipRow(items, wrap) {   // items: [label, on, fn, extraClass, disabled]
+    const r = elx('div', 'chips' + (wrap ? ' wrap' : ''));
+    for (const [lb, on, fn, cls, dis, deco] of items) { const b = elx('button', 'chip' + (on ? ' on' : '') + (cls ? ' ' + cls : '')); b.textContent = lb; b.disabled = !!dis; if (deco) deco(b); b.onclick = (e) => { e.stopPropagation(); if (fn) { Snd.play('tick'); fn(); } }; r.appendChild(b); }
+    return r;
+  }
+  const secH = (t, sub) => elx('div', 'sech', esc(t) + (sub ? ' <small>' + esc(sub) + '</small>' : ''));
+  const flexName = (fk) => (fk === 'K' ? 'K-Flex' : fk === 'W' ? 'Wedge' : fk);
+  const hex6 = (v) => '#' + (v >>> 0).toString(16).padStart(6, '0');
+  // a picture of the club as built (the game's own model; drawn once per build)
+  const PREV = {};
+  function previewImg(h, slot, build) {
+    const key = JSON.stringify([h.id, slot, build]);
+    let url = PREV[key];
+    if (!url) { try { url = PREV[key] = clubShot({ item: h.id, slot, shaft: build.shaft, flex: build.flex, build }, h.kind === 'iron' || h.kind === 'wedge' ? 'back' : 'address', 220); } catch (e) { url = ''; } }
+    const im = elx('img', 'pv'); if (url) im.src = url; im.alt = ''; return im;
+  }
+  // the slots an iron set can be bought as: runs of the set's own clubs (4-PW, 5-PW, 6-PW, and with its gap and sand wedges)
+  const RUN = ['4H', '5I', '6I', '7I', '8I', '9I', 'PW', 'GW', 'SW'];
+  function makeups(h) {
+    const has = RUN.filter((s) => h.slots.indexOf(s) >= 0), out = [];
+    const nm = (s) => (s === '4H' ? '4' : s === 'PW' ? 'PW' : s === 'GW' ? 'GW' : s === 'SW' ? 'SW' : s[0]);
+    for (const start of ['4H', '5I', '6I']) for (const end of ['PW', 'GW', 'SW']) {
+      const a = RUN.indexOf(start), b2 = RUN.indexOf(end), run = RUN.slice(a, b2 + 1);
+      if (run.every((s) => has.indexOf(s) >= 0) && run.length >= 4) out.push([nm(start) + '–' + nm(end), run]);
+    }
+    return out;
+  }
   function renderShop(msg) {
     const eq = save.eq;
     $('sCoins').textContent = save.coins;
@@ -4535,81 +4791,202 @@
     for (const [k, nm] of SHOP_CATS) { const b = document.createElement('button'); b.className = 'chip' + (SH.cat === k ? ' on' : ''); b.textContent = nm; b.onclick = () => { SH.cat = k; SH.open = null; Snd.play('tick'); renderShop(); }; cats.appendChild(b); }
     const mk = $('shopMakers'); mk.innerHTML = '';
     for (const k of SHOP_MAKERS) { const b = document.createElement('button'); b.className = 'chip' + (SH.maker === k ? ' on' : ''); b.textContent = k === 'all' ? 'All makers' : B.MAKERS[k]; b.onclick = () => { SH.maker = k; SH.open = null; Snd.play('tick'); renderShop(); }; mk.appendChild(b); }
+    const era = $('shopEra'); era.innerHTML = '';
+    for (const [k, nm] of [['new', 'Current models'], ['old', 'Earlier models']]) { const b = document.createElement('button'); b.className = 'chip' + (SH.era === k ? ' on' : ''); b.textContent = nm; b.onclick = () => { SH.era = k; SH.open = null; Snd.play('tick'); renderShop(); }; era.appendChild(b); }
     const slots = SHOP_CATS.find((c) => c[0] === SH.cat)[2];
-    const list = B.HEADS.filter((h) => h.maker !== 'house' && (SH.maker === 'all' || h.maker === SH.maker) && h.slots.some((x) => slots.indexOf(x) >= 0));
+    // a category shows the clubs whose main slot is in it (a fairway that also makes a 7 wood stays under Woods); wedges include a set's sold-alone wedges
+    const main = (h) => (h.kind === 'iron' && h.slots.length > 1 ? '7I' : h.kind === 'wedge' ? (h.slots.indexOf('SW') >= 0 ? 'SW' : h.slots[0]) : h.slots[0]);
+    const list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' || h.maker === SH.maker) && slots.indexOf(main(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev))
+      .sort((a, b) => (b.year - a.year) || (a.maker < b.maker ? -1 : a.maker > b.maker ? 1 : 0) || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0));
     const box = $('shopList'); box.innerHTML = '';
-    if (!list.length) box.innerHTML = '<p class="note">' + (SH.maker === 'lab' ? 'L.A.B. Golf makes putters only.' : SH.maker === 'uskids' ? 'U.S. Kids Golf has no ' + SHOP_CATS.find((c) => c[0] === SH.cat)[1].toLowerCase() + ' here.' : 'Nothing here yet.') + '</p>';
-    for (const h of list) box.appendChild(shopCard(h, msg));
+    if (!list.length) box.innerHTML = '<p class="note">' + (SH.maker === 'lab' ? 'L.A.B. Golf makes putters only.' : 'Nothing here' + (SH.era === 'old' ? ' from earlier years.' : '.')) + '</p>';
+    let line = null;
+    for (const h of list) {
+      if (h.line !== line && SH.maker !== 'all') { line = h.line; box.appendChild(elx('div', 'lineh', esc(line))); }
+      box.appendChild(shopCard(h, msg));
+    }
+  }
+  function shopSel(h) {
+    const eq = save.eq;
+    let sel = SH.sel[h.id];
+    if (!sel) {
+      sel = SH.sel[h.id] = { shaft: h.shafts[0], flex: null, slots: h.kind === 'wood' || h.kind === 'putter' ? [h.slots[0]] : h.slots.filter((s) => s !== '4H' && s !== 'SW' || h.kind === 'wedge'), lo: {}, wb: {}, fin: h.finishes && h.finishes[0] ? h.finishes[0].k : null, spec: null, gr: null, gc: null, gs: null, pl: null, pn: null, more: false };
+      if (h.kind === 'wedge' || h.slots.length === 1 || !sel.slots.length) sel.slots = h.kind === 'wood' || h.kind === 'putter' ? [h.slots[0]] : h.slots.slice();
+      if (h.kind === 'iron' && h.slots.length > 1) { const m = makeups(h).find((q) => q[1][0] === '5I' && q[1][q[1].length - 1] === 'PW'); if (m) sel.slots = m[1].slice(); }
+      for (const s of h.slots) { if (h.kind === 'wedge') sel.wb[s] = B.wedgeDefault(h, s); sel.lo[s] = h.lofts[s]; }
+    }
+    const sh = B.SHAFT[sel.shaft]; if (!sel.flex || !sh.flexes[sel.flex]) sel.flex = B.bestFlex(sh, eq.ss);
+    return sel;
+  }
+  function buildOf(h, sel) {
+    const b = { shaft: sel.shaft, flex: sel.flex, fin: sel.fin, spec: sel.spec, gr: sel.gr, gc: sel.gc, gs: sel.gs, pl: sel.pl, pn: sel.pn };
+    if (h.kind === 'wedge') b.wb = Object.assign({}, sel.wb);
+    if (h.loftOpts) b.lo = Object.assign({}, sel.lo);
+    for (const k of Object.keys(b)) if (b[k] == null) delete b[k];
+    return b;
   }
   function shopCard(h, msg) {
     const eq = save.eq, open = SH.open === h.id, el = document.createElement('div');
     el.className = 'citem' + (open ? ' open' : '');
-    const all = h.slots, q = B.quote(eq, h, all), one = B.coinsFor(h.usd);
-    const own = all.every((x) => B.owned(eq, h.id, x));
-    const priceTxt = own ? 'Owned' : all.length > 1 ? one + ' a club' : (q.price === 0 && B.isKidsAddon(h) ? 'Free' : one + ' coins');
-    const sub = all.length > 1 ? '<small>' + B.priceFor(h, all) + ' for the set</small>' : '';
-    el.innerHTML = '<div class="hd"><div><div class="mk2">' + esc(B.MAKERS[h.maker]) + ' · ' + (TIER[h.tier] || h.tier) + ' · ' + h.year + '</div><div class="nm">' + esc(h.name) + '</div></div>' +
-      '<div class="pr">' + priceTxt + sub + '</div></div><p>' + esc(h.blurb || '') + '</p>' + barsFor(h);
+    const one = B.coinsFor(h.usd), own = h.slots.some((x) => B.owned(eq, h.id, x));
+    const priceTxt = h.slots.length > 1 && h.kind !== 'wood' ? one + ' a club' : one + ' coins';
+    const sel = open ? shopSel(h) : null;
+    el.innerHTML = '<div class="hd"><div><div class="mk2">' + esc(B.MAKERS[h.maker]) + ' · ' + (TIER[h.tier] || h.tier) + ' · ' + h.year + (own ? ' · owned' : '') + '</div><div class="nm">' + esc(h.name) + '</div></div>' +
+      '<div class="pr">' + priceTxt + '</div></div><p>' + esc(h.blurb || '') + '</p>' + barsFor(h, sel ? Object.assign(buildOf(h, sel), { slot: sel.slots[0] }) : null);
     el.addEventListener('click', (e) => { if (e.target.closest('.x')) return; SH.open = open ? null : h.id; Snd.play('tick'); renderShop(); });
     if (open) el.appendChild(shopDetail(h, msg));
     return el;
   }
-  // the open card: shaft and flex (fit marked), carries at your speed, and the buy buttons
+  // the open card: the build (head loft or set make-up, wedge lofts and grinds, finish, shaft and flex, grip, putter length), the
+  // carries at your speed, a picture of it, and the buy button
   function shopDetail(h, msg) {
-    const eq = save.eq, x = document.createElement('div'); x.className = 'x';
+    const eq = save.eq, x = elx('div', 'x'), sel = shopSel(h), rr = () => renderShop();
     x.style.display = 'flex'; x.style.flexDirection = 'column'; x.style.gap = '8px';
-    const sel = SH.sel[h.id] || (SH.sel[h.id] = { shaft: h.shafts[0], flex: null, slots: h.slots.filter((s2) => !B.owned(eq, h.id, s2)) });
-    const sh = B.SHAFT[sel.shaft]; if (!sel.flex || !sh.flexes[sel.flex]) sel.flex = B.bestFlex(sh, eq.ss);
-    if (h.kind !== 'putter') {
-      if (h.shafts.length > 1) {
-        const r = document.createElement('div'); r.className = 'chips';
-        for (const id of h.shafts) { const s2 = B.SHAFT[id], b = document.createElement('button'); b.className = 'chip' + (id === sel.shaft ? ' on' : ''); b.textContent = s2.maker + ' ' + s2.model; b.onclick = () => { sel.shaft = id; sel.flex = null; Snd.play('tick'); renderShop(); }; r.appendChild(b); }
-        x.appendChild(r);
-      } else { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Shaft: ' + sh.maker + ' ' + sh.model; x.appendChild(n); }
-      const r2 = document.createElement('div'); r2.className = 'chips';
-      for (const fk of Object.keys(sh.flexes)) {
-        const fi = B.fitInfo(sh.flexes[fk].flex, eq.ss), b = document.createElement('button');
-        b.className = 'chip fit' + fi.level + (fk === sel.flex ? ' on' : ''); b.textContent = (fk === 'K' ? 'K-Flex' : fk === 'W' ? 'Wedge' : fk) + ' · ' + sh.flexes[fk].g + ' g';
-        b.onclick = () => { sel.flex = fk; Snd.play('tick'); renderShop(); }; r2.appendChild(b);
+    const slot0 = sel.slots[0] || h.slots[0], build = buildOf(h, sel);
+    x.appendChild(previewImg(h, slot0, Object.assign({}, build, { wb: build.wb ? build.wb[slot0] : undefined, lo: build.lo ? build.lo[slot0] : undefined })));
+    // head: slot and loft (woods), make-up and loft spec (iron sets), loft and grind per wedge
+    if (h.kind === 'wood') {
+      if (h.slots.length > 1) { x.appendChild(secH('Club')); x.appendChild(chipRow(h.slots.map((s) => [B.SLOT_NAME[s] === '4 Hybrid' ? (h.lofts[s] >= 19 && /fairway|wood/i.test(h.name) ? (h.lofts[s] >= 20 ? '7 wood' : '5 wood') : 'Long club') : B.SLOT_NAME[s], sel.slots[0] === s, () => { sel.slots = [s]; rr(); }]))); }
+      const lo = h.loftOpts && h.loftOpts[slot0];
+      if (lo && lo.length > 1) { x.appendChild(secH('Loft', 'lower flies lower and farther, higher is easier to launch')); x.appendChild(chipRow(lo.map((v) => [v + '°', sel.lo[slot0] === v, () => { sel.lo[slot0] = v; rr(); }]))); }
+    } else if (h.kind === 'iron' && h.slots.length > 1) {
+      const mu = makeups(h);
+      if (mu.length) { x.appendChild(secH('Set make-up', '4 iron sits in the long-club slot')); x.appendChild(chipRow(mu.map(([nm, run]) => [nm, run.length === sel.slots.length && run.every((s) => sel.slots.indexOf(s) >= 0), () => { sel.slots = run.slice(); rr(); }]))); }
+      x.appendChild(chipRow(h.slots.map((sl) => [(sl === '4H' ? '4I' : sl) + ' ' + h.lofts[sl] + '°', sel.slots.indexOf(sl) >= 0, () => { if (sel.slots.indexOf(sl) >= 0) sel.slots = sel.slots.filter((k) => k !== sl); else sel.slots.push(sl); rr(); }]), true));
+      if (h.loftSpecs) { x.appendChild(secH('Loft spec')); x.appendChild(chipRow([['Standard', !sel.spec, () => { sel.spec = null; rr(); }]].concat(Object.keys(h.loftSpecs).map((k) => [h.loftSpecs[k].name || k, sel.spec === k, () => { sel.spec = k; rr(); }])))); }
+    } else if (h.kind === 'iron') {
+      const lo = h.loftOpts && h.loftOpts[slot0];
+      if (lo && lo.length > 1) { x.appendChild(secH('Loft')); x.appendChild(chipRow(lo.map((v) => [v + '°', sel.lo[slot0] === v, () => { sel.lo[slot0] = v; rr(); }]))); }
+    } else if (h.kind === 'wedge') {
+      if (h.slots.length > 1) x.appendChild(chipRow(h.slots.map((sl) => [B.SLOT_NAME[sl], sel.slots.indexOf(sl) >= 0, () => { if (sel.slots.indexOf(sl) >= 0) sel.slots = sel.slots.filter((k) => k !== sl); else sel.slots.push(sl); rr(); }])));
+      for (const sl of sel.slots) {
+        const opts = B.wedgeBuilds(h, sl);
+        if (opts.length < 2) continue;
+        const g = B.grindFx(h, sel.wb[sl]);
+        x.appendChild(secH(B.SLOT_NAME[sl], g ? g.name + ' · ' + g.bounce + '° bounce' : ''));
+        x.appendChild(chipRow(opts.map((code) => { const p = B.parseWedge(code); return [p.loft + '° ' + p.code, sel.wb[sl] === code, () => { sel.wb[sl] = code; rr(); }]; }), true));
       }
-      x.appendChild(r2);
-      const fi = B.fitInfo(sh.flexes[sel.flex].flex, eq.ss), n2 = document.createElement('div'); n2.innerHTML = fitChip(fi) + ' <span class="note">at your ' + Math.round(eq.ss) + ' mph</span>'; x.appendChild(n2);
-      const cy = document.createElement('div'); cy.className = 'carries';
-      cy.innerHTML = 'Full carry: ' + h.slots.map((sl) => sl + ' <b>' + ydOf(carryOf(h.id, sl, sel.shaft, sel.flex)) + '</b>').join(' · ');
+    }
+    if (h.finishes && h.finishes.length > 1) { x.appendChild(secH('Finish')); x.appendChild(chipRow(h.finishes.map((f) => [f.name + (f.usd ? ' +' + B.coinsFor(f.usd) : ''), sel.fin === f.k, () => { sel.fin = f.k; rr(); }]), true)); }
+    shaftSection(x, h, slot0, sel, rr, null);
+    gripSection(x, h, sel, rr, null);
+    if (h.kind === 'putter' && h.putter && h.putter.lengths) {
+      x.appendChild(secH('Length', h.putter.fit === 'lab' ? 'L.A.B. fits the lie angle for free once it’s yours' : ''));
+      x.appendChild(chipRow(h.putter.lengths.map((v) => [v + '"', (sel.pl || 34) === v, () => { sel.pl = v; rr(); }])));
+    }
+    if (h.kind !== 'putter') {
+      const cy = elx('div', 'carries');
+      cy.innerHTML = 'Full carry: ' + sel.slots.map((sl) => (sl === '4H' && h.kind === 'iron' ? '4I' : sl) + ' <b>' + ydOf(carryOf(h.id, sl, sel.shaft, sel.flex, Object.assign({}, build, { wb: build.wb ? build.wb[sl] : undefined, lo: build.lo ? build.lo[sl] : undefined }))) + '</b>').join(' · ');
       x.appendChild(cy);
     }
-    if (h.slots.length > 1) {   // irons and wedges: pick the clubs
-      const r3 = document.createElement('div'); r3.className = 'chips';
-      for (const sl of h.slots) {
-        const ownd = B.owned(eq, h.id, sl), on = sel.slots.indexOf(sl) >= 0, b = document.createElement('button');
-        b.className = 'chip' + (on ? ' on' : ''); b.disabled = ownd; b.textContent = sl + (ownd ? ' ✓' : '');
-        b.onclick = () => { if (on) sel.slots = sel.slots.filter((k) => k !== sl); else sel.slots.push(sl); Snd.play('tick'); renderShop(); };
-        r3.appendChild(b);
-      }
-      x.appendChild(r3);
-    }
-    const q = B.quote(eq, h, sel.slots), row = document.createElement('div'); row.className = 'btnrow';
-    const buyB = document.createElement('button'); buyB.className = 'buy';
-    if (!q.slots.length) { buyB.textContent = h.slots.every((sl) => B.owned(eq, h.id, sl)) ? 'In your locker' : 'Pick the clubs'; buyB.disabled = true; }
+    const slots = h.kind === 'wood' || h.kind === 'putter' ? [slot0] : sel.slots;
+    const q = B.quote(eq, h, slots, build), row = elx('div', 'btnrow'), buyB = elx('button', 'buy');
+    if (!q.slots.length) { buyB.textContent = 'Pick the clubs'; buyB.disabled = true; }
     else {
-      buyB.textContent = 'Buy ' + (q.slots.length > 1 ? q.slots.length + ' clubs' : q.slots[0]) + ' · ' + (q.price ? q.price + ' coins' : 'free');
+      buyB.textContent = 'Buy ' + (q.slots.length > 1 ? q.slots.length + ' clubs' : (q.slots[0] === '4H' && h.kind === 'iron' ? '4I' : q.slots[0])) + ' · ' + (q.price ? q.price + ' coins' : 'free');
       buyB.disabled = save.coins < q.price;
-      buyB.onclick = () => {
-        const err = B.buy(save, h.id, q.slots, sel.shaft, sel.flex);
+      buyB.onclick = (e) => {
+        e.stopPropagation();
+        const err = B.buy(save, h.id, q.slots, sel.shaft, sel.flex, build);
         if (err) { renderShop(err); return; }
         persist(); if (!save.round) applyBag(); Snd.init(); Snd.play('chime'); delete SH.sel[h.id]; renderShop('In your bag: ' + h.name + '.');
       };
     }
     row.appendChild(buyB); x.appendChild(row);
-    if (q.slots.length > 1) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'A set of two or more is 5% off.'; x.appendChild(n); }
-    if (q.slots.length && save.coins < q.price) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'You need ' + (q.price - save.coins) + ' more coins.'; x.appendChild(n); }
-    if (B.isKidsAddon(h) && save.eq.freeAddon) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Your first U.S. Kids add-on is free.'; x.appendChild(n); }
-    if (msg) { const n = document.createElement('div'); n.className = 'note'; n.textContent = msg; x.appendChild(n); }
+    const notes = [];
+    if (q.slots.length > 1) notes.push('A set of two or more is 5% off.');
+    if (q.extra) notes.push('Includes ' + q.extra + ' coins for the shaft, grip or finish.');
+    if (q.slots.length && save.coins < q.price) notes.push('You need ' + (q.price - save.coins) + ' more coins.');
+    if (msg) notes.push(msg);
+    for (const t of notes) x.appendChild(elx('div', 'note', esc(t)));
     return x;
+  }
+  // shafts: the head's stock shafts (free), then every other shaft of its kind, by maker, at its own price; flexes coloured by fit
+  function shaftSection(x, h, slot, sel, rr, owned) {
+    const eq = save.eq, S = B.shaftsFor(h, slot), cur = sel.shaft;
+    const pick = (id) => { if (owned) owned.pick(id, null); else { sel.shaft = id; sel.flex = null; rr(); } };
+    x.appendChild(secH('Shaft', h.kind === 'putter' ? '' : 'stock shafts are free'));
+    x.appendChild(chipRow(S.stock.map((id) => { const s2 = B.SHAFT[id]; return [s2.maker === 'Stock' ? s2.model : s2.maker + ' ' + s2.model, id === cur, () => pick(id)]; }), true));
+    if (S.more.length) {
+      const extra = S.more.find((s2) => s2.id === cur);
+      const tg = elx('button', 'chip' + (sel.more ? ' on' : '')); tg.textContent = (sel.more ? 'Hide' : 'More shafts') + ' (' + S.more.length + ')';
+      tg.onclick = (e) => { e.stopPropagation(); Snd.play('tick'); sel.more = !sel.more; rr(); };
+      const r = elx('div', 'chips'); r.appendChild(tg);
+      if (extra && !sel.more) { const b = elx('button', 'chip on'); b.textContent = extra.maker + ' ' + extra.model + ' +' + B.shaftPrice(h, extra.id); r.appendChild(b); }
+      x.appendChild(r);
+      if (sel.more) {
+        const byMk = {}; for (const s2 of S.more) (byMk[s2.maker] = byMk[s2.maker] || []).push(s2);
+        for (const m of Object.keys(byMk).sort()) { x.appendChild(elx('div', 'note', esc(m))); x.appendChild(chipRow(byMk[m].map((s2) => [s2.model + ' +' + B.shaftPrice(h, s2.id), s2.id === cur, () => pick(s2.id)]), true)); }
+      }
+    }
+    if (h.kind === 'putter') return;
+    const sh = B.SHAFT[cur], fl = owned ? owned.flex : sel.flex;
+    x.appendChild(chipRow(Object.keys(sh.flexes).map((fk) => { const fi = B.fitInfo(sh.flexes[fk].flex, eq.ss); return [flexName(fk) + ' · ' + sh.flexes[fk].g + ' g', fk === fl, () => { if (owned) owned.pick(cur, fk); else { sel.flex = fk; rr(); } }, 'fit' + fi.level]; })));
+    const fi = B.fitInfo(sh.flexes[fl] ? sh.flexes[fl].flex : 2, eq.ss), n2 = elx('div', '', fitChip(fi) + ' <span class="note">at your ' + Math.round(eq.ss) + ' mph</span>'); x.appendChild(n2);
+  }
+  // grips: model, colourway (a swatch of its colours) and size; the price is the grip's own (plus 40 coins to fit it on a club you own)
+  function gripSection(x, h, sel, rr, owned) {
+    const list = B.gripsFor(h), stock = h.kind === 'putter' ? 'stock-putter' : 'stock-swing', gid = sel.gr || stock, g = B.GRIP[gid];
+    x.appendChild(secH('Grip', g && g.blurb ? g.blurb : ''));
+    const s = elx('select', 'gsel');
+    for (const q of list) { const o = elx('option'); o.value = q.id; o.textContent = (q.maker === 'Stock' ? q.model : q.maker + ' ' + q.model) + (q.usd ? ' · ' + (B.gripPrice(q.id) + (owned ? B.REGRIP_LABOR : 0)) : owned ? '' : ' · free'); o.selected = q.id === gid; s.appendChild(o); }
+    s.onclick = (e) => e.stopPropagation();
+    s.onchange = () => { Snd.play('tick'); const q = B.GRIP[s.value]; sel.gr = s.value; sel.gc = q.colors[0] && q.colors[0].k; sel.gs = null; if (owned) owned.preview(); rr(); };
+    x.appendChild(s);
+    if (g && g.colors && g.colors.length > 1) x.appendChild(chipRow(g.colors.map((c) => [c.name, (sel.gc || g.colors[0].k) === c.k, () => { sel.gc = c.k; rr(); }, 'sw', false, (b) => { b.style.setProperty('--sw', hex6(c.base)); b.style.setProperty('--sb', hex6(c.band)); }]), true));
+    if (g && g.sizes && g.sizes.length > 1) x.appendChild(chipRow(g.sizes.map((z) => [z, (sel.gs || (g.sizes.indexOf('standard') >= 0 ? 'standard' : g.sizes[0])) === z, () => { sel.gs = z; rr(); }])));
+    if (owned) {
+      const row = elx('div', 'btnrow'), b = elx('button', 'buy ghost'), cost = B.regripPrice(gid);
+      const same = owned.c.gr === sel.gr && owned.c.gc === sel.gc && (owned.c.gs || null) === (sel.gs || null);
+      b.textContent = same ? 'This grip is on the club' : 'Fit this grip · ' + cost + ' coins'; b.disabled = same || save.coins < cost;
+      b.onclick = (e) => { e.stopPropagation(); owned.done(B.regrip(save, owned.c.uid, gid, sel.gc, sel.gs), 'Re-gripped.'); };
+      row.appendChild(b); x.appendChild(row);
+    }
+  }
+  // round 15: tuning a club you own: the hosel and weights (free), bends (15 coins), shaft, grip and putter fitting
+  function tuneSection(x, sl, c, done) {
+    const eq = save.eq, h = B.HEAD[c.item], st = BG.sel[c.uid] || (BG.sel[c.uid] = { gr: c.gr || null, gc: c.gc || null, gs: c.gs || null, more: false });
+    if (h.maker === 'house') return;
+    const rr = () => renderBag();
+    x.appendChild(previewImg(h, sl, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: st.gr || c.gr, gc: st.gc || c.gc, gs: st.gs || c.gs, hz: c.hz, op: c.op, bd: c.bd }));
+    const L = B.headLoft(h, c), sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '°';
+    if (h.kind === 'wedge' && c.wb) { const g = B.grindFx(h, c.wb); if (g) x.appendChild(elx('div', 'note', esc(g.loft + '° · ' + g.name + ' · ' + g.bounce + '° bounce'))); }
+    const hz = h.adj && h.adj.hosel;
+    if (hz) {
+      const cur = c.hz || { lo: 0, li: 0 };
+      x.appendChild(secH((hz.name || 'Hosel') + ' (free)', 'head loft ' + (Math.round((L.lo + L.hosel) * 100) / 100) + '°'));
+      x.appendChild(chipRow(hz.loft.map((v) => [sgn(v) + ' loft', (cur.lo || 0) === v, () => done(B.setHosel(eq, c.uid, v, cur.li || 0), 'Hosel set.')])));
+      if (hz.lie && hz.lie.length > 1) x.appendChild(chipRow(hz.lie.map((v) => [v === 0 ? 'Standard lie' : sgn(v) + (v > 0 ? ' upright' : ' flat'), (cur.li || 0) === v, () => done(B.setHosel(eq, c.uid, cur.lo || 0, v), 'Hosel set.')])));
+    }
+    if (h.adj && h.adj.opts) for (const g of h.adj.opts) {
+      const cur = (c.op && c.op[g.k]) || g.def;
+      x.appendChild(secH(g.name + ' (free)'));
+      x.appendChild(chipRow(g.opts.map((o) => [o.name, o.k === cur, () => done(B.setOpt(eq, c.uid, g.k, o.k), g.name + ': ' + o.name + '.')]), true));
+    }
+    const r = B.bendRange(h);
+    if (r) {
+      const bd = c.bd || { lo: 0, li: 0 }, steps = []; for (let v = -r; v <= r; v++) steps.push(v);
+      x.appendChild(secH('Bend (' + B.BEND + ' coins)', (h.forged ? 'forged: ±2°' : 'cast: ±1°') + ' · ' + (Math.round(L.lo * 10) / 10) + '° now'));
+      x.appendChild(chipRow(steps.map((v) => [sgn(v) + ' loft', bd.lo === v, () => done(B.bend(save, c.uid, v, bd.li), 'Bent.')])));
+      x.appendChild(chipRow(steps.map((v) => [v === 0 ? 'Standard lie' : sgn(v) + (v > 0 ? ' upright' : ' flat'), bd.li === v, () => done(B.bend(save, c.uid, bd.lo, v), 'Bent.')])));
+    }
+    // shaft: any of its kind; a change is 60 coins plus the shaft's price when it isn't one of the head's stock shafts
+    shaftSection(x, h, sl, { shaft: c.shaft, flex: c.flex, get more() { return st.more; }, set more(v) { st.more = v; } }, rr, {
+      c, flex: c.flex, pick: (id, fk) => { const sh = B.SHAFT[id]; done(B.reshaft(save, c.uid, id, fk || (sh.kind === 'putter' ? 'STD' : B.bestFlex(sh, eq.ss))), 'Re-shafted.'); },
+    });
+    x.appendChild(elx('div', 'note', 'A shaft or flex change is ' + B.LABOR + ' coins, plus the shaft for one that isn’t stock.'));
+    gripSection(x, h, st, rr, { c, done, preview: () => {} });
+    if (h.kind === 'putter') {
+      const lab = h.putter && h.putter.fit === 'lab', price = B.fitPrice(h, c);
+      x.appendChild(secH('Fitting', lab ? 'L.A.B. fits the lie angle to your stroke: the face stays square more of the time' : 'a fitted putter aims a touch truer'));
+      if (!c.pf) { const row = elx('div', 'btnrow'), b = elx('button', 'buy'); b.textContent = 'Get fitted · ' + (price ? price + ' coins' : 'free'); b.disabled = save.coins < price; b.onclick = (e) => { e.stopPropagation(); done(B.fitPutter(save, c.uid, c.pl, c.pn), 'Fitted.'); }; row.appendChild(b); x.appendChild(row); }
+      else x.appendChild(elx('div', 'note', 'Fitted.'));
+      if (c.pf && h.putter && h.putter.lengths && h.putter.lengths.length > 1) x.appendChild(chipRow(h.putter.lengths.map((v) => [v + '"', (c.pl || 34) === v, () => done(B.fitPutter(save, c.uid, v, c.pn), 'Length set.')])));
+    }
   }
 
   // the bag screen: swing speed and the flex it fits, the 13 slots (fit colour on the left edge), and the locker
-  const BG = { open: null };
+  const BG = { open: null, sel: {} };
   function renderBag(msg) {
     const eq = save.eq, ss = eq.ss;
     $('bCoins').textContent = save.coins;
@@ -4626,8 +5003,8 @@
   }
   function gapTo(i) {   // the yardage this empty slot would cover: halfway between its neighbours in the bag
     const eq = save.eq; let lo = null, hi = null;
-    for (let k = i - 1; k >= 0 && hi == null; k--) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) hi = carryOf(c.item, c.slot, c.shaft, c.flex); }
-    for (let k = i + 1; k < B.PT && lo == null; k++) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) lo = carryOf(c.item, c.slot, c.shaft, c.flex); }
+    for (let k = i - 1; k >= 0 && hi == null; k--) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) hi = carryOf(c.item, c.slot, c.shaft, c.flex, c); }
+    for (let k = i + 1; k < B.PT && lo == null; k++) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) lo = carryOf(c.item, c.slot, c.shaft, c.flex, c); }
     return hi && lo ? (hi + lo) / 2 : E.BASE[i].carry * B.speedMul(B.SLOTS[i], eq.ss);
   }
   function bagRow(sl, i, msg) {
@@ -4638,8 +5015,8 @@
     } else {
       const h = B.HEAD[c.item], sh = B.SHAFT[c.shaft], fl = sh.flexes[c.flex], fi = h.kind === 'putter' ? null : B.fitInfo(fl.flex, eq.ss);
       el.className = 'brow' + (fi ? ' f' + fi.level : '');
-      const cy = h.kind === 'putter' ? '' : ydOf(carryOf(c.item, sl, c.shaft, c.flex));
-      el.innerHTML = '<div class="sl">' + sl + '</div><div class="md">' + esc(B.label(h)) + '<small>' + esc(h.kind === 'putter' ? (h.pfx.torqueFree ? 'Torque-free · ' : '') + (h.pfx.moi === 'high' ? 'High MOI' : h.pfx.moi === 'low' ? 'Blade feel' : 'Mid MOI') : sh.maker + ' ' + sh.model + ' · ' + (c.flex === 'K' ? 'K-Flex' : c.flex) + ' · ' + fi.text) + '</small></div><div class="cy">' + cy + '</div>';
+      const cy = h.kind === 'putter' ? '' : ydOf(carryOf(c.item, sl, c.shaft, c.flex, c));
+      el.innerHTML = '<div class="sl">' + (sl === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : sl) + '</div><div class="md">' + esc(B.label(h)) + '<small>' + esc(h.kind === 'putter' ? (h.pfx.torqueFree ? 'Torque-free · ' : '') + (h.pfx.moi === 'high' ? 'High MOI' : h.pfx.moi === 'low' ? 'Blade feel' : 'Mid MOI') : sh.maker + ' ' + sh.model + ' · ' + (c.flex === 'K' ? 'K-Flex' : c.flex) + ' · ' + fi.text) + '</small></div><div class="cy">' + cy + '</div>';
     }
     el.addEventListener('click', (e) => { if (e.target.closest('.x')) return; BG.open = open ? null : sl; Snd.play('tick'); renderBag(); });
     if (open) el.appendChild(bagDetail(sl, c, msg));
@@ -4651,18 +5028,7 @@
     const btn = (txt, fn, ghost, dis) => { const b = document.createElement('button'); b.className = 'buy' + (ghost ? ' ghost' : ''); b.textContent = txt; b.disabled = !!dis; b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
     const done = (err, ok) => { if (!err) { persist(); if (!save.round) applyBag(); Snd.play('chime'); } renderBag(err || ok); };
     if (c) {
-      const h = B.HEAD[c.item];
-      if (h.kind !== 'putter') {
-        const r = document.createElement('div'); r.className = 'chips';
-        for (const id of h.shafts) for (const fk of Object.keys(B.SHAFT[id].flexes)) {
-          const s2 = B.SHAFT[id], fi = B.fitInfo(s2.flexes[fk].flex, eq.ss), b = document.createElement('button'), cur = id === c.shaft && fk === c.flex;
-          b.className = 'chip fit' + fi.level + (cur ? ' on' : ''); b.textContent = (h.shafts.length > 1 ? s2.model + ' ' : '') + (fk === 'K' ? 'K-Flex' : fk);
-          b.onclick = (e) => { e.stopPropagation(); if (cur) return; done(B.reshaft(save, c.uid, id, fk), 'Re-shafted.'); };
-          r.appendChild(b);
-        }
-        x.appendChild(r);
-        const n = document.createElement('div'); n.className = 'note'; n.textContent = 'A different shaft or flex is ' + B.LABOR + ' coins.'; x.appendChild(n);
-      }
+      tuneSection(x, sl, c, done);   // round 15: hosel, weights, bends, shaft, grip, putter fitting
       const row = document.createElement('div'); row.className = 'btnrow';
       if (sl !== 'PT') row.appendChild(btn('Take out', () => done(B.unequip(eq, sl), 'In your locker.'), true));
       if (sl !== 'PT' || spare.length) row.appendChild(btn('Sell · ' + B.sellValue(eq, c, save.stats.rounds) + ' coins', () => { if (sl === 'PT') B.equip(eq, spare[0].uid); done(B.sell(save, c.uid), 'Sold.'); }, true));
@@ -4690,11 +5056,14 @@
       $('nTitle').textContent = 'Your first bag';
       $('nText').textContent = 'You start with a U.S. Kids Golf UL7-63 set: driver, 4 hybrid, 6 and 8 irons, pitching and sand wedges, and a putter, at a 75 mph swing. Play to grow your speed, earn coins and prize money, and fill the empty slots in the Pro Shop. Your first U.S. Kids add-on is free.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
+    } else if (n.kind === 'kids15') {   // round 15: the House set retired; everyone plays up from the kids set
+      $('nTitle').textContent = 'Back to the kids set';
+      $('nText').textContent = 'Everyone now starts with the U.S. Kids Golf UL7-63 set at a 75 mph swing, so your House clubs are gone' + (n.kept ? ' and the clubs you bought stay in your bag' : '') + '. Your coins and results stay. Play to grow your speed and fill the bag from the Pro Shop: every club from Titleist, PING, TaylorMade, Callaway and L.A.B. Golf is there.';
+      $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     } else {
       $('nTitle').textContent = 'Upgrades are now clubs';
-      $('nText').textContent = (n.refund ? 'Your upgrades became coins: +' + n.refund + ' (110% of what you spent). ' : '') + 'Your bag is the same as before: the House set at a 105 mph swing, so every club carries exactly what it did. Buy real clubs in the Pro Shop.';
-      $('nKeep').textContent = 'Keep my bag'; $('nKids').hidden = false; $('nKidsNote').hidden = false;
-      $('nKidsNote').textContent = 'Or start over at 75 mph with the U.S. Kids seven-club set and grow into adult clubs. You keep your coins and results; the House set goes.';
+      $('nText').textContent = (n.refund ? 'Your upgrades became coins: +' + n.refund + ' (110% of what you spent). ' : '') + 'You start with the U.S. Kids Golf UL7-63 set at a 75 mph swing and grow into adult clubs. You keep your coins and results. Buy real clubs in the Pro Shop.';
+      $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     }
     showScreen('scrNotice');
   }
@@ -4833,6 +5202,8 @@
   $('tSound').addEventListener('click', () => toggleSetting('sound'));
   $('tUnits').addEventListener('click', () => toggleSetting('units'));
   $('tGuide').addEventListener('click', () => toggleSetting('guide'));
+  $('tLog').addEventListener('click', () => { Snd.init(); Snd.play('tick'); sendShotLog(); });   // round 15
+  updateLogCount();
   $('pSound').addEventListener('click', () => toggleSetting('sound'));
   $('pGuide').addEventListener('click', () => toggleSetting('guide'));
   $('pPerf').addEventListener('click', () => toggleSetting('perf'));
@@ -4891,7 +5262,34 @@
   } catch (e) { start(); }
 
   // debug hook for automated checks
-  window.__tempo = { brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
+  // round 15: a picture of one club, built the way its slot draws it, for checking the looks (debug only; test/clubsheet15.js).
+  // spec { item, slot, shaft, flex, build }, view 'address' (from the golfer's eyes), 'face' or 'toe'; returns a PNG data URL
+  let shotR = null;
+  function clubShot(spec, view, size) {
+    size = size || 360;
+    if (!shotR) { shotR = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); shotR.setPixelRatio(1); }
+    shotR.setSize(size, size, false);
+    const i = B.SLOTS.indexOf(spec.slot), c = E.CLUBS[i], keep = { item: c.item, vis: c.vis };
+    const h = B.HEAD[spec.item];
+    const fx = B.clubFx(Object.assign({ uid: 'x', item: spec.item, slot: spec.slot, shaft: spec.shaft || h.shafts[0], flex: spec.flex || 'S' }, spec.build || {}), save.eq.ss);
+    c.item = spec.item; c.vis = fx.vis;
+    let m; try { m = buildClubModel(i); } finally { c.item = keep.item; c.vis = keep.vis; }
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xeaf6ff, 0x7f8a76, 0.42));
+    const dl = new THREE.DirectionalLight(0xfff1da, 0.5); sc.add(dl); sc.add(m.grp); m.grp.updateMatrixWorld(true);
+    const head = view === 'grip' ? m.grp.children[2] : m.flex.tip.children[0], bb = new THREE.Box3().setFromObject(head), ctr = bb.getCenter(new V3()), ext = bb.getSize(new V3()).length();
+    const th = m.sp.th * D2R, up = new V3(0, Math.sin(th), Math.cos(th)), heel = new V3(0, Math.cos(th), -Math.sin(th)), face = new V3(1, 0, 0);
+    const dir = view === 'grip' ? new V3(0, 0, 1).addScaledVector(face, 0.4) : view === 'back' ? face.clone().negate().addScaledVector(up, 0.2).addScaledVector(heel, -0.45) : view === 'face' ? face.clone().multiplyScalar(1).addScaledVector(up, 0.25) : view === 'toe' ? heel.clone().negate().addScaledVector(face, 0.5).addScaledVector(up, 0.35)
+      : up.clone().multiplyScalar(1).addScaledVector(heel, 0.55).addScaledVector(face, -0.35);
+    dir.normalize();
+    const camS = new THREE.PerspectiveCamera(30, 1, 0.01, 10);
+    camS.position.copy(ctr).addScaledVector(dir, ext * (view === 'grip' ? 1.15 : m.sp.type === 'iron' ? 1.35 : 2.1)); camS.up.copy(view === 'grip' ? new V3(0, 1, 0) : view === 'face' || view === 'toe' || view === 'back' ? up : face); camS.lookAt(ctr);
+    dl.position.copy(ctr).addScaledVector(dir, 1).addScaledVector(up, 1.2);
+    shotR.setClearColor(0x000000, 0); shotR.render(sc, camS);
+    const url = shotR.domElement.toDataURL('image/png');
+    m.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    return url;
+  }
+  window.__tempo = { clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
     state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },
