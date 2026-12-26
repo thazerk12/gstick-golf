@@ -1,5 +1,5 @@
 // round 12: shot callouts. Plays staged shots through takeShot on a tour hole and reads the toasts and banner:
-// pure, hook, slice, fat (slow tempo), long drive, stuck close, putts way long and short, a holed putt; then 3000 draws for
+// pure, hook, slice, chunked (well short), skulled (well past), long drive, stuck close, putts way long and short, a holed putt; then 3000 draws for
 // "never the same line twice in a row", and pictures of the longest line at 360 and 393 px wide.
 // node test/callouts12.js [page.html] (default the built tempo-golf.html); OUT=dir for the pictures
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = require('path'), OUT = process.env.OUT || '.';
@@ -33,7 +33,8 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = r
     shoot('pure', 1.0, 0, 1, 0);
     shoot('hook', 1.0, -0.8, 1, 0.6);
     shoot('slice', 1.0, 0.8, 1, 0.6);
-    shoot('fat', 0.9, 0, 0.8, 0.2);
+    shoot('fat', 0.3, 0, 1, 0.2);   // a driver at 30% off a par 4 / 5 tee: well short of its full carry
+    shoot('slowTempo', 0.9, 0, 0.8, 0.2);   // slow tempo alone no longer calls anything
     // long drive: the full overswing, tried on each par 4 / 5 tee until one finishes in play
     for (let n = 1; n <= 6 && !(R.longDrive && R.longDrive.mode === 'settle' && R.longDrive.calls.includes('longDrive')); n++) { start(0, n); if (G.hole.par < 4) continue; const t = { x: G.ball.x, z: G.ball.z, aim: G.aim }; setBall(t.x, t.z, 0, t.aim); R.longDrive = play(1.12, 0, 1, 0.2); R.longDrive.hole = n; }
     // stuck: the engine's own flight and roll pick the wedge power that finishes nearest the pin from 55 m
@@ -49,6 +50,12 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = r
       }
       if (!best || best.d > 2) continue;
       setBall(px, pz, best.ci, aim); R.stuck = play(best.k, 0, 1, 0.2); R.stuck.hole = n; R.stuck.simFt = Math.round(best.d * 3.28);
+    }
+    // thin: a wedge from 55 m struck to fly about 95 m, past the pin and off the green
+    for (let n = 1; n <= 6 && !(R.thin && R.thin.calls.includes('thin')); n++) {
+      start(0, n); const h = G.hole, ux = G.ball.x - h.pin.x, uz = G.ball.z - h.pin.z, L = Math.hypot(ux, uz), px = h.pin.x + ux / L * 55, pz = h.pin.z + uz / L * 55, lie = h.surface(px, pz);
+      if (lie === S.WATER || lie === S.OB || lie === S.SAND) continue;
+      setBall(px, pz, 10, Math.atan2(h.pin.x - px, h.pin.z - pz)); R.thin = play(E.powerFor(E.CLUBS[10], 95), 0, 1, 0.2); R.thin.hole = n;
     }
     // putts on the green: a spot d m from the pin, aimed off the cup so it can't drop
     const greenSpot = (d) => { const h = G.hole; for (let a = 0; a < 90; a++) { const x = h.pin.x + Math.sin(a / 14.3) * d, z = h.pin.z + Math.cos(a / 14.3) * d; if (h.surface(x, z) === S.GREEN && h.surface(h.pin.x - (x - h.pin.x) * 0.8, h.pin.z - (z - h.pin.z) * 0.8) === S.GREEN) return { x, z }; } return null; };

@@ -1570,13 +1570,15 @@
     putt: { dMax: 24 },
     // flight strip (round 6): clubhead speed = launch ball speed / smash (by club class)
     stats: { smash: { driver: 1.48, wood: 1.45, hybrid: 1.40, iron: 1.35, wedge: 1.25 } },
-    // round 12: shot callouts (CALLOUTS holds the lines). pure / slice / hook are the shot's own label; fat: a full swing whose
-    // tempo cost more than fatTempo (and no other call); longDrive: driver off the tee, total >= driveK x its 100% carry with the
-    // power upgrades (a pure 100% drive on flat ground runs about 1.08x, so it takes a bigger swing or help from the slope or wind);
-    // stuck: from stuckFrom m or more, finishes on the green within stuckM of the pin; thin: power >= thinPow, never more than
-    // thinApex m up, at least thinMin m along; longPutt: long by >= longM and >= longFrac of the putt; shortPutt: short by
-    // >= shortM and >= shortFrac; holed: a hole-out that wasn't a putt, or a putt from holedFrom m or more
-    callout: { fatTempo: 0.9, driveK: 1.15, stuckFrom: 30, stuckM: 3.0, thinPow: 0.6, thinApex: 2.5, thinMin: 25,
+    // round 12: shot callouts (CALLOUTS holds the lines). pure / slice / hook are the shot's own label. The intended distance is
+    // the pin, or the club's full carry (lie and power upgrades) when the pin is further. fat ("Chunked it"): a full swing that
+    // finishes under fatFrac of that, and at least fatMin m short; thin ("Skulled it"): finishes off the green at least
+    // thinFrac of the pin's distance, and thinMin m, past the pin along the line. longDrive: driver off the tee, total >= driveK x
+    // its 100% carry with the power upgrades (a pure 100% drive on flat ground runs about 1.08x, so it takes a bigger swing or
+    // help from the slope or wind); stuck: from stuckFrom m or more, finishes on the green within stuckM of the pin;
+    // longPutt: long by >= longM and >= longFrac of the putt; shortPutt: short by >= shortM and >= shortFrac; holed: a hole-out
+    // that wasn't a putt, or a putt from holedFrom m or more. A shot that hit a tree is never fat or thin
+    callout: { driveK: 1.15, stuckFrom: 30, stuckM: 3.0, fatFrac: 0.6, fatMin: 10, thinFrac: 0.25, thinMin: 15,
       longM: 2.4, longFrac: 0.35, shortM: 0.9, shortFrac: 0.25, holedFrom: 1.8 },
     // distance label (round 6): rides gap px above the drawn ball (h px tall, font px Archivo 700) in flight and on the roll;
     // at rest it holds restT s, then fades over fadeT s
@@ -2519,8 +2521,9 @@
       else shape = ad > 0.42 ? 'HOOK' : 'DRAW';
       G.shot.label = [shape].concat(tags).join(' · ');
       G.shot.shape = shape;
+      G.shot.reach = effCarry(club);   // round 12: the club's full carry from this lie, for the chunked / skulled rule
       // round 12: the contact callout (pure, slice, hook, then a heavy slow-tempo strike)
-      const kind = shape === 'PURE' ? 'pure' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : tempoMul < FEEL.callout.fatTempo ? 'fat' : '';
+      const kind = shape === 'PURE' ? 'pure' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : '';
       if (kind) { const line = callout(kind); G.shot.callLine = line; G.shot.callLabel = (line === shape ? [line] : [line, shape]).concat(tags).join(' · '); }
     }
     G.flash = null;
@@ -2557,6 +2560,7 @@
       else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; }
       else if (e.type === 'tree') {   // one sound per hit, at most one per treeGap s
         const SD = FEEL.sound;
+        G.shot.tree = true;
         if (G.treeSndT == null || G.time - G.treeSndT >= SD.treeGap) { G.treeSndT = G.time; Snd.play(e.hard ? 'trunk' : 'canopy', clamp((e.vin || SD.treeVRef) / SD.treeVRef, 0, 1)); G.treeSnds = (G.treeSnds || 0) + 1; }
       }
       else if (e.type === 'lip') { Snd.play('lip'); if (e.sev > 0.35) showToast('LIP OUT', '', 1200); }
@@ -2606,13 +2610,24 @@
       const dPin = Math.hypot(b.x - h.pin.x, b.z - h.pin.z), dFrom = Math.hypot(shot.sx - h.pin.x, shot.sz - h.pin.z);
       const kind = shot.club === 'DR' && shot.lie === S.TEE && club && total >= C.driveK * club.fullCarry * (1 + 0.022 * save.upg.power) ? 'longDrive'
         : lie === S.GREEN && dPin <= C.stuckM && dFrom >= C.stuckFrom ? 'stuck'
-        : shot.power >= C.thinPow && b.maxY - shot.sy < C.thinApex && total >= C.thinMin ? 'thin' : '';
+        : badShot(shot, b, h, lie, total);
       const shapeTxt = shot.label.split(' · ')[0], det = 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ' + E.SURF_NAMES[lie];
       if (kind) showToast(callout(kind), shapeTxt + ' · ' + det, 2400);
       else showToast(shapeTxt, det, 2200);
       if (shot.club === 'DR' && G.strokes === 1 && (lie === S.FAIRWAY) && total * E.M2YD > save.stats.longest) { save.stats.longest = Math.round(total * E.M2YD); }
     }
     G.mode = 'settle'; G.timer = shot.putt ? 0.8 : 1.3;
+  }
+
+  // round 12: a full swing that came up well short of where it was going ('fat'), or ran well past the pin and off the green ('thin')
+  function badShot(shot, b, h, lie, total) {
+    if (shot.putt || shot.tree || !shot.reach) return '';
+    const C = FEEL.callout, ux = h.pin.x - shot.sx, uz = h.pin.z - shot.sz, D = Math.hypot(ux, uz) || 1;
+    const along = ((b.x - shot.sx) * ux + (b.z - shot.sz) * uz) / D, intent = Math.min(D, shot.reach);
+    if (total < C.fatFrac * intent && intent - total >= C.fatMin) return 'fat';
+    const past = along - D;
+    if (lie !== S.GREEN && past >= C.thinMin && past >= C.thinFrac * D) return 'thin';
+    return '';
   }
 
   // round 6: a new address starts with the camera's yaw on the aim, nothing pressed, no coast, no beam and no look mode
