@@ -2,7 +2,7 @@
 
 Writes:
   - the site at the repository root, which GitHub Pages serves (https://thazerk12.github.io/gstick-golf/):
-      index.html, sw.js, manifest.webmanifest, three.min.js, icons/, splash/, .nojekyll
+      index.html, sw.js, manifest.webmanifest, three.min.js, augusta.js, sounds.js, icons/, splash/, .nojekyll
     This is the installable home-screen app: iOS full-screen tags, the G$ icon, iPhone launch screens, a local three.js
     (r128), and a service worker for offline play. The service worker's cache name is a hash of everything the site
     ships, so every new build replaces the old one on the player's next online launch.
@@ -12,15 +12,18 @@ import hashlib, json, os, shutil
 
 src = open('game.src.html').read()
 eng = open('engine.js').read(); game = open('game.js').read()
+DATA = [f for f in ('augusta.js', 'sounds.js') if os.path.exists(f)]   # the real holes' survey data (tools/augusta_gen.py) and the recordings (tools/sounds_gen.py)
+data = {f: open(f).read() for f in DATA}
 out = src.replace('/*__ENGINE__*/', eng).replace('/*__GAME__*/', game)
 
 # claude.ai artifact body
-open('tempo-golf.html', 'w').write(out)
+assert out.count('<!--__DATA__-->') == 1
+open('tempo-golf.html', 'w').write(out.replace('<!--__DATA__-->', '\n'.join('<script>' + data[f] + '</script>' for f in DATA)))
 
 # the site: same game, with three.js served from the site itself instead of the CDN
 CDN = '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
 assert out.count(CDN) == 1
-body = out.replace(CDN, '<script src="three.min.js"></script>')
+body = out.replace(CDN, '<script src="three.min.js"></script>').replace('<!--__DATA__-->', '\n'.join(f'<script src="{f}"></script>' for f in DATA))   # their own files on the site
 THREE_NPM = 'node_modules/three/build/three.min.js'   # r128; without node_modules the committed copy is kept
 three = open(THREE_NPM if os.path.exists(THREE_NPM) else 'three.min.js', 'rb').read()
 
@@ -59,7 +62,7 @@ manifest = {
         {'src': 'icons/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
     ],
 }
-core = ['./', './index.html', './three.min.js', './manifest.webmanifest'] + ['./icons/' + i for i in ICONS] + ['./splash/' + f for _, _, f in SPLASH]
+core = ['./', './index.html', './three.min.js', './manifest.webmanifest'] + ['./' + f for f in DATA] + ['./icons/' + i for i in ICONS] + ['./splash/' + f for _, _, f in SPLASH]
 sw = '''// G$tick Golf service worker. Build __VER__.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
@@ -92,7 +95,7 @@ self.addEventListener('fetch', (e) => {
 cut = body.index('</style>') + len('</style>')
 index = head.replace('</head>\n<body>\n', body[:cut] + '\n</head>\n<body>\n') + body[cut:] + '\n' + sw_reg + '</body>\n</html>\n'
 # build version: a hash of everything the site ships
-h = hashlib.sha1(index.encode() + three + json.dumps(manifest).encode() + sw.encode())
+h = hashlib.sha1(index.encode() + three + json.dumps(manifest).encode() + sw.encode() + ''.join(data[f] for f in DATA).encode())
 for f in ICONS + [f for _, _, f in SPLASH]: h.update(open('app_assets/' + f, 'rb').read())
 ver = h.hexdigest()[:10]
 sw = sw.replace('__VER__', ver).replace('CORE_LIST', json.dumps(core))

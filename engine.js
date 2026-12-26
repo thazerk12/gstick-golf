@@ -3,6 +3,11 @@
   'use strict';
 
   const G = 9.81, BALL_R = 0.02135, CUP_R = 0.0675, M2YD = 1.0936133;   // cup 1.25x regulation (round 4)
+  // round 8: on the green the ball is drawn BALL_GREEN_K x real (round 7), so the cup check uses the same ball, GREEN_R.
+  // CUP: how much of that ball must have dropped below the rim, as a share of GREEN_R, when it gets back to the cup's edge:
+  // nothing at `gentle` m/s or slower (it topples in), rising to `need` at `firm` m/s; faster than `max` it always rides out
+  const BALL_GREEN_K = 1.25, GREEN_R = BALL_R * BALL_GREEN_K;
+  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05 };
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
   const RPM = 2 * Math.PI / 60;
@@ -83,7 +88,10 @@
     { key: 'links', name: 'Saltmarsh Links', hills: 3.2, dunes: 1.1, teeElev: 2, trees: 0.25, water: 0.8 },
     { key: 'desert', name: 'Red Mesa', hills: 5, dunes: 0.6, teeElev: 6, trees: 0.45, water: 0.7 },
     { key: 'autumn', name: 'Pinecrest', hills: 10, dunes: 0.3, teeElev: 8, trees: 1.35, water: 0.9 },
+    { key: 'augusta', name: 'Augusta National', real: true },   // round 8: the 18 real holes (augusta.js, realHole below)
   ];
+  const REAL = 4, REAL_TIER = 6;
+  const realData = () => root.AugustaData || (typeof require === 'function' ? (root.AugustaData = require('./augusta.js')) : null);
 
   const PAR_PATTERNS = [
     [4, 3, 5, 4, 3, 4], [4, 4, 3, 5, 3, 4], [5, 4, 3, 4, 4, 3], [4, 3, 4, 5, 4, 3],
@@ -91,6 +99,11 @@
   ];
 
   function makeRound(seedStr, tier, courseIdx) {
+    if (courseIdx === REAL) {
+      const H = realData().holes;
+      const holes = H.map((h, i) => ({ seed: hashStr(seedStr + ':h' + i), par: h.par, tier, course: REAL, index: i }));
+      return { seedStr, tier, course: REAL, holes, par: H.reduce((a, h) => a + h.par, 0) };
+    }
     const rand = mulberry32(hashStr(seedStr));
     const pars = PAR_PATTERNS[Math.floor(rand() * PAR_PATTERNS.length)].slice();
     const holes = pars.map((par, i) => ({
@@ -100,7 +113,9 @@
   }
 
   /* ---------- hole generation ---------- */
+  const GREEN_K = 0.7;   // round 8: greens 30% smaller across
   function buildHole(cfg) {
+    if (cfg.course === REAL) return realHole(cfg);
     const rand = mulberry32(cfg.seed);
     const tier = cfg.tier, par = cfg.par;
     const C = COURSES[cfg.course];
@@ -146,10 +161,14 @@
 
     // green shape
     const gr = clamp(13.5 - tf * 3.2 + rand() * 3, 9, 17);
-    const grx = gr, grz = gr * (1.05 + rand() * 0.3);
+    // round 8: the green is GREEN_K x as far across as the footprint the hole was laid out around (grx0, grz0). The ground, bunkers,
+    // water, trees and fairway still use the footprint, so only the putting surface (and its fringe and pin) changed
+    const grx0 = gr, grz0 = gr * (1.05 + rand() * 0.3);
+    const grx = grx0 * GREEN_K, grz = grz0 * GREEN_K;
     const grot = Math.atan2(green.x - pts[NSEG - 6].x, green.z - pts[NSEG - 6].z) + (rand() - 0.5) * 0.6;
     const gc = Math.cos(grot), gs = Math.sin(grot);
     const fringeW = 1.8;
+    const footEdge = 1 + fringeW / Math.min(grx0, grz0);   // the footprint's collar
 
     // segment geometry helpers
     function centerInfo(x, z, out) {
@@ -175,7 +194,7 @@
     function fwHalf(s) {
       if (s < fwStart || s > Ls + 2) return 0;
       let w = W * (1 + 0.16 * Math.sin(s * 0.024 + fwPhase));
-      if (par === 3) w = Math.min(w * 0.55, grx * 0.8);
+      if (par === 3) w = Math.min(w * 0.55, grx0 * 0.8);
       if (s > Ls - 70 && par !== 3) w *= lerp(1, 0.72, smoothstep(Ls - 70, Ls - 20, s));
       const st = clamp((s - fwStart) / 14, 0, 1);
       return w * Math.sqrt(st);
@@ -206,7 +225,7 @@
       // angle around green avoiding dead-front opening (+-25deg) unless hard
       let ang = frontAng + (rand() < 0.5 ? -1 : 1) * (0.55 + rand() * 1.9);
       if (tf > 0.5 && i === 0 && rand() < 0.5) ang = frontAng + (rand() - 0.5) * 0.4;
-      const rr = Math.max(grx, grz) + 3.5 + rand() * 2.5;
+      const rr = Math.max(grx0, grz0) + 3.5 + rand() * 2.5;
       bunkers.push({
         x: green.x + Math.sin(ang) * rr, z: green.z + Math.cos(ang) * rr,
         rx: 4 + rand() * 3, rz: 2.5 + rand() * 2.2, rot: ang + Math.PI / 2 + (rand() - 0.5) * 0.5,
@@ -231,8 +250,8 @@
     if (rand() < waterChance) {
       const type = par === 3 ? 'front' : (rand() < 0.5 ? 'side' : (rand() < 0.6 ? 'cross' : 'front'));
       if (type === 'front') {
-        const p = pointAtS(Ls - Math.max(grx, grz) - 13 - rand() * 6);
-        ponds.push({ x: p.x, z: p.z, rx: Math.max(grx, grz) + 6 + rand() * 6, rz: 7 + rand() * 4, rot: Math.atan2(p.tx, p.tz) });
+        const p = pointAtS(Ls - Math.max(grx0, grz0) - 13 - rand() * 6);
+        ponds.push({ x: p.x, z: p.z, rx: Math.max(grx0, grz0) + 6 + rand() * 6, rz: 7 + rand() * 4, rot: Math.atan2(p.tx, p.tz) });
       } else if (type === 'cross') {
         const s = clamp(150 + rand() * 30, fwStart - 20, Ls - 120);
         const p = pointAtS(s);
@@ -261,6 +280,11 @@
       const dx = x - green.x, dz = z - green.z;
       const u = dx * gc - dz * gs, v = dx * gs + dz * gc;
       return Math.sqrt((u * u) / (grx * grx) + (v * v) / (grz * grz));
+    }
+    function footQ(x, z) {   // the same, for the layout footprint
+      const dx = x - green.x, dz = z - green.z;
+      const u = dx * gc - dz * gs, v = dx * gs + dz * gc;
+      return Math.sqrt((u * u) / (grx0 * grx0) + (v * v) / (grz0 * grz0));
     }
 
     // heights -------------------------------------------------
@@ -303,7 +327,7 @@
     }
 
     function height(x, z) {
-      const qg = greenQ(x, z);
+      const qg = footQ(x, z);
       if (qg < 1.05) return greenH(x, z);
       centerInfo(x, z, tmpCI);
       let h = baseH(x, z, tmpCI.d);
@@ -331,7 +355,7 @@
       const qg = greenQ(x, z);
       if (qg < 1) return S.GREEN;
       if (qg < 1 + fringeW / Math.min(grx, grz)) return S.FRINGE;
-      for (let i = 0; i < bunkers.length; i++) if (ellQ(bunkers[i], x, z) < 1) return S.SAND;
+      if (footQ(x, z) >= footEdge) for (let i = 0; i < bunkers.length; i++) if (ellQ(bunkers[i], x, z) < 1) return S.SAND;   // round 8: the bunkers keep the outline they had
       const tu = x * tc - z * ts, tv = x * ts + z * tc;
       if (Math.abs(tu) < 6 && Math.abs(tv) < 9) return S.TEE;
       centerInfo(x, z, tmpCI);
@@ -354,19 +378,26 @@
       return out;
     }
 
-    // pin: low slope spot on green
-    let pin = null, bestSl = 1e9;
+    // pin: low slope spot on green. pick() scales the spots to the given radii. The first search runs on the layout footprint and
+    // only keeps the hole's random sequence as it was (the trees, wind and green speed come after it); the pin itself is
+    // searched for on the green with its own sequence
     const pinR = 0.4 + tf * 0.35;
     const tmpN = { x: 0, y: 0, z: 0 };
-    for (let i = 0; i < 40; i++) {
-      const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * pinR;
-      const u = Math.cos(a) * r * grx, v = Math.sin(a) * r * grz;
-      const x = green.x + u * gc + v * gs, z = green.z - u * gs + v * gc;
-      normal(x, z, tmpN);
-      const sl = Math.sqrt(1 - tmpN.y * tmpN.y) / tmpN.y;
-      if (sl < 0.022) { pin = { x, z }; break; }
-      if (sl < bestSl) { bestSl = sl; pin = { x, z }; }
+    function pick(rnd, rx, rz) {
+      let best = null, bestSl = 1e9;
+      for (let i = 0; i < 40; i++) {
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * pinR;
+        const u = Math.cos(a) * r * rx, v = Math.sin(a) * r * rz;
+        const x = green.x + u * gc + v * gs, z = green.z - u * gs + v * gc;
+        normal(x, z, tmpN);
+        const sl = Math.sqrt(1 - tmpN.y * tmpN.y) / tmpN.y;
+        if (sl < 0.022) return { x, z };
+        if (sl < bestSl) { bestSl = sl; best = { x, z }; }
+      }
+      return best;
     }
+    pick(rand, grx0, grz0);
+    const pin = pick(mulberry32(cfg.seed ^ 0x9137), grx, grz);
     pin.y = height(pin.x, pin.z);
 
     // trees ----------------------------------------------------
@@ -389,7 +420,7 @@
       const minOff = fh + 9 + (s < 70 ? 10 : 0);
       const off = side * (minOff + Math.pow(rand(), 0.8) * (obDist + 40 - minOff));
       const x = p.x + p.nx * off + (rand() - 0.5) * 6, z = p.z + p.nz * off + (rand() - 0.5) * 6;
-      if (greenQ(x, z) < 2.3) continue;
+      if (footQ(x, z) < 2.3) continue;
       if (x * x + z * z < 22 * 22) continue;
       if (pondAt(x, z)) continue;
       let bad = false;
@@ -432,14 +463,210 @@
 
     return {
       cfg, par, tier, course: cfg.course, courseKey: C.key, len: Ls, yards: Math.round(Ls * M2YD),
-      pts, green, grx, grz, grot, gc, gs, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
+      pts, green, grx, grz, grx0, grz0, footEdge, grot, gc, gs, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers, ponds, trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir },
       stimp, greenRoll,
-      height, surface, normal, centerInfo, fwHalf, greenQ, ellQ, pondAt, treesNear, greenH,
+      height, surface, normal, centerInfo, fwHalf, greenQ, footQ, ellQ, pondAt, treesNear, greenH,
       pointAtS,
     };
   }
+
+  /* ---------- real holes (round 8) ----------
+     augusta.js holds the surveyed ground, outlines and trees in one map frame (metres east, north). Each hole gets its own frame, as the
+     generated ones have: tee at the origin, +z down the first of the line of play, +x to its left (which is how the game's camera
+     sees them, so nothing is mirrored). Returns the same interface as buildHole */
+  let RD = null;
+  function realLoad() {
+    if (RD) return RD;
+    const d = realData();
+    const bytes = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
+    const grid = (b64, nx, ny, h0, unit) => {   // running sums of byte steps: down the first column, then along each row
+      const st = new Int8Array(bytes(b64).buffer), h = new Float32Array(nx * ny);
+      for (let j = 0, c = 0; j < ny; j++) { c += st[j * nx]; let v = c; h[j * nx] = h0 + v * unit; for (let i = 1; i < nx; i++) { v += st[j * nx + i]; h[j * nx + i] = h0 + v * unit; } }
+      return h;
+    };
+    const g = d.grid, t16 = new Uint16Array(bytes(d.trees).buffer), tb = bytes(d.treeBase), trees = [];
+    for (let i = 0; i < tb.length; i++) { const k = t16[i * 3 + 2]; trees.push([t16[i * 3] / 10, t16[i * 3 + 1] / 10, (k & 255) / 5, (k >> 8) / 10, tb[i] / 5]); }
+    RD = { d, g: { h: grid(g.b, g.n, g.n, g.h0, g.unit), nx: g.n, ny: g.n, x: 0, y: 0, cell: g.cell },
+      patches: d.patches.map((p) => ({ h: grid(p.b, p.nx, p.ny, p.h0, p.unit), nx: p.nx, ny: p.ny, x: p.x, y: p.y, cell: 1 })), trees };
+    return RD;
+  }
+  // smooth (quadratic B-spline) lookup, so slopes are continuous
+  function splineH(g, e, n) {
+    const fx = (e - g.x) / g.cell - 0.5, fy = (n - g.y) / g.cell - 0.5;
+    const i = clamp(Math.round(fx), 1, g.nx - 2), j = clamp(Math.round(fy), 1, g.ny - 2);
+    const u = clamp(fx - i, -0.5, 0.5), v = clamp(fy - j, -0.5, 0.5), k = j * g.nx + i, h = g.h;
+    const a0 = 0.5 * (0.5 - u) * (0.5 - u), a1 = 0.75 - u * u, a2 = 0.5 * (0.5 + u) * (0.5 + u);
+    return 0.5 * (0.5 - v) * (0.5 - v) * (a0 * h[k - g.nx - 1] + a1 * h[k - g.nx] + a2 * h[k - g.nx + 1]) +
+      (0.75 - v * v) * (a0 * h[k - 1] + a1 * h[k] + a2 * h[k + 1]) + 0.5 * (0.5 + v) * (0.5 + v) * (a0 * h[k + g.nx - 1] + a1 * h[k + g.nx] + a2 * h[k + g.nx + 1]);
+  }
+  // signed distance to an outline (m, negative inside); anything past `far` outside its box just returns a distance beyond far
+  function sdPoly(P, x, z, far) {
+    if (x < P.x0 - far || x > P.x1 + far || z < P.z0 - far || z > P.z1 + far) return far + 1;
+    const p = P.p, n = p.length; let best = 1e18, inside = false;
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+      const ax = p[j], az = p[j + 1], bx = p[i], bz = p[i + 1], dx = bx - ax, dz = bz - az;
+      if ((az > z) !== (bz > z) && x < dx * (z - az) / dz + ax) inside = !inside;
+      let t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = x - ax - t * dx, qz = z - az - t * dz, d2 = qx * qx + qz * qz; if (d2 < best) best = d2;
+    }
+    return inside ? -Math.sqrt(best) : Math.sqrt(best);
+  }
+  function realHole(cfg) {
+    const R = realLoad(), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
+    const oE = H.line[0], oN = H.line[1];
+    const i1 = Math.min(24, H.line.length - 2); let fE = H.line[i1] - oE, fN = H.line[i1 + 1] - oN; { const l = Math.hypot(fE, fN); fE /= l; fN /= l; }
+    const X = (e, n) => -(e - oE) * fN + (n - oN) * fE, Z = (e, n) => (e - oE) * fE + (n - oN) * fN;
+    const cl = [0, 0];
+    const toMap = (x, z) => { cl[0] = oE - x * fN + z * fE; cl[1] = oN + x * fE + z * fN; return cl; };
+    // the line of play
+    const pts = []; let acc = 0;
+    for (let i = 0; i < H.line.length; i += 2) {
+      const x = X(H.line[i], H.line[i + 1]), z = Z(H.line[i], H.line[i + 1]), q = pts[pts.length - 1];
+      if (q) { const l = Math.hypot(x - q.x, z - q.z); if (l < 0.01) continue; acc += l; }
+      pts.push({ x, z, s: acc });
+    }
+    if (pts.length < 9) { const a = pts[0], b = pts[pts.length - 1]; pts.length = 0; for (let i = 0; i <= 24; i++) pts.push({ x: lerp(a.x, b.x, i / 24), z: lerp(a.z, b.z, i / 24), s: acc * i / 24 }); }
+    const Ls = acc, N = pts.length - 1, obDist = 85, W = 22, fringeW = 1.8;
+    const pad = obDist + 35;
+    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
+    const bounds = { minX: minX - pad, maxX: maxX + pad, minZ: minZ - 70, maxZ: maxZ + 75 };
+    const poly = (r) => {
+      const p = new Float32Array(r.length); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < r.length; i += 2) { const x = p[i] = X(r[i] / 10, r[i + 1] / 10), z = p[i + 1] = Z(r[i] / 10, r[i + 1] / 10); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      return { p, x0, x1, z0, z1 };
+    };
+    const inView = (P) => P.x1 > bounds.minX && P.x0 < bounds.maxX && P.z1 > bounds.minZ && P.z0 < bounds.maxZ;
+    const list = (a) => a.map(poly).filter(inView);
+    const fair = list(D.fair), fairHoles = list(D.fairHoles), tees = list(D.tees), sand = list(D.bunkers), woods = list(D.woods);
+    // every other hole's green in view is cut turf here, not a putting surface
+    const others = list(D.greens.filter((_, i) => i !== cfg.index).concat(D.others)), own = H.fair.map((i) => poly(D.fair[i]));
+    const GP = poly(D.greens[cfg.index]), green = { x: pts[N].x, z: pts[N].z };
+    let gR = 0; for (let i = 0; i < GP.p.length; i += 2) gR = Math.max(gR, Math.hypot(GP.p[i] - green.x, GP.p[i + 1] - green.z));
+    const inAny = (L, x, z) => { for (let i = 0; i < L.length; i++) if (sdPoly(L[i], x, z, 0) < 0) return true; return false; };
+    // q as buildHole's: 1 on the green's edge, 1 + metres/gR outside it
+    const greenQ = (x, z) => { const d = sdPoly(GP, x, z, gR); return d > gR ? Math.max(2, Math.hypot(x - green.x, z - green.z) / gR) : 1 + d / gR; };
+
+    // water: outline plus its surface height (one level for a pond, sampled along a creek)
+    const water = D.water.map((w) => { const P = poly(w.p); P.lev = w.lev.map((v) => [X(v[0], v[1]), Z(v[0], v[1]), v[2]]); P.water = true; return P; }).filter(inView);
+    const levelAt = (P, x, z) => {
+      const L = P.lev; if (L.length === 1) return L[0][2];
+      let a = 0, w = 0, bd = 1e18, bv = 0;
+      for (let i = 0; i < L.length; i++) { const dx = x - L[i][0], dz = z - L[i][1], d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; bv = L[i][2]; } if (d2 < 900) { const k = Math.exp(-d2 / 100); a += k * L[i][2]; w += k; } }
+      return w > 1e-3 ? a / w : bv;
+    };
+
+    const patch = R.patches[cfg.index];
+    const ground = (x, z) => {
+      const m = toMap(x, z), e = m[0], n = m[1];
+      const k = smoothstep(1.5, 8, Math.min(e - patch.x, patch.x + patch.nx - e, n - patch.y, patch.y + patch.ny - n));
+      if (k >= 1) return splineH(patch, e, n);
+      const h = splineH(R.g, e, n); return k > 0 ? lerp(h, splineH(patch, e, n), k) : h;
+    };
+    const teeH = ground(0, 0), teeRot = Math.atan2(pts[3].x, pts[3].z), tc = Math.cos(teeRot), ts = Math.sin(teeRot);
+    function height(x, z) {
+      let h = ground(x, z);
+      if (x * x + z * z < 64) {   // level the ground the player stands on (two of the tees were built after the survey)
+        const q = Math.max(Math.abs(x * tc - z * ts) / 2.5, Math.abs(x * ts + z * tc) / 3); if (q < 2) h = lerp(h, teeH, 1 - smoothstep(1, 2, q));
+      }
+      for (let i = 0; i < water.length; i++) {   // the survey stops at the water's surface: the bed is ours
+        const d = sdPoly(water[i], x, z, 0.8);
+        if (d < 0.8) { const y = levelAt(water[i], x, z); h = d < 0 ? Math.min(h, y - Math.min(1.4, 0.15 - d * 0.6)) : lerp(Math.min(h, y - 0.15), h, d / 0.8); }
+      }
+      return h;
+    }
+
+    const tmpCI = { d: 0, s: 0, side: 1 };
+    function centerInfo(x, z, out) {
+      let best = 1e18, bs = 0, bside = 1;
+      for (let i = 0; i < N; i++) {
+        const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+        let t = ((x - a.x) * dx + (z - a.z) * dz) / l2;
+        if (!(i === 0 && t < 0) && !(i === N - 1 && t > 1)) t = clamp(t, 0, 1);
+        const ex = x - a.x - dx * t, ez = z - a.z - dz * t, d2 = ex * ex + ez * ez;
+        if (d2 < best) { best = d2; bs = a.s + t * Math.sqrt(l2); bside = (dx * ez - dz * ex) > 0 ? -1 : 1; }
+      }
+      out.d = Math.sqrt(best); out.s = bs; out.side = bside; return out;
+    }
+    function pointAtS(s) {
+      s = clamp(s, 0, Ls); let i = 0; while (i < N - 1 && pts[i + 1].s < s) i++;
+      const a = pts[i], b = pts[i + 1], t = (s - a.s) / (b.s - a.s), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz);
+      return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), tx: dx / l, tz: dz / l, nx: dz / l, nz: -dx / l };
+    }
+    // half width of the hole's own fairway, for the tools that ask (the outline itself decides the lie)
+    const fwT = []; let fwStart = -1;
+    for (let s = 0; s <= Ls + 4; s += 4) {
+      const p = pointAtS(s); let w = 0;
+      if (inAny(own, p.x, p.z)) for (const sd of [-1, 1]) { let o = 0; while (o < 45 && inAny(own, p.x + p.nx * sd * o, p.z + p.nz * sd * o)) o += 1.5; w += o / 2; }
+      fwT.push(w); if (w > 0 && fwStart < 0) fwStart = s;
+    }
+    if (fwStart < 0) fwStart = Math.max(0, Ls - 30);
+    const fwHalf = (s) => (s < 0 || s > Ls + 2 ? 0 : fwT[Math.min(fwT.length - 1, Math.round(s / 4))]);
+
+    function waterAt(x, z, out) { for (let i = 0; i < water.length; i++) if (sdPoly(water[i], x, z, out) < out) return water[i]; return null; }
+    function surface(x, z) {
+      const w = waterAt(x, z, 0); if (w) return S.WATER;
+      const g = sdPoly(GP, x, z, fringeW);
+      if (g < 0) return S.GREEN;
+      if (inAny(sand, x, z)) return S.SAND;
+      if (g < fringeW) return S.FRINGE;
+      centerInfo(x, z, tmpCI);
+      if (tmpCI.d > obDist || tmpCI.s < -45 || tmpCI.s > Ls + 48) return S.OB;
+      if (inAny(tees, x, z) || Math.abs(x) < 1.5 && Math.abs(z) < 2) return x * x + z * z < 400 ? S.TEE : S.FAIRWAY;
+      if (inAny(fair, x, z) && !inAny(fairHoles, x, z) || inAny(others, x, z)) return S.FAIRWAY;
+      return S.ROUGH;
+    }
+    const pondAt = (x, z) => { const w = waterAt(x, z, 0.5); if (w) w.y = levelAt(w, x, z); return w; };
+    const NE = 0.06;
+    function normal(x, z, out) {
+      const hx = (height(x + NE, z) - height(x - NE, z)) / (2 * NE), hz = (height(x, z + NE) - height(x, z - NE)) / (2 * NE);
+      const l = Math.sqrt(hx * hx + 1 + hz * hz); out.x = -hx / l; out.y = 1 / l; out.z = -hz / l; return out;
+    }
+
+    // pin: ours (the club moves it daily): at least 4 m on, on ground gentle enough to stop a ball for a metre around
+    const tn = { x: 0, y: 0, z: 0 }, prnd = mulberry32(cfg.seed ^ 0x9137);
+    const slopeAt = (x, z) => { normal(x, z, tn); return Math.sqrt(1 - tn.y * tn.y) / tn.y; };
+    let pin = null, bestSl = 1e9;
+    for (let i = 0; i < 160; i++) {
+      const x = lerp(GP.x0, GP.x1, prnd()), z = lerp(GP.z0, GP.z1, prnd()); if (sdPoly(GP, x, z, 0) > -4) continue;
+      let sl = 0; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) sl = Math.max(sl, slopeAt(x + a, z + b));
+      if (sl < bestSl) { bestSl = sl; pin = { x, z }; }
+      if (sl < 0.025) break;
+    }
+    pin = pin || { x: green.x, z: green.z }; pin.y = height(pin.x, pin.z);
+
+    // trees: every crown the survey found near the hole, at its real place, height, width and lowest branch
+    let cleared = 0; const trees = [], treeGrid = new Map(), tcell = 12;
+    for (const [e, n, h, r, base] of R.trees) {
+      const x = X(e, n), z = Z(e, n);
+      if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
+      // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
+      centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
+      const pine = h > 13 || h > r * 4;   // the survey has no species: tall ones are drawn as pines
+      const t = pine ? { x, z, kind: 'pine', trunkH: base, trunkR: clamp(h * 0.012, 0.15, 0.4), cy: (base + h) / 2, cr: Math.min(r, 5), ch: h - base }
+        : { x, z, kind: 'round', trunkH: Math.max(0.6, h - 1.7 * Math.min(r, h * 0.42)), trunkR: 0.2, cr: Math.min(r, h * 0.42), cy: h - Math.min(r, h * 0.42) };
+      t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
+      const key = Math.floor(x / tcell) + ',' + Math.floor(z / tcell); let a = treeGrid.get(key); if (!a) treeGrid.set(key, a = []); a.push(t);
+    }
+    function treesNear(x, z) {
+      const cx = Math.floor(x / tcell), cz = Math.floor(z / tcell), out = [];
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = treeGrid.get((cx + i) + ',' + (cz + j)); if (a) for (const t of a) out.push(t); }
+      return out;
+    }
+
+    const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
+    return {
+      cfg, par, tier, course: cfg.course, courseKey: COURSES[REAL].key, len: Ls, yards: Math.round(Ls * M2YD),
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared },
+      pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
+      bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
+      wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
+      height, surface, normal, centerInfo, fwHalf, greenQ, footQ: greenQ, ellQ: () => 9, pondAt, treesNear, greenH: height, pointAtS,
+    };
+  }
+  const hash01 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
   /* ---------- ball physics ---------- */
   function Ball() {
@@ -635,12 +862,13 @@
     if (pd < CUP_R) {
       this.cupT += dt;
       this.drop = 0.5 * G * this.cupT * this.cupT;
-      if (this.drop > BALL_R * 1.0) { this.holeOut(hole, ev); return; }
+      if (this.drop > GREEN_R) { this.holeOut(hole, ev); return; }   // round 8: the ball as drawn
     } else if (this.cupT > 0) {
-      const sev = clamp(this.drop / BALL_R, 0, 1);
+      const sev = clamp(this.drop / GREEN_R, 0, 1);
       const spd = Math.hypot(this.vx, this.vz);
-      // dropped far enough to catch the back wall below the ball's equator: it rattles in
-      if (sev >= 0.82 && spd < 1.85) { this.holeOut(hole, ev); return; }
+      // round 8: a gentle ball topples in however little of the cup it caught; a firm one has to have dropped far enough to hit
+      // the back wall below its equator (CUP)
+      if (spd < CUP.max && sev >= CUP.need * clamp((spd - CUP.gentle) / (CUP.firm - CUP.gentle), 0, 1)) { this.holeOut(hole, ev); return; }
       // otherwise it rides the lip
       const nx = pdx / (pd || 1), nz = pdz / (pd || 1);
       // deflect away from cup center, lose speed
@@ -846,8 +1074,13 @@
     EVENTS.push({ idx: i, course, tier, cutRel, name: COURSES[course].name + ' ' + ['Open', 'Classic', 'Invitational', 'Championship', 'Masters', 'Grand Final'][i % 6] });
   }
 
+  // round 8: Augusta National, all 18 holes, open from the start. The tour lists TOUR; the other events stay defined so an old save's
+  // results and a round left half played still work
+  EVENTS.push({ idx: 24, course: REAL, tier: REAL_TIER, cutRel: 8, name: COURSES[REAL].name });
+  const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 24];
+
   const api = {
-    G, BALL_R, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, RPM,
+    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
     TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT,
   };

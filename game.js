@@ -76,6 +76,8 @@
       hill: 0x6f7f8f, hill2: 0xa7b2c0, ridgeTop: 0x8a9a8a, far: 0x43652d, accent: 0xf4c531, style: 'forest',
     },
   };
+  // round 8: Augusta National: the meadow's look with white sand, dark creek beds and pine straw under the trees
+  THEMES.augusta = Object.assign({}, THEMES.meadow, { sand: 0xfaf6ea, sandRim: 0xd8d0bc, straw: 0x9a7850, first: 0x5fae47, style: 'augusta' });
   const css = (hex) => '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
   const rgba = (hex, a) => 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + a + ')';
   // brand palette (the same values are CSS variables in the page); the HUD, club, tracer, pin marker and logo use only these
@@ -508,9 +510,10 @@
       else if (t.kind === 'shrub') shrub(t.x, t.z, t.y, t.cr, ry, rnd() < 0.3 && th.flower.length ? th.flower : th.shrub);
       else if (t.kind === 'cactus') cactus(t.x, t.z, t.y, t.trunkH / 4.2, ry);
     }
+    if (hole.real) return { list: P, shadows: SH };   // round 8: the surveyed trees are the whole picture
     // framing tree lines beyond the out-of-bounds stakes
     const style = th.style, L = hole.len;
-    const ok = (x, z) => !hole.pondAt(x, z) && hole.greenQ(x, z) > 2.6 && x * x + z * z > 28 * 28;
+    const ok = (x, z) => !hole.pondAt(x, z) && hole.footQ(x, z) > 2.6 && x * x + z * z > 28 * 28;
     const frame = (x, z) => {
       if (!ok(x, z)) return;
       const y = hole.height(x, z), ry = rnd() * 6.283, q = rnd();
@@ -588,6 +591,42 @@
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
+  // round 8: the same layers for a real hole, from its surveyed outlines
+  const polyPath = (L) => { const q = new Path2D(); for (const P of L) { const a = P.p; q.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i], a[i + 1]); q.closePath(); } return q; };
+  function paintReal(g, hole, th, pathBand, inB, ux, uz) {
+    const R = hole.real, b = hole.bounds, each = (L, f) => { for (const P of L) f(polyPath([P]), P); };
+    const stroke = (q, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); };
+    const stripes = (w, a) => { g.fillStyle = a; const s1 = hole.len + 60; for (let o = -hole.obDist - 40; o < hole.obDist + 40; o += w * 2) { pathBand(-60, s1, () => o, () => o + w, 6); g.fill(); } };
+    g.lineJoin = 'round';
+    g.fillStyle = css(th.rough); g.fillRect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
+    g.fillStyle = css(th.straw); each(R.woods, (q) => { g.fill(q); stroke(q, 2.5, rgba(th.straw, 0.35)); });
+    const water = polyPath(R.water);
+    stroke(water, 3, css(th.bank)); g.fillStyle = css(th.bed); g.fill(water);
+    // first cut, fairway and the mowing pattern
+    const fw = polyPath(R.fair.concat(R.fairHoles));
+    g.save(); const land = polyPath(R.water); land.rect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ); g.clip(land, 'evenodd');
+    stroke(fw, 5, css(th.first)); g.fillStyle = css(th.fairway); g.fill(fw, 'evenodd');
+    g.save(); g.clip(fw, 'evenodd');
+    g.fillStyle = rgba(th.fairway2, 0.9); for (let s = -60, k = 0; s < hole.len + 60; s += 9, k++) if (k & 1) { pathBand(s, s + 9, () => -hole.obDist - 40, () => hole.obDist + 40, 9); g.fill(); }
+    stripes(6, 'rgba(255,255,255,0.05)');
+    g.restore();
+    stroke(fw, 0.35, 'rgba(25,55,15,0.18)');
+    each(R.others, (q) => { stroke(q, 3.6, css(th.fringe)); g.fillStyle = css(th.green); g.fill(q); });
+    each(R.tees, (q) => { stroke(q, 1, 'rgba(25,55,15,0.22)'); g.fillStyle = css(th.tee); g.fill(q); });
+    g.restore();
+    // bunkers: grass lip, sand, lip shadow on the sun side
+    each(R.sand, (q) => {
+      stroke(q, 1.4, 'rgba(40,60,22,0.4)');
+      g.save(); g.clip(q); g.fillStyle = css(th.sandRim); g.fill(q); g.translate(ux * 0.7, uz * 0.7); g.fillStyle = css(th.sand); g.fill(q); g.restore();
+      stroke(q, 0.18, 'rgba(60,45,20,0.25)');
+    });
+    // green with collar and mowing stripes
+    const gp = polyPath([R.green]), gx = hole.green.x, gz = hole.green.z, Rg = hole.grx + 2;
+    stroke(gp, hole.fringeW * 2 + 1.6, 'rgba(25,55,15,0.2)'); stroke(gp, hole.fringeW * 2, css(th.fringe));
+    g.fillStyle = css(th.green); g.fill(gp);
+    g.save(); g.clip(gp); g.translate(gx, gz); g.fillStyle = rgba(th.green2, FEEL.green.stripeAlpha); for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2); g.restore();
+    stroke(gp, 0.25, 'rgba(255,255,255,0.1)');
+  }
   function paintCourse(hole, th, sun, shadows) {
     const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ;
     const MAXT = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
@@ -617,6 +656,8 @@
       g.fillStyle = gr; g.fillRect(x - r, z - r, 2 * r, 2 * r);
     };
     const inB = () => band(-45, hole.len + 48, () => hole.obDist, 2);
+    const hl = Math.hypot(sun.x, sun.z) || 1, ux = -sun.x / hl, uz = -sun.z / hl;
+    if (hole.real) paintReal(g, hole, th, pathBand, inB, ux, uz); else {
 
     // out of bounds, then the in-bounds rough as one clean surface: wide mowing bands that follow the first-cut edge,
     // and a narrow darker band of taller grass just outside the first cut
@@ -661,7 +702,8 @@
     g.restore();
 
     // bunkers: grass lip, sand, lip shadow on the sun side, rake lines
-    const hl = Math.hypot(sun.x, sun.z) || 1, ux = -sun.x / hl, uz = -sun.z / hl;
+    // round 8: the greens got smaller but the bunkers keep the outline they had, so nothing is painted inside the old collar
+    g.save(); g.beginPath(); g.rect(b.minX, b.minZ, W, D); g.ellipse(hole.green.x, hole.green.z, hole.grx0 * hole.footEdge, hole.grz0 * hole.footEdge, -hole.grot, 0, Math.PI * 2); g.clip('evenodd');
     for (const bk of hole.bunkers) {
       g.fillStyle = 'rgba(40,60,22,0.4)'; ell(bk.x, bk.z, bk.rx + 0.7, bk.rz + 0.7, bk.rot); g.fill();
       g.save(); ell(bk.x, bk.z, bk.rx, bk.rz, bk.rot); g.clip();
@@ -678,6 +720,7 @@
       g.restore();
       g.strokeStyle = 'rgba(60,45,20,0.25)'; g.lineWidth = 0.18; ell(bk.x, bk.z, bk.rx, bk.rz, bk.rot); g.stroke();
     }
+    g.restore();
 
     // green with collar and mowing stripes
     const gx = hole.green.x, gz = hole.green.z, grx = hole.grx, grz = hole.grz, grot = hole.grot;
@@ -690,6 +733,8 @@
     const Rg = Math.max(grx, grz) + 2; for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2);
     g.restore();
     g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 0.25; ell(gx, gz, grx, grz, grot); g.stroke();
+
+    }
 
     // soft tree shadows thrown away from the sun, plus contact shading at the trunk
     const sy = Math.max(sun.y, 0.25), kk = hl / sy, ang = Math.atan2(uz, ux);
@@ -733,12 +778,13 @@
   // edge (the tint weight), so the cup, the flagstick and the green's edge stay where they are. visOff fades the offset out
   // between reliefFade m above the surface, so a ball in the air never jumps. Physics never sees any of this
   function greenW(hole, x, z) { return 1 - E.smoothstep(1, 1 + hole.fringeW / Math.min(hole.grx, hole.grz), hole.greenQ(x, z)); }
-  function hVis(x, z, hole) { const h = hole || G.hole, y = h.height(x, z); return y + (FEEL.green.relief - 1) * greenW(h, x, z) * (y - h.pin.y); }
+  const reliefOf = (hole) => hole.real ? FEEL.green.reliefReal : FEEL.green.relief;   // round 8: the real greens are already 2-3x as steep
+  function hVis(x, z, hole) { const h = hole || G.hole, y = h.height(x, z); return y + (reliefOf(h) - 1) * greenW(h, x, z) * (y - h.pin.y); }
   function visOff(x, z, above) {
-    const h = G.hole; if (!h || FEEL.green.relief === 1) return 0;
+    const h = G.hole; if (!h || reliefOf(h) === 1) return 0;
     const w = greenW(h, x, z); if (w <= 0) return 0;
     const F = FEEL.green.reliefFade;
-    return (FEEL.green.relief - 1) * w * (h.height(x, z) - h.pin.y) * (1 - E.smoothstep(F[0], F[1], Math.max(0, above)));
+    return (reliefOf(h) - 1) * w * (h.height(x, z) - h.pin.y) * (1 - E.smoothstep(F[0], F[1], Math.max(0, above)));
   }
   function hFast(x, z) {
     const g = HG.g;
@@ -764,7 +810,7 @@
     for (let j = 0; j <= nz; j++) { pos[j * (nx + 1) * 3 + 1] = farY; pos[(j * (nx + 1) + nx) * 3 + 1] = farY; }
     const idx = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      if (hole.greenQ(b.minX + (i + 0.5) * cell, b.minZ + (j + 0.5) * cell) < 1.25) continue;
+      if (hole.footQ(b.minX + (i + 0.5) * cell, b.minZ + (j + 0.5) * cell) < 1.25) continue;
       const a = j * (nx + 1) + i, bb = a + 1, c = a + nx + 1, d = c + 1;
       idx.push(a, c, bb, bb, c, d);
     }
@@ -782,7 +828,7 @@
 
   function buildGreen(hole, group, tex) {
     const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ;
-    const R = Math.max(hole.grx, hole.grz) * 1.6 + 2, cell = 0.45, n = Math.ceil(2 * R / cell);
+    const R = Math.max(hole.grx0, hole.grz0) * 1.6 + 2, cell = 0.45, n = Math.ceil(2 * R / cell);
     const x0 = hole.green.x - R, z0 = hole.green.z - R, NV = (n + 1) * (n + 1);
     const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2);
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
@@ -794,7 +840,7 @@
     HG.g = { x0, z0, cell, nx: n, nz: n, h: gh };
     const idx = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      if (hole.greenQ(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) > 1.5) continue;
+      if (hole.footQ(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) > 1.5) continue;
       const a = j * (n + 1) + i, bb = a + 1, c = a + n + 1, d = c + 1;
       idx.push(a, c, bb, bb, c, d);
     }
@@ -806,7 +852,7 @@
     const qF = 1 + hole.fringeW / Math.min(hole.grx, hole.grz), tw = new Float32Array(NV);
     for (let k = 0; k < NV; k++) tw[k] = 1 - E.smoothstep(1, qF, hole.greenQ(pos[k * 3], pos[k * 3 + 2]));
     geo.setAttribute('tintW', new THREE.BufferAttribute(tw, 1));
-    greenTint.uPinY.value = hole.pin.y; greenTint.uTintA.value = FEEL.green.tintA; greenTint.uTintH.value = FEEL.green.tintH; greenTint.uRelief.value = FEEL.green.relief;
+    greenTint.uPinY.value = hole.pin.y; greenTint.uTintA.value = FEEL.green.tintA; greenTint.uTintH.value = FEEL.green.tintH; greenTint.uRelief.value = reliefOf(hole);
     if (!matGreen.map) matGreen.needsUpdate = true;
     matGreen.map = tex;
     const mesh = new THREE.Mesh(geo, matGreen);
@@ -818,6 +864,14 @@
   function buildWater(hole, th, group) {
     matWater.uniforms.shallow.value.setHex(th.water); matWater.uniforms.deep.value.setHex(th.waterDeep);
     matWater.uniforms.skyc.value.setHex(th.fog);
+    for (const P of hole.real ? hole.real.water : []) {
+      const v2 = []; for (let i = 0; i < P.p.length; i += 2) v2.push(new THREE.Vector2(P.p[i], P.p[i + 1]));
+      const tri = THREE.ShapeUtils.triangulateShape(v2, []), pos = [], idx = [];
+      for (const v of v2) pos.push(v.x, hole.real.levelAt(P, v.x, v.y), v.y);
+      for (const [a, b2, c] of tri) { const A = v2[a], B = v2[b2], C = v2[c]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) idx.push(a, c, b2); else idx.push(a, b2, c); }   // facing up
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+      const m = new THREE.Mesh(geo, matWater); m.renderOrder = 2; group.add(m);
+    }
     for (const pd of hole.ponds) {
       const N = 64, pos = [pd.x, pd.y, pd.z];
       for (let k = 0; k <= N; k++) {
@@ -833,6 +887,7 @@
   }
 
   function buildStakes(hole, group) {
+    if (hole.real) return;
     const P = [];
     for (let s = hole.fwStart * 0.3; s < hole.len + 40; s += 24) {
       const p = hole.pointAtS(s);
@@ -899,6 +954,9 @@
     } else if (st === 'desert') {
       ring(R * 0.78, 50, (a) => 12 + Math.floor(fbm(a, 3) * 4) / 4 * 70, th.hill, th.ridgeTop);
       ring(R, 70, (a) => 40 + Math.floor(fbm(a, 7) * 5) / 5 * 150, th.hill2, th.ridgeTop);
+    } else if (st === 'augusta') {   // round 8: flat country: a low line of pines all round, no hills
+      ring(R * 0.5, 40, (a) => 34 + fbm(a, 3) * 10, th.far, th.hill);
+      ring(R * 0.78, 60, (a) => 44 + fbm(a, 11) * 14, th.hill, th.hill2);
     } else if (st === 'forest') {
       ring(R * 0.78, 60, (a) => 30 + fbm(a, 3) * 55, th.far, th.hill);
       ring(R, 90, (a) => 95 + Math.pow(fbm(a, 11), 1.5) * 280, th.hill, th.hill2, 265);
@@ -993,7 +1051,7 @@
       hole.normal(x, z, n);
       const sl = Math.sqrt(n.x * n.x + n.z * n.z) / n.y, l = Math.hypot(n.x, n.z) || 1;
       // round 5: on the drawn (exaggerated) surface, dropping at its steeper drawn slope; the flow speed is still the real slope
-      const m = 1 + (FEEL.green.relief - 1) * greenW(hole, x, z);
+      const m = 1 + (reliefOf(hole) - 1) * greenW(hole, x, z);
       dat.push({ x, z, y: hVis(x, z, hole), dx: n.x / l, dz: n.z / l, sl, slv: sl * m, ph: hash2(x, z) });
       pts.push(x, 0, z);
     }
@@ -1039,7 +1097,7 @@
   const cloudSrc = new THREE.IcosahedronGeometry(1, 1).attributes.position.array;
   const matCloud = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   function buildClouds(hole, th, group, sun) {
-    const cfg = CLOUD[hole.courseKey];
+    const cfg = CLOUD[hole.courseKey] || CLOUD.meadow;
     const rand = E.mulberry32(hole.cfg.seed ^ 0xc10d);
     const cx = hole.green.x / 2, cz = hole.green.z / 2, baseY = hole.tee.y;
     const cLit = new THREE.Color(cfg.lit), cSh = new THREE.Color(cfg.shade), cBase = new THREE.Color(cfg.base), cHz = new THREE.Color(th.fog);
@@ -1167,6 +1225,39 @@
     world.group.add(m);
   }
 
+  // round 8: a small puff of grass where the ball lands (more, and higher, the harder it lands), kicked a little along its way
+  function spawnPuff(surf, x, z, vx, vz, amt) {
+    const th = world.th, L = FEEL.land; if (!th) return;
+    const y = hFast(x, z), n = Math.round(lerp(L.n0, L.n1, amt)), cols = surf === S.GREEN ? [th.green, th.green2, th.fringe] : surf === S.FAIRWAY || surf === S.TEE ? [th.fairway, th.fairway2, th.first] : th.grass;
+    const px = camera.position.distanceTo(_v.set(x, y, z)) * 2 * Math.tan(camera.fov * D2R / 2) / VH, r0 = Math.max(L.r, L.minPx / 2 * px);
+    const sp = Math.hypot(vx, vz) || 1, f = Math.min(1.6, sp * 0.12), up = L.up * (0.45 + 0.55 * amt);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283, o = (0.2 + Math.random() * 0.8) * up * 0.4;
+      parts.push({ x, y: y + 0.01, z, vx: vx / sp * f * Math.random() + Math.cos(a) * o, vy: up * (0.35 + Math.random() * 0.65), vz: vz / sp * f * Math.random() + Math.sin(a) * o,
+        life: lerp(L.life[0], L.life[1], Math.random()), s: r0 * (0.6 + Math.random() * 0.8), c: cols[i % cols.length], r: Math.random() * 6, w: (Math.random() - 0.5) * 20 });
+    }
+    if (parts.length > PART_MAX) parts.splice(0, parts.length - PART_MAX);
+  }
+  // round 8: the ball mark: a dark dent with a raised pale lip on the side the ball was heading, lying on the drawn green
+  const markGeo = (() => {
+    const N = 16, P = [0, 0, 0], C = [0.16, 0.2, 0.1], I = [];
+    for (const [r, dark] of [[0.62, 1], [1, 0]]) for (let k = 0; k < N; k++) {
+      const a = k / N * Math.PI * 2, lip = Math.max(0, Math.cos(a)); P.push(Math.sin(a) * r, 0, Math.cos(a) * r);
+      if (dark) C.push(0.2, 0.25, 0.12); else C.push(0.3 + 0.4 * lip, 0.42 + 0.36 * lip, 0.18 + 0.2 * lip);
+    }
+    for (let k = 0; k < N; k++) { const a = 1 + k, b = 1 + (k + 1) % N; I.push(0, a, b, a, a + N, b, b, a + N, b + N); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  })(); SHARED.add(markGeo);
+  const matMark = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20 });
+  const markProbe = new THREE.Mesh(markGeo, matMark); markProbe.visible = false; scene.add(markProbe);   // so compile() covers it
+  function addBallMark(x, z, vx, vz, amt) {
+    if (!world.group) return;
+    const L = FEEL.land, m = new THREE.Mesh(markGeo, matMark), r = lerp(L.markR[0], L.markR[1], amt), d = 0.1;
+    m.quaternion.setFromUnitVectors(_up, _v.set(hFast(x - d, z) - hFast(x + d, z), 2 * d, hFast(x, z - d) - hFast(x, z + d)).normalize());
+    m.rotateY(Math.atan2(vx, vz)); m.position.set(x, hFast(x, z) + 0.004, z); m.scale.set(r, 1, r * 1.25); m.renderOrder = 2;
+    world.group.add(m); G.ballMarks = (G.ballMarks || 0) + 1;
+  }
+
   function clearWorld() {
     if (!world.group) return;
     scene.remove(world.group);
@@ -1231,11 +1322,14 @@
     // commit after the finger crosses: from the downswing it is always speed-matched (the club keeps its speed, rising by
     // down.impactGain, into the ball); a gap that would take longer than `max` s is covered in `max` s at constant acceleration
     commit: { base: 0.015, perDeg: 1 / 4000, min: 0.02, max: 0.032, v1Gain: 2.3, v1Add: 200 },   // max: brief said 0.05; 0.032 keeps contact within 2 frames of a fast flick
-    putterCommit: { base: 0.07, perDeg: 1 / 120, min: 0.09, max: 0.3, v1Gain: 1.7 },
-    follow: { Tf: 0.8, nMin: 2.5, nMax: 14, putterTf: 0.55, putterN: 2.2, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // nMax 14 (was 8): the follow-through starts at the club's impact speed
-    // time scale at contact by power: eases from 1 to the minimum over easeIn s (smoothstep), then back to 1 over dur s;
-    // no frame changes it by more than maxStep
-    dip: { at100: 0.5, at30: 0.8, dur: 0.3, easeIn: 0.06, maxStep: 0.15 },
+    // putter (round 8): it meets the ball at the ball's speed / smash, at constant acceleration, in min..max s (was 0.09-0.3 s whatever
+    // the putt, so the ball left 117-183 ms after the flick, off a putter that was hardly moving)
+    putterCommit: { min: 0.03, max: 0.075, smash: 1.65 },
+    follow: { Tf: 0.8, nMin: 2.5, nMax: 14, putterTf: 0.55, putterN: 1.6, putterNMax: 6, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // nMax 14 (was 8): the follow-through starts at the club's impact speed
+    // round 8: no slow motion at contact. The ball, its sound and the club happen on the contact frame; the rest follows one job a
+    // frame (afterContact): debris, divot, card swap, then the popup after a frame's rest. The camera holds the address view for
+    // camHold s, then its target eases over to the flight view in camEase s (putts: at once, over puttEase s)
+    contact: { camHold: 0.2, camEase: 0.5, puttEase: 0.6 },
     // swing path (round 5): f = tan(phi), phi = the flick's angle from straight up (lowest point -> where it crosses the start
     // line, right +). |f| <= dead: dev 0; else dev = sign(f)(|f| - dead)/span, clamped to +-max. PURE needs |f| <= pure (plus
     // power, tempo and lie). The club's sideways tilt uses the same mapping once the finger has risen minRise px, low-passed
@@ -1251,7 +1345,7 @@
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
     // out of the swing plane, as a share of the in-plane bend (so the bend reads from behind the ball)
     flex: { omega: 42, zeta: 0.2, alphaTau: 0.01, alphaMax: 900, releaseLead: 0.046, releaseWidth: 0.006, releaseHold: 0.08, releaseBack: 0.12, droop: 0.5,
-      c: { driver: 2.3e-4, wood: 1.7e-4, iron: 1.21e-4, wedge: 0.924e-4, putter: 0 } },   // round 5: woods 2x round 4, irons 2.2x (peak tip <= 0.20 m driver, <= 0.10 m irons)
+      c: { driver: 2.99e-4, wood: 2.21e-4, iron: 1.573e-4, wedge: 1.2e-4, putter: 0 } },   // round 8: 1.3x round 5 (peak tip about 0.23 m driver, 0.11 m irons); same spring, so it settles as fast
     tempoLift: 7.68,                                       // px: the downswing clock starts at the last sample this close to the lowest point (round 7: 6 x 1.28, with the pull)
     // sounds. Impacts: noise burst (0.3 ms attack, `burst` s) through resonant bandpass modes [Hz, Q, gain]; `decay` = time to
     // -40 dB; `crack` = a direct high-passed click; `gain` = level at full strike. Turf, sand and rough are filtered noise.
@@ -1281,7 +1375,10 @@
     // An engine capture point outside the wall is eased back inside at no more than `push` m/s (never a jump)
     holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0125, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it
     ballCapEase: 0.3,                                      // s: ball size cap transition
-    ballGreenK: 1.25,                                      // round 7: the ball's drawn size on the green and during putts (x real; 1 in round 6)
+    ballGreenK: E.BALL_GREEN_K,                                      // round 7: the ball's drawn size on the green and during putts (x real; 1 in round 6). Round 8: the engine's own number, so the cup check uses the ball you see
+    // round 8: a rolling ball is turned by its real roll up to about spinMax rad/s, easing to that limit above it. Unlimited, a putt
+    // turned the markings 71-144 deg a frame, which strobes (putting's choppiness)
+    spinMax: 20,
     tracer: { wPerM: 0.004, wMin: 0.025, wMax: 1.6, start: 0.3, coreA: 0.5, headBoost: 0.25, ballMax: 0.8, hold: 0.7, fade: 0.6 },   // half-width per m from the camera (min, max m); start taper; core alpha, x(1 + headBoost) at the flying ball; core at the ball <= ballMax x ball diameter; s (round 4: no edge, hold 1.2 -> 0.7; round 7: no glow, coreA 0.94 -> 0.5, headBoost 1.0 -> 0.25)
     // swingLen = len x height, clamped to lenMin..lenMax px (round 5). Round 6: no zone; any press can start a swing (FEEL.gesture).
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
@@ -1292,14 +1389,6 @@
     // tempo (lift to the start line, full swings): at most `slow` s is OK; past it the shot loses perS per s, to at least `min`.
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     tempo: { slow: 0.4352, perS: 0.5859375, min: 0.6 },
-    // round 7 live ring while pulling (Landing guide on): cream, warn past 100%, gone at contact. Full swings: at the carry for
-    // this pull, radius k x carry m (rMin..rMax). Putts: at the flat roll, radius puttR m. Its points are draped on the course
-    // (the drawn green on putts), `lift` / `puttLift` m up, and drawn on the overlay canvas as a linePx line with a soft dark edge
-    // (edgeA, edgeBlur px), so it reads from a low camera: at least minPx px across, and never flatter than minAspect (height /
-    // width; its centre stays put). Its radius is at most `clear` x its distance, so it sits past the ball; it is clipped away
-    // from the ball's disc (+ ballPad px) so it never covers it; hidden under minD m (putts puttMinD m)
-    ring: { k: 0.028, rMin: 1.5, rMax: 7, lift: 0.05, minD: 1.5, puttR: 0.2, puttLift: 0.005, puttMinD: 0.3,
-      minPx: 14, minAspect: 0.3, linePx: 2.5, edgeA: 0.75, edgeBlur: 3, ballPad: 2, clear: 0.45, alpha: 0.95 },
     // round 6 gestures: a one-finger press anywhere but a button waits for decidePx of movement; within swingDeg of straight
     // down it is a swing (the press point is the start line), anything else turns the aim. A tap does nothing in aim
     gesture: { decidePx: 10, swingDeg: 35 },
@@ -1309,7 +1398,7 @@
     aim: { sens: 0.0026, puttSens: 0.0011, velWin: 0.08, coastMax: 1.4, coastTau: 0.06, coastT: 0.3, camOmega: 9 },
     // aim beam (round 6, replaces the always-on aim line): shows while dragging and holdT s after, then fades over fadeT s. Cream,
     // alpha at the ball (fading to fadeTo x along it), soft edges; width w0 m at the ball + wK m per m, at most wMax m
-    // It ends at the full-power landing spot (with the Landing guide on, in the yellow ring; off: lenNoGuide m) or puttPast m
+    // It ends at the full-power landing spot (with the Landing guide on, round 8: no ring there; off: lenNoGuide m) or puttPast m
     // past the cup (putts, at most puttMax m); it fades in over the first inMax m (at most 12% of it)
     beam: { holdT: 0.6, fadeT: 0.3, alpha: 0.4, fadeTo: 0.25, w0: 0.25, wK: 0.03, wMax: 6, step: 1.2, lift: 0.08, start: 0.35, inMax: 4,
       lenNoGuide: 40, puttPast: 0.5, puttMax: 30, puttW: 0.09, puttStep: 0.15, puttLift: 0.012 },
@@ -1345,11 +1434,14 @@
       // round 5, drawing only: the green's height difference from the cup is drawn `relief` times larger (weight w: 1 on the
       // green, 0 at the fringe's outer edge); a ball fades out of it between reliefFade[0] and [1] m above the surface.
       // Slope grid: cream lines every gridGap m, gridW CSS px wide, gridA opacity, on the exaggerated surface
-      relief: 2.5, reliefFade: [0.3, 1.0], gridGap: 0.9, gridW: 1.5, gridA: 0.35 },
+      relief: 3.5, reliefReal: 1.5, reliefFade: [0.3, 1.0], gridGap: 0.9, gridW: 2.25, gridA: 0.55 },   // round 8: relief 2.5 -> 3.5, gridW 1.5 -> 2.25, gridA 0.35 -> 0.55
     roughPaint: { bandW: 6, bandContrast: 0.022, shadeW: 0.6, shadeDark: 0.08 },   // rough mowing bands (m, luma contrast) and the darker band outside the first cut (m, fraction darker)
     // rough lie decal: ellipse length along the line and width (m), darkening, soft rim (share of the radius); ball drawn sink x
     // its diameter lower, eased over sinkT s. At rest in the rough the decal stands in for the ball's contact shadow
     lie: { len: 0.36, wid: 0.28, dark: 0.12, soft: 0.45, sink: 0.25, sinkT: 0.15 },
+    // round 8 landings: a bounce at least puffMin m/s hard throws n0..n1 bits of grass (radius: at least minPx CSS px across on
+    // screen), up to `up` m/s, gone in life s. The first landing on the green at least markMin m/s hard leaves a ball mark, markR m
+    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 2.6, up: 2.2, life: [0.35, 0.75], markMin: 5, markR: [0.028, 0.045] },
     flagMark: { h: 0.6, dx: 0 },                          // G$ on the flag: mark height as a share of the flag's height; nudge right (em)
   };
   // rough lie decal (see lieDecal): built here, after FEEL
@@ -1709,7 +1801,10 @@
     CV.phase = 'commit'; CV.t = 0;
     CV.aS = Math.max(CV.a, 0.5); CV.bS = CV.b;
     const PC = FEEL.putterCommit, C = FEEL.commit;
-    if (sp.type === 'putter') { CV.Tc = clamp(PC.base + CV.aS * PC.perDeg, PC.min, PC.max); CV.v1 = -PC.v1Gain * CV.aS / CV.Tc; }
+    if (sp.type === 'putter') {
+      const P = G.pendingShot, vHit = P ? E.puttSpeed(G.hole, puttRoll(P.power)) / PC.smash / (sp.rArm + sp.Ls) / D2R : 0, v0 = Math.max(0, -CV.v);   // deg/s
+      CV.Tc = clamp(2 * CV.aS / Math.max(v0 + vHit, 1), PC.min, PC.max); CV.v0 = -Math.min(v0, 2 * CV.aS / CV.Tc); CV.v1 = -(2 * CV.aS / CV.Tc + CV.v0); return;
+    }
     else {
       // from the downswing the club keeps its speed into the ball, rising by impactGain; a gap too big for that within
       // commit.max is covered in commit.max at constant acceleration (the speed is still continuous)
@@ -1732,7 +1827,7 @@
     const sp = CV.spec, pw = Math.min(power, 1);
     CV.phase = 'follow'; CV.t = 0;
     const F = FEEL.follow;
-    if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = F.putterTf; CV.nF = F.putterN; }
+    if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = F.putterTf; CV.nF = clamp(Math.abs(CV.v1) * CV.Tf / CV.aFin, F.putterN, F.putterNMax); }
     else {
       CV.aFin = sp.aFin * (0.5 + 0.5 * pw); CV.bFin = sp.bFin * (0.6 + 0.4 * pw); CV.Tf = F.Tf;
       CV.nF = clamp(Math.abs(CV.v1 || 1500) * CV.Tf / CV.aFin, F.nMin, F.nMax);
@@ -1757,7 +1852,7 @@
     CV.hit = false;
     let rem = dt; const tEnd = performance.now() / 1000;
     while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); rem -= h; }
-    // the whoosh follows the club's speed (real time, so it eases off in the contact slow-motion)
+    // the whoosh follows the club's speed
     const ab = CV.a + CV.b;
     if (CV.phase === 'address' || CV.phase === 'finish') Snd.whooshStop();
     else if (CV.abPrev != null && G.lastDt > 0) Snd.whooshSet(Math.abs(ab - CV.abPrev) / G.lastDt, CV.phase === 'follow' ? Math.exp(-CV.t / FEEL.sound.whoosh.fall) : 1);
@@ -1830,6 +1925,7 @@
         case 'bird': { const n = 2 + Math.floor(Math.random() * 3), base = 2500 + Math.random() * 1500; for (let i = 0; i < n; i++) tone(t + i * 0.11, base, base * 1.32, 0.06, 0.03, 'sine'); break; }
       }
     }
+    function land(surf, amt) { play('thud', amt); }
     function setWind(w) { if (windG && ctx) windG.gain.setTargetAtTime(on ? Math.min(0.1, 0.006 + w * 0.011) : 0, ctx.currentTime, 0.6); }
     function setOn(v) { on = v; if (master) master.gain.value = v ? 0.8 : 0; }
 
@@ -1930,7 +2026,7 @@
       g.gain.setTargetAtTime(0, t, 0.01); f.frequency.setTargetAtTime(500, t, 0.01); s.start(t); s.stop(t + 0.05);
       setTimeout(() => sink.disconnect(), 1500);
     }
-    return { init, play, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
+    return { init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
   })();
 
   /* =================== game state =================== */
@@ -1939,7 +2035,7 @@
     round: null, def: null, scores: [], holeIdx: 0, time: 0, timer: 0, acc: 0, ff: false, map: false,
     shot: null, prevPos: null, evq: [], preview: null, previewDirty: true, swing: null, aimDrag: null,
     keys: {}, flash: null, birdT: 4, menuAng: 0, paused: false, lastPutt: false,
-    pendingShot: null, dip: null, timeScale: 1, sinkT0: 0, ip: { x: 0, y: 0, z: 0 }, bd: { x: 0, y: 0, z: 0 }, ipAlpha: 1, camOrbit: null, bprev: { x: 0, y: 0, z: 0, ok: false }, flashAt: null,
+    pendingShot: null, after: [], hold: false, camFrom: null, sinkT0: 0, ip: { x: 0, y: 0, z: 0 }, bd: { x: 0, y: 0, z: 0 }, ipAlpha: 1, camOrbit: null, bprev: { x: 0, y: 0, z: 0, ok: false }, flashAt: null,
     ballCap: 1.5, capFrom: 1.5, capTo: 1.5, capT: 1, ballScale: 1,
     manual: false,
     // round 6: the pending press (before it becomes a swing or an aim drag), the aim coast, the beam's clock, look mode, the
@@ -1959,7 +2055,7 @@
     if (!PERF.on) return;
     let key = '', km = 0;
     for (let i = 0; i < PERF_KEYS.length; i++) { const v = PERF.cur[PERF_KEYS[i]]; if (v > km) { km = v; key = PERF_KEYS[i]; } }
-    if (PERF.log) { const row = { mode: G.mode, ms: frameMs, ts: G.timeScale }; for (const k of PERF_KEYS) row[k] = PERF.cur[k]; PERF.log.push(row); }
+    if (PERF.log) { const row = { mode: G.mode, ms: frameMs }; for (const k of PERF_KEYS) row[k] = PERF.cur[k]; PERF.log.push(row); }
     const r = PERF.ring[PERF.ri]; PERF.ri = (PERF.ri + 1) % PERF.ring.length;
     r.t = now; r.ms = frameMs; r.mode = G.mode; r.key = key; r.keyMs = km;
     for (let i = 0; i < PERF_KEYS.length; i++) PERF.cur[PERF_KEYS[i]] = 0;
@@ -2038,13 +2134,18 @@
 
   /* =================== rounds =================== */
   function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // round 8: the tour is E.TOUR (ten of the events, by their old ids, so old results still count). An event opens once the one before
+  // it, or any later one in an old save, has been passed; Augusta is open from the start
+  const TOUR = E.TOUR, AUGUSTA = TOUR[TOUR.length - 1];
+  const evNo = (i) => TOUR.indexOf(i) + 1;   // 0: an event the tour no longer lists
   function eventUnlocked(i) {
-    if (i === 0) return true;
-    const p = save.events[i - 1];
-    return !!(p && p.passed);
+    const k = TOUR.indexOf(i); if (k <= 0 || i === AUGUSTA) return true;
+    for (const e in save.events) if (+e !== AUGUSTA && +e >= TOUR[k - 1] && save.events[e].passed) return true;
+    return false;
   }
-  function highestUnlocked() { let k = 0; for (let i = 0; i < 24; i++) if (eventUnlocked(i)) k = i; return k; }
-  function totalStars() { let s = 0; for (const k in save.events) s += save.events[k].stars || 0; return s; }
+  function highestUnlocked() { let k = 0; for (const i of TOUR) if (i !== AUGUSTA && eventUnlocked(i)) k = i; return k; }
+  function nextEvent(i) { return TOUR.find((e) => e > i && e !== AUGUSTA); }
+  function totalStars() { let s = 0; for (const i of TOUR) s += (save.events[i] && save.events[i].stars) || 0; return s; }
 
   function defFor(kind, idx) {
     if (kind === 'tour') { const ev = E.EVENTS[idx]; return { kind, idx, seed: 'tour-' + idx, tier: ev.tier, course: ev.course }; }
@@ -2054,7 +2155,7 @@
     return { kind: 'quick', seed, tier: Math.min(9, 1.6 + hu * 0.36), course: Math.floor(Math.random() * Math.min(4, Math.floor(hu / 6) + 1)) };
   }
   function roundTitle(def) {
-    if (def.kind === 'tour') return 'Event ' + (def.idx + 1) + ' · ' + E.EVENTS[def.idx].name;
+    if (def.kind === 'tour') return (evNo(def.idx) ? 'Event ' + evNo(def.idx) + ' · ' : '') + E.EVENTS[def.idx].name;
     if (def.kind === 'daily') return 'Daily Round · ' + def.date + ' · ' + E.COURSES[def.course].name;
     return 'Quick Round · ' + E.COURSES[def.course].name;
   }
@@ -2078,7 +2179,7 @@
     G.ball.place(G.hole, 0, 0.6);
     G.ball.path = [];
     G.strokes = 0; G.lie = S.TEE; G.map = false; G.lastPutt = null;
-    resetClub(); G.pendingShot = null; G.dip = null; G.bprev.ok = false; G.sinkS = null;
+    resetClub(); G.pendingShot = null; G.after.length = 0; G.hold = false; G.camFrom = null; G.bprev.ok = false; G.sinkS = null;
     addrReset();
     G.club = autoClub(); autoAim();
     lieDecal(null);
@@ -2114,7 +2215,7 @@
     if (CV.ci !== G.club) setupClub(G.club);
     CV.shot = { x: b.x, y: b.y, z: b.z, yaw: G.aim, off: clubBack() };
     if (CV.phase !== 'follow') setFollow(power);
-    const shotLie = G.lie;
+    const shotLie = G.lie, after = G.after; after.length = 0;
     save.shots = (save.shots || 0) + 1;
     G.strokes++;
     lieDecal(null);   // the lie decal goes as soon as the ball moves
@@ -2137,10 +2238,10 @@
       G.shot.stats = { putt: false, ball: sp.speed, speed: sp.speed * 2.23694 / smashFor(club), power: power * 100, back: sw ? sw.beta : null, through: sw ? sw.phi : null, slow: tempoMul < 0.96 };
       const pw = clamp(power, 0.1, 1.12);
       pBeg('Snd.play'); Snd.impact(flexClass(G.club), shotLie, clamp(sp.speed / 65, 0.2, 1), Math.min(pw, 1)); pEnd('Snd.play');
-      // weight: a brief slow-motion at contact (never a freeze) and debris off the turf
-      G.dip = { t0: G.time, min: lerp(FEEL.dip.at30, FEEL.dip.at100, clamp((Math.min(pw, 1) - 0.3) / 0.7, 0, 1)) };
-      pBeg('spawnDebris'); spawnDebris(shotLie, club, b.x, b.y - E.BALL_R, b.z, Math.sin(G.aim), Math.cos(G.aim), Math.min(pw, 1)); pEnd('spawnDebris');
-      pBeg('addDivot'); if (G.club >= 3 && (shotLie === S.FAIRWAY || shotLie === S.ROUGH || shotLie === S.TEE || shotLie === S.FRINGE)) addDivot(b.x, b.z, G.aim, Math.min(pw, 1)); pEnd('addDivot');
+      // round 8: the debris and the divot come on the next two frames (from where the ball was)
+      const x0 = b.x, y0 = b.y - E.BALL_R, z0 = b.z, aim = G.aim, pd = Math.min(pw, 1), dig = G.club >= 3 && (shotLie === S.FAIRWAY || shotLie === S.ROUGH || shotLie === S.TEE || shotLie === S.FRINGE);
+      after.push(() => { pBeg('spawnDebris'); spawnDebris(shotLie, club, x0, y0, z0, Math.sin(aim), Math.cos(aim), pd); pEnd('spawnDebris'); });
+      after.push(() => { pBeg('addDivot'); if (dig) addDivot(x0, z0, aim, pd); pEnd('addDivot'); });
       let shape = '';
       const ad = Math.abs(dev);
       if (perfect) shape = 'PURE';
@@ -2158,17 +2259,28 @@
     G.trEnd = null; G.trAim = null;
     G.ip.x = b.x; G.ip.y = b.y; G.ip.z = b.z;          // interpolation starts from the ball at rest
     tracer.begin(); tracer.end();
-    fillStats();
-    pBeg('toast/HUD'); showToast(G.shot.label, '', 1400, G.shot.putt ? '' : 'low');
-    updateHUD(true); pEnd('toast/HUD');
+    G.camFrom = { pos: cam.tPos.clone(), look: cam.tLook.clone(), fov: cam.tFov, t: 0 };
+    // the cards stay as they were in the swing until their turn (G.hold), then the popup after one frame's rest
+    G.hold = true;
+    after.push(() => { G.hold = false; pBeg('toast/HUD'); fillStats(); updateHUD(true); pEnd('toast/HUD'); }, null,
+      () => { pBeg('toast/HUD'); showToast(G.shot.label, '', 1400, G.shot.putt ? '' : 'low'); pEnd('toast/HUD'); });
     pEnd('takeShot');
   }
+
+  // round 8: what follows contact, one job a frame from the next frame on; all of it at once if the shot is over first
+  function stepAfter() { if (G.after.length) { const f = G.after.shift(); if (f) f(); } }
+  function flushAfter() { while (G.after.length) stepAfter(); }
 
   function handleEvents() {
     const q = G.evq;
     for (let i = 0; i < q.length; i++) {
       const e = q[i];
-      if (e.type === 'bounce') { if (e.impact > 1.6) Snd.play('thud', clamp(e.impact / 22, 0, 1)); }
+      if (e.type === 'bounce') {
+        const L = FEEL.land, b = G.ball, amt = clamp(e.impact / L.full, 0, 1);
+        if (e.impact > 1.6) Snd.land(e.surf, amt);
+        if (e.impact > L.puffMin && e.surf !== S.SAND && e.surf !== S.WATER) spawnPuff(e.surf, b.x, b.z, b.vx, b.vz, amt);
+        if (e.surf === S.GREEN && e.impact > L.markMin && !G.shot.marked) { G.shot.marked = true; addBallMark(b.x, b.z, b.vx, b.vz, amt); }
+      }
       else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; }
       else if (e.type === 'tree') {   // one sound per hit, at most one per treeGap s
         const SD = FEEL.sound;
@@ -2183,6 +2295,7 @@
 
   function shotEnded() {
     const b = G.ball, h = G.hole, shot = G.shot;
+    flushAfter();
     G.trEnd = G.time;
     if (b.state === 'holed') { holeOut(); return; }
     if (b.state === 'water') {
@@ -2348,57 +2461,9 @@
 
   // round 6: nothing is drawn on the course at rest or in the swing. While the aim is turned (drag, coast, keys or wheel) and
   // holdT s after, a soft beam runs from the ball along the aim, then fades over fadeT s. It is drawn along the aim itself while
-  // the camera's yaw catches up, so it leans the way you're turning. The Landing guide decides whether it ends in the ring
-  // round 7: while pulling (and until contact), with the Landing guide on, a ring on the course along the aim at the distance
-  // the power card shows: full swings the carry (lie and upgrades, no wind), putts the flat roll, on the drawn green. Here: where
-  // it is (world centre and radius); drawPowerRing draws it on the overlay canvas
-  const PR = { on: false, x: 0, z: 0, d: 0, r: 0, over: false, cx: 0, cy: 0, rx: 0, ry: 0, k: 1, n: 0, pts: new Float32Array(2 * 49), drawn: false };
-  function updatePowerRing() {
-    PR.on = false;
-    const s = G.swing, P = G.pendingShot, F = FEEL.ring;
-    const live = save.settings.guide && !G.paused && !G.map && !G.look && G.hole && ((G.mode === 'swing' && s) || (G.mode === 'impact' && P));
-    if (!live) return;
-    const pw = Math.min(s ? s.power : P.power, 1.12), putt = isPutter(), b = G.ball;
-    const d = putt ? puttRoll(pw) : pullCarry(pw);
-    if (d < (putt ? F.puttMinD : F.minD)) return;
-    PR.on = true; PR.d = d; PR.x = b.x + Math.sin(G.aim) * d; PR.z = b.z + Math.cos(G.aim) * d; PR.over = pw > 1; PR.putt = putt;
-    PR.r0 = Math.min(putt ? F.puttR : clamp(d * F.k, F.rMin, F.rMax), F.clear * d);
-  }
-  // the ring on the overlay canvas: draped points projected; widened to minPx across and to minAspect, clipped off the ball
-  function drawPowerRing() {
-    PR.drawn = false;
-    if (!PR.on) return;
-    const F = FEEL.ring, N = 48, P = PR.pts, lf = PR.putt ? F.puttLift : F.lift;
-    camera.updateMatrixWorld();
-    _v.set(PR.x, hFast(PR.x, PR.z) + lf, PR.z).project(camera); if (_v.z >= 1) return;
-    const cx = (_v.x * 0.5 + 0.5) * VW, cy = (0.5 - _v.y * 0.5) * VH;
-    // at least minPx across on screen: metres per px at the ring's distance
-    const cd = Math.max(0.5, camera.position.distanceTo(_w.set(PR.x, hFast(PR.x, PR.z), PR.z))), mpp = 2 * cd * Math.tan(camera.fov * D2R / 2) / VH;
-    const r = Math.min(Math.max(PR.r0, F.minPx * 0.5 * mpp), F.clear * PR.d);
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (let k = 0; k <= N; k++) {
-      const a = k / N * Math.PI * 2, x = PR.x + Math.cos(a) * r, z = PR.z + Math.sin(a) * r;
-      _v.set(x, hFast(x, z) + lf, z).project(camera); if (_v.z >= 1) return;
-      const px = (_v.x * 0.5 + 0.5) * VW, py = (0.5 - _v.y * 0.5) * VH; P[k * 2] = px; P[k * 2 + 1] = py;
-      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
-    }
-    const rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, kY = ry < F.minAspect * rx ? F.minAspect * rx / Math.max(ry, 0.01) : 1;
-    for (let k = 0; k <= N; k++) P[k * 2 + 1] = cy + (P[k * 2 + 1] - cy) * kY;   // widened about the true centre
-    PR.r = r; PR.cx = cx; PR.cy = cy; PR.rx = rx; PR.ry = ry * kY; PR.k = kY; PR.n = N + 1;
-    // never over the ball: clip its disc (+ ballPad) out of the drawing area
-    const bs = ballScreen(), bm = ballMesh, cdB = Math.max(0.05, camera.position.distanceTo(bm.position)), brpx = bm.scale.x / cdB * VH / (2 * Math.tan(camera.fov * D2R / 2)) + F.ballPad;
-    const PL = PALETTE;
-    fx.save();
-    fx.beginPath(); fx.rect(0, 0, VW, VH); fx.arc(bs[0], bs[1], brpx, 0, Math.PI * 2, true); fx.clip('evenodd');
-    fx.beginPath(); fx.moveTo(P[0], P[1]); for (let k = 1; k <= N; k++) fx.lineTo(P[k * 2], P[k * 2 + 1]); fx.closePath();
-    fx.lineJoin = 'round'; fx.globalAlpha = F.alpha;
-    fx.shadowColor = rgba(PL.green, F.edgeA); fx.shadowBlur = F.edgeBlur;
-    fx.strokeStyle = css(PR.over ? PL.warn : PL.cream); fx.lineWidth = F.linePx; fx.stroke();
-    fx.restore();
-    PR.drawn = true;
-  }
+  // the camera's yaw catches up, so it leans the way you're turning. The Landing guide decides whether it ends at the full-power
+  // landing spot. Round 8: no ring at its end and none while pulling; the distance is in the top-left card
   function updateAimVisuals() {
-    updatePowerRing();
     ring.begin();
     const B = FEEL.beam;
     G.beamT = (G.beamT == null ? 99 : G.beamT) + (G.lastDt || 0);
@@ -2420,12 +2485,9 @@
       const P = G.preview;
       if (save.settings.guide && P) {
         drawBeam(Math.max(P.carry, B.start + 1), B.start, B.w0, B.wMax, B.step, B.lift, fade);
-        const rr = clamp(P.carry * 0.028, 1.5, 7);
-        drapeRing(ring, P.x, P.z, rr, Math.max(0.18, rr * 0.09));
       } else if (!save.settings.guide || PV.done) drawBeam(B.lenNoGuide, B.start, B.w0, B.wMax, B.step, B.lift, fade);
       else beam.mesh.visible = false;
     }
-    matRing.opacity = 0.95 * fade;
     ring.end();
   }
   // the beam from `start` m to `len` m along the aim: width w0 at the ball growing wK per m (at most wMax), soft edges, alpha
@@ -2515,6 +2577,8 @@
   // round 6: the address ball's size factor: enough for ADDR.ballMinPx CSS px across at this camera distance, 1 .. ballMaxK
   function clubBack() { if (!isPutter()) return 0; const k = Math.max(1, G.ballScale || 1); return E.BALL_R * (Math.sqrt(2 * k - 1) - 1); }   // putts only (round 7 Task 2)
   function addrBallK(cd) { const px = 2 * E.BALL_R / Math.max(cd, 0.1) * VH / (2 * Math.tan(camera.fov * D2R / 2)); return clamp(ADDR.ballMinPx / px, 1, ADDR.ballMaxK); }
+  // the drawn turn (rad) for a ball rolling d m this frame: its drawn size's real roll, easing to FEEL.spinMax rad/s (round 8)
+  function rollTurn(d, dt) { const m = FEEL.spinMax * Math.max(dt || 0, 1e-3); return m * Math.tanh(d / (E.BALL_R * Math.max(1, G.ballScale || 1)) / m); }
   function updateBallVisual(sdt) {
     const b = G.ball, h = G.hole, bd = G.bd;
     const show = G.mode !== 'menu';
@@ -2529,7 +2593,7 @@
         const w = Math.hypot(b.wx, b.wy, b.wz);
         if (w > 1) { _ax.set(b.wx / w, b.wy / w, b.wz / w); _q.setFromAxisAngle(_ax, Math.min(w, 40) * (sdt != null ? sdt : G.lastDt)); ballMesh.quaternion.premultiply(_q); }
       } else if (d > 1e-5 && d < 2 && b.state !== 'holed') {
-        _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, d / E.BALL_R); ballMesh.quaternion.premultiply(_q);
+        _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q);
       }
     }
     p.x = bd.x; p.y = bd.y; p.z = bd.z; p.ok = true;
@@ -2547,7 +2611,7 @@
       shadowMesh.visible = false;
       // roll the ball by the way it moved
       const dx = q.x - q.px, dz = q.z - q.pz, d = Math.hypot(dx, dz);
-      if (d > 1e-6) { _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, d / E.BALL_R); ballMesh.quaternion.premultiply(_q); }
+      if (d > 1e-6) { _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q); }
       q.px = q.x; q.pz = q.z;
       // the green's drawn relief fades out as the ball drops below the rim (the cup is drawn flat at the pin's height)
       let yd = q.y + visOff(q.x, q.z, 0) * E.smoothstep(0, q.rd, q.y - q.rimY);
@@ -2912,6 +2976,15 @@
     cam.tLook.set(bd.x + dx * 8, bd.y - 1, bd.z + dz * 8);
     cam.k = 3.2;
   }
+  // round 8: after contact the camera's target eases from the address view to the flight view instead of jumping there: the
+  // position and look point (putts: the look point only jumped, from far down the line to the ball) and the field of view
+  function easeCam() {
+    const F = G.camFrom; if (!F) return;
+    const C = FEEL.contact, putt = G.shot && G.shot.putt; F.t += G.lastDt || 0;
+    const e = putt ? E.smoothstep(0, C.puttEase, F.t) : E.smoothstep(C.camHold, C.camHold + C.camEase, F.t);
+    if (e >= 1) { G.camFrom = null; return; }
+    cam.tPos.lerpVectors(F.pos, cam.tPos, e); cam.tLook.lerpVectors(F.look, cam.tLook, e); cam.tFov = lerp(F.fov, cam.tFov, e);
+  }
   // critically damped spring, solved exactly for a target held over dt: x = T + (d + (v + w d) t) e^-wt. The velocity carries
   // across target changes, so every camera move eases in and out; it is stable at any frame time
   function springAxis(x, v, T, w, dt) {
@@ -2991,17 +3064,8 @@
     if (G.paused) { updateCamera(dt); return; }
     swayAmt.value = 0.35 + h.wind.speed * 0.12;
     updateClouds(dt);
-    // contact slow-motion: the time scale dips at contact and eases back
-    let ts = 1;
-    if (G.dip) {
-      // eases in over easeIn s (1 -> min), back out over dur s; never more than maxStep per frame
-      const D = FEEL.dip, t = G.time - G.dip.t0;
-      if (t >= D.easeIn + D.dur) G.dip = null;
-      else ts = t < D.easeIn ? lerp(1, G.dip.min, E.smoothstep(0, D.easeIn, t)) : lerp(G.dip.min, 1, E.smoothstep(0, D.dur, t - D.easeIn));
-      ts = clamp(ts, G.timeScale - D.maxStep, G.timeScale + D.maxStep);
-    }
-    G.timeScale = ts;
-    const sdt = dt * ts; G.sdt = sdt;
+    const sdt = dt; G.sdt = sdt;   // round 8: no slow motion, the shot always runs in real time
+    stepAfter();
     // the club steps before the mode logic so a contact this frame starts the ball flying this frame
     updateClub(sdt);
     // ambient birds
@@ -3060,11 +3124,11 @@
           if (st !== 'air' && st !== 'roll') { shotEnded(); break; }
         }
         ballInterp();
-        if (G.mode === 'flight' && (G.shot.putt || G.ball.t > 0.45)) flightCam();
+        if (G.mode === 'flight') { flightCam(); easeCam(); }
         break;
       }
       case 'settle': {
-        flightCam();
+        flightCam(); easeCam();
         G.timer -= dt;
         if (G.timer <= 0) nextShot();
         break;
@@ -3472,7 +3536,6 @@
     drawPinMarker();
     const L = swingLen();
     drawFan(dt, L);
-    if (!G.noPowerRing) drawPowerRing();   // round 7 (G.noPowerRing: tests only)
     const PL = PALETTE, cream = css(PL.cream), green = css(PL.green), yellow = css(PL.yellow), warn = css(PL.warn);
     if (G.mode === 'aim' && !G.map && !G.look) {
       // round 6: the chevron under the ball at every address (the only hint), where a full pull from it fits above the bottom
@@ -3530,7 +3593,7 @@
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
   function hudVis() {
-    const on = hudOn, m = G.mode, look = !!G.look;
+    const on = hudOn, m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     const strip = on && !!(G.shot && G.shot.stats) && (m === 'flight' || m === 'settle');
     hudSet('hudTop', 'hidden', !(on && !look && !strip));
     hudSet('hudStats', 'hidden', !strip);
@@ -3577,11 +3640,11 @@
   const CLUB_SHORT = { DR: 'D', PT: 'P' };
   // round 5: power in the lie card while swinging (every frame; DOM writes only when a value changes); back to the lie at contact
   function updatePowerCard() {
-    const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot));
+    const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot));
     hudSet('lieChip', 'class', 'card info' + (on ? ' power' : ''));
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
-    const pw = Math.min(G.swing ? G.swing.power : G.pendingShot.power, 1.12), club = E.CLUBS[G.club];
+    const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
     hudSet('pwPct', 'class', 'brandtxt num' + (pw > 1 ? ' over' : ''));
     if (club.putter) {
       // round 6: the flat roll this pull gives (big) and, smaller, the last putt on this hole
@@ -3595,7 +3658,7 @@
   function updateHUD(force) {
     if (!G.hole || !G.round) return;
     const now = performance.now();
-    if (!force && now - hudT < 120) return;
+    if (!force && (now - hudT < 120 || G.hold)) return;
     hudT = now;
     pBeg('updateHUD');
     const h = G.hole;
@@ -3705,12 +3768,12 @@
   function renderMenu() {
     $('mCoins').textContent = save.coins;
     const st = totalStars();
-    $('mStars').textContent = st ? '★ ' + st + ' of 72 stars' : '';
+    $('mStars').textContent = st ? '★ ' + st + ' of ' + TOUR.length * 3 + ' stars' : '';
     const r = save.round;
     $('mContinue').hidden = !r;
     if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + (r.scores.length + 1);
     const hu = highestUnlocked();
-    $('mTourSub').textContent = 'Event ' + (hu + 1) + ' of 24';
+    $('mTourSub').textContent = 'Event ' + evNo(hu) + ' of ' + TOUR.length;
     const dk = todayStr(), db = save.daily[dk];
     $('mDailySub').textContent = db ? 'Today ' + relStr(db.rel) : 'New course every day';
     const upgN = save.upg.power + save.upg.control + save.upg.spin;
@@ -3722,12 +3785,13 @@
 
   function renderTour() {
     const box = $('tourList'); box.innerHTML = '';
-    for (let c = 0; c < 4; c++) {
+    for (const c of [E.REAL, 0, 1, 2, 3]) {
+      const evs = TOUR.filter((i) => E.EVENTS[i].course === c);
       const sec = document.createElement('div'); sec.className = 'course';
-      let starsC = 0; for (let i = c * 6; i < c * 6 + 6; i++) starsC += (save.events[i] && save.events[i].stars) || 0;
-      sec.innerHTML = '<h3>' + E.COURSES[c].name + '<small>★ ' + starsC + ' / 18</small></h3>';
+      let starsC = 0; for (const i of evs) starsC += (save.events[i] && save.events[i].stars) || 0;
+      sec.innerHTML = '<h3>' + E.COURSES[c].name + '<small>★ ' + starsC + ' / ' + evs.length * 3 + '</small></h3>';
       const grid = document.createElement('div'); grid.className = 'evgrid';
-      for (let i = c * 6; i < c * 6 + 6; i++) {
+      for (const i of evs) {
         const ev = E.EVENTS[i], rec = save.events[i], un = eventUnlocked(i);
         const r = E.makeRound('tour-' + i, ev.tier, ev.course);
         const btn = document.createElement('button'); btn.className = 'ev'; btn.disabled = !un;
@@ -3735,8 +3799,8 @@
         const dots = Math.round(1 + (ev.tier - 1) / 8.3 * 4);
         let dh = ''; for (let k = 0; k < 5; k++) dh += '<i class="' + (k < dots ? 'on' : '') + '"></i>';
         btn.innerHTML =
-          '<div class="top"><span class="no num">' + (i + 1) + '</span><span class="stars">' + '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span></span></div>' +
-          '<div class="nm">' + ev.name.replace(E.COURSES[c].name + ' ', '') + '</div>' +
+          '<div class="top"><span class="no num">' + evNo(i) + '</span><span class="stars">' + '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span></span></div>' +
+          '<div class="nm">' + (i === AUGUSTA ? '18 holes' : ev.name.replace(E.COURSES[c].name + ' ', '')) + '</div>' +
           '<div class="rw"><span>Par ' + r.par + ' · cut <b>' + relStr(ev.cutRel) + '</b></span><span class="diff">' + dh + '</span></div>' +
           '<div class="rw"><span>' + (un ? (rec ? 'Best <b>' + relStr(rec.best - r.par) + '</b>' : 'Not played') : 'Locked') + '</span></div>';
         btn.addEventListener('click', () => { if (un) beginRound(defFor('tour', i)); });
@@ -3773,19 +3837,23 @@
 
   function cardTable(el, upto) {
     const holes = G.round.holes;
-    let h1 = '<tr><th>HOLE</th>', h2 = '<tr><td>PAR</td>', h3 = '<tr><td>SCORE</td>';
-    let pt = 0, st = 0;
-    holes.forEach((hc, i) => {
-      h1 += '<th>' + (i + 1) + '</th>'; h2 += '<td>' + hc.par + '</td>'; pt += hc.par;
-      const s = G.scores[i];
-      if (s != null && i < upto) {
-        st += s; const r = s - hc.par;
-        const cls = s === 1 || r <= -2 ? 'b2' : r === -1 ? 'b1' : r === 1 ? 'o1' : r >= 2 ? 'o2' : '';
-        h3 += '<td><span class="mk ' + cls + '">' + s + '</span></td>';
-      } else h3 += '<td><span class="mk">·</span></td>';
-    });
-    h1 += '<th>TOT</th></tr>'; h2 += '<td>' + pt + '</td></tr>'; h3 += '<td class="tot">' + (st || '–') + '</td></tr>';
-    el.innerHTML = h1 + h2 + h3;
+    let html = '', pt = 0, st = 0; el.classList.toggle('nine', holes.length > 9);
+    for (let i0 = 0; i0 < holes.length; i0 += 9) {   // round 8: 18 holes go in two nines
+      let h1 = '<tr><th>HOLE</th>', h2 = '<tr><td>PAR</td>', h3 = '<tr><td>SCORE</td>', p9 = 0, s9 = 0;
+      holes.slice(i0, i0 + 9).forEach((hc, k) => {
+        const i = i0 + k;
+        h1 += '<th>' + (i + 1) + '</th>'; h2 += '<td>' + hc.par + '</td>'; p9 += hc.par;
+        const s = G.scores[i];
+        if (s != null && i < upto) {
+          s9 += s; const r = s - hc.par;
+          const cls = s === 1 || r <= -2 ? 'b2' : r === -1 ? 'b1' : r === 1 ? 'o1' : r >= 2 ? 'o2' : '';
+          h3 += '<td><span class="mk ' + cls + '">' + s + '</span></td>';
+        } else h3 += '<td><span class="mk">·</span></td>';
+      });
+      pt += p9; st += s9; const last = i0 + 9 >= holes.length;
+      html += h1 + '<th>' + (last ? 'TOT' : 'OUT') + '</th></tr>' + h2 + '<td>' + (last ? pt : p9) + '</td></tr>' + h3 + '<td class="tot">' + ((last ? st : s9) || '–') + '</td></tr>';
+    }
+    el.innerHTML = html;
   }
 
   function showCard() {
@@ -3822,9 +3890,9 @@
       if (newStars) { save.coins += newStars * 60; earn.push(['New stars ×' + newStars, newStars * 60]); }
       save.events[def.idx] = { best: Math.min(prev.best, total), stars: Math.max(prev.stars, stars), passed: prev.passed || made };
       ok = made;
-      verdict = made ? (def.idx < 23 ? 'Made the cut. Event ' + (def.idx + 2) + ' unlocked.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
-      $('resNext').hidden = !(made && def.idx < 23);
-      $('resEvent').textContent = 'Event ' + (def.idx + 1) + ' · ' + ev.name + ' · cut ' + relStr(ev.cutRel);
+      verdict = made ? (nextEvent(def.idx) ? 'Made the cut. Event ' + evNo(nextEvent(def.idx)) + ' unlocked.' : def.idx === AUGUSTA ? 'Made the cut.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
+      $('resNext').hidden = !(made && nextEvent(def.idx));
+      $('resEvent').textContent = roundTitle(def) + ' · cut ' + relStr(ev.cutRel);
     } else if (def.kind === 'daily') {
       const prev = save.daily[def.date];
       if (!prev) { save.coins += 100; earn.push(['First daily round today', 100]); }
@@ -3848,7 +3916,7 @@
     Snd.play(ok ? 'fanfare' : 'sad');
     G.mode = 'card';
   }
-  $('resNext').addEventListener('click', () => { if (G.def && G.def.kind === 'tour') beginRound(defFor('tour', G.def.idx + 1)); });
+  $('resNext').addEventListener('click', () => { if (G.def && G.def.kind === 'tour') beginRound(defFor('tour', nextEvent(G.def.idx))); });
   $('resAgain').addEventListener('click', () => {
     const d = G.def;
     beginRound(d.kind === 'quick' ? defFor('quick') : d.kind === 'daily' ? defFor('daily') : defFor('tour', d.idx));
@@ -3942,7 +4010,7 @@
 
   // debug hook for automated checks
   window.__tempo = { brandFont: () => G.brandFont, G, E, startRound, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
-    state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: G.timeScale, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
+    state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },
       phi: G.phi, beta: G.beta, ballVis: G.ballVis || 0, fanA: G.fanA || 0, flexG: CV.flexG, flexTau: CV.flexTau, addr: G.club != null ? addrFor(G.club) : null,
@@ -3953,7 +4021,7 @@
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },
     // round 7: the pull -> power curve, the carry the card and ring show, the live ring (state and the points drawn), the putter's set-back
-    hFast, pullPower, pullCarry, powerRing: () => (PR.on ? Object.assign({}, PR, { pts: Array.from(PR.pts.subarray(0, PR.n * 2)) }) : null), clubBack, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),
+    hFast, pullPower, pullCarry, clubBack, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),
     // round 7: the putting ball's drawn scale (FEEL and now), the green tint in use, the long clubs' drawn plane steepening now (deg)
     puttBall: () => ({ k: FEEL.ballGreenK, now: G.ballScale }), tint: () => ({ tintA: greenTint.uTintA.value, tintH: greenTint.uTintH.value }), swingSteep: () => CV.stD || 0 };
 })();
