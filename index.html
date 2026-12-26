@@ -139,6 +139,7 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .clubball b { font-size: 34px; line-height: 0.95; }
 .clubball b i { font-style: inherit; font-size: 0.74em; margin-left: 0.04em; }   /* the I, W or H after a number: smaller, so 8I does not read as 81 */
 .clubball span { font-size: 12px; font-weight: 700; color: var(--yellow); margin-top: 3px; white-space: nowrap; }
+.clubball span:empty { display: none; }   /* round 13.1: the putter shows no distance */
 
 /* round 6: in flight five small stat cards replace the top cards (putts: two). Brand face for the values, Archivo labels */
 .hud-stats {
@@ -476,7 +477,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="tGuide">Landing guide <i id="tGuideV">On</i></button>
       </div>
     </div>
-    <div id="verLabel">Round 13</div>
+    <div id="verLabel">Round 13.1</div>
   </div>
 
   <!-- TOUR -->
@@ -574,7 +575,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=96680162e2", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=fd61d7f39c", "pebble-beach": "courses/pebble-beach.js?v=9263ef3971", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=944821357c", "torrey-north": "courses/torrey-north.js?v=3537613774", "torrey-south": "courses/torrey-south.js?v=d07237b508"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -1705,10 +1706,37 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // Melbourne West and Composite, Grey Oaks Palm, Sage Valley), then round 11's real courses in their old order
   const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 31, 32, 33, 34, 37, 38, 39, 35, 36, 28, 27, 29, 30, 25, 26, 24];
 
+  // round 13.1: an aim whose full-power shot (no wind, no error) flies clear of every tree. The default aim follows the line of play,
+  // which on a real hole can run straight through the trees at a dogleg's corner (Pebble Beach 3). Returns aim0 when that shot is
+  // clear; otherwise the nearest aim within maxDeg (tried 1 degree at a time, either side) whose shot is clear and lands on the tee,
+  // fairway, fringe or green, else the nearest clear one that lands anywhere but water or out of bounds, else aim0
+  function clearAim(hole, x, y, z, club, lie, upg, aim0, maxDeg) {
+    const sim = Object.create(hole); sim.wind = { x: 0, z: 0, speed: 0 }; sim.pin = { x: 1e9, z: 1e9, y: 0 };
+    const sp = shotParams(club, 1, 0, lie, upg), b = new Ball(), ev = [];
+    const fly = (a) => {
+      b.x = x; b.y = y; b.z = z; b.tIgn = null; b.launch(sp.speed, sp.launch, a + (sp.aimOff || 0), sp.spin, sp.side || 0); b.path = null;
+      for (let n = 0; n < 6000 && b.state === 'air' && !b.landed; n++) {
+        ev.length = 0; b.step(sim, DT * 2, ev);
+        for (let i = 0; i < ev.length; i++) if (ev[i].type === 'tree') return { tree: true };
+      }
+      return { tree: false, surf: b.state === 'water' ? S.WATER : hole.surface(b.x, b.z) };
+    };
+    if (!fly(aim0).tree) return aim0;
+    const good = (sf) => sf === S.FAIRWAY || sf === S.GREEN || sf === S.FRINGE || sf === S.TEE;
+    let fallback = null;
+    for (let k = 1; k <= (maxDeg || 25); k++) for (const sd of [1, -1]) {
+      const a = aim0 + sd * k * Math.PI / 180, r = fly(a);
+      if (r.tree || r.surf === S.WATER || r.surf === S.OB) continue;
+      if (good(r.surf)) return a;
+      if (fallback == null) fallback = a;
+    }
+    return fallback == null ? aim0 : fallback;
+  }
+
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT,
+    TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
@@ -1808,24 +1836,37 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     leaves: [0x4f8640, 0x5a9046, 0x46783b, 0x618f45], pine: [0x3f6e3c, 0x4a7a43, 0x365f35],
     hill: 0x8b9a62, hill2: 0x9daab0, ridgeTop: 0xa3b07a, far: 0x2f6f98, land: 0x6e8f4d, style: 'coast',
   });
+  // round 13.1: backTrees: the trees scattered past the course (n at most; pine: share drawn as cones; h: height range m; clump: noise
+  // threshold, higher = sparser and more clumped)
+  COAST_CA.backTrees = { n: 900, pine: 0.45, h: [8, 16], clump: -0.1 };
+  // round 13.1: pin flags per real course (see the round 13.1 report for sources): Augusta's are plain yellow; Torrey Pines' white;
+  // the Old Course's white going out (1-9, and the 18th) and red coming in (10-17). Pebble Beach, Cypress Point and Sawgrass: not
+  // confirmed, white with dark lettering for now
+  THEMES.augusta.flag = { bg: 0xf4c531, ink: 0x1f3a2a };
+  THEMES.augusta.backTrees = { n: 1000, pine: 0.8, h: [14, 26], clump: -0.25 };
   THEMES['pebble-beach'] = Object.assign({}, COAST_CA, { coast: { h: 1.8, y: 1.29 } });
   THEMES['cypress-point'] = Object.assign({}, COAST_CA, { sand: 0xfdf6e4, coast: { h: 1.8, y: 1.35 } });
   THEMES['torrey-south'] = Object.assign({}, COAST_CA, {
     sand: 0xf2dfae, sandRim: 0xcdb586, straw: 0xb09a6a, pine: [0x4f7d42, 0x5a8a48, 0x46703c], leaves: [0x6a8c45, 0x76974c, 0x5e8040],
-    hill: 0xa9a676, hill2: 0xc9b8a0, ridgeTop: 0xc2b48a, land: 0x9a9a62, hillH: [6, 16], coast: { lines: [{ e: 130, n: 1200, brg: 265 }], y: 0 },
+    hill: 0xa9a676, hill2: 0xc9b8a0, ridgeTop: 0xc2b48a, land: 0x8f9a5c, hillH: [6, 16], coast: { lines: [{ e: 130, n: 1200, brg: 265 }], y: 0 },   // round 13.1: land 0x9a9a62 -> a little greener
+    backTrees: { n: 800, pine: 0.55, h: [6, 13], clump: -0.05 },
+    flag: { bg: 0xffffff, ink: 0x1f3a2a, name: 'Torrey Pines South' },
   });
-  THEMES['torrey-north'] = Object.assign({}, THEMES['torrey-south'], { coast: { lines: [{ e: 130, n: 450, brg: 268 }], y: 0 } });
+  THEMES['torrey-north'] = Object.assign({}, THEMES['torrey-south'], { coast: { lines: [{ e: 130, n: 450, brg: 268 }], y: 0 }, flag: { bg: 0xffffff, ink: 0x1f3a2a, name: 'Torrey Pines North' } });
   THEMES['sawgrass-stadium'] = Object.assign({}, THEMES.meadow, {
     skyTop: 0x58a6dc, fog: 0xe0ecef, hemiGround: 0x6f9550,
     fairway: 0x92cf55, fairway2: 0x88c64c, first: 0x7dba46, rough: 0x679f3f, rough2: 0x71a945, deep: 0x557f35,
     sand: 0xfbf4e2, sandRim: 0xd9caa5, straw: 0xa08a5a, bank: 0x6f7a48, bed: 0x2c5b55, water: 0x3f8f9a, waterDeep: 0x245f6e,
     leaves: [0x557f3c, 0x5f8a42, 0x4b7536], pine: [0x4f8a45, 0x5b9650, 0x467d3e], far: 0x5c8f4a, hill: 0x6f9a55, style: 'florida',
+    backTrees: { n: 1000, pine: 0.5, h: [10, 18], clump: -0.2 },
   });
   THEMES['old-course'] = Object.assign({}, THEMES.links, {
     skyTop: 0x6a9cc6, fog: 0xdde5e8, sunI: 0.68, fairway: 0xa9c868, fairway2: 0x9fbf5f, rough: 0xb4ae6c, rough2: 0xa9a463, deep: 0x8f8c52,
     sand: 0xe9d6a2, sandRim: 0xbfa477, straw: 0x7d7a40, bed: 0x45615c, water: 0x5f8e9c, waterDeep: 0x3d6774,
     pine: [0x4c6a3a, 0x56743f], leaves: [0x6a8040, 0x75894a], hill: 0x9fa475, hill2: 0xb1b49c, ridgeTop: 0xb7b882, far: 0x5f8496, land: 0x8f9a60,
     style: 'coast', coast: { lines: [{ e: 1790, n: 650, brg: 123 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay; the Eden estuary
+    backTrees: { n: 700, pine: 0, h: [1.4, 2.6], clump: 0.05 },   // round 13.1: gorse, not trees
+    flag: { bg: 0xffffff, ink: 0x1f3a2a, byHole: (n) => (n >= 10 && n <= 17 ? { bg: 0xc0322b, ink: 0xffffff } : null) },
   });
   // round 13: the nine more real courses. Middle Tennessee (the Little Course, Legends, Franklin Bridge): rolling hardwood country,
   // cedars for the pines, white sand, rolling hills round it
@@ -1836,11 +1877,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     leaves: [0x5c9a42, 0x68a64a, 0x4e8a3a, 0x77ad4f, 0x5a9440], pine: [0x3e7344, 0x487e4b, 0x35683d],
     hill: 0x6a9a52, hill2: 0x86a0ad, ridgeTop: 0x80ae60, far: 0x588e47, style: 'tennessee',
   });
+  TENNESSEE.backTrees = { n: 1000, pine: 0.3, h: [10, 20], clump: -0.25 };   // round 13.1: hardwoods past the course
   THEMES['little-course'] = THEMES['legends-north'] = THEMES['legends-south'] = THEMES['franklin-bridge'] = TENNESSEE;
   // Naples, Florida: as Sawgrass (flat, palms and lakes), the lakes a little bluer
   THEMES['grey-oaks-palm'] = Object.assign({}, THEMES['sawgrass-stadium'], { water: 0x44949f, waterDeep: 0x266576, bed: 0x2e5e5a });
   // Sage Valley, South Carolina: Augusta's flat pine country, darker longleaf pines, pine straw, white sand
   THEMES['sage-valley'] = Object.assign({}, THEMES.augusta, { sand: 0xfdf8ec, straw: 0xb67b4e, pine: [0x4a8b44, 0x55974a, 0x3f7e3d] });
+  delete THEMES['sage-valley'].flag;   // round 13.1: Augusta's yellow flags are Augusta's own
   // Santaluz, inland San Diego: tan chaparral hills, dry deep rough, blue far ranges
   THEMES.santaluz = Object.assign({}, COAST_CA, {
     rough: 0x739f45, rough2: 0x7ca84a, deep: 0x9a9a5c, sand: 0xf3e3b8, sandRim: 0xcdb78a, straw: 0xab9566,
@@ -1854,7 +1897,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     fairway: 0x9fc65c, fairway2: 0x95bd54, first: 0x8db24d, rough: 0x879a52, rough2: 0x90a25a, deep: 0x7a8048,
     sand: 0xf4e4b8, sandRim: 0xcfb37e, straw: 0x9a8058, bank: 0x86805a, bed: 0x3c6a6a, water: 0x4f98a8, waterDeep: 0x2b6a80,
     trunk: 0x9a8a78, leaves: [0x6f8a5a, 0x7a9462, 0x627d50, 0x84996a], pine: [0x4f6e45, 0x5a7a4c],
-    hill: 0x7f9460, far: 0x6c8a58, style: 'florida',
+    hill: 0x7f9460, far: 0x6c8a58, style: 'florida', backTrees: { n: 900, pine: 0.1, h: [8, 16], clump: -0.15 },   // round 13.1: gums past the course
   });
   const css = (hex) => '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
   const rgba = (hex, a) => 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + a + ')';
@@ -2135,7 +2178,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   const matCupBottom = new THREE.MeshLambertMaterial({ color: 0x2b2017 });
   // depth-only lid at the cup: drawn after the cup and ball, before the green, so the green cannot paint over the hole
   const matCupMask = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 });
-  const matDivot = new THREE.MeshLambertMaterial({ color: 0x5a4630, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 });
+  const matDivot = new THREE.MeshLambertMaterial({ color: 0x6b5236 });   // round 13.1: the lifted turf's soil side (the scar itself is matDivotV)
   const matWater = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       shallow: { value: new THREE.Color(0x4a95c9) }, deep: { value: new THREE.Color(0x1f5b86) }, skyc: { value: new THREE.Color(0xd8e8f0) },
@@ -2389,6 +2432,17 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
   // round 8: the same layers for a real hole, from its surveyed outlines
   const polyPath = (L) => { const q = new Path2D(); for (const P of L) { const a = P.p; q.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i], a[i + 1]); q.closePath(); } return q; };
+  // round 13.1: the same with every ring turned the same way round, so a nonzero fill or clip is the union of the rings even where they overlap
+  const polyPathU = (L) => {
+    const q = new Path2D();
+    for (const P of L) {
+      const a = P.p, n = a.length; let ar = 0; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; ar += a[i] * a[j + 1] - a[j] * a[i + 1]; }
+      if (ar >= 0) { q.moveTo(a[0], a[1]); for (let i = 2; i < n; i += 2) q.lineTo(a[i], a[i + 1]); }
+      else { q.moveTo(a[n - 2], a[n - 1]); for (let i = n - 4; i >= 0; i -= 2) q.lineTo(a[i], a[i + 1]); }
+      q.closePath();
+    }
+    return q;
+  };
   function paintReal(g, hole, th, pathBand, inB, ux, uz) {
     const R = hole.real, b = hole.bounds, each = (L, f) => { for (const P of L) f(polyPath([P]), P); };
     const stroke = (q, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); };
@@ -2399,16 +2453,22 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const water = polyPath(R.water);
     stroke(water, 3, css(th.bank)); g.fillStyle = css(th.bed); g.fill(water);
     // first cut, fairway and the mowing pattern
-    const fw = polyPath(R.fair.concat(R.fairHoles));
+    // round 13.1: the fairways are painted as one surface (nonzero), as the lie works (inside any fairway piece and no island). The
+    // course tools cut a fairway with an island into pieces along a straight line; painted even-odd, every place two pieces met or
+    // overlapped by a few cm showed the first cut and the outline through the fairway (the straight strips and thin double lines on
+    // Torrey Pines South). Edges are stroked before the fill now, so only their outer half shows; islands are cut out after
+    const fw = polyPathU(R.fair), isl = polyPathU(R.fairHoles);
     g.save(); const land = polyPath(R.water); land.rect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ); g.clip(land, 'evenodd');
-    stroke(fw, 5, css(th.first)); g.fillStyle = css(th.fairway); g.fill(fw, 'evenodd');
-    g.save(); g.clip(fw, 'evenodd');
+    stroke(fw, 5, css(th.first)); stroke(fw, 0.35, 'rgba(25,55,15,0.18)'); g.fillStyle = css(th.fairway); g.fill(fw);
+    g.save(); g.clip(fw);
     g.fillStyle = rgba(th.fairway2, 0.9); for (let s = -60, k = 0; s < hole.len + 60; s += 9, k++) if (k & 1) { pathBand(s, s + 9, () => -hole.obDist - 40, () => hole.obDist + 40, 9); g.fill(); }
     stripes(6, 'rgba(255,255,255,0.05)');
     g.restore();
-    stroke(fw, 0.35, 'rgba(25,55,15,0.18)');
+    if (R.fairHoles.length) { g.save(); g.clip(isl); g.fillStyle = css(th.rough); g.fill(isl); stroke(isl, 5, css(th.first)); stroke(isl, 0.35, 'rgba(25,55,15,0.18)'); g.restore(); }
     each(R.others, (q) => { stroke(q, 3.6, css(th.fringe)); g.fillStyle = css(th.green); g.fill(q); });
-    each(R.tees, (q) => { stroke(q, 1, 'rgba(25,55,15,0.22)'); g.fillStyle = css(th.tee); g.fill(q); });
+    // round 13.1: other holes' tee boxes, mown like fairway, with a soft edge (they were bright tee-coloured slabs out in the rough);
+    // this hole's own tee keeps the tee colour
+    each(R.tees, (q, P) => { const own = P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3; stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
     g.restore();
     // bunkers: grass lip, sand, lip shadow on the sun side
     each(R.sand, (q) => {
@@ -2722,13 +2782,25 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       return false;
     };
     const seaDir = (a, r0, r1) => { let k = 0, n = 0; for (let r = r0; r <= r1; r += (r1 - r0) / 4) { n++; if (seaAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)) k++; } return k * 2 > n; };
+    // round 13.1: the land's height at a point (the disc below, between its rings), so the trees beyond the course stand on it
+    let landAt = () => farY + 2;
     if (seaAt) {   // the ground round the course: sea at the sea's height, land a little under the lowest ground of the hole
       const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
+      const ylAt = (r, x, z) => (r < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3));
+      landAt = (x, z) => {
+        const r = Math.hypot(x - cx, z - cz), a = Math.atan2(z - cz, x - cx); let j = 0; while (j < RR.length - 2 && RR[j + 1] < r) j++;
+        const t = clamp((r - RR[j]) / (RR[j + 1] - RR[j]), 0, 1), y0 = ylAt(RR[j], cx + Math.cos(a) * RR[j], cz + Math.sin(a) * RR[j]), y1 = ylAt(RR[j + 1], cx + Math.cos(a) * RR[j + 1], cz + Math.sin(a) * RR[j + 1]);
+        return lerp(y0, y1, t);
+      };
+      // round 13.1: the land is no longer one flat colour: broad patches toward the rough's and the hills' colours
+      const cR = new THREE.Color(th.rough), cH = new THREE.Color(th.hill), cc = new THREE.Color();
       for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
         const a = k / NA * Math.PI * 2, x = cx + Math.cos(a) * RR[j], z = cz + Math.sin(a) * RR[j], s = j > 0 && seaAt(x, z);
         // land: under the hole near it, then up to the survey's ground (its edge carried on) from 600 m out, so the hills sit on it
-        const yl = RR[j] < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3);
-        pos.push(x, s ? co.y - (co.lines ? 1.5 : 0.3) : yl, z); const c = s ? cS : cL; cols.push(c.r, c.g, c.b);
+        const yl = ylAt(RR[j], x, z);
+        const v = nz(x * 0.004 + 7, z * 0.004 - 3), w = nz(x * 0.011 - 2, z * 0.011 + 5);
+        if (!s) cc.copy(cL).lerp(cR, clamp(0.35 + 0.6 * v, 0, 0.8)).lerp(cH, clamp(0.25 * w, 0, 0.25));
+        pos.push(x, s ? co.y - (co.lines ? 1.5 : 0.3) : yl, z); const c = s ? cS : cc; cols.push(c.r, c.g, c.b);
       }
       for (let j = 0; j < RR.length - 1; j++) for (let k = 0; k < NA; k++) { const a = j * NA + k, b2 = j * NA + (k + 1) % NA; idx.push(a, b2, a + NA, b2, b2 + NA, a + NA); }
       const g = new THREE.BufferGeometry();
@@ -2846,6 +2918,39 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       range(R * 1.15, 23, 120, 265, 1.0, 0x8ba56f, 0x98abb8, 112, 0x78);
       spires(R * 0.74, 380, 22, 42, th.far, 0x74);
     }
+    if (hole.real && th.backTrees) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz);
+  }
+  // round 13.1: past the edge of the course the land was bare and flat to the horizon. Clumps of low-poly trees (or, on a links,
+  // gorse) are scattered over it, thicker where a noise field says so, out to about 1.2 km: two instanced meshes, a few thousand
+  // triangles. Never on the sea, never inside the hole's own ground
+  const BACK_TPL = {
+    blob: new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.5, 0),
+    cone: new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0),
+  };
+  SHARED.add(BACK_TPL.blob); SHARED.add(BACK_TPL.cone);
+  const matBackTree = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz) {
+    const BT = th.backTrees, b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = Math.min(R * 0.85, 1250);
+    const inHole = (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
+    const P = { blob: [], cone: [] };
+    for (let tries = 0, n = 0; tries < BT.n * 6 && n < BT.n; tries++) {
+      const a = rnd() * 6.2832, r = Math.sqrt(lerp(0.0, 1, rnd())) * r1, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (inHole(x, z) || nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump) continue;
+      if (seaAt && seaAt(x, z)) continue;
+      const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
+      const cols = pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
+      P[pine ? 'cone' : 'blob'].push([x, landAt(x, z) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
+    }
+    for (const k of ['blob', 'cone']) {
+      const L = P[k]; if (!L.length) continue;
+      const m = new THREE.InstancedMesh(BACK_TPL[k], matBackTree, L.length); m.frustumCulled = false;
+      L.forEach((q, i) => {
+        _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, q[5], 0); _obj.scale.set(q[3], q[4], q[3]); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix);
+        tmpC.setHex(q[6]).multiplyScalar(q[7]); m.setColorAt(i, tmpC);
+      });
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      group.add(m);
+    }
   }
 
   function buildPin(hole, th, group) {
@@ -2872,7 +2977,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // reads the right way round from both sides (both halves wave together: the wave moves every vertex by its x)
     const fg = flagGeometry();
     if (matFlag.map) matFlag.map.dispose();
-    matFlag.map = flagTexture(th.accent); matFlag.color.setHex(0xffffff); matFlag.needsUpdate = true;
+    // round 13.1: on a real course the flag carries the course's name and the hole number, in the course's own flag colours
+    // (THEMES[key].flag, else white with dark green lettering); plain lettering only, no club's emblem. Generated courses keep the G$
+    const FL = hole.real ? courseFlag(hole, th) : null;
+    matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
+    matFlag.emissive.setHex(FL ? new THREE.Color(FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
     flag.add(pole); flag.add(new THREE.Mesh(fg, matFlag));
     flag.position.set(pin.x, pin.y, pin.z);
     group.add(flag);
@@ -2894,6 +3003,25 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // the flag's G$ mark: G in the brand face, S with the menu logo's club through it (same paths, same placement, the club's
   // cut-out stroke in the flag colour), green on the flag colour, the mark FEEL.flagMark.h of the flag's height
   const CLUB_PATHS = ['M41 80 L59 80 L58 250 L42 250 Z', 'M33 17 A17 17 0 0 1 67 17 L67 75 A17 17 0 0 1 33 75 Z', 'M60 236 L60 268 C60 284 54 292 40 292 L-4 292 C-16 292 -22 284 -20 274 C-18 266 -10 262 0 262 L34 262 C40 262 42 258 42 252 L42 236 Z'];
+  // round 13.1: a real course's flag: { bg, ink, name } for this hole. `byHole` (the Old Course) gives other colours to some holes
+  function courseFlag(hole, th) {
+    const F = th.flag || {}, n = hole.cfg.index + 1, o = (F.byHole && F.byHole(n)) || {};
+    return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: (F.name || E.COURSES[hole.course].name).toUpperCase() };
+  }
+  function flagTextureCourse(F, num) {
+    const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
+    const g = c.getContext('2d'), pad = 34;
+    g.fillStyle = css(F.bg); g.fillRect(0, 0, W, Hc);
+    g.fillStyle = css(F.ink); g.textAlign = 'center';
+    // the hole number, big, in the brand's display face
+    g.textBaseline = 'alphabetic'; g.font = 'italic 900 ' + Math.round(Hc * 0.6) + 'px Fraunces, Georgia, serif';
+    g.fillText(String(num), W / 2, Hc * 0.8);
+    // the course's name across the top, sized to fit
+    let fs = 46; g.font = '800 ' + fs + 'px Archivo, system-ui, sans-serif';
+    while (fs > 18 && g.measureText(F.name).width > W - pad * 2) { fs -= 2; g.font = '800 ' + fs + 'px Archivo, system-ui, sans-serif'; }
+    g.textBaseline = 'top'; g.fillText(F.name, W / 2, 16);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = maxAniso; return t;
+  }
   function flagTexture(bg) {
     const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
     const g = c.getContext('2d'), FM = FEEL.flagMark;
@@ -2915,13 +3043,16 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const t = new THREE.CanvasTexture(c); t.anisotropy = maxAniso; return t;
   }
 
+  // round 13.1: tee markers. They were 16 cm yellow boxes 2.6 m out to each side, at the very edge of the levelled tee, so on a sloping
+  // real tee one sank into the bank and the other stood alone (a "random yellow box"). Now a pair of round markers on a short peg, as
+  // real ones are, 2 m either side of the ball's line and a metre ahead of it, on the flat of the tee
   function buildTee(hole, th, group) {
-    const g = new THREE.BoxGeometry(0.16, 0.11, 0.16).translate(0, 0.05, 0);
-    const mat = new THREE.MeshLambertMaterial({ color: th.accent });
-    for (const s of [-1, 1]) {
-      const fx0 = Math.sin(hole.tee.rot) * 2.2, fz0 = Math.cos(hole.tee.rot) * 2.2;
-      const x = Math.cos(hole.tee.rot) * 2.6 * s + fx0, z = -Math.sin(hole.tee.rot) * 2.6 * s + fz0;
-      const m = new THREE.Mesh(g, mat); m.position.set(x, hole.height(x, z) - 0.01, z); m.rotation.y = hole.tee.rot + 0.4 * s; group.add(m);
+    const head = new THREE.IcosahedronGeometry(0.07, 1).scale(1, 0.85, 1).translate(0, 0.085, 0), peg = new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6).translate(0, 0.025, 0);
+    const mat = new THREE.MeshLambertMaterial({ color: th.accent }), matPeg = new THREE.MeshLambertMaterial({ color: 0x3a3a34 });
+    const r = hole.tee.rot, fx = Math.sin(r), fz = Math.cos(r), sx = Math.cos(r), sz = -Math.sin(r);
+    for (const sd of [-1, 1]) {
+      const x = hole.tee.x + sx * 2.0 * sd + fx * 1.0, z = hole.tee.z + sz * 2.0 * sd + fz * 1.0, y = hole.height(x, z);
+      for (const [g, m] of [[head, mat], [peg, matPeg]]) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); group.add(o); }
     }
   }
 
@@ -3101,15 +3232,68 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     partMesh.count = parts.length;
     partMesh.instanceMatrix.needsUpdate = true; if (partMesh.instanceColor) partMesh.instanceColor.needsUpdate = true;
   }
+  // round 13.1: the divot. It was one flat dark-brown oval, which read as a hole in the ground. Now a torn scar: a squarish, ragged
+  // strip of bare soil (lighter in the middle, darker at the torn edge) inside a thin ring of bruised turf that fades into the grass,
+  // a little scuffed on the near side, plus the lifted piece of turf lying upside down a short way ahead. Shaded per vertex (one
+  // small mesh each); the turf colours come from the course's theme
   const divotGeo = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2); SHARED.add(divotGeo);
+  const matDivotV = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 });
   const divotProbe = new THREE.Mesh(divotGeo, matDivot); divotProbe.visible = false; scene.add(divotProbe); // lets compile() cover matDivot
-  function addDivot(x, z, aim, pw) {
-    if (!world.group) return;
-    const m = new THREE.Mesh(divotGeo, matDivot);
-    const ax = x + Math.sin(aim) * 0.14, az = z + Math.cos(aim) * 0.14;
+  const divotProbe2 = new THREE.Mesh(divotGeo, matDivotV); divotProbe2.visible = false; scene.add(divotProbe2);
+  const turfGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); SHARED.add(turfGeo);
+  function divotGeom(rnd, turf) {
+    const N = 18, P = [0, 0, 0], C = [], I = [], col = (hx, k) => { const c = new THREE.Color(hx); return [c.r * k, c.g * k, c.b * k]; };
+    const soil = [0.5, 0.38, 0.25], soilD = [0.36, 0.27, 0.17], bruise = col(turf, 0.78), edge = col(turf, 1);
+    C.push(...soil);
+    const rad = [];
+    for (let j = 0; j < N; j++) {
+      const a = j / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      // a superellipse (squarish, as a clubface cuts it) with a ragged edge
+      const r = Math.pow(Math.pow(Math.abs(ca), 3) + Math.pow(Math.abs(sa), 3), -1 / 3) * (0.86 + 0.24 * rnd());
+      rad.push([sa * r, ca * r]);
+    }
+    for (const [k, c] of [[0.6, soil], [1, soilD], [1.22, bruise], [1.5, edge]]) for (let j = 0; j < N; j++) {
+      const q = rad[j], back = q[1] < 0 ? 1 + 0.25 * -q[1] : 1;   // the near end (z < 0) is scuffed longer
+      P.push(q[0] * k, 0, q[1] * k * (k > 1 ? back : 1)); C.push(...c);
+    }
+    for (let j = 0; j < N; j++) I.push(0, 1 + j, 1 + (j + 1) % N);
+    for (let ring = 0; ring < 3; ring++) for (let j = 0; j < N; j++) {
+      const a = 1 + ring * N + j, b = 1 + ring * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  function addDivot(x, z, aim, pw, lie) {
+    if (!world.group || !world.th) return;
+    const th = world.th, rnd = E.mulberry32((Math.random() * 1e9) | 0), turf = lie === S.ROUGH ? th.rough : th.fairway;
+    // round 13.1 (Taylor): it shows at contact, then fades as if it had been fixed (each divot has its own material to fade)
+    const mat = matDivotV.clone(), matT = matDivot.clone(); mat.transparent = matT.transparent = true;
+    const m = new THREE.Mesh(divotGeom(rnd, turf), mat);
+    const L = 0.07 + 0.05 * pw, Wd = 0.026 + 0.012 * pw, ax = x + Math.sin(aim) * (0.06 + L), az = z + Math.cos(aim) * (0.06 + L);
     m.position.set(ax, G.hole.height(ax, az) + 0.003, az); m.rotation.y = aim;
-    m.scale.set(0.045 + 0.02 * pw, 1, 0.1 + 0.07 * pw);
+    m.scale.set(Wd, 1, L);
     world.group.add(m);
+    // the turf it took, upside down (soil up) a short way along the shot, turned at random
+    const tl = 0.7 + 1.1 * pw * rnd(), side = (rnd() - 0.5) * 0.5, tx = ax + Math.sin(aim) * tl + Math.cos(aim) * side, tz = az + Math.cos(aim) * tl - Math.sin(aim) * side;
+    const tm = new THREE.Mesh(turfGeo, matT);
+    tm.position.set(tx, G.hole.height(tx, tz) - 0.002, tz); tm.rotation.set(0, aim + (rnd() - 0.5) * 2.4, (rnd() - 0.5) * 0.3);
+    tm.scale.set(Wd * 1.6, 0.012, L * 1.5);
+    world.group.add(tm);
+    divots.push({ t: 0, mats: [mat, matT], meshes: [m, tm], group: world.group });
+  }
+  const divots = [];
+  // fade each divot out FEEL.divot.hold s after it was made, over FEEL.divot.fade s, then remove it
+  function updateDivots(dt) {
+    const D = FEEL.divot;
+    for (let i = divots.length - 1; i >= 0; i--) {
+      const v = divots[i]; v.t += dt;
+      const a = 1 - E.smoothstep(D.hold, D.hold + D.fade, v.t);
+      for (const mt of v.mats) mt.opacity = a;
+      if (a <= 0 || v.group !== world.group) {
+        for (const ms of v.meshes) { if (ms.parent) ms.parent.remove(ms); if (!SHARED.has(ms.geometry)) ms.geometry.dispose(); }
+        for (const mt of v.mats) mt.dispose();
+        divots.splice(i, 1);
+      }
+    }
   }
 
   // round 8: a small puff of grass where the ball lands (more, and higher, the harder it lands), kicked a little along its way
@@ -3127,17 +3311,19 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     }
     if (parts.length > PART_MAX) parts.splice(0, parts.length - PART_MAX);
   }
-  // round 8: the ball mark: a dark dent with a raised pale lip on the side the ball was heading, lying on the drawn green
+  // round 8: the ball mark. Round 13.1: it read as a second cup (a near-black disc). Now a small soft dent that only darkens the
+  // green under it (multiplied, so it keeps the green's own shade and tint): darkest in the middle, gone at the rim, a touch deeper
+  // on the side the ball came from
   const markGeo = (() => {
-    const N = 16, P = [0, 0, 0], C = [0.16, 0.2, 0.1], I = [];
-    for (const [r, dark] of [[0.62, 1], [1, 0]]) for (let k = 0; k < N; k++) {
-      const a = k / N * Math.PI * 2, lip = Math.max(0, Math.cos(a)); P.push(Math.sin(a) * r, 0, Math.cos(a) * r);
-      if (dark) C.push(0.2, 0.25, 0.12); else C.push(0.3 + 0.4 * lip, 0.42 + 0.36 * lip, 0.18 + 0.2 * lip);
+    const N = 16, M = 0.78, P = [0, 0, 0], C = [M, M * 1.02, M * 0.96], I = [];
+    for (const [r, k] of [[0.55, 0.45], [1, 0]]) for (let j = 0; j < N; j++) {
+      const a = j / N * Math.PI * 2, back = Math.max(0, -Math.cos(a)) * 0.35; P.push(Math.sin(a) * r, 0, Math.cos(a) * r);
+      const v = 1 - (1 - M) * k * (1 + back); C.push(v, v * 1.01, v * 0.98);
     }
-    for (let k = 0; k < N; k++) { const a = 1 + k, b = 1 + (k + 1) % N; I.push(0, a, b, a, a + N, b, b, a + N, b + N); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+    for (let j = 0; j < N; j++) { const a = 1 + j, b = 1 + (j + 1) % N; I.push(0, a, b, a, a + N, b, b, a + N, b + N); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
   })(); SHARED.add(markGeo);
-  const matMark = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20 });
+  const matMark = new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20 });
   const markProbe = new THREE.Mesh(markGeo, matMark); markProbe.visible = false; scene.add(markProbe);   // so compile() covers it
   function addBallMark(x, z, vx, vz, amt) {
     if (!world.group) return;
@@ -3247,7 +3433,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // out of the swing plane, as a share of the in-plane bend (so the bend reads from behind the ball)
     flex: { omega: 42, zeta: 0.2, alphaTau: 0.01, alphaMax: 900, releaseLead: 0.046, releaseWidth: 0.006, releaseHold: 0.08, releaseBack: 0.12, droop: 0.5,
       c: { driver: 5.9e-4, wood: 4.4e-4, iron: 3.1e-4, wedge: 2.35e-4, putter: 0 } },   // round 8: 1.3x round 5 (peak tip about 0.23 m driver, 0.11 m irons); same spring, so it settles as fast
-    tempoLift: 7.68,                                       // px: the downswing clock starts at the last sample this close to the lowest point (round 7: 6 x 1.28, with the pull)
+    tempoLift: 5.38,   // round 13.1: x0.7 with the shorter pull (7.68 before)                                       // px: the downswing clock starts at the last sample this close to the lowest point (round 7: 6 x 1.28, with the pull)
     // sounds. Impacts: noise burst (0.3 ms attack, `burst` s) through resonant bandpass modes [Hz, Q, gain]; `decay` = time to
     // -40 dB; `crack` = a direct high-passed click; `gain` = level at full strike. Turf, sand and rough are filtered noise.
     sound: {
@@ -3272,6 +3458,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // An engine capture point outside the wall is eased back inside at no more than `push` m/s (never a jump)
     holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0125, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it
     ballCapEase: 0.3,                                      // s: ball size cap transition
+    divot: { hold: 3, fade: 2.5 },                          // round 13.1: a divot shows hold s, then fades over fade s (as if it was fixed)
+    map: { fov: 40, hK: 1.34, ball: 7, ring: 10 },            // round 13.1: the hole map's lens and height factor; ball marker and landing ring radii (CSS px)
+    clearAim: { maxDeg: 25 },                              // round 13.1: the opening aim turns up to this far (deg) to miss the trees (E.clearAim)
+    ballPx: { px: 7, maxK: 30, pinNear: 0.8, pinFar: 2.5 },   // round 13.1: the ball's smallest on-screen size (CSS px across) outside putting; at most maxK x real; faded out within pinNear..pinFar m of the pin
     ballGreenK: E.BALL_GREEN_K,                                      // round 7: the ball's drawn size on the green and during putts (x real; 1 in round 6). Round 8: the engine's own number, so the cup check uses the ball you see
     // round 8: a rolling ball is turned by its real roll up to about spinMax rad/s, easing to that limit above it. Unlimited, a putt
     // turned the markings 71-144 deg a frame, which strobes (putting's choppiness)
@@ -3279,7 +3469,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     tracer: { wPerM: 0.004, wMin: 0.025, wMax: 1.6, start: 0.3, coreA: 0.5, headBoost: 0.25, ballMax: 0.8, hold: 0.7, fade: 0.6 },   // half-width per m from the camera (min, max m); start taper; core alpha, x(1 + headBoost) at the flying ball; core at the ball <= ballMax x ball diameter; s (round 4: no edge, hold 1.2 -> 0.7; round 7: no glow, coreA 0.94 -> 0.5, headBoost 1.0 -> 0.25)
     // swingLen = len x height, clamped to lenMin..lenMax px (round 5). Round 6: no zone; any press can start a swing (FEEL.gesture).
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
-    swingZone: { len: 0.32, lenMin: 179.2, lenMax: 332.8 },
+    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233 },   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
     // round 7: power from the pull fraction f = pull / swingLen on full swings: f^exp up to 1 (exp 1 = linear, as round 6), then
     // linear to the same 1.12 cap at the same full-overswing pull (f 1.12). Putts keep power = f (their roll is dMax x f^2)
     power: { exp: 1.25 },
@@ -3294,7 +3484,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // the wrists are a spring of their own: they lag the arms going back and fold on over the top after the hands have stopped
     arms: { fold: 0.5, from: 0.1, drop: 1.45 },
     wrist: { omega: 13, zeta: 0.62, carry: 0.05 },
-    tempo: { slow: 0.4352, perS: 0.5859375, min: 0.6 },
+    tempo: { slow: 0.3046, perS: 0.837, min: 0.6 },   // round 13.1: x0.7 / /0.7 with the shorter pull (round 7-12.2: 0.4352 s, 0.586 /s)
     // round 6 gestures: a one-finger press anywhere but a button waits for decidePx of movement; within swingDeg of straight
     // down it is a swing (the press point is the start line), anything else turns the aim. A tap does nothing in aim
     gesture: { decidePx: 10, swingDeg: 35 },
@@ -3335,7 +3525,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // stuckK x the start distance of the pin, but never more than stuckMax or less than stuckMin (a 15 m chip: 0.9 m, 3 ft; 50 yd: 2.7 m);
     // longPutt: long by >= longM and >= longFrac of the putt; shortPutt: short by >= shortM and >= shortFrac; holed: a hole-out
     // that wasn't a putt, or a putt from holedFrom m or more. A shot that hit a tree is never fat or thin
-    callout: { purePow: 0.9, purePath: 0.035, driveK: 1.15, stuckFrom: 10, stuckK: 0.06, stuckMin: 0.9, stuckMax: 3.0, fatFrac: 0.6, fatMin: 10, thinFrac: 0.25, thinMin: 15,
+    callout: { wildM: 40, wildFrac: 0.2, purePow: 0.9, purePath: 0.035, driveK: 1.15, stuckFrom: 10, stuckK: 0.06, stuckMin: 0.9, stuckMax: 3.0, fatFrac: 0.6, fatMin: 10, thinFrac: 0.25, thinMin: 15,
       longM: 2.4, longFrac: 0.35, shortM: 0.9, shortFrac: 0.25, holedFrom: 1.8 },
     // distance label (round 6): rides gap px above the drawn ball (h px tall, font px Archivo 700) in flight and on the roll;
     // at rest it holds restT s, then fades over fadeT s
@@ -3361,7 +3551,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     lie: { len: 0.36, wid: 0.28, dark: 0.12, soft: 0.45, sink: 0.25, sinkT: 0.15 },
     // round 8 landings: a bounce at least puffMin m/s hard throws n0..n1 bits of grass (radius: at least minPx CSS px across on
     // screen), up to `up` m/s, gone in life s. The first landing on the green at least markMin m/s hard leaves a ball mark, markR m
-    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 5, up: 2.2, minRise: 26, life: [0.35, 0.75], tones: [0.6, -0.2, 0.4], markMin: 5, markR: [0.028, 0.045] },
+    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 5, up: 2.2, minRise: 26, life: [0.35, 0.75], tones: [0.6, -0.2, 0.4], markMin: 5, markR: [0.018, 0.027] },   // round 13.1: marks were 0.028-0.045 m and near-black; now smaller and multiplied (x0.78 at the middle, markGeo)
     flagMark: { h: 0.6, dx: 0 },                          // G$ on the flag: mark height as a share of the flag's height; nudge right (em)
   };
   // rough lie decal (see lieDecal): built here, after FEEL
@@ -3765,7 +3955,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     setFollow(P ? P.power : 1);
     CV.hit = true;
     if (P && !isPutter()) G.kick = FEEL.power9.kickFov * Math.min(1, P.power) ** 2;
-    if (P) takeShot(P.power, P.dev, P.tempoMul, P.f);
+    if (P) takeShot(P.power, P.dev, P.tempoMul, P.f, P.over);
   }
   // round 9 motion blur: the club's angles over the last few substeps, and the fan they swept (in the swing plane's own frame)
   const BL = { n: 0, a: new Float32Array(32), ab: new Float32Array(32), t: new Float64Array(32), cols: 14 };
@@ -4101,6 +4291,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         const p = h.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, h.len));
         aim = Math.atan2(p.x - b.x, p.z - b.z);
       }
+      // round 13.1: never start aimed straight into a tree (a full shot along the default aim that hits one gets the nearest clear aim)
+      aim = E.clearAim(h, b.x, b.y, b.z, c, G.lie, save.upg, aim, FEEL.clearAim.maxDeg);
     }
     G.aim = aim;
   }
@@ -4207,6 +4399,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     fat: ['Chunked it', 'Laid the sod over it'],
     thin: ['Skulled it', 'Worm burner'],
     longDrive: ['Mashed', 'Sent it', "That's a cart ride"],
+    wild: ["That's a cart ride"],   // round 13.1 (Taylor): also for really errant shots (FEEL.callout.wildM / wildFrac, or out of bounds)
     stuck: ['Dotted', 'Stuck it', 'Kick-in range'],
     longPutt: ['Hammer hands', 'Easy, big dog', 'Bring a lunch'],
     shortPutt: ['Never up, never in', 'Hit it, Alice'],
@@ -4226,20 +4419,23 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
 
   // pathF: finger drift / swingLen at the line (for PURE); without it (a direct call) it is recovered from rawDev
-  function takeShot(power, rawDev, tempoMul, pathF) {
+  function takeShot(power, rawDev, tempoMul, pathF, over) {
     pBeg('takeShot');
     const club = E.CLUBS[G.club], b = G.ball;
     if (club.putter) tempoMul = 1;   // round 6: no tempo penalty on putts (the flick angle still pushes and pulls)
     let dev = rawDev;
     const tags = [];
-    if (power > 1.0) { dev = dev * (1 + (power - 1) * FEEL.over.gain) + clamp(gauss(), -2, 2) * (power - 1) * FEEL.over.rnd; tags.push('OVERSWING'); }
+    // round 13.1: full swings stop at 100% power; the overswing (the pull past full, or a direct call's power past 1) still exaggerates the swipe
+    const ov = over != null ? over : Math.max(0, power - 1);
+    if (!club.putter) power = Math.min(power, 1);
+    if (ov > 0) { dev = dev * (1 + ov * FEEL.over.gain) + clamp(gauss(), -2, 2) * ov * FEEL.over.rnd; tags.push('OVERSWING'); }
     if (tempoMul < 0.96) tags.push('SLOW TEMPO');
     const ld = E.SP[G.lie].ld * (club.sand && G.lie === S.SAND ? 0.5 : 1);
     if (!club.putter && ld) dev += gauss() * ld;
     let perfect = false;
     const fAbs = pathF != null ? Math.abs(pathF) : (rawDev ? Math.abs(rawDev) * FEEL.path.span + FEEL.path.dead : 0);
     // round 12.2: a full swing's PURE also needs FEEL.callout.purePow (90%) of power; putts as before
-    if (fAbs <= FEEL.path.pure && power <= 1.0 && (club.putter || power >= FEEL.callout.purePow) && tempoMul >= 0.96 && Math.abs(dev) < 0.12) { dev *= 0.3; perfect = true; }
+    if (fAbs <= FEEL.path.pure && ov <= 0 && (club.putter || power >= FEEL.callout.purePow) && tempoMul >= 0.96 && Math.abs(dev) < 0.12) { dev *= 0.3; perfect = true; }
     G.prevPos = { x: b.x, z: b.z, lie: G.lie };
     if (CV.ci !== G.club) setupClub(G.club);
     CV.shot = { x: b.x, y: b.y, z: b.z, yaw: G.aim, off: clubBack() };
@@ -4248,7 +4444,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     save.shots = (save.shots || 0) + 1;
     G.strokes++;
     lieDecal(null);   // the lie decal goes as soon as the ball moves
-    G.shot = { club: club.id, putt: !!club.putter, sx: b.x, sy: b.y, sz: b.z, lie: G.lie, power, dev, tempo: tempoMul, landed: false, carry: 0, calls: [] };
+    G.shot = { club: club.id, putt: !!club.putter, sx: b.x, sy: b.y, sz: b.z, aim: G.aim, lie: G.lie, power, dev, tempo: tempoMul, landed: false, carry: 0, calls: [] };
     // the swing's back and through angles for the flight strip (fire() leaves them; a direct call has none)
     const sw = G.swingStats; G.swingStats = null;
     if (club.putter) {
@@ -4264,13 +4460,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const sp = E.shotParams(club, power * tempoMul, dev, G.lie, save.upg);
       b.launch(sp.speed, sp.launch, G.aim + sp.aimOff, sp.spin, sp.side);
       // round 6 flight strip: clubhead mph = launch ball speed / smash
-      G.shot.stats = { putt: false, ball: sp.speed, speed: sp.speed * 2.23694 / smashFor(club), power: power * 100, back: sw ? sw.beta : null, through: sw ? sw.phi : null, slow: tempoMul < 0.96 };
+      G.shot.stats = { putt: false, ball: sp.speed, speed: sp.speed * 2.23694 / smashFor(club), power: power * 100, over: ov > 0, back: sw ? sw.beta : null, through: sw ? sw.phi : null, slow: tempoMul < 0.96 };
       const pw = clamp(power, 0.1, 1.12);
       pBeg('Snd.play'); Snd.impact(flexClass(G.club), shotLie, clamp(sp.speed / 65, 0.2, 1), Math.min(pw, 1)); pEnd('Snd.play');
       // round 8: the debris and the divot come on the next two frames (from where the ball was)
       const x0 = b.x, y0 = b.y - E.BALL_R, z0 = b.z, aim = G.aim, pd = Math.min(pw, 1), dig = G.club >= 3 && (shotLie === S.FAIRWAY || shotLie === S.ROUGH || shotLie === S.TEE || shotLie === S.FRINGE);
       after.push(() => { pBeg('spawnDebris'); spawnDebris(shotLie, club, x0, y0, z0, Math.sin(aim), Math.cos(aim), pd); pEnd('spawnDebris'); });
-      after.push(() => { pBeg('addDivot'); if (dig) addDivot(x0, z0, aim, pd); pEnd('addDivot'); });
+      after.push(() => { pBeg('addDivot'); if (dig) addDivot(x0, z0, aim, pd, shotLie); pEnd('addDivot'); });
       let shape = '';
       const ad = Math.abs(dev);
       if (perfect) shape = 'PURE';
@@ -4347,7 +4543,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       G.strokes++;
       G.pending = { x: shot.sx, z: shot.sz };
       lieDecal(null);
-      showToast('OUT OF BOUNDS', 'Penalty stroke · replay from the last spot', 1800);
+      // round 13.1: a full shot out of bounds gets the cart-ride line, with the rule under it
+      if (!shot.putt) showToast(callout('wild'), 'Out of bounds · penalty stroke · replay from the last spot', 2000);
+      else showToast('OUT OF BOUNDS', 'Penalty stroke · replay from the last spot', 1800);
       Snd.play('sad');
       G.mode = 'settle'; G.timer = 1.7; return;
     }
@@ -4369,7 +4567,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const dPin = Math.hypot(b.x - h.pin.x, b.z - h.pin.z), dFrom = Math.hypot(shot.sx - h.pin.x, shot.sz - h.pin.z);
       const kind = shot.club === 'DR' && shot.lie === S.TEE && club && total >= C.driveK * club.fullCarry * (1 + 0.022 * save.upg.power) ? 'longDrive'
         : lie === S.GREEN && shot.lie !== S.GREEN && dFrom >= C.stuckFrom && dPin <= clamp(C.stuckK * dFrom, C.stuckMin, C.stuckMax) ? 'stuck'
-        : badShot(shot, b, h, lie, total);
+        : wildShot(shot, b, lie, total) || badShot(shot, b, h, lie, total);
       const shapeTxt = shot.label.split(' · ')[0], det = 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ' + E.SURF_NAMES[lie];
       if (kind) showToast(callout(kind), shapeTxt + ' · ' + det, 2400);
       else showToast(shapeTxt, det, 2200);
@@ -4378,6 +4576,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     G.mode = 'settle'; G.timer = shot.putt ? 0.8 : 1.3;
   }
 
+  // round 13.1: way off where it was aimed: at least wildM m and wildFrac of the shot's length off the aim line, finishing off the
+  // fairway and green (never after a tree hit, which has its own bounce)
+  function wildShot(shot, b, lie, total) {
+    if (shot.putt || shot.tree || shot.aim == null || lie === S.FAIRWAY || lie === S.GREEN || lie === S.FRINGE) return '';
+    const C = FEEL.callout, off = Math.abs((b.x - shot.sx) * Math.cos(shot.aim) - (b.z - shot.sz) * Math.sin(shot.aim));
+    return off >= C.wildM && off >= C.wildFrac * total ? 'wild' : '';
+  }
   // round 12: a full swing that came up well short of where it was going ('fat'), or ran well past the pin and off the green ('thin')
   function badShot(shot, b, h, lie, total) {
     if (shot.putt || shot.tree || !shot.reach) return '';
@@ -4709,7 +4914,15 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       G.capT += G.lastDt || 0;
       G.ballCap = lerp(G.capFrom, G.capTo, E.smoothstep(0, FEEL.ballCapEase, G.capT));
     }
-    const vr = putting ? GK * E.BALL_R : Math.max(groundFloor(bd.x, bd.z) * E.BALL_R, Math.min(Math.max(E.BALL_R, cd * 0.0042), G.ballCap * E.BALL_R));
+    let vr = putting ? GK * E.BALL_R : Math.max(groundFloor(bd.x, bd.z) * E.BALL_R, Math.min(Math.max(E.BALL_R, cd * 0.0042), G.ballCap * E.BALL_R));
+    // round 13.1: one on-screen floor everywhere but putting: at least FEEL.ballPx.px CSS px across, in the air and on the ground alike,
+    // so the ball no longer shrank to 1-2 px as it came down on a far fairway or green (and looked big again at the putt). Within
+    // a couple of metres of the pin it fades back to the green's size, so the ball and the cup still match up close
+    if (!putting) {
+      const BP = FEEL.ballPx, dp = Math.hypot(bd.x - h.pin.x, bd.z - h.pin.z);
+      const rf = BP.px / 2 * cd * 2 * Math.tan(camera.fov * D2R / 2) / VH * E.smoothstep(BP.pinNear, BP.pinFar, dp);
+      vr = Math.max(vr, Math.min(rf, BP.maxK * E.BALL_R));
+    }
     G.ballScale = vr / E.BALL_R;
     let y = bd.y + (vr - E.BALL_R);
     if (b.drop) y -= b.drop;
@@ -4869,7 +5082,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       PW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, GW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 },
       SW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, LW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 } },
     preset: { close: { k: 1 / 1.4 }, std: { horizonY: 0.42 }, high: { horizonY: 0.335 } }   /* round 9: all three higher (std was 0.505, high 0.375) */, puttHighK: 1.7,
-    putt: { back0: 1.9, backK: 0.2, up0: 1.05, upK: 0.095, dMax: 4, look0: 1.2, lookK: 0.75, lookMax: 10, lookDown: 0.2 } };
+    putt: { back0: 1.9, backK: 0.2, up0: 1.05, upK: 0.095, dMax: 4, look0: 1.2, lookK: 0.75, lookMax: 10, lookDown: 0.2 },
+    puttBall: { gap: 0.1, min: 0.6, max: 0.78 } };   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
   function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
@@ -4888,12 +5102,35 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // the putting camera for a putt of d m (above the ball, behind it along the line): address and the roll share it
   // round 6 presets: Close brings it 1/1.4 nearer, High raises it puttHighK x; the look point's drop below the ball (`down`) is
   // re-solved so the ball stays where the Standard putting camera puts it on screen (la: how far ahead it looks)
+  // round 13.1: the top of the club button (CSS px from the top of the game), read at most twice a second; the putting camera keeps
+  // the ball and the putter head above it (on long putts the ball sat behind the button)
+  let ctlTopV = 0, ctlTopT = -1e9;
+  function ctlTop() {
+    const now = performance.now();
+    if (now - ctlTopT > 500) {
+      ctlTopT = now;
+      const el = document.querySelector('.clubball'), ar = app.getBoundingClientRect();
+      if (el) { const r = el.getBoundingClientRect(); if (r.height > 0) ctlTopV = r.top - ar.top; }
+    }
+    return ctlTopV > 0 ? ctlTopV : VH * 0.85;
+  }
+  // the lowest the ball may sit on screen while putting (share of the height): PB.gap x the height above the club button
+  function puttBallMaxY() { return clamp((ctlTop() - ADDR.puttBall.gap * VH) / VH, ADDR.puttBall.min, ADDR.puttBall.max); }
   function puttCam(d) {
     const P = ADDR.putt, k = Math.min(d, P.dMax), p = camPreset();
-    const back0 = P.back0 + k * P.backK, up0 = P.up0 + k * P.upK, la = Math.min(d, P.lookMax) * P.lookK + P.look0;
+    let back0 = P.back0 + k * P.backK, up0 = P.up0 + k * P.upK, abFix = null;
+    const la = Math.min(d, P.lookMax) * P.lookK + P.look0;
+    {
+      // round 13.1: past about 3 m the standard camera put the ball below puttBallMaxY (behind the club button). Keep the view's pitch
+      // (so the horizon and the cup stay where they were) and lower the camera's angle over the ball, at the same distance, until
+      // the ball sits at that line
+      const t = Math.tan(ADDR.fov0 * D2R / 2), th = Math.atan2(up0 + P.lookDown, back0 + la), ab0 = Math.atan2(up0, back0) - th;
+      const abMax = Math.atan((2 * puttBallMaxY() - 1) * t);
+      if (ab0 > abMax) { const r = Math.hypot(back0, up0), dl = th + abMax; back0 = r * Math.cos(dl); up0 = r * Math.sin(dl); abFix = abMax; }
+    }
     let back = back0, up = up0;
     if (p === 'close') { back *= ADDR.preset.close.k; up *= ADDR.preset.close.k; } else if (p === 'high') up *= ADDR.puttHighK;
-    const ab = Math.atan2(up0, back0) - Math.atan2(up0 + P.lookDown, back0 + la);   // the ball's angle below the view's centre
+    const ab = abFix != null ? abFix : Math.atan2(up0, back0) - Math.atan2(up0 + P.lookDown, back0 + la);   // the ball's angle below the view's centre
     return { back, up, la, down: (back + la) * Math.tan(Math.atan2(up, back) - ab) - up };
   }
   // round 6: the address camera turns round the ball by its own yaw, which springs to the aim (FEEL.aim.camOmega): while the aim
@@ -4930,12 +5167,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const mx = (b.x + px) / 2, mz = (b.z + pz) / 2;
     const span = Math.max(Math.hypot(px - b.x, pz - b.z), 40);
     const asp = VW / VH;
-    const V = G.view, H = (span * (asp < 1 ? 1.35 : 1.15) + 45) * V.zoom;
+    // round 13.1: a narrower lens from higher up (FOV 52 -> 40, height x tan 26 / tan 20), so trees and slopes lean less and the
+    // picture reads more like a plan
+    const V = G.view, H = (span * (asp < 1 ? 1.35 : 1.15) + 45) * V.zoom * FEEL.map.hK;
     const ux = (px - b.x) / span, uz = (pz - b.z) / span;
     const cx = mx + ux * span * 0.04 + V.px, cz = mz + uz * span * 0.04 + V.pz;
     cam.tPos.set(cx - ux * span * 0.12 * V.zoom, h.height(mx, mz) + H, cz - uz * span * 0.12 * V.zoom);
     cam.tLook.set(cx, h.height(mx, mz), cz);
-    cam.tFov = ADDR.fov0;
+    cam.tFov = FEEL.map.fov;
   }
   function addressCam() {
     const b = G.ball;
@@ -5224,7 +5463,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     pBeg('updateTracer'); updateTracer(); pEnd('updateTracer');
     pBeg('updateAimVisuals'); updateAimVisuals(); pEnd('updateAimVisuals');
     updateFlag(G.time);
-    pBeg('updateParticles'); updateParticles(sdt); pEnd('updateParticles');
+    pBeg('updateParticles'); updateParticles(sdt); updateDivots(sdt || 0); pEnd('updateParticles');
     updateDots(G.time);
     if (G.mode === 'aim' || G.mode === 'swing' || G.mode === 'flight') updateHUD(false);
     updatePowerCard();
@@ -5234,8 +5473,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   /* =================== swing input =================== */
   const touch = $('touch');
   function swingLen() { const Z = FEEL.swingZone; return clamp(VH * Z.len, Z.lenMin, Z.lenMax); }
-  // round 7: power for a pull fraction f (FEEL.power): full swings f^exp up to 1, then linear to the same 1.12 cap; putts f
-  function pullPower(f) { f = clamp(f, 0, 1.12); return isPutter() || f > 1 ? f : Math.pow(f, FEEL.power.exp); }
+  // round 7: power for a pull fraction f (FEEL.power): full swings f^exp up to 1 (round 13.1: and no further; it was linear to a 1.12 cap); putts f
+  function pullPower(f) { f = clamp(f, 0, 1.12); return isPutter() ? f : Math.pow(Math.min(f, 1), FEEL.power.exp); }   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
   // the carry the card and the ring show for a full-swing power (lie and upgrades, no wind)
   function pullCarry(pw) { const c = E.CLUBS[G.club]; return E.carryFor(c, pw) * lieMul(c, G.lie) * (1 + 0.022 * save.upg.power); }
   // finger trail for the swing overlay, kept in fixed arrays so moving the finger allocates nothing
@@ -5430,7 +5669,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const K = FEEL.quick, qk = isPutter() ? 0 : (1 - E.smoothstep(K.q1, K.q0, td)) * E.smoothstep(K.p0, 1, s.power);
     G.swingStats = { phi: G.phi, beta: G.beta };
     // the finger commits the swing; the shot fires when the clubhead actually reaches the ball
-    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f };
+    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f, over: isPutter() ? 0 : Math.max(0, s.pull - 1) };   // round 13.1: over = the pull past full (power stays at 100%)
     G.flashAt = { x: s.ix, y: s.y0 };
     if (!CV.spec || CV.ci !== G.club) setupClub(G.club);
     clubCommit();
@@ -5529,6 +5768,45 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     fx.strokeStyle = css(PALETTE.cream); fx.lineWidth = 4.5 * k; glyph(); fx.stroke();                     // thin cream outline
     fx.fillStyle = css(PALETTE.yellow); fx.beginPath(); fx.moveTo(x, y - h); fx.lineTo(x + 10 * k, y - h + 3.5 * k); fx.lineTo(x, y - h + 7 * k); fx.closePath(); fx.fill();
     fx.strokeStyle = css(PALETTE.green); fx.lineWidth = 2 * k; fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x, y - h); fx.stroke();
+    fx.restore();
+  }
+  // round 13.1: the hole map's overlay: the ball as a marker you can always find, the aim with the full-power landing spot (club and
+  // carry), and from there to the pin with what is left. Putts: a line to the cup with the distance. Drawn on the FX canvas
+  const _mp = new THREE.Vector3();
+  function mapPt(x, y, z) { _mp.set(x, y, z).project(camera); return _mp.z < 1 ? [(_mp.x * 0.5 + 0.5) * VW, (0.5 - _mp.y * 0.5) * VH] : null; }
+  function mapLabel(x, y, text, bg, fg) {
+    fx.font = '700 12px Archivo, system-ui, sans-serif'; const w = fx.measureText(text).width + 12, hh = 20;
+    const X = clamp(x - w / 2, 4, VW - w - 4), Y = clamp(y - hh / 2, 4, VH - hh - 4);
+    fx.fillStyle = bg; fx.beginPath(); fx.moveTo(X + 6, Y); fx.arcTo(X + w, Y, X + w, Y + hh, 6); fx.arcTo(X + w, Y + hh, X, Y + hh, 6); fx.arcTo(X, Y + hh, X, Y, 6); fx.arcTo(X, Y, X + w, Y, 6); fx.closePath(); fx.fill();
+    fx.fillStyle = fg; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(text, X + w / 2, Y + hh / 2 + 0.5);
+  }
+  function drawMapOverlay() {
+    const h = G.hole, b = G.ball, M = FEEL.map, PL = PALETTE, cream = css(PL.cream), green = css(PL.green), yellow = css(PL.yellow);
+    camera.updateMatrixWorld();
+    const by = h.height(b.x, b.z) + 0.05, B = mapPt(b.x, by, b.z), pin = h.pin, Pn = mapPt(pin.x, pin.y, pin.z);
+    if (!B) return;
+    const club = E.CLUBS[G.club], pv = !club.putter && G.preview;
+    const dash = (A, C, w, col, a, seg) => { fx.save(); fx.globalAlpha = a; fx.strokeStyle = 'rgba(20,40,25,0.55)'; fx.lineWidth = w + 2.5; fx.setLineDash(seg); fx.beginPath(); fx.moveTo(A[0], A[1]); fx.lineTo(C[0], C[1]); fx.stroke(); fx.strokeStyle = col; fx.lineWidth = w; fx.stroke(); fx.restore(); };
+    fx.save(); fx.lineCap = 'round';
+    if (pv) {
+      const L = mapPt(pv.x, h.height(pv.x, pv.z) + 0.05, pv.z);
+      if (L) {
+        dash(B, L, 2.5, cream, 0.95, [8, 6]);
+        if (Pn) { const left = Math.hypot(pin.x - pv.x, pin.z - pv.z); if (left > 8) { dash(L, Pn, 1.8, cream, 0.6, [4, 6]); mapLabel((L[0] + Pn[0]) / 2, (L[1] + Pn[1]) / 2, fmtD(left), 'rgba(31,58,42,0.82)', cream); } }
+        if (L[0] > -M.ring && L[0] < VW + M.ring && L[1] > -M.ring && L[1] < VH + M.ring) {   // panned or zoomed off the screen: just the line
+          fx.strokeStyle = 'rgba(20,40,25,0.6)'; fx.lineWidth = 5; fx.beginPath(); fx.arc(L[0], L[1], M.ring, 0, 6.2832); fx.stroke();
+          fx.strokeStyle = yellow; fx.lineWidth = 2.5; fx.stroke();
+          mapLabel(L[0], L[1] - M.ring - 14, (CLUB_SHORT[club.id] || club.id) + ' · ' + fmtD(pv.carry), cream, green);
+        }
+      }
+    } else if (Pn) {
+      dash(B, Pn, 2.2, cream, 0.9, [6, 6]);
+      mapLabel((B[0] + Pn[0]) / 2, (B[1] + Pn[1]) / 2, (club.putter ? fmtFt : fmtD)(distToPin()), 'rgba(31,58,42,0.82)', cream);
+    }
+    // the ball
+    fx.fillStyle = 'rgba(20,40,25,0.55)'; fx.beginPath(); fx.arc(B[0], B[1], M.ball + 2.5, 0, 6.2832); fx.fill();
+    fx.fillStyle = cream; fx.beginPath(); fx.arc(B[0], B[1], M.ball, 0, 6.2832); fx.fill();
+    fx.fillStyle = green; fx.beginPath(); fx.arc(B[0], B[1], M.ball * 0.38, 0, 6.2832); fx.fill();
     fx.restore();
   }
   // the drawn ball's screen point (CSS px)
@@ -5635,6 +5913,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     }
     G.lookMarker = null;
     if (G.look && G.mode === 'aim' && !isPutter()) drawLookMarker();
+    if (G.map && G.mode === 'aim') drawMapOverlay();
     drawDistLabel();
     if (G.mode === 'swing' && G.swing) {
       // round 5: no meter, guide track, trail or finger dot over the play area (power shows in the lie card). The start line stays
@@ -5694,7 +5973,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     else {
       hudSet('stSpeedV', 'html', Math.round(st.speed) + '<small>mph</small>');
       hudSet('stPowerV', 'html', Math.round(st.power) + '<small>%</small>');
-      hudSet('stPowerV', 'class', 'brandtxt num' + (st.power > 100.5 ? ' warn' : ''));
+      hudSet('stPowerV', 'class', 'brandtxt num' + (st.over ? ' warn' : ''));   // round 13.1: power stops at 100%; warn marks an overswing
       hudSet('stBackV', 'text', angTxt(st.back));
       hudSet('stTempoV', 'text', st.slow ? 'SLOW' : 'OK');
       hudSet('stTempoV', 'class', 'brandtxt num' + (st.slow ? ' warn' : ''));
@@ -5724,11 +6003,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
-    hudSet('pwPct', 'class', 'brandtxt num' + (pw > 1 ? ' over' : ''));
+    // round 13.1: a full swing reads 100% at most; past the full pull the number turns warn (the overswing costs accuracy)
+    const ovr = club.putter ? pw > 1 : G.swing ? G.swing.pull > 1 : G.pendingShot ? G.pendingShot.over > 0 : false;
+    hudSet('pwPct', 'class', 'brandtxt num' + (ovr ? ' over' : ''));
     if (club.putter) {
       // round 6: the flat roll this pull gives (big) and, smaller, the last putt on this hole
       hudSet('pwPct', 'text', fmtFt(puttRoll(pw)));
-      hudSet('pwCarry', 'text', G.lastPutt != null ? 'last ' + fmtFt(G.lastPutt) : '');
+      hudSet('pwCarry', 'text', 'roll' + (G.lastPutt != null ? ' · last ' + fmtFt(G.lastPutt) : ''));   // round 13.1: says what the big number is
     } else {
       hudSet('pwPct', 'text', Math.round(pw * 100) + '%');
       hudSet('pwCarry', 'text', fmtD(pullCarry(pw)));
@@ -5779,7 +6060,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const c = E.CLUBS[G.club];
     const sn = CLUB_SHORT[c.id] || c.id;
     hudSet('clubName', 'html', /^\d[A-Z]$/.test(sn) ? sn[0] + '<i>' + sn[1] + '</i>' : sn);
-    hudSet('clubCarry', 'text', c.putter ? fmtFt(puttRoll(1)) : fmtD(effCarry(c)));   // round 6: putter: the full-pull roll
+    hudSet('clubCarry', 'text', c.putter ? '' : fmtD(effCarry(c)));   // round 13.1: no distance under the putter (the full-pull roll read as a third, different distance to the pin)
     hudSet('btnMap', 'class', 'rbtn map' + (G.map ? ' on' : ''));
     hudSet('btnMap', 'aria-pressed', G.map ? 'true' : 'false');
     // round 6: camera preset, look button (on the address view's horizon, below the top cards)
@@ -6089,7 +6370,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   } catch (e) { start(); }
 
   // debug hook for automated checks
-  window.__tempo = { brandFont: () => G.brandFont, G, E, startRound, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
+  window.__tempo = { brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
     state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },

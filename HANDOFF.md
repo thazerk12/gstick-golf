@@ -138,7 +138,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 - Cream cards on the course; the PURE toast. No swing meter (round 5).
 - **Flight (round 6):** from contact to the next address five small stat cards (`#hudStats`: clubhead speed = launch ball speed ÷ `FEEL.stats.smash`, power, back β, through φ, tempo; putts: power in ft and through) replace the top cards. A distance label rides above the ball (`drawDistLabel`, `FEEL.label`). A fast-forward button (hold) at the top right while the ball moves. `hudVis` decides what shows.
 - **Transient cards (round 5):** the toast and the popup sit in the band under the HUD cards (top inset + 166 px), one at a time (`hideTransients`). The contact toast shows above the bottom buttons while the ball is in the air (`#toast.low`). Toasts clear when the next address starts.
-- **Version label:** `#verLabel` on the main menu, bottom right ("Round 13"). Bump it every round.
+- **Version label:** `#verLabel` on the main menu, bottom right ("Round 13.1"). Bump it every round.
 - **Score popup (`#banner`, round 4):** the PURE toast's card, with a yellow underline under par and a warn one over par. The hole-number intro uses the same element.
 - **Hole card and results (`#scrCard`, `#scrResults`, round 4):**
   - a cream panel on a dim green backdrop;
@@ -256,6 +256,23 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Look:** `THEMES` for all nine; backdrop styles `tennessee` (rolling wooded hills, no peaks) and `chaparral` (tan hills, unsnowed far ranges) in `buildBackdrop`; Grey Oaks uses `florida`, Sage Valley `augusta`, Royal Melbourne `florida`.
 - **Best guesses:** Legends South and Little Course hole order; Franklin Bridge 9 (guess) and 18 (inferred). See the round 13 report.
 - **Tests:** `test/courses13.js` (load, every hole builds, frame time against Augusta; `ONLY=11,12` picks courses), `test/savecompat13.js <round 12.2 site>`; `COURSE=11..19 node test/augusta8.js`.
+
+## Round 13.1 (Taylor's playtest list; read before touching the putt camera, ball size, power, map, flags or course lines)
+
+- **Power:** full swings stop at 100% (`pullPower`); the pull past full only adds error (`G.pendingShot.over` → `takeShot(…, over)`), and the power card turns warn. Putts unchanged (to the 1.12 pull).
+- **Pull length:** `FEEL.swingZone` 0.224 of the height, 125.4–233 px (0.32, 179.2–332.8 before); `FEEL.tempo` and `tempoLift` scaled with it (×0.7, perS ÷0.7).
+- **Putting camera:** `puttCam` keeps the ball at or above `puttBallMaxY()` (the club button's top less `ADDR.puttBall.gap` of the height, read from `.clubball`), lowering the camera's angle at the same distance and keeping the pitch.
+- **Ball size:** outside putting the ball is never under `FEEL.ballPx.px` (7 CSS px) across, faded back to the green size within 0.8–2.5 m of the pin.
+- **Club button:** the putter shows no distance. The putt power card reads "roll".
+- **Ball marks:** multiplied soft dents (`matMark`, MultiplyBlending). **Divots:** torn scar + turned turf (`divotGeom`, `addDivot`), fading after `FEEL.divot`. **Tee markers:** a pair of round markers (`buildTee`).
+- **Opening aim:** `E.clearAim` (engine.js) flies the full shot along the default aim with no wind; if it hits a tree, the nearest clear aim within `FEEL.clearAim.maxDeg` that lands on short grass. Every course, generated and real.
+- **Real fairways:** painted as one union (`polyPathU`, nonzero), islands cut after. The old even-odd fill hollowed overlapping fairway pieces out (rough inside, double lines). Other holes' tees are painted as fairway.
+- **Course lines:** `tools/osm_lines.js` replaced lines in the six round 11 files with OpenStreetMap's golf=hole lines where ours were wrong (Torrey Pines South 1 was routed backwards down the 2nd; the Old Course 2 turned 180°; Pebble 3 ran 74 m off). The OSM downloads are in the project files (`gstick-golf/courses/routes/osmholes-*.json`). Round 13's nine were already built from OSM lines.
+- **Past the course:** `scatterBeyond` (two instanced meshes, about 13–18k triangles) from `THEMES[key].backTrees`; the coast land is patchy (`buildBackdrop`).
+- **Map:** `drawMapOverlay` (ball marker, aim to the full-power landing spot with club and carry, what's left to the pin); `FEEL.map` (FOV 40, higher).
+- **Flags:** real courses show the course name and hole number (`courseFlag`, `flagTextureCourse`, `THEMES[key].flag`; default white with dark green lettering). No club emblems.
+- **Callouts:** `wild` ("That's a cart ride") for out of bounds and shots ending ≥ `wildM` 40 m and ≥ `wildFrac` 0.2 of the shot off the aim line, off the short grass (`wildShot`).
+- **Test without a browser:** `test/node13_1.js` boots the real game in Node (jsdom, node-canvas, a stand-in for the WebGL renderer): no 3D pictures, but it runs every frame, and saves the 2D canvases (course paint, HUD overlay, flags). This sandbox had no Chromium, so the Playwright tests were not run this round.
 
 ## Known gaps and next candidates
 
