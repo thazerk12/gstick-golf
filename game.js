@@ -1779,7 +1779,7 @@
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
     // A quick flick (upstroke q0 -> q1 s) on a near-full swing adds up to `add` power and exaggerates the swipe by `wild`
-    over: { gain: 2.5, rnd: 0.5, dead: 0.45, max: 0.15 },   // round 16: on the thumb's real pull, not the 1.12 cap: overswing from 1.45 x swingLen (Taylor's log: his full pulls run 1.06-1.43, median 1.2; round 15: dead 0.05 of the capped pull, 28 of his 30 full swings)   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
+    over: { gain: 2.5, rnd: 0.5, dead: 0.6, max: 0.15 },   // round 16.1: from 1.6 x (his second log: full pulls 1.18-1.58, 4 of 8 past 1.45). Round 16: on the thumb's real pull, not the 1.12 cap: overswing from 1.45 x swingLen (Taylor's log: his full pulls run 1.06-1.43, median 1.2; round 15: dead 0.05 of the capped pull, 28 of his 30 full swings)   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
     quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
     // round 10, the top of the swing: after `free` s of holding, the coil slowly lets go: power eases to 1 - lose over about tau s and the
     // club sinks with it (never on putts); sway: the club breathes by this share of its backswing while held
@@ -4634,7 +4634,7 @@
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
-    // round 13.1: a full swing reads 100% at most; past the overswing point (round 16: 1.45 x the pull) the number turns warn
+    // round 13.1: a full swing reads 100% at most; past the overswing point (round 16.1: 1.6 x the pull) the number turns warn
     const ovD = FEEL.over.dead, ovr = club.putter ? pw > 1 : G.swing ? (G.swing.pullRaw || G.swing.pull) - 1 > ovD : G.pendingShot ? G.pendingShot.over > ovD : false;   // round 16: warn only where overswing starts
     hudSet('pwPct', 'class', 'brandtxt num' + (ovr ? ' over' : ''));
     if (club.putter) {
