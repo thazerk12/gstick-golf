@@ -329,6 +329,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 #scrCard .mk.b2, #scrResults .mk.b2 { background: var(--yellow); color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
 #scrCard .mk.o1, #scrResults .mk.o1 { background: var(--cream2); color: var(--warn); }
 #scrCard .mk.o2, #scrResults .mk.o2 { background: var(--cream2); color: var(--warn); box-shadow: inset 0 0 0 2px var(--warn); }
+/* round 8: an 18-hole card in nines */
+#scrCard table.nine .mk, #scrResults table.nine .mk { width: 23px; height: 25px; font-size: 14px; }
+#scrCard table.nine tr:nth-child(4) th, #scrResults table.nine tr:nth-child(4) th { padding-top: 14px; }
 #scrCard .mk.cur, #scrResults .mk.cur { color: var(--green2); }
 #scrCard .ctarow .cta, #scrResults .ctarow .cta {
   font-family: var(--f-body); font-weight: 800; font-size: 16px; letter-spacing: 0.02em; min-height: 48px; border-radius: 10px; padding: 12px 14px;
@@ -453,7 +456,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="tGuide">Landing guide <i id="tGuideV">On</i></button>
       </div>
     </div>
-    <div id="verLabel">Round 7</div>
+    <div id="verLabel">Round 8</div>
   </div>
 
   <!-- TOUR -->
@@ -461,8 +464,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     <div class="panel wide">
       <button class="back" data-back>‹ Menu</button>
       <h2 class="h2">The Tour</h2>
-      <p class="lede">24 events across four courses, six holes each. Finish at or under the cut to unlock the next event. Two strokes better earns a second star, four strokes better a third.</p>
+      <p class="lede">Ten events: Augusta National’s real 18 holes, open from the start, and nine six-hole events on four courses. Finish at or under the cut to unlock the next event. Two strokes better earns a second star, four strokes better a third.</p>
       <div id="tourList" class="course"></div>
+      <p class="lede">Augusta’s ground and trees: USGS lidar survey. Its outlines: © OpenStreetMap contributors, Open Database License.</p>
     </div>
   </div>
 
@@ -548,6 +552,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!--__DATA__-->
 <script>
 /*__ENGINE__*/
 </script>

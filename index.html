@@ -345,6 +345,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 #scrCard .mk.b2, #scrResults .mk.b2 { background: var(--yellow); color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
 #scrCard .mk.o1, #scrResults .mk.o1 { background: var(--cream2); color: var(--warn); }
 #scrCard .mk.o2, #scrResults .mk.o2 { background: var(--cream2); color: var(--warn); box-shadow: inset 0 0 0 2px var(--warn); }
+/* round 8: an 18-hole card in nines */
+#scrCard table.nine .mk, #scrResults table.nine .mk { width: 23px; height: 25px; font-size: 14px; }
+#scrCard table.nine tr:nth-child(4) th, #scrResults table.nine tr:nth-child(4) th { padding-top: 14px; }
 #scrCard .mk.cur, #scrResults .mk.cur { color: var(--green2); }
 #scrCard .ctarow .cta, #scrResults .ctarow .cta {
   font-family: var(--f-body); font-weight: 800; font-size: 16px; letter-spacing: 0.02em; min-height: 48px; border-radius: 10px; padding: 12px 14px;
@@ -472,7 +475,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="tGuide">Landing guide <i id="tGuideV">On</i></button>
       </div>
     </div>
-    <div id="verLabel">Round 7</div>
+    <div id="verLabel">Round 8</div>
   </div>
 
   <!-- TOUR -->
@@ -480,8 +483,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     <div class="panel wide">
       <button class="back" data-back>‹ Menu</button>
       <h2 class="h2">The Tour</h2>
-      <p class="lede">24 events across four courses, six holes each. Finish at or under the cut to unlock the next event. Two strokes better earns a second star, four strokes better a third.</p>
+      <p class="lede">Ten events: Augusta National’s real 18 holes, open from the start, and nine six-hole events on four courses. Finish at or under the cut to unlock the next event. Two strokes better earns a second star, four strokes better a third.</p>
       <div id="tourList" class="course"></div>
+      <p class="lede">Augusta’s ground and trees: USGS lidar survey. Its outlines: © OpenStreetMap contributors, Open Database License.</p>
     </div>
   </div>
 
@@ -567,12 +571,19 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 </div>
 
 <script src="three.min.js"></script>
+<script src="augusta.js"></script>
+<script src="sounds.js"></script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
   'use strict';
 
   const G = 9.81, BALL_R = 0.02135, CUP_R = 0.0675, M2YD = 1.0936133;   // cup 1.25x regulation (round 4)
+  // round 8: on the green the ball is drawn BALL_GREEN_K x real (round 7), so the cup check uses the same ball, GREEN_R.
+  // CUP: how much of that ball must have dropped below the rim, as a share of GREEN_R, when it gets back to the cup's edge:
+  // nothing at `gentle` m/s or slower (it topples in), rising to `need` at `firm` m/s; faster than `max` it always rides out
+  const BALL_GREEN_K = 1.25, GREEN_R = BALL_R * BALL_GREEN_K;
+  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05 };
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
   const RPM = 2 * Math.PI / 60;
@@ -653,7 +664,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     { key: 'links', name: 'Saltmarsh Links', hills: 3.2, dunes: 1.1, teeElev: 2, trees: 0.25, water: 0.8 },
     { key: 'desert', name: 'Red Mesa', hills: 5, dunes: 0.6, teeElev: 6, trees: 0.45, water: 0.7 },
     { key: 'autumn', name: 'Pinecrest', hills: 10, dunes: 0.3, teeElev: 8, trees: 1.35, water: 0.9 },
+    { key: 'augusta', name: 'Augusta National', real: true },   // round 8: the 18 real holes (augusta.js, realHole below)
   ];
+  const REAL = 4, REAL_TIER = 6;
+  const realData = () => root.AugustaData || (typeof require === 'function' ? (root.AugustaData = require('./augusta.js')) : null);
 
   const PAR_PATTERNS = [
     [4, 3, 5, 4, 3, 4], [4, 4, 3, 5, 3, 4], [5, 4, 3, 4, 4, 3], [4, 3, 4, 5, 4, 3],
@@ -661,6 +675,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   ];
 
   function makeRound(seedStr, tier, courseIdx) {
+    if (courseIdx === REAL) {
+      const H = realData().holes;
+      const holes = H.map((h, i) => ({ seed: hashStr(seedStr + ':h' + i), par: h.par, tier, course: REAL, index: i }));
+      return { seedStr, tier, course: REAL, holes, par: H.reduce((a, h) => a + h.par, 0) };
+    }
     const rand = mulberry32(hashStr(seedStr));
     const pars = PAR_PATTERNS[Math.floor(rand() * PAR_PATTERNS.length)].slice();
     const holes = pars.map((par, i) => ({
@@ -670,7 +689,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
 
   /* ---------- hole generation ---------- */
+  const GREEN_K = 0.7;   // round 8: greens 30% smaller across
   function buildHole(cfg) {
+    if (cfg.course === REAL) return realHole(cfg);
     const rand = mulberry32(cfg.seed);
     const tier = cfg.tier, par = cfg.par;
     const C = COURSES[cfg.course];
@@ -716,10 +737,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
     // green shape
     const gr = clamp(13.5 - tf * 3.2 + rand() * 3, 9, 17);
-    const grx = gr, grz = gr * (1.05 + rand() * 0.3);
+    // round 8: the green is GREEN_K x as far across as the footprint the hole was laid out around (grx0, grz0). The ground, bunkers,
+    // water, trees and fairway still use the footprint, so only the putting surface (and its fringe and pin) changed
+    const grx0 = gr, grz0 = gr * (1.05 + rand() * 0.3);
+    const grx = grx0 * GREEN_K, grz = grz0 * GREEN_K;
     const grot = Math.atan2(green.x - pts[NSEG - 6].x, green.z - pts[NSEG - 6].z) + (rand() - 0.5) * 0.6;
     const gc = Math.cos(grot), gs = Math.sin(grot);
     const fringeW = 1.8;
+    const footEdge = 1 + fringeW / Math.min(grx0, grz0);   // the footprint's collar
 
     // segment geometry helpers
     function centerInfo(x, z, out) {
@@ -745,7 +770,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     function fwHalf(s) {
       if (s < fwStart || s > Ls + 2) return 0;
       let w = W * (1 + 0.16 * Math.sin(s * 0.024 + fwPhase));
-      if (par === 3) w = Math.min(w * 0.55, grx * 0.8);
+      if (par === 3) w = Math.min(w * 0.55, grx0 * 0.8);
       if (s > Ls - 70 && par !== 3) w *= lerp(1, 0.72, smoothstep(Ls - 70, Ls - 20, s));
       const st = clamp((s - fwStart) / 14, 0, 1);
       return w * Math.sqrt(st);
@@ -776,7 +801,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       // angle around green avoiding dead-front opening (+-25deg) unless hard
       let ang = frontAng + (rand() < 0.5 ? -1 : 1) * (0.55 + rand() * 1.9);
       if (tf > 0.5 && i === 0 && rand() < 0.5) ang = frontAng + (rand() - 0.5) * 0.4;
-      const rr = Math.max(grx, grz) + 3.5 + rand() * 2.5;
+      const rr = Math.max(grx0, grz0) + 3.5 + rand() * 2.5;
       bunkers.push({
         x: green.x + Math.sin(ang) * rr, z: green.z + Math.cos(ang) * rr,
         rx: 4 + rand() * 3, rz: 2.5 + rand() * 2.2, rot: ang + Math.PI / 2 + (rand() - 0.5) * 0.5,
@@ -801,8 +826,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (rand() < waterChance) {
       const type = par === 3 ? 'front' : (rand() < 0.5 ? 'side' : (rand() < 0.6 ? 'cross' : 'front'));
       if (type === 'front') {
-        const p = pointAtS(Ls - Math.max(grx, grz) - 13 - rand() * 6);
-        ponds.push({ x: p.x, z: p.z, rx: Math.max(grx, grz) + 6 + rand() * 6, rz: 7 + rand() * 4, rot: Math.atan2(p.tx, p.tz) });
+        const p = pointAtS(Ls - Math.max(grx0, grz0) - 13 - rand() * 6);
+        ponds.push({ x: p.x, z: p.z, rx: Math.max(grx0, grz0) + 6 + rand() * 6, rz: 7 + rand() * 4, rot: Math.atan2(p.tx, p.tz) });
       } else if (type === 'cross') {
         const s = clamp(150 + rand() * 30, fwStart - 20, Ls - 120);
         const p = pointAtS(s);
@@ -831,6 +856,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const dx = x - green.x, dz = z - green.z;
       const u = dx * gc - dz * gs, v = dx * gs + dz * gc;
       return Math.sqrt((u * u) / (grx * grx) + (v * v) / (grz * grz));
+    }
+    function footQ(x, z) {   // the same, for the layout footprint
+      const dx = x - green.x, dz = z - green.z;
+      const u = dx * gc - dz * gs, v = dx * gs + dz * gc;
+      return Math.sqrt((u * u) / (grx0 * grx0) + (v * v) / (grz0 * grz0));
     }
 
     // heights -------------------------------------------------
@@ -873,7 +903,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     }
 
     function height(x, z) {
-      const qg = greenQ(x, z);
+      const qg = footQ(x, z);
       if (qg < 1.05) return greenH(x, z);
       centerInfo(x, z, tmpCI);
       let h = baseH(x, z, tmpCI.d);
@@ -901,7 +931,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const qg = greenQ(x, z);
       if (qg < 1) return S.GREEN;
       if (qg < 1 + fringeW / Math.min(grx, grz)) return S.FRINGE;
-      for (let i = 0; i < bunkers.length; i++) if (ellQ(bunkers[i], x, z) < 1) return S.SAND;
+      if (footQ(x, z) >= footEdge) for (let i = 0; i < bunkers.length; i++) if (ellQ(bunkers[i], x, z) < 1) return S.SAND;   // round 8: the bunkers keep the outline they had
       const tu = x * tc - z * ts, tv = x * ts + z * tc;
       if (Math.abs(tu) < 6 && Math.abs(tv) < 9) return S.TEE;
       centerInfo(x, z, tmpCI);
@@ -924,19 +954,26 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       return out;
     }
 
-    // pin: low slope spot on green
-    let pin = null, bestSl = 1e9;
+    // pin: low slope spot on green. pick() scales the spots to the given radii. The first search runs on the layout footprint and
+    // only keeps the hole's random sequence as it was (the trees, wind and green speed come after it); the pin itself is
+    // searched for on the green with its own sequence
     const pinR = 0.4 + tf * 0.35;
     const tmpN = { x: 0, y: 0, z: 0 };
-    for (let i = 0; i < 40; i++) {
-      const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * pinR;
-      const u = Math.cos(a) * r * grx, v = Math.sin(a) * r * grz;
-      const x = green.x + u * gc + v * gs, z = green.z - u * gs + v * gc;
-      normal(x, z, tmpN);
-      const sl = Math.sqrt(1 - tmpN.y * tmpN.y) / tmpN.y;
-      if (sl < 0.022) { pin = { x, z }; break; }
-      if (sl < bestSl) { bestSl = sl; pin = { x, z }; }
+    function pick(rnd, rx, rz) {
+      let best = null, bestSl = 1e9;
+      for (let i = 0; i < 40; i++) {
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * pinR;
+        const u = Math.cos(a) * r * rx, v = Math.sin(a) * r * rz;
+        const x = green.x + u * gc + v * gs, z = green.z - u * gs + v * gc;
+        normal(x, z, tmpN);
+        const sl = Math.sqrt(1 - tmpN.y * tmpN.y) / tmpN.y;
+        if (sl < 0.022) return { x, z };
+        if (sl < bestSl) { bestSl = sl; best = { x, z }; }
+      }
+      return best;
     }
+    pick(rand, grx0, grz0);
+    const pin = pick(mulberry32(cfg.seed ^ 0x9137), grx, grz);
     pin.y = height(pin.x, pin.z);
 
     // trees ----------------------------------------------------
@@ -959,7 +996,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const minOff = fh + 9 + (s < 70 ? 10 : 0);
       const off = side * (minOff + Math.pow(rand(), 0.8) * (obDist + 40 - minOff));
       const x = p.x + p.nx * off + (rand() - 0.5) * 6, z = p.z + p.nz * off + (rand() - 0.5) * 6;
-      if (greenQ(x, z) < 2.3) continue;
+      if (footQ(x, z) < 2.3) continue;
       if (x * x + z * z < 22 * 22) continue;
       if (pondAt(x, z)) continue;
       let bad = false;
@@ -1002,14 +1039,210 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
     return {
       cfg, par, tier, course: cfg.course, courseKey: C.key, len: Ls, yards: Math.round(Ls * M2YD),
-      pts, green, grx, grz, grot, gc, gs, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
+      pts, green, grx, grz, grx0, grz0, footEdge, grot, gc, gs, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers, ponds, trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir },
       stimp, greenRoll,
-      height, surface, normal, centerInfo, fwHalf, greenQ, ellQ, pondAt, treesNear, greenH,
+      height, surface, normal, centerInfo, fwHalf, greenQ, footQ, ellQ, pondAt, treesNear, greenH,
       pointAtS,
     };
   }
+
+  /* ---------- real holes (round 8) ----------
+     augusta.js holds the surveyed ground, outlines and trees in one map frame (metres east, north). Each hole gets its own frame, as the
+     generated ones have: tee at the origin, +z down the first of the line of play, +x to its left (which is how the game's camera
+     sees them, so nothing is mirrored). Returns the same interface as buildHole */
+  let RD = null;
+  function realLoad() {
+    if (RD) return RD;
+    const d = realData();
+    const bytes = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
+    const grid = (b64, nx, ny, h0, unit) => {   // running sums of byte steps: down the first column, then along each row
+      const st = new Int8Array(bytes(b64).buffer), h = new Float32Array(nx * ny);
+      for (let j = 0, c = 0; j < ny; j++) { c += st[j * nx]; let v = c; h[j * nx] = h0 + v * unit; for (let i = 1; i < nx; i++) { v += st[j * nx + i]; h[j * nx + i] = h0 + v * unit; } }
+      return h;
+    };
+    const g = d.grid, t16 = new Uint16Array(bytes(d.trees).buffer), tb = bytes(d.treeBase), trees = [];
+    for (let i = 0; i < tb.length; i++) { const k = t16[i * 3 + 2]; trees.push([t16[i * 3] / 10, t16[i * 3 + 1] / 10, (k & 255) / 5, (k >> 8) / 10, tb[i] / 5]); }
+    RD = { d, g: { h: grid(g.b, g.n, g.n, g.h0, g.unit), nx: g.n, ny: g.n, x: 0, y: 0, cell: g.cell },
+      patches: d.patches.map((p) => ({ h: grid(p.b, p.nx, p.ny, p.h0, p.unit), nx: p.nx, ny: p.ny, x: p.x, y: p.y, cell: 1 })), trees };
+    return RD;
+  }
+  // smooth (quadratic B-spline) lookup, so slopes are continuous
+  function splineH(g, e, n) {
+    const fx = (e - g.x) / g.cell - 0.5, fy = (n - g.y) / g.cell - 0.5;
+    const i = clamp(Math.round(fx), 1, g.nx - 2), j = clamp(Math.round(fy), 1, g.ny - 2);
+    const u = clamp(fx - i, -0.5, 0.5), v = clamp(fy - j, -0.5, 0.5), k = j * g.nx + i, h = g.h;
+    const a0 = 0.5 * (0.5 - u) * (0.5 - u), a1 = 0.75 - u * u, a2 = 0.5 * (0.5 + u) * (0.5 + u);
+    return 0.5 * (0.5 - v) * (0.5 - v) * (a0 * h[k - g.nx - 1] + a1 * h[k - g.nx] + a2 * h[k - g.nx + 1]) +
+      (0.75 - v * v) * (a0 * h[k - 1] + a1 * h[k] + a2 * h[k + 1]) + 0.5 * (0.5 + v) * (0.5 + v) * (a0 * h[k + g.nx - 1] + a1 * h[k + g.nx] + a2 * h[k + g.nx + 1]);
+  }
+  // signed distance to an outline (m, negative inside); anything past `far` outside its box just returns a distance beyond far
+  function sdPoly(P, x, z, far) {
+    if (x < P.x0 - far || x > P.x1 + far || z < P.z0 - far || z > P.z1 + far) return far + 1;
+    const p = P.p, n = p.length; let best = 1e18, inside = false;
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+      const ax = p[j], az = p[j + 1], bx = p[i], bz = p[i + 1], dx = bx - ax, dz = bz - az;
+      if ((az > z) !== (bz > z) && x < dx * (z - az) / dz + ax) inside = !inside;
+      let t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = x - ax - t * dx, qz = z - az - t * dz, d2 = qx * qx + qz * qz; if (d2 < best) best = d2;
+    }
+    return inside ? -Math.sqrt(best) : Math.sqrt(best);
+  }
+  function realHole(cfg) {
+    const R = realLoad(), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
+    const oE = H.line[0], oN = H.line[1];
+    const i1 = Math.min(24, H.line.length - 2); let fE = H.line[i1] - oE, fN = H.line[i1 + 1] - oN; { const l = Math.hypot(fE, fN); fE /= l; fN /= l; }
+    const X = (e, n) => -(e - oE) * fN + (n - oN) * fE, Z = (e, n) => (e - oE) * fE + (n - oN) * fN;
+    const cl = [0, 0];
+    const toMap = (x, z) => { cl[0] = oE - x * fN + z * fE; cl[1] = oN + x * fE + z * fN; return cl; };
+    // the line of play
+    const pts = []; let acc = 0;
+    for (let i = 0; i < H.line.length; i += 2) {
+      const x = X(H.line[i], H.line[i + 1]), z = Z(H.line[i], H.line[i + 1]), q = pts[pts.length - 1];
+      if (q) { const l = Math.hypot(x - q.x, z - q.z); if (l < 0.01) continue; acc += l; }
+      pts.push({ x, z, s: acc });
+    }
+    if (pts.length < 9) { const a = pts[0], b = pts[pts.length - 1]; pts.length = 0; for (let i = 0; i <= 24; i++) pts.push({ x: lerp(a.x, b.x, i / 24), z: lerp(a.z, b.z, i / 24), s: acc * i / 24 }); }
+    const Ls = acc, N = pts.length - 1, obDist = 85, W = 22, fringeW = 1.8;
+    const pad = obDist + 35;
+    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
+    const bounds = { minX: minX - pad, maxX: maxX + pad, minZ: minZ - 70, maxZ: maxZ + 75 };
+    const poly = (r) => {
+      const p = new Float32Array(r.length); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < r.length; i += 2) { const x = p[i] = X(r[i] / 10, r[i + 1] / 10), z = p[i + 1] = Z(r[i] / 10, r[i + 1] / 10); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      return { p, x0, x1, z0, z1 };
+    };
+    const inView = (P) => P.x1 > bounds.minX && P.x0 < bounds.maxX && P.z1 > bounds.minZ && P.z0 < bounds.maxZ;
+    const list = (a) => a.map(poly).filter(inView);
+    const fair = list(D.fair), fairHoles = list(D.fairHoles), tees = list(D.tees), sand = list(D.bunkers), woods = list(D.woods);
+    // every other hole's green in view is cut turf here, not a putting surface
+    const others = list(D.greens.filter((_, i) => i !== cfg.index).concat(D.others)), own = H.fair.map((i) => poly(D.fair[i]));
+    const GP = poly(D.greens[cfg.index]), green = { x: pts[N].x, z: pts[N].z };
+    let gR = 0; for (let i = 0; i < GP.p.length; i += 2) gR = Math.max(gR, Math.hypot(GP.p[i] - green.x, GP.p[i + 1] - green.z));
+    const inAny = (L, x, z) => { for (let i = 0; i < L.length; i++) if (sdPoly(L[i], x, z, 0) < 0) return true; return false; };
+    // q as buildHole's: 1 on the green's edge, 1 + metres/gR outside it
+    const greenQ = (x, z) => { const d = sdPoly(GP, x, z, gR); return d > gR ? Math.max(2, Math.hypot(x - green.x, z - green.z) / gR) : 1 + d / gR; };
+
+    // water: outline plus its surface height (one level for a pond, sampled along a creek)
+    const water = D.water.map((w) => { const P = poly(w.p); P.lev = w.lev.map((v) => [X(v[0], v[1]), Z(v[0], v[1]), v[2]]); P.water = true; return P; }).filter(inView);
+    const levelAt = (P, x, z) => {
+      const L = P.lev; if (L.length === 1) return L[0][2];
+      let a = 0, w = 0, bd = 1e18, bv = 0;
+      for (let i = 0; i < L.length; i++) { const dx = x - L[i][0], dz = z - L[i][1], d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; bv = L[i][2]; } if (d2 < 900) { const k = Math.exp(-d2 / 100); a += k * L[i][2]; w += k; } }
+      return w > 1e-3 ? a / w : bv;
+    };
+
+    const patch = R.patches[cfg.index];
+    const ground = (x, z) => {
+      const m = toMap(x, z), e = m[0], n = m[1];
+      const k = smoothstep(1.5, 8, Math.min(e - patch.x, patch.x + patch.nx - e, n - patch.y, patch.y + patch.ny - n));
+      if (k >= 1) return splineH(patch, e, n);
+      const h = splineH(R.g, e, n); return k > 0 ? lerp(h, splineH(patch, e, n), k) : h;
+    };
+    const teeH = ground(0, 0), teeRot = Math.atan2(pts[3].x, pts[3].z), tc = Math.cos(teeRot), ts = Math.sin(teeRot);
+    function height(x, z) {
+      let h = ground(x, z);
+      if (x * x + z * z < 64) {   // level the ground the player stands on (two of the tees were built after the survey)
+        const q = Math.max(Math.abs(x * tc - z * ts) / 2.5, Math.abs(x * ts + z * tc) / 3); if (q < 2) h = lerp(h, teeH, 1 - smoothstep(1, 2, q));
+      }
+      for (let i = 0; i < water.length; i++) {   // the survey stops at the water's surface: the bed is ours
+        const d = sdPoly(water[i], x, z, 0.8);
+        if (d < 0.8) { const y = levelAt(water[i], x, z); h = d < 0 ? Math.min(h, y - Math.min(1.4, 0.15 - d * 0.6)) : lerp(Math.min(h, y - 0.15), h, d / 0.8); }
+      }
+      return h;
+    }
+
+    const tmpCI = { d: 0, s: 0, side: 1 };
+    function centerInfo(x, z, out) {
+      let best = 1e18, bs = 0, bside = 1;
+      for (let i = 0; i < N; i++) {
+        const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+        let t = ((x - a.x) * dx + (z - a.z) * dz) / l2;
+        if (!(i === 0 && t < 0) && !(i === N - 1 && t > 1)) t = clamp(t, 0, 1);
+        const ex = x - a.x - dx * t, ez = z - a.z - dz * t, d2 = ex * ex + ez * ez;
+        if (d2 < best) { best = d2; bs = a.s + t * Math.sqrt(l2); bside = (dx * ez - dz * ex) > 0 ? -1 : 1; }
+      }
+      out.d = Math.sqrt(best); out.s = bs; out.side = bside; return out;
+    }
+    function pointAtS(s) {
+      s = clamp(s, 0, Ls); let i = 0; while (i < N - 1 && pts[i + 1].s < s) i++;
+      const a = pts[i], b = pts[i + 1], t = (s - a.s) / (b.s - a.s), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz);
+      return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), tx: dx / l, tz: dz / l, nx: dz / l, nz: -dx / l };
+    }
+    // half width of the hole's own fairway, for the tools that ask (the outline itself decides the lie)
+    const fwT = []; let fwStart = -1;
+    for (let s = 0; s <= Ls + 4; s += 4) {
+      const p = pointAtS(s); let w = 0;
+      if (inAny(own, p.x, p.z)) for (const sd of [-1, 1]) { let o = 0; while (o < 45 && inAny(own, p.x + p.nx * sd * o, p.z + p.nz * sd * o)) o += 1.5; w += o / 2; }
+      fwT.push(w); if (w > 0 && fwStart < 0) fwStart = s;
+    }
+    if (fwStart < 0) fwStart = Math.max(0, Ls - 30);
+    const fwHalf = (s) => (s < 0 || s > Ls + 2 ? 0 : fwT[Math.min(fwT.length - 1, Math.round(s / 4))]);
+
+    function waterAt(x, z, out) { for (let i = 0; i < water.length; i++) if (sdPoly(water[i], x, z, out) < out) return water[i]; return null; }
+    function surface(x, z) {
+      const w = waterAt(x, z, 0); if (w) return S.WATER;
+      const g = sdPoly(GP, x, z, fringeW);
+      if (g < 0) return S.GREEN;
+      if (inAny(sand, x, z)) return S.SAND;
+      if (g < fringeW) return S.FRINGE;
+      centerInfo(x, z, tmpCI);
+      if (tmpCI.d > obDist || tmpCI.s < -45 || tmpCI.s > Ls + 48) return S.OB;
+      if (inAny(tees, x, z) || Math.abs(x) < 1.5 && Math.abs(z) < 2) return x * x + z * z < 400 ? S.TEE : S.FAIRWAY;
+      if (inAny(fair, x, z) && !inAny(fairHoles, x, z) || inAny(others, x, z)) return S.FAIRWAY;
+      return S.ROUGH;
+    }
+    const pondAt = (x, z) => { const w = waterAt(x, z, 0.5); if (w) w.y = levelAt(w, x, z); return w; };
+    const NE = 0.06;
+    function normal(x, z, out) {
+      const hx = (height(x + NE, z) - height(x - NE, z)) / (2 * NE), hz = (height(x, z + NE) - height(x, z - NE)) / (2 * NE);
+      const l = Math.sqrt(hx * hx + 1 + hz * hz); out.x = -hx / l; out.y = 1 / l; out.z = -hz / l; return out;
+    }
+
+    // pin: ours (the club moves it daily): at least 4 m on, on ground gentle enough to stop a ball for a metre around
+    const tn = { x: 0, y: 0, z: 0 }, prnd = mulberry32(cfg.seed ^ 0x9137);
+    const slopeAt = (x, z) => { normal(x, z, tn); return Math.sqrt(1 - tn.y * tn.y) / tn.y; };
+    let pin = null, bestSl = 1e9;
+    for (let i = 0; i < 160; i++) {
+      const x = lerp(GP.x0, GP.x1, prnd()), z = lerp(GP.z0, GP.z1, prnd()); if (sdPoly(GP, x, z, 0) > -4) continue;
+      let sl = 0; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) sl = Math.max(sl, slopeAt(x + a, z + b));
+      if (sl < bestSl) { bestSl = sl; pin = { x, z }; }
+      if (sl < 0.025) break;
+    }
+    pin = pin || { x: green.x, z: green.z }; pin.y = height(pin.x, pin.z);
+
+    // trees: every crown the survey found near the hole, at its real place, height, width and lowest branch
+    let cleared = 0; const trees = [], treeGrid = new Map(), tcell = 12;
+    for (const [e, n, h, r, base] of R.trees) {
+      const x = X(e, n), z = Z(e, n);
+      if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
+      // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
+      centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
+      const pine = h > 13 || h > r * 4;   // the survey has no species: tall ones are drawn as pines
+      const t = pine ? { x, z, kind: 'pine', trunkH: base, trunkR: clamp(h * 0.012, 0.15, 0.4), cy: (base + h) / 2, cr: Math.min(r, 5), ch: h - base }
+        : { x, z, kind: 'round', trunkH: Math.max(0.6, h - 1.7 * Math.min(r, h * 0.42)), trunkR: 0.2, cr: Math.min(r, h * 0.42), cy: h - Math.min(r, h * 0.42) };
+      t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
+      const key = Math.floor(x / tcell) + ',' + Math.floor(z / tcell); let a = treeGrid.get(key); if (!a) treeGrid.set(key, a = []); a.push(t);
+    }
+    function treesNear(x, z) {
+      const cx = Math.floor(x / tcell), cz = Math.floor(z / tcell), out = [];
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = treeGrid.get((cx + i) + ',' + (cz + j)); if (a) for (const t of a) out.push(t); }
+      return out;
+    }
+
+    const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
+    return {
+      cfg, par, tier, course: cfg.course, courseKey: COURSES[REAL].key, len: Ls, yards: Math.round(Ls * M2YD),
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared },
+      pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
+      bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
+      wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
+      height, surface, normal, centerInfo, fwHalf, greenQ, footQ: greenQ, ellQ: () => 9, pondAt, treesNear, greenH: height, pointAtS,
+    };
+  }
+  const hash01 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
   /* ---------- ball physics ---------- */
   function Ball() {
@@ -1205,12 +1438,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (pd < CUP_R) {
       this.cupT += dt;
       this.drop = 0.5 * G * this.cupT * this.cupT;
-      if (this.drop > BALL_R * 1.0) { this.holeOut(hole, ev); return; }
+      if (this.drop > GREEN_R) { this.holeOut(hole, ev); return; }   // round 8: the ball as drawn
     } else if (this.cupT > 0) {
-      const sev = clamp(this.drop / BALL_R, 0, 1);
+      const sev = clamp(this.drop / GREEN_R, 0, 1);
       const spd = Math.hypot(this.vx, this.vz);
-      // dropped far enough to catch the back wall below the ball's equator: it rattles in
-      if (sev >= 0.82 && spd < 1.85) { this.holeOut(hole, ev); return; }
+      // round 8: a gentle ball topples in however little of the cup it caught; a firm one has to have dropped far enough to hit
+      // the back wall below its equator (CUP)
+      if (spd < CUP.max && sev >= CUP.need * clamp((spd - CUP.gentle) / (CUP.firm - CUP.gentle), 0, 1)) { this.holeOut(hole, ev); return; }
       // otherwise it rides the lip
       const nx = pdx / (pd || 1), nz = pdz / (pd || 1);
       // deflect away from cup center, lose speed
@@ -1416,8 +1650,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     EVENTS.push({ idx: i, course, tier, cutRel, name: COURSES[course].name + ' ' + ['Open', 'Classic', 'Invitational', 'Championship', 'Masters', 'Grand Final'][i % 6] });
   }
 
+  // round 8: Augusta National, all 18 holes, open from the start. The tour lists TOUR; the other events stay defined so an old save's
+  // results and a round left half played still work
+  EVENTS.push({ idx: 24, course: REAL, tier: REAL_TIER, cutRel: 8, name: COURSES[REAL].name });
+  const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 24];
+
   const api = {
-    G, BALL_R, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, RPM,
+    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
     TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT,
   };
@@ -1505,6 +1744,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       hill: 0x6f7f8f, hill2: 0xa7b2c0, ridgeTop: 0x8a9a8a, far: 0x43652d, accent: 0xf4c531, style: 'forest',
     },
   };
+  // round 8: Augusta National: the meadow's look with white sand, dark creek beds and pine straw under the trees
+  THEMES.augusta = Object.assign({}, THEMES.meadow, { sand: 0xfaf6ea, sandRim: 0xd8d0bc, straw: 0x9a7850, first: 0x5fae47, style: 'augusta' });
   const css = (hex) => '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
   const rgba = (hex, a) => 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + a + ')';
   // brand palette (the same values are CSS variables in the page); the HUD, club, tracer, pin marker and logo use only these
@@ -1937,9 +2178,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       else if (t.kind === 'shrub') shrub(t.x, t.z, t.y, t.cr, ry, rnd() < 0.3 && th.flower.length ? th.flower : th.shrub);
       else if (t.kind === 'cactus') cactus(t.x, t.z, t.y, t.trunkH / 4.2, ry);
     }
+    if (hole.real) return { list: P, shadows: SH };   // round 8: the surveyed trees are the whole picture
     // framing tree lines beyond the out-of-bounds stakes
     const style = th.style, L = hole.len;
-    const ok = (x, z) => !hole.pondAt(x, z) && hole.greenQ(x, z) > 2.6 && x * x + z * z > 28 * 28;
+    const ok = (x, z) => !hole.pondAt(x, z) && hole.footQ(x, z) > 2.6 && x * x + z * z > 28 * 28;
     const frame = (x, z) => {
       if (!ok(x, z)) return;
       const y = hole.height(x, z), ry = rnd() * 6.283, q = rnd();
@@ -2017,6 +2259,42 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
+  // round 8: the same layers for a real hole, from its surveyed outlines
+  const polyPath = (L) => { const q = new Path2D(); for (const P of L) { const a = P.p; q.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i], a[i + 1]); q.closePath(); } return q; };
+  function paintReal(g, hole, th, pathBand, inB, ux, uz) {
+    const R = hole.real, b = hole.bounds, each = (L, f) => { for (const P of L) f(polyPath([P]), P); };
+    const stroke = (q, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); };
+    const stripes = (w, a) => { g.fillStyle = a; const s1 = hole.len + 60; for (let o = -hole.obDist - 40; o < hole.obDist + 40; o += w * 2) { pathBand(-60, s1, () => o, () => o + w, 6); g.fill(); } };
+    g.lineJoin = 'round';
+    g.fillStyle = css(th.rough); g.fillRect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
+    g.fillStyle = css(th.straw); each(R.woods, (q) => { g.fill(q); stroke(q, 2.5, rgba(th.straw, 0.35)); });
+    const water = polyPath(R.water);
+    stroke(water, 3, css(th.bank)); g.fillStyle = css(th.bed); g.fill(water);
+    // first cut, fairway and the mowing pattern
+    const fw = polyPath(R.fair.concat(R.fairHoles));
+    g.save(); const land = polyPath(R.water); land.rect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ); g.clip(land, 'evenodd');
+    stroke(fw, 5, css(th.first)); g.fillStyle = css(th.fairway); g.fill(fw, 'evenodd');
+    g.save(); g.clip(fw, 'evenodd');
+    g.fillStyle = rgba(th.fairway2, 0.9); for (let s = -60, k = 0; s < hole.len + 60; s += 9, k++) if (k & 1) { pathBand(s, s + 9, () => -hole.obDist - 40, () => hole.obDist + 40, 9); g.fill(); }
+    stripes(6, 'rgba(255,255,255,0.05)');
+    g.restore();
+    stroke(fw, 0.35, 'rgba(25,55,15,0.18)');
+    each(R.others, (q) => { stroke(q, 3.6, css(th.fringe)); g.fillStyle = css(th.green); g.fill(q); });
+    each(R.tees, (q) => { stroke(q, 1, 'rgba(25,55,15,0.22)'); g.fillStyle = css(th.tee); g.fill(q); });
+    g.restore();
+    // bunkers: grass lip, sand, lip shadow on the sun side
+    each(R.sand, (q) => {
+      stroke(q, 1.4, 'rgba(40,60,22,0.4)');
+      g.save(); g.clip(q); g.fillStyle = css(th.sandRim); g.fill(q); g.translate(ux * 0.7, uz * 0.7); g.fillStyle = css(th.sand); g.fill(q); g.restore();
+      stroke(q, 0.18, 'rgba(60,45,20,0.25)');
+    });
+    // green with collar and mowing stripes
+    const gp = polyPath([R.green]), gx = hole.green.x, gz = hole.green.z, Rg = hole.grx + 2;
+    stroke(gp, hole.fringeW * 2 + 1.6, 'rgba(25,55,15,0.2)'); stroke(gp, hole.fringeW * 2, css(th.fringe));
+    g.fillStyle = css(th.green); g.fill(gp);
+    g.save(); g.clip(gp); g.translate(gx, gz); g.fillStyle = rgba(th.green2, FEEL.green.stripeAlpha); for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2); g.restore();
+    stroke(gp, 0.25, 'rgba(255,255,255,0.1)');
+  }
   function paintCourse(hole, th, sun, shadows) {
     const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ;
     const MAXT = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
@@ -2046,6 +2324,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       g.fillStyle = gr; g.fillRect(x - r, z - r, 2 * r, 2 * r);
     };
     const inB = () => band(-45, hole.len + 48, () => hole.obDist, 2);
+    const hl = Math.hypot(sun.x, sun.z) || 1, ux = -sun.x / hl, uz = -sun.z / hl;
+    if (hole.real) paintReal(g, hole, th, pathBand, inB, ux, uz); else {
 
     // out of bounds, then the in-bounds rough as one clean surface: wide mowing bands that follow the first-cut edge,
     // and a narrow darker band of taller grass just outside the first cut
@@ -2090,7 +2370,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     g.restore();
 
     // bunkers: grass lip, sand, lip shadow on the sun side, rake lines
-    const hl = Math.hypot(sun.x, sun.z) || 1, ux = -sun.x / hl, uz = -sun.z / hl;
+    // round 8: the greens got smaller but the bunkers keep the outline they had, so nothing is painted inside the old collar
+    g.save(); g.beginPath(); g.rect(b.minX, b.minZ, W, D); g.ellipse(hole.green.x, hole.green.z, hole.grx0 * hole.footEdge, hole.grz0 * hole.footEdge, -hole.grot, 0, Math.PI * 2); g.clip('evenodd');
     for (const bk of hole.bunkers) {
       g.fillStyle = 'rgba(40,60,22,0.4)'; ell(bk.x, bk.z, bk.rx + 0.7, bk.rz + 0.7, bk.rot); g.fill();
       g.save(); ell(bk.x, bk.z, bk.rx, bk.rz, bk.rot); g.clip();
@@ -2107,6 +2388,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       g.restore();
       g.strokeStyle = 'rgba(60,45,20,0.25)'; g.lineWidth = 0.18; ell(bk.x, bk.z, bk.rx, bk.rz, bk.rot); g.stroke();
     }
+    g.restore();
 
     // green with collar and mowing stripes
     const gx = hole.green.x, gz = hole.green.z, grx = hole.grx, grz = hole.grz, grot = hole.grot;
@@ -2119,6 +2401,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const Rg = Math.max(grx, grz) + 2; for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2);
     g.restore();
     g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 0.25; ell(gx, gz, grx, grz, grot); g.stroke();
+
+    }
 
     // soft tree shadows thrown away from the sun, plus contact shading at the trunk
     const sy = Math.max(sun.y, 0.25), kk = hl / sy, ang = Math.atan2(uz, ux);
@@ -2162,12 +2446,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // edge (the tint weight), so the cup, the flagstick and the green's edge stay where they are. visOff fades the offset out
   // between reliefFade m above the surface, so a ball in the air never jumps. Physics never sees any of this
   function greenW(hole, x, z) { return 1 - E.smoothstep(1, 1 + hole.fringeW / Math.min(hole.grx, hole.grz), hole.greenQ(x, z)); }
-  function hVis(x, z, hole) { const h = hole || G.hole, y = h.height(x, z); return y + (FEEL.green.relief - 1) * greenW(h, x, z) * (y - h.pin.y); }
+  const reliefOf = (hole) => hole.real ? FEEL.green.reliefReal : FEEL.green.relief;   // round 8: the real greens are already 2-3x as steep
+  function hVis(x, z, hole) { const h = hole || G.hole, y = h.height(x, z); return y + (reliefOf(h) - 1) * greenW(h, x, z) * (y - h.pin.y); }
   function visOff(x, z, above) {
-    const h = G.hole; if (!h || FEEL.green.relief === 1) return 0;
+    const h = G.hole; if (!h || reliefOf(h) === 1) return 0;
     const w = greenW(h, x, z); if (w <= 0) return 0;
     const F = FEEL.green.reliefFade;
-    return (FEEL.green.relief - 1) * w * (h.height(x, z) - h.pin.y) * (1 - E.smoothstep(F[0], F[1], Math.max(0, above)));
+    return (reliefOf(h) - 1) * w * (h.height(x, z) - h.pin.y) * (1 - E.smoothstep(F[0], F[1], Math.max(0, above)));
   }
   function hFast(x, z) {
     const g = HG.g;
@@ -2193,7 +2478,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     for (let j = 0; j <= nz; j++) { pos[j * (nx + 1) * 3 + 1] = farY; pos[(j * (nx + 1) + nx) * 3 + 1] = farY; }
     const idx = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      if (hole.greenQ(b.minX + (i + 0.5) * cell, b.minZ + (j + 0.5) * cell) < 1.25) continue;
+      if (hole.footQ(b.minX + (i + 0.5) * cell, b.minZ + (j + 0.5) * cell) < 1.25) continue;
       const a = j * (nx + 1) + i, bb = a + 1, c = a + nx + 1, d = c + 1;
       idx.push(a, c, bb, bb, c, d);
     }
@@ -2211,7 +2496,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   function buildGreen(hole, group, tex) {
     const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ;
-    const R = Math.max(hole.grx, hole.grz) * 1.6 + 2, cell = 0.45, n = Math.ceil(2 * R / cell);
+    const R = Math.max(hole.grx0, hole.grz0) * 1.6 + 2, cell = 0.45, n = Math.ceil(2 * R / cell);
     const x0 = hole.green.x - R, z0 = hole.green.z - R, NV = (n + 1) * (n + 1);
     const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2);
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
@@ -2223,7 +2508,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     HG.g = { x0, z0, cell, nx: n, nz: n, h: gh };
     const idx = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      if (hole.greenQ(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) > 1.5) continue;
+      if (hole.footQ(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) > 1.5) continue;
       const a = j * (n + 1) + i, bb = a + 1, c = a + n + 1, d = c + 1;
       idx.push(a, c, bb, bb, c, d);
     }
@@ -2235,7 +2520,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const qF = 1 + hole.fringeW / Math.min(hole.grx, hole.grz), tw = new Float32Array(NV);
     for (let k = 0; k < NV; k++) tw[k] = 1 - E.smoothstep(1, qF, hole.greenQ(pos[k * 3], pos[k * 3 + 2]));
     geo.setAttribute('tintW', new THREE.BufferAttribute(tw, 1));
-    greenTint.uPinY.value = hole.pin.y; greenTint.uTintA.value = FEEL.green.tintA; greenTint.uTintH.value = FEEL.green.tintH; greenTint.uRelief.value = FEEL.green.relief;
+    greenTint.uPinY.value = hole.pin.y; greenTint.uTintA.value = FEEL.green.tintA; greenTint.uTintH.value = FEEL.green.tintH; greenTint.uRelief.value = reliefOf(hole);
     if (!matGreen.map) matGreen.needsUpdate = true;
     matGreen.map = tex;
     const mesh = new THREE.Mesh(geo, matGreen);
@@ -2247,6 +2532,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function buildWater(hole, th, group) {
     matWater.uniforms.shallow.value.setHex(th.water); matWater.uniforms.deep.value.setHex(th.waterDeep);
     matWater.uniforms.skyc.value.setHex(th.fog);
+    for (const P of hole.real ? hole.real.water : []) {
+      const v2 = []; for (let i = 0; i < P.p.length; i += 2) v2.push(new THREE.Vector2(P.p[i], P.p[i + 1]));
+      const tri = THREE.ShapeUtils.triangulateShape(v2, []), pos = [], idx = [];
+      for (const v of v2) pos.push(v.x, hole.real.levelAt(P, v.x, v.y), v.y);
+      for (const [a, b2, c] of tri) { const A = v2[a], B = v2[b2], C = v2[c]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) idx.push(a, c, b2); else idx.push(a, b2, c); }   // facing up
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+      const m = new THREE.Mesh(geo, matWater); m.renderOrder = 2; group.add(m);
+    }
     for (const pd of hole.ponds) {
       const N = 64, pos = [pd.x, pd.y, pd.z];
       for (let k = 0; k <= N; k++) {
@@ -2262,6 +2555,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
 
   function buildStakes(hole, group) {
+    if (hole.real) return;
     const P = [];
     for (let s = hole.fwStart * 0.3; s < hole.len + 40; s += 24) {
       const p = hole.pointAtS(s);
@@ -2328,6 +2622,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     } else if (st === 'desert') {
       ring(R * 0.78, 50, (a) => 12 + Math.floor(fbm(a, 3) * 4) / 4 * 70, th.hill, th.ridgeTop);
       ring(R, 70, (a) => 40 + Math.floor(fbm(a, 7) * 5) / 5 * 150, th.hill2, th.ridgeTop);
+    } else if (st === 'augusta') {   // round 8: flat country: a low line of pines all round, no hills
+      ring(R * 0.5, 40, (a) => 34 + fbm(a, 3) * 10, th.far, th.hill);
+      ring(R * 0.78, 60, (a) => 44 + fbm(a, 11) * 14, th.hill, th.hill2);
     } else if (st === 'forest') {
       ring(R * 0.78, 60, (a) => 30 + fbm(a, 3) * 55, th.far, th.hill);
       ring(R, 90, (a) => 95 + Math.pow(fbm(a, 11), 1.5) * 280, th.hill, th.hill2, 265);
@@ -2422,7 +2719,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       hole.normal(x, z, n);
       const sl = Math.sqrt(n.x * n.x + n.z * n.z) / n.y, l = Math.hypot(n.x, n.z) || 1;
       // round 5: on the drawn (exaggerated) surface, dropping at its steeper drawn slope; the flow speed is still the real slope
-      const m = 1 + (FEEL.green.relief - 1) * greenW(hole, x, z);
+      const m = 1 + (reliefOf(hole) - 1) * greenW(hole, x, z);
       dat.push({ x, z, y: hVis(x, z, hole), dx: n.x / l, dz: n.z / l, sl, slv: sl * m, ph: hash2(x, z) });
       pts.push(x, 0, z);
     }
@@ -2468,7 +2765,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   const cloudSrc = new THREE.IcosahedronGeometry(1, 1).attributes.position.array;
   const matCloud = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   function buildClouds(hole, th, group, sun) {
-    const cfg = CLOUD[hole.courseKey];
+    const cfg = CLOUD[hole.courseKey] || CLOUD.meadow;
     const rand = E.mulberry32(hole.cfg.seed ^ 0xc10d);
     const cx = hole.green.x / 2, cz = hole.green.z / 2, baseY = hole.tee.y;
     const cLit = new THREE.Color(cfg.lit), cSh = new THREE.Color(cfg.shade), cBase = new THREE.Color(cfg.base), cHz = new THREE.Color(th.fog);
@@ -2596,6 +2893,41 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     world.group.add(m);
   }
 
+  // round 8: a small puff of grass where the ball lands (more, and higher, the harder it lands), kicked a little along its way
+  function spawnPuff(surf, x, z, vx, vz, amt) {
+    const th = world.th, L = FEEL.land; if (!th) return;
+    const y = hFast(x, z), n = Math.round(lerp(L.n0, L.n1, amt)), cols = surf === S.GREEN ? [th.green, th.green2, th.fringe] : surf === S.FAIRWAY || surf === S.TEE ? [th.fairway, th.fairway2, th.first] : th.grass;
+    const px = camera.position.distanceTo(_v.set(x, y, z)) * 2 * Math.tan(camera.fov * D2R / 2) / VH, r0 = Math.max(L.r, L.minPx / 2 * px);
+    // the bits are lighter and darker than the turf under them: in its own colours the puff couldn't be seen
+    const tone = (c, k) => k > 0 ? new THREE.Color(c).lerp(new THREE.Color(0xf2f0b8), k).getHex() : new THREE.Color(c).multiplyScalar(1 + k).getHex();
+    const sp = Math.hypot(vx, vz) || 1, f = Math.min(1.6, sp * 0.12), up = Math.max(L.up, Math.sqrt(2 * E.G * L.minRise * px)) * (0.45 + 0.55 * amt);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283, o = (0.2 + Math.random() * 0.8) * up * 0.6;
+      parts.push({ x, y: y + 0.01, z, vx: vx / sp * f * Math.random() + Math.cos(a) * o, vy: up * (0.35 + Math.random() * 0.65), vz: vz / sp * f * Math.random() + Math.sin(a) * o,
+        life: lerp(L.life[0], L.life[1], Math.random()), s: r0 * (0.6 + Math.random() * 0.8), c: tone(cols[i % cols.length], L.tones[i % L.tones.length]), r: Math.random() * 6, w: (Math.random() - 0.5) * 20 });
+    }
+    if (parts.length > PART_MAX) parts.splice(0, parts.length - PART_MAX);
+  }
+  // round 8: the ball mark: a dark dent with a raised pale lip on the side the ball was heading, lying on the drawn green
+  const markGeo = (() => {
+    const N = 16, P = [0, 0, 0], C = [0.16, 0.2, 0.1], I = [];
+    for (const [r, dark] of [[0.62, 1], [1, 0]]) for (let k = 0; k < N; k++) {
+      const a = k / N * Math.PI * 2, lip = Math.max(0, Math.cos(a)); P.push(Math.sin(a) * r, 0, Math.cos(a) * r);
+      if (dark) C.push(0.2, 0.25, 0.12); else C.push(0.3 + 0.4 * lip, 0.42 + 0.36 * lip, 0.18 + 0.2 * lip);
+    }
+    for (let k = 0; k < N; k++) { const a = 1 + k, b = 1 + (k + 1) % N; I.push(0, a, b, a, a + N, b, b, a + N, b + N); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  })(); SHARED.add(markGeo);
+  const matMark = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20 });
+  const markProbe = new THREE.Mesh(markGeo, matMark); markProbe.visible = false; scene.add(markProbe);   // so compile() covers it
+  function addBallMark(x, z, vx, vz, amt) {
+    if (!world.group) return;
+    const L = FEEL.land, m = new THREE.Mesh(markGeo, matMark), r = lerp(L.markR[0], L.markR[1], amt), d = 0.1;
+    m.quaternion.setFromUnitVectors(_up, _v.set(hFast(x - d, z) - hFast(x + d, z), 2 * d, hFast(x, z - d) - hFast(x, z + d)).normalize());
+    m.rotateY(Math.atan2(vx, vz)); m.position.set(x, hFast(x, z) + 0.004, z); m.scale.set(r, 1, r * 1.25); m.renderOrder = 2;
+    world.group.add(m); G.ballMarks = (G.ballMarks || 0) + 1;
+  }
+
   function clearWorld() {
     if (!world.group) return;
     scene.remove(world.group);
@@ -2660,11 +2992,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // commit after the finger crosses: from the downswing it is always speed-matched (the club keeps its speed, rising by
     // down.impactGain, into the ball); a gap that would take longer than `max` s is covered in `max` s at constant acceleration
     commit: { base: 0.015, perDeg: 1 / 4000, min: 0.02, max: 0.032, v1Gain: 2.3, v1Add: 200 },   // max: brief said 0.05; 0.032 keeps contact within 2 frames of a fast flick
-    putterCommit: { base: 0.07, perDeg: 1 / 120, min: 0.09, max: 0.3, v1Gain: 1.7 },
-    follow: { Tf: 0.8, nMin: 2.5, nMax: 14, putterTf: 0.55, putterN: 2.2, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // nMax 14 (was 8): the follow-through starts at the club's impact speed
-    // time scale at contact by power: eases from 1 to the minimum over easeIn s (smoothstep), then back to 1 over dur s;
-    // no frame changes it by more than maxStep
-    dip: { at100: 0.5, at30: 0.8, dur: 0.3, easeIn: 0.06, maxStep: 0.15 },
+    // putter (round 8): it meets the ball at the ball's speed / smash, at constant acceleration, in min..max s (was 0.09-0.3 s whatever
+    // the putt, so the ball left 117-183 ms after the flick, off a putter that was hardly moving)
+    putterCommit: { min: 0.03, max: 0.075, smash: 1.65 },
+    follow: { Tf: 0.8, nMin: 2.5, nMax: 14, putterTf: 0.55, putterN: 1.6, putterNMax: 6, putterOver: 1.15, settleDeg: 5, settleRate: 2.5 },   // nMax 14 (was 8): the follow-through starts at the club's impact speed
+    // round 8: no slow motion at contact. The ball, its sound and the club happen on the contact frame; the rest follows one job a
+    // frame (afterContact): debris, divot, card swap, then the popup after a frame's rest. The camera holds the address view for
+    // camHold s, then its target eases over to the flight view in camEase s (putts: at once, over puttEase s)
+    contact: { camHold: 0.2, camEase: 0.5, puttEase: 0.6 },
     // swing path (round 5): f = tan(phi), phi = the flick's angle from straight up (lowest point -> where it crosses the start
     // line, right +). |f| <= dead: dev 0; else dev = sign(f)(|f| - dead)/span, clamped to +-max. PURE needs |f| <= pure (plus
     // power, tempo and lie). The club's sideways tilt uses the same mapping once the finger has risen minRise px, low-passed
@@ -2680,28 +3015,24 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
     // out of the swing plane, as a share of the in-plane bend (so the bend reads from behind the ball)
     flex: { omega: 42, zeta: 0.2, alphaTau: 0.01, alphaMax: 900, releaseLead: 0.046, releaseWidth: 0.006, releaseHold: 0.08, releaseBack: 0.12, droop: 0.5,
-      c: { driver: 2.3e-4, wood: 1.7e-4, iron: 1.21e-4, wedge: 0.924e-4, putter: 0 } },   // round 5: woods 2x round 4, irons 2.2x (peak tip <= 0.20 m driver, <= 0.10 m irons)
+      c: { driver: 2.99e-4, wood: 2.21e-4, iron: 1.573e-4, wedge: 1.2e-4, putter: 0 } },   // round 8: 1.3x round 5 (peak tip about 0.23 m driver, 0.11 m irons); same spring, so it settles as fast
     tempoLift: 7.68,                                       // px: the downswing clock starts at the last sample this close to the lowest point (round 7: 6 x 1.28, with the pull)
     // sounds. Impacts: noise burst (0.3 ms attack, `burst` s) through resonant bandpass modes [Hz, Q, gain]; `decay` = time to
     // -40 dB; `crack` = a direct high-passed click; `gain` = level at full strike. Turf, sand and rough are filtered noise.
     sound: {
-      modeNorm: 780,
-      driver: { modes: [[1250, 10, 0.3], [2350, 40, 1], [3650, 380, 6], [5100, 160, 1.2]], burst: 0.0005, decay: 0.16, crack: 0.08, gain: 0.168, off: 0.31 },
-      wood: { modes: [[1150, 10, 0.3], [2200, 36, 1], [3400, 320, 5], [4800, 130, 1]], burst: 0.0005, decay: 0.14, crack: 0.08, gain: 0.19, off: 0.31 },
-      iron: { modes: [[1900, 78, 4], [2900, 110, 3], [3900, 120, 1.5]], burst: 0.0005, decay: 0.07, crack: 0.03, gain: 0.177, off: 0.52 },
-      wedge: { modes: [[2150, 80, 4], [3250, 115, 2.8], [4400, 130, 1.3]], burst: 0.0005, decay: 0.06, crack: 5, gain: 0.098, off: 0.52 },
-      putt: { modes: [[1150, 39, 4], [1480, 50, 2], [2300, 8, 0.05]], burst: 0.0015, decay: 0.05, crack: 0, gain: 0.18, min: 0.15, off: 0.77, vFull: 4.5 },   // vFull: ball speed (m/s) for full volume
-      turf: { freq: 230, q: 0.8, lp: 500, delay: 0.008, attack: 0.004, decay: 0.1, gain: 0.6, woods: 0.4, wedge: 0.85, wedgeUp: 1.25 },
-      rough: { fScale: 0.8, crack: 0.5, click: 0.75, swish: { freq: 2500, q: 1.2, attack: 0.008, decay: 0.12, gain: 0.04 } },
-      sand: { click: 0.12, thump: { lp: 350, attack: 0.0008, decay: 0.15, gain: 1.2 }, spray: { freq: 3500, q: 0.5, hp: 2500, attack: 0.012, decay: 0.38, gain: 0.12 } },
+      // round 8: real recordings (sounds.js, sources in SOUNDS.md). Every clip is cut to the same loudness; these set how loud each
+      // plays (the clubs, trees and cup at the level of the synthesized sounds they replace). min: share left on the softest hit.
+      // Hits play at up to +-vary of their pitch, so no two are identical
+      vary: 0.025,
+      driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
+      putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
+      rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
+      land: { fairway: 0.4, green: 0.3, sand: 0.4, under: 0.2, swish: 0.16, min: 0.15 },   // soft; under + swish: the rough
+      canopy: { gain: 0.3, min: 0.4 }, trunk: { gain: 0.35, min: 0.45 }, cup: { gain: 0.4, min: 0.35 }, rattle: { gain: 0.14, min: 0.3 },
+      pin: { gain: 0.25, min: 0.3 }, lip: { gain: 0.25, min: 1 }, water: { gain: 0.5, min: 1 },
+      birds: 0.12, breeze: { base: 0.08, perWind: 0.03, max: 0.3 },   // the background, always quiet
       // whoosh gain = gain * power * min(1, club speed / vRef)^2; its bandpass slides f0 -> f1 with speed; tau = smoothing (s)
       whoosh: { gain: 0.22, vRef: 3000, f0: 250, f1: 1600, q: 1.1, tau: 0.008, fall: 0.12 },   // fall: fade time after contact (s)
-      // round 4, struck like the impacts. Level: gain x (min + (1 - min) x amt); amt from the hit speed. No oscillators
-      canopy: { modes: [[440, 18, 1], [640, 20, 0.8], [890, 18, 0.45]], burst: 0.002, decay: 0.14, crack: 0, gain: 0.2, min: 0.4, off: 0.11 },   // soft wooden bonk (~41 ms to -40 dB)
-      leaf: { freq: 3200, q: 1.1, delay: 0.004, attack: 0.012, decay: 0.12, gain: 0.008 },                                                       // quiet leaf swish with the bonk
-      trunk: { modes: [[500, 22, 1], [760, 26, 0.7], [1120, 20, 0.35]], burst: 0.0008, decay: 0.14, crack: 0.015, gain: 0.26, min: 0.45, off: 0.4 },   // firmer knock
-      cup: { modes: [[920, 30, 1], [1780, 34, 0.55], [2750, 26, 0.25]], burst: 0.0012, decay: 0.09, crack: 0, gain: 0.2, min: 0.35, off: 0.63 },   // hollow plastic tok (~30 ms)
-      rattle: { modes: [[1320, 22, 1], [2520, 26, 0.45]], burst: 0.0008, decay: 0.04, crack: 0, gain: 0.12, min: 0.3, off: 0.92 },                // small tick (~15 ms)
       treeGap: 0.25, treeVRef: 45,                         // at most one tree sound per treeGap s; hit speed (m/s) for full level
     },
     tree: E.TREE,                                          // the engine's tree response (canopy e, keepT, scatterDeg, spin, ignore; trunk): changing it here changes the physics
@@ -2710,7 +3041,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // An engine capture point outside the wall is eased back inside at no more than `push` m/s (never a jump)
     holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0125, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it
     ballCapEase: 0.3,                                      // s: ball size cap transition
-    ballGreenK: 1.25,                                      // round 7: the ball's drawn size on the green and during putts (x real; 1 in round 6)
+    ballGreenK: E.BALL_GREEN_K,                                      // round 7: the ball's drawn size on the green and during putts (x real; 1 in round 6). Round 8: the engine's own number, so the cup check uses the ball you see
+    // round 8: a rolling ball is turned by its real roll up to about spinMax rad/s, easing to that limit above it. Unlimited, a putt
+    // turned the markings 71-144 deg a frame, which strobes (putting's choppiness)
+    spinMax: 20,
     tracer: { wPerM: 0.004, wMin: 0.025, wMax: 1.6, start: 0.3, coreA: 0.5, headBoost: 0.25, ballMax: 0.8, hold: 0.7, fade: 0.6 },   // half-width per m from the camera (min, max m); start taper; core alpha, x(1 + headBoost) at the flying ball; core at the ball <= ballMax x ball diameter; s (round 4: no edge, hold 1.2 -> 0.7; round 7: no glow, coreA 0.94 -> 0.5, headBoost 1.0 -> 0.25)
     // swingLen = len x height, clamped to lenMin..lenMax px (round 5). Round 6: no zone; any press can start a swing (FEEL.gesture).
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
@@ -2721,14 +3055,6 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // tempo (lift to the start line, full swings): at most `slow` s is OK; past it the shot loses perS per s, to at least `min`.
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     tempo: { slow: 0.4352, perS: 0.5859375, min: 0.6 },
-    // round 7 live ring while pulling (Landing guide on): cream, warn past 100%, gone at contact. Full swings: at the carry for
-    // this pull, radius k x carry m (rMin..rMax). Putts: at the flat roll, radius puttR m. Its points are draped on the course
-    // (the drawn green on putts), `lift` / `puttLift` m up, and drawn on the overlay canvas as a linePx line with a soft dark edge
-    // (edgeA, edgeBlur px), so it reads from a low camera: at least minPx px across, and never flatter than minAspect (height /
-    // width; its centre stays put). Its radius is at most `clear` x its distance, so it sits past the ball; it is clipped away
-    // from the ball's disc (+ ballPad px) so it never covers it; hidden under minD m (putts puttMinD m)
-    ring: { k: 0.028, rMin: 1.5, rMax: 7, lift: 0.05, minD: 1.5, puttR: 0.2, puttLift: 0.005, puttMinD: 0.3,
-      minPx: 14, minAspect: 0.3, linePx: 2.5, edgeA: 0.75, edgeBlur: 3, ballPad: 2, clear: 0.45, alpha: 0.95 },
     // round 6 gestures: a one-finger press anywhere but a button waits for decidePx of movement; within swingDeg of straight
     // down it is a swing (the press point is the start line), anything else turns the aim. A tap does nothing in aim
     gesture: { decidePx: 10, swingDeg: 35 },
@@ -2738,7 +3064,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     aim: { sens: 0.0026, puttSens: 0.0011, velWin: 0.08, coastMax: 1.4, coastTau: 0.06, coastT: 0.3, camOmega: 9 },
     // aim beam (round 6, replaces the always-on aim line): shows while dragging and holdT s after, then fades over fadeT s. Cream,
     // alpha at the ball (fading to fadeTo x along it), soft edges; width w0 m at the ball + wK m per m, at most wMax m
-    // It ends at the full-power landing spot (with the Landing guide on, in the yellow ring; off: lenNoGuide m) or puttPast m
+    // It ends at the full-power landing spot (with the Landing guide on, round 8: no ring there; off: lenNoGuide m) or puttPast m
     // past the cup (putts, at most puttMax m); it fades in over the first inMax m (at most 12% of it)
     beam: { holdT: 0.6, fadeT: 0.3, alpha: 0.4, fadeTo: 0.25, w0: 0.25, wK: 0.03, wMax: 6, step: 1.2, lift: 0.08, start: 0.35, inMax: 4,
       lenNoGuide: 40, puttPast: 0.5, puttMax: 30, puttW: 0.09, puttStep: 0.15, puttLift: 0.012 },
@@ -2774,11 +3100,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       // round 5, drawing only: the green's height difference from the cup is drawn `relief` times larger (weight w: 1 on the
       // green, 0 at the fringe's outer edge); a ball fades out of it between reliefFade[0] and [1] m above the surface.
       // Slope grid: cream lines every gridGap m, gridW CSS px wide, gridA opacity, on the exaggerated surface
-      relief: 2.5, reliefFade: [0.3, 1.0], gridGap: 0.9, gridW: 1.5, gridA: 0.35 },
+      relief: 3.5, reliefReal: 1.5, reliefFade: [0.3, 1.0], gridGap: 0.9, gridW: 2.25, gridA: 0.55 },   // round 8: relief 2.5 -> 3.5, gridW 1.5 -> 2.25, gridA 0.35 -> 0.55
     roughPaint: { bandW: 6, bandContrast: 0.022, shadeW: 0.6, shadeDark: 0.08 },   // rough mowing bands (m, luma contrast) and the darker band outside the first cut (m, fraction darker)
     // rough lie decal: ellipse length along the line and width (m), darkening, soft rim (share of the radius); ball drawn sink x
     // its diameter lower, eased over sinkT s. At rest in the rough the decal stands in for the ball's contact shadow
     lie: { len: 0.36, wid: 0.28, dark: 0.12, soft: 0.45, sink: 0.25, sinkT: 0.15 },
+    // round 8 landings: a bounce at least puffMin m/s hard throws n0..n1 bits of grass (radius: at least minPx CSS px across on
+    // screen), up to `up` m/s, gone in life s. The first landing on the green at least markMin m/s hard leaves a ball mark, markR m
+    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 5, up: 2.2, minRise: 26, life: [0.35, 0.75], tones: [0.6, -0.2, 0.4], markMin: 5, markR: [0.028, 0.045] },
     flagMark: { h: 0.6, dx: 0 },                          // G$ on the flag: mark height as a share of the flag's height; nudge right (em)
   };
   // rough lie decal (see lieDecal): built here, after FEEL
@@ -3138,7 +3467,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     CV.phase = 'commit'; CV.t = 0;
     CV.aS = Math.max(CV.a, 0.5); CV.bS = CV.b;
     const PC = FEEL.putterCommit, C = FEEL.commit;
-    if (sp.type === 'putter') { CV.Tc = clamp(PC.base + CV.aS * PC.perDeg, PC.min, PC.max); CV.v1 = -PC.v1Gain * CV.aS / CV.Tc; }
+    if (sp.type === 'putter') {
+      const P = G.pendingShot, vHit = P ? E.puttSpeed(G.hole, puttRoll(P.power)) / PC.smash / (sp.rArm + sp.Ls) / D2R : 0, v0 = Math.max(0, -CV.v);   // deg/s
+      CV.Tc = clamp(2 * CV.aS / Math.max(v0 + vHit, 1), PC.min, PC.max); CV.v0 = -Math.min(v0, 2 * CV.aS / CV.Tc); CV.v1 = -(2 * CV.aS / CV.Tc + CV.v0); return;
+    }
     else {
       // from the downswing the club keeps its speed into the ball, rising by impactGain; a gap too big for that within
       // commit.max is covered in commit.max at constant acceleration (the speed is still continuous)
@@ -3161,7 +3493,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const sp = CV.spec, pw = Math.min(power, 1);
     CV.phase = 'follow'; CV.t = 0;
     const F = FEEL.follow;
-    if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = F.putterTf; CV.nF = F.putterN; }
+    if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = F.putterTf; CV.nF = clamp(Math.abs(CV.v1) * CV.Tf / CV.aFin, F.putterN, F.putterNMax); }
     else {
       CV.aFin = sp.aFin * (0.5 + 0.5 * pw); CV.bFin = sp.bFin * (0.6 + 0.4 * pw); CV.Tf = F.Tf;
       CV.nF = clamp(Math.abs(CV.v1 || 1500) * CV.Tf / CV.aFin, F.nMin, F.nMax);
@@ -3186,7 +3518,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     CV.hit = false;
     let rem = dt; const tEnd = performance.now() / 1000;
     while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); rem -= h; }
-    // the whoosh follows the club's speed (real time, so it eases off in the contact slow-motion)
+    // the whoosh follows the club's speed
     const ab = CV.a + CV.b;
     if (CV.phase === 'address' || CV.phase === 'finish') Snd.whooshStop();
     else if (CV.abPrev != null && G.lastDt > 0) Snd.whooshSet(Math.abs(ab - CV.abPrev) / G.lastDt, CV.phase === 'follow' ? Math.exp(-CV.t / FEEL.sound.whoosh.fall) : 1);
@@ -3213,29 +3545,44 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   /* =================== audio =================== */
   const Snd = (function () {
-    let ctx = null, master = null, noise = null, windG = null, on = save.settings.sound;
+    let ctx = null, master = null, noise = null, windG = null, birdG = null, on = save.settings.sound;
     function init() {
       if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
       try {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         master = ctx.createGain(); master.gain.value = on ? 0.8 : 0; master.connect(ctx.destination);
         noise = makeNoise(ctx);
-        const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 360;
-        windG = ctx.createGain(); windG.gain.value = 0;
-        src.connect(lp); lp.connect(windG); windG.connect(master); src.start();
+        const loop = (name) => {   // the background: a recording that runs into itself
+          const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+          ready.then(() => { const b = recs[name] && recs[name][0]; if (!b) return; const q = ctx.createBufferSource(), L = GolfSounds[name + 'Loop']; q.buffer = b.buf; q.loop = true; q.loopStart = L[0]; q.loopEnd = L[1]; q.connect(g); q.start(0, L[0]); });
+          return g;
+        };
+        windG = loop('breeze'); birdG = loop('birds');
         warm();
       } catch (e) { ctx = null; }
+    }
+    // the recordings, decoded once at load. at: where the hit starts (MP3 decoders add a few ms in front, and not all the same)
+    const recs = {}, last = {};
+    const ready = (() => {
+      const GS = window.GolfSounds, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!GS || !OC) return Promise.resolve();
+      const c = new OC(1, 1, 44100), jobs = [];
+      for (const k in GS) if (typeof GS[k][0] === 'string') GS[k].forEach((b64, i) => {
+        const s = atob(b64), a = new Uint8Array(s.length); for (let j = 0; j < a.length; j++) a[j] = s.charCodeAt(j);
+        jobs.push(new Promise((ok) => { const done = (buf) => { if (buf) { const d = buf.getChannelData(0); let m = 0, n = 0; for (let j = 0; j < d.length; j++) m = Math.max(m, Math.abs(d[j])); while (n < d.length && Math.abs(d[n]) < m * 0.02) n++; (recs[k] = recs[k] || [])[i] = { buf, at: Math.max(0, n / buf.sampleRate - 0.0005) }; } ok(); };
+          const p = c.decodeAudioData(a.buffer, done, () => done(null)); if (p && p.catch) p.catch(() => {}); }));
+      });
+      return Promise.all(jobs);
+    })();
+    function rec(c, out, t, name, gain) {
+      const L = recs[name]; if (!L || !L.length || gain <= 0) return;
+      let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === last[name]) i = (i + 1) % L.length; last[name] = i;   // never the same take twice running
+      const q = c.createBufferSource(), g = c.createGain(); if (!L[i]) return;
+      q.buffer = L[i].buf; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * FEEL.sound.vary; g.gain.value = gain; q.connect(g); g.connect(out); q.start(t, L[i].at);
     }
     function env(g, t, a, peak, dec) {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
       g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
-    }
-    function nz(t, dur, type, freq, q, peak, dec) {
-      const s = ctx.createBufferSource(); s.buffer = noise;
-      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || 1;
-      const g = ctx.createGain(); s.connect(f); f.connect(g); g.connect(master);
-      env(g, t, 0.003, peak, dec); s.start(t, Math.random() * 1.2); s.stop(t + dur); return f;
     }
     function tone(t, f0, f1, dur, peak, type) {
       const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t);
@@ -3248,84 +3595,44 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       amt = amt == null ? 1 : amt;
       const t = ctx.currentTime;
       switch (name) {
-        case 'rattle': case 'cup': case 'canopy': case 'trunk': fxVoice(ctx, master, noise, t, name, amt); break;
-        case 'thud': nz(t, 0.12, 'lowpass', 300 + amt * 300, 0.9, Math.min(0.45, 0.06 + amt * 0.35), 0.08); break;
-        case 'lip': tone(t, 950, 520, 0.05, 0.18, 'triangle'); break;
-        case 'splash': { const f = nz(t, 0.9, 'lowpass', 2600, 0.7, 0.45, 0.65); f.frequency.exponentialRampToValueAtTime(250, t + 0.65); break; }
+        case 'rattle': case 'cup': case 'canopy': case 'trunk': case 'pin': case 'lip': case 'water': fxVoice(ctx, master, t, name, amt); break;
         case 'chime': [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.09, f, 0, 0.35, 0.14, 'sine')); break;
         case 'fanfare': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t + i * 0.08, f, 0, 0.55, 0.13, 'triangle')); break;
         case 'sad': [392, 330, 262].forEach((f, i) => tone(t + i * 0.14, f, 0, 0.3, 0.09, 'sine')); break;
         case 'tick': tone(t, 1900, 0, 0.025, 0.04, 'sine'); break;
-        case 'bird': { const n = 2 + Math.floor(Math.random() * 3), base = 2500 + Math.random() * 1500; for (let i = 0; i < n; i++) tone(t + i * 0.11, base, base * 1.32, 0.06, 0.03, 'sine'); break; }
       }
     }
-    function setWind(w) { if (windG && ctx) windG.gain.setTargetAtTime(on ? Math.min(0.1, 0.006 + w * 0.011) : 0, ctx.currentTime, 0.6); }
+    function landInto(c, out, t, surf, amt) {
+      const L = FEEL.sound.land, a = L.min + (1 - L.min) * clamp(amt, 0, 1);
+      if (surf === S.SAND) rec(c, out, t, 'sand', L.sand * a);
+      else if (surf === S.GREEN || surf === S.FRINGE) rec(c, out, t, 'green', L.green * a);
+      else if (surf === S.ROUGH || surf === S.OB) { rec(c, out, t, 'green', L.under * a); rec(c, out, t, 'swish', L.swish * a); }
+      else if (surf !== S.WATER) rec(c, out, t, 'fairway', L.fairway * a);
+    }
+    function land(surf, amt) { if (ctx && on) landInto(ctx, master, ctx.currentTime, surf, amt); }
+    function setWind(w) {
+      if (!windG || !ctx) return; const B = FEEL.sound.breeze, t = ctx.currentTime;
+      windG.gain.setTargetAtTime(Math.min(B.max, B.base + w * B.perWind), t, 0.6); birdG.gain.setTargetAtTime(FEEL.sound.birds, t, 0.6);
+    }
     function setOn(v) { on = v; if (master) master.gain.value = v ? 0.8 : 0; }
 
-    // ---- club impacts: a sub-millisecond noise burst struck through resonant bandpass modes, like a struck object.
-    // No oscillators and no pitch sweeps. Voices are in FEEL.sound and render into any context (OfflineAudioContext in tests).
     function makeNoise(c) { const len = Math.floor(c.sampleRate * 2), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), r = E.mulberry32(0x5eed); for (let i = 0; i < len; i++) d[i] = r() * 2 - 1; return b; }
-    function burstSrc(c, nb, t, off) { const s = c.createBufferSource(); s.buffer = nb; s.start(t, off == null ? Math.random() * 1.5 : off); return s; }
-    // linear attack, then an exponential fall that is 40 dB down at t + attack + decay
-    function envAD(g, t, attack, peak, decay) {
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack);
-      g.gain.exponentialRampToValueAtTime(Math.max(peak * 0.01, 1e-6), t + attack + decay);
-      g.gain.exponentialRampToValueAtTime(Math.max(peak * 1e-4, 1e-8), t + attack + decay * 1.6);
+    // kind: 'driver' | 'wood' | 'iron' | 'wedge' | 'putt'; lie: S.*; amt: 0..1 strike size (putts: stroke length)
+    function voice(c, out, t, kind, lie, amt) {
+      const V = FEEL.sound, v = V[kind], g = v.gain * (v.min + (1 - v.min) * clamp(amt, 0, 1));
+      const sand = kind !== 'putt' && lie === S.SAND, rough = kind !== 'putt' && lie === S.ROUGH;
+      rec(c, out, t, kind, g * (sand ? V.bunker.club : rough ? V.rough.club : 1));
+      if (sand) rec(c, out, t, 'sand', V.bunker.sand * (0.35 + 0.65 * amt));
+      if (rough) rec(c, out, t, 'swish', V.rough.swish * (0.35 + 0.65 * amt));
     }
-    function struck(c, out, nb, t, v, peak, fScale, crackScale) {
-      // the same slice of noise every time, so a strike is consistent (a struck object); levels then follow the strike size
-      const src = burstSrc(c, nb, t, v.off), ex = c.createGain();
-      ex.gain.setValueAtTime(0, t); ex.gain.linearRampToValueAtTime(1, t + 0.0003); ex.gain.exponentialRampToValueAtTime(0.001, t + 0.0003 + v.burst);
-      src.connect(ex);
-      const og = c.createGain(); envAD(og, t, 0.0003, peak, v.decay);
-      og.connect(out);
-      const fs = fScale || 1, ck = crackScale == null ? 1 : crackScale;
-      for (let i = 0; i < v.modes.length; i++) {
-        const m = v.modes[i], bp = c.createBiquadFilter(), mg = c.createGain();
-        // a narrow band passes little of a broadband burst, so each mode is scaled by Q/f (and burst length) to ring at m[2]
-        bp.type = 'bandpass'; bp.frequency.value = m[0] * fs; bp.Q.value = m[1]; mg.gain.value = m[2] * m[1] / m[0] * FEEL.sound.modeNorm * Math.sqrt(0.002 / v.burst);
-        ex.connect(bp); bp.connect(mg); mg.connect(og);
-      }
-      if (v.crack && ck > 0) { const hp = c.createBiquadFilter(), cg = c.createGain(); hp.type = 'highpass'; hp.frequency.value = 3000; cg.gain.value = v.crack * ck; ex.connect(hp); hp.connect(cg); cg.connect(og); }
-      src.stop(t + v.decay * 1.7 + 0.02);
-    }
-    function noiseVoice(c, out, nb, t, type, freq, q, attack, peak, decay, f2) {
-      const src = burstSrc(c, nb, t), f = c.createBiquadFilter(), g = c.createGain();
-      f.type = type; f.frequency.value = freq; f.Q.value = q; envAD(g, t, attack, peak, decay);
-      let a = f;
-      if (f2) { const b = c.createBiquadFilter(); b.type = f2.type; b.frequency.value = f2.freq; b.Q.value = 0.7; f.connect(b); a = b; }
-      src.connect(f); a.connect(g); g.connect(out); src.stop(t + attack + decay * 1.7 + 0.02);
-    }
-    // kind: 'driver' | 'wood' | 'iron' | 'wedge' | 'putt'; lie: S.*; amt: 0..1 strike size (putts: stroke length); pw: swing power (turf)
-    function voice(c, out, nb, t, kind, lie, amt, pw) {
-      const V = FEEL.sound, v = V[kind];
-      if (kind === 'putt') { struck(c, out, nb, t, v, v.gain * (v.min + (1 - v.min) * amt)); return; }
-      const loud = 0.35 + 0.65 * amt;
-      if (lie === S.SAND) {
-        const th = V.sand.thump, sp = V.sand.spray;
-        struck(c, out, nb, t, v, v.gain * loud * V.sand.click, V.rough.fScale, V.rough.crack);
-        noiseVoice(c, out, nb, t, 'lowpass', th.lp, 0.7, th.attack, th.gain * loud, th.decay);
-        noiseVoice(c, out, nb, t + 0.004, 'bandpass', sp.freq, sp.q, sp.attack, sp.gain * loud, sp.decay, { type: 'highpass', freq: sp.hp });
-        return;
-      }
-      const rough = lie === S.ROUGH;
-      struck(c, out, nb, t, v, v.gain * loud * (rough ? V.rough.click : 1), rough ? V.rough.fScale : 1, rough ? V.rough.crack : 1);
-      if (rough) { const w = V.rough.swish; noiseVoice(c, out, nb, t + 0.002, 'bandpass', w.freq, w.q, w.attack, w.gain * loud, w.decay); }
-      const u = V.turf, turf = kind === 'iron' ? 1 : kind === 'wedge' ? u.wedge : lie === S.TEE ? 0 : u.woods;
-      if (turf > 0) noiseVoice(c, out, nb, t + u.delay, 'bandpass', u.freq * (kind === 'wedge' ? u.wedgeUp : 1), u.q, u.attack, u.gain * turf * (0.3 + 0.7 * Math.min(1, pw)), u.decay, { type: 'lowpass', freq: u.lp });
-    }
-    function impact(kind, lie, amt, pw) { if (!ctx || !on) return; voice(ctx, master, noise, ctx.currentTime, kind, lie, amt, pw == null ? amt : pw); }
-    // tree, cup and rattle: struck like the impacts (a short noise burst through a few resonant modes), level by amt (0..1).
-    // The canopy adds a quiet leaf swish
-    function fxVoice(c, out, nb, t, kind, amt) {
-      const V = FEEL.sound, v = V[kind], a = clamp(amt == null ? 1 : amt, 0, 1);
-      struck(c, out, nb, t, v, v.gain * (v.min + (1 - v.min) * a));
-      if (kind === 'canopy') { const w = V.leaf; noiseVoice(c, out, nb, t + w.delay, 'bandpass', w.freq, w.q, w.attack, w.gain * (0.5 + 0.5 * a), w.decay); }
-    }
+    function impact(kind, lie, amt) { if (!ctx || !on) return; voice(ctx, master, ctx.currentTime, kind, lie, amt); }
+    function fxVoice(c, out, t, kind, amt) { const v = FEEL.sound[kind], a = clamp(amt == null ? 1 : amt, 0, 1); rec(c, out, t, kind, v.gain * (v.min + (1 - v.min) * a)); }
     // tests: render a voice into another context (an OfflineAudioContext), by default at t = 0.01 s
     function renderInto(c, kind, lie, amt, pw, t, dest) {
-      if (kind === 'canopy' || kind === 'trunk' || kind === 'cup' || kind === 'rattle') fxVoice(c, dest || c.destination, makeNoise(c), t == null ? 0.01 : t, kind, amt);
-      else voice(c, dest || c.destination, makeNoise(c), t == null ? 0.01 : t, kind, lie, amt, pw == null ? amt : pw);
+      const out = dest || c.destination, t0 = t == null ? 0.01 : t;
+      if (kind === 'land') landInto(c, out, t0, lie, amt);
+      else if (/^(canopy|trunk|cup|rattle|pin|lip|water)$/.test(kind)) fxVoice(c, out, t0, kind, amt);
+      else voice(c, out, t0, kind, lie, amt);
     }
 
     // ---- swing whoosh: starts at the club's reversal, follows club speed (rising to impact), falls through the follow-through
@@ -3353,13 +3660,12 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       if (!ctx) return;
       const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
       const t = ctx.currentTime + 0.02;
-      for (const k of ['driver', 'wood', 'iron', 'wedge', 'putt']) for (const lie of [S.TEE, S.FAIRWAY, S.ROUGH, S.SAND]) voice(ctx, sink, noise, t, k, lie, 0.8, 0.8);
-      for (const k of ['canopy', 'trunk', 'cup', 'rattle']) fxVoice(ctx, sink, noise, t, k, 0.8);
+      ready.then(() => { for (const k in recs) if (k !== 'birds' && k !== 'breeze') rec(ctx, sink, ctx.currentTime, k, 1); });
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.connect(f); f.connect(g); g.connect(sink);
       g.gain.setTargetAtTime(0, t, 0.01); f.frequency.setTargetAtTime(500, t, 0.01); s.start(t); s.stop(t + 0.05);
       setTimeout(() => sink.disconnect(), 1500);
     }
-    return { init, play, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
+    return { recs, ready, init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
   })();
 
   /* =================== game state =================== */
@@ -3367,8 +3673,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     mode: 'boot', hole: null, ball: new E.Ball(), strokes: 0, lie: S.TEE, aim: 0, club: 0,
     round: null, def: null, scores: [], holeIdx: 0, time: 0, timer: 0, acc: 0, ff: false, map: false,
     shot: null, prevPos: null, evq: [], preview: null, previewDirty: true, swing: null, aimDrag: null,
-    keys: {}, flash: null, birdT: 4, menuAng: 0, paused: false, lastPutt: false,
-    pendingShot: null, dip: null, timeScale: 1, sinkT0: 0, ip: { x: 0, y: 0, z: 0 }, bd: { x: 0, y: 0, z: 0 }, ipAlpha: 1, camOrbit: null, bprev: { x: 0, y: 0, z: 0, ok: false }, flashAt: null,
+    keys: {}, flash: null, menuAng: 0, paused: false, lastPutt: false,
+    pendingShot: null, after: [], hold: false, camFrom: null, sinkT0: 0, ip: { x: 0, y: 0, z: 0 }, bd: { x: 0, y: 0, z: 0 }, ipAlpha: 1, camOrbit: null, bprev: { x: 0, y: 0, z: 0, ok: false }, flashAt: null,
     ballCap: 1.5, capFrom: 1.5, capTo: 1.5, capT: 1, ballScale: 1,
     manual: false,
     // round 6: the pending press (before it becomes a swing or an aim drag), the aim coast, the beam's clock, look mode, the
@@ -3388,7 +3694,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (!PERF.on) return;
     let key = '', km = 0;
     for (let i = 0; i < PERF_KEYS.length; i++) { const v = PERF.cur[PERF_KEYS[i]]; if (v > km) { km = v; key = PERF_KEYS[i]; } }
-    if (PERF.log) { const row = { mode: G.mode, ms: frameMs, ts: G.timeScale }; for (const k of PERF_KEYS) row[k] = PERF.cur[k]; PERF.log.push(row); }
+    if (PERF.log) { const row = { mode: G.mode, ms: frameMs }; for (const k of PERF_KEYS) row[k] = PERF.cur[k]; PERF.log.push(row); }
     const r = PERF.ring[PERF.ri]; PERF.ri = (PERF.ri + 1) % PERF.ring.length;
     r.t = now; r.ms = frameMs; r.mode = G.mode; r.key = key; r.keyMs = km;
     for (let i = 0; i < PERF_KEYS.length; i++) PERF.cur[PERF_KEYS[i]] = 0;
@@ -3467,13 +3773,18 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   /* =================== rounds =================== */
   function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // round 8: the tour is E.TOUR (ten of the events, by their old ids, so old results still count). An event opens once the one before
+  // it, or any later one in an old save, has been passed; Augusta is open from the start
+  const TOUR = E.TOUR, AUGUSTA = TOUR[TOUR.length - 1];
+  const evNo = (i) => TOUR.indexOf(i) + 1;   // 0: an event the tour no longer lists
   function eventUnlocked(i) {
-    if (i === 0) return true;
-    const p = save.events[i - 1];
-    return !!(p && p.passed);
+    const k = TOUR.indexOf(i); if (k <= 0 || i === AUGUSTA) return true;
+    for (const e in save.events) if (+e !== AUGUSTA && +e >= TOUR[k - 1] && save.events[e].passed) return true;
+    return false;
   }
-  function highestUnlocked() { let k = 0; for (let i = 0; i < 24; i++) if (eventUnlocked(i)) k = i; return k; }
-  function totalStars() { let s = 0; for (const k in save.events) s += save.events[k].stars || 0; return s; }
+  function highestUnlocked() { let k = 0; for (const i of TOUR) if (i !== AUGUSTA && eventUnlocked(i)) k = i; return k; }
+  function nextEvent(i) { return TOUR.find((e) => e > i && e !== AUGUSTA); }
+  function totalStars() { let s = 0; for (const i of TOUR) s += (save.events[i] && save.events[i].stars) || 0; return s; }
 
   function defFor(kind, idx) {
     if (kind === 'tour') { const ev = E.EVENTS[idx]; return { kind, idx, seed: 'tour-' + idx, tier: ev.tier, course: ev.course }; }
@@ -3483,13 +3794,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     return { kind: 'quick', seed, tier: Math.min(9, 1.6 + hu * 0.36), course: Math.floor(Math.random() * Math.min(4, Math.floor(hu / 6) + 1)) };
   }
   function roundTitle(def) {
-    if (def.kind === 'tour') return 'Event ' + (def.idx + 1) + ' · ' + E.EVENTS[def.idx].name;
+    if (def.kind === 'tour') return (evNo(def.idx) ? 'Event ' + evNo(def.idx) + ' · ' : '') + E.EVENTS[def.idx].name;
     if (def.kind === 'daily') return 'Daily Round · ' + def.date + ' · ' + E.COURSES[def.course].name;
     return 'Quick Round · ' + E.COURSES[def.course].name;
   }
 
   function startRound(def, scores) {
     Snd.init();
+    if (def.course === E.REAL && !window.AugustaData) { alert('Augusta National has not finished downloading. Open the game once while online, then try again.'); return; }   // round 8: its data file didn't arrive
     G.def = def;
     G.round = E.makeRound(def.seed, def.tier, def.course);
     G.scores = scores ? scores.slice() : [];
@@ -3507,7 +3819,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     G.ball.place(G.hole, 0, 0.6);
     G.ball.path = [];
     G.strokes = 0; G.lie = S.TEE; G.map = false; G.lastPutt = null;
-    resetClub(); G.pendingShot = null; G.dip = null; G.bprev.ok = false; G.sinkS = null;
+    resetClub(); G.pendingShot = null; G.after.length = 0; G.hold = false; G.camFrom = null; G.bprev.ok = false; G.sinkS = null;
     addrReset();
     G.club = autoClub(); autoAim();
     lieDecal(null);
@@ -3543,7 +3855,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (CV.ci !== G.club) setupClub(G.club);
     CV.shot = { x: b.x, y: b.y, z: b.z, yaw: G.aim, off: clubBack() };
     if (CV.phase !== 'follow') setFollow(power);
-    const shotLie = G.lie;
+    const shotLie = G.lie, after = G.after; after.length = 0;
     save.shots = (save.shots || 0) + 1;
     G.strokes++;
     lieDecal(null);   // the lie decal goes as soon as the ball moves
@@ -3566,10 +3878,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       G.shot.stats = { putt: false, ball: sp.speed, speed: sp.speed * 2.23694 / smashFor(club), power: power * 100, back: sw ? sw.beta : null, through: sw ? sw.phi : null, slow: tempoMul < 0.96 };
       const pw = clamp(power, 0.1, 1.12);
       pBeg('Snd.play'); Snd.impact(flexClass(G.club), shotLie, clamp(sp.speed / 65, 0.2, 1), Math.min(pw, 1)); pEnd('Snd.play');
-      // weight: a brief slow-motion at contact (never a freeze) and debris off the turf
-      G.dip = { t0: G.time, min: lerp(FEEL.dip.at30, FEEL.dip.at100, clamp((Math.min(pw, 1) - 0.3) / 0.7, 0, 1)) };
-      pBeg('spawnDebris'); spawnDebris(shotLie, club, b.x, b.y - E.BALL_R, b.z, Math.sin(G.aim), Math.cos(G.aim), Math.min(pw, 1)); pEnd('spawnDebris');
-      pBeg('addDivot'); if (G.club >= 3 && (shotLie === S.FAIRWAY || shotLie === S.ROUGH || shotLie === S.TEE || shotLie === S.FRINGE)) addDivot(b.x, b.z, G.aim, Math.min(pw, 1)); pEnd('addDivot');
+      // round 8: the debris and the divot come on the next two frames (from where the ball was)
+      const x0 = b.x, y0 = b.y - E.BALL_R, z0 = b.z, aim = G.aim, pd = Math.min(pw, 1), dig = G.club >= 3 && (shotLie === S.FAIRWAY || shotLie === S.ROUGH || shotLie === S.TEE || shotLie === S.FRINGE);
+      after.push(() => { pBeg('spawnDebris'); spawnDebris(shotLie, club, x0, y0, z0, Math.sin(aim), Math.cos(aim), pd); pEnd('spawnDebris'); });
+      after.push(() => { pBeg('addDivot'); if (dig) addDivot(x0, z0, aim, pd); pEnd('addDivot'); });
       let shape = '';
       const ad = Math.abs(dev);
       if (perfect) shape = 'PURE';
@@ -3587,24 +3899,35 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     G.trEnd = null; G.trAim = null;
     G.ip.x = b.x; G.ip.y = b.y; G.ip.z = b.z;          // interpolation starts from the ball at rest
     tracer.begin(); tracer.end();
-    fillStats();
-    pBeg('toast/HUD'); showToast(G.shot.label, '', 1400, G.shot.putt ? '' : 'low');
-    updateHUD(true); pEnd('toast/HUD');
+    G.camFrom = { pos: cam.tPos.clone(), look: cam.tLook.clone(), fov: cam.tFov, t: 0 };
+    // the cards stay as they were in the swing until their turn (G.hold), then the popup after one frame's rest
+    G.hold = true;
+    after.push(() => { G.hold = false; pBeg('toast/HUD'); fillStats(); updateHUD(true); pEnd('toast/HUD'); }, null,
+      () => { pBeg('toast/HUD'); showToast(G.shot.label, '', 1400, G.shot.putt ? '' : 'low'); pEnd('toast/HUD'); });
     pEnd('takeShot');
   }
+
+  // round 8: what follows contact, one job a frame from the next frame on; all of it at once if the shot is over first
+  function stepAfter() { if (G.after.length) { const f = G.after.shift(); if (f) f(); } }
+  function flushAfter() { while (G.after.length) stepAfter(); }
 
   function handleEvents() {
     const q = G.evq;
     for (let i = 0; i < q.length; i++) {
       const e = q[i];
-      if (e.type === 'bounce') { if (e.impact > 1.6) Snd.play('thud', clamp(e.impact / 22, 0, 1)); }
+      if (e.type === 'bounce') {
+        const L = FEEL.land, b = G.ball, amt = clamp(e.impact / L.full, 0, 1);
+        if (e.impact > 1.6) Snd.land(e.surf, amt);
+        if (e.impact > L.puffMin && e.surf !== S.SAND && e.surf !== S.WATER) spawnPuff(e.surf, b.x, b.z, b.vx, b.vz, amt);
+        if (e.surf === S.GREEN && e.impact > L.markMin && !G.shot.marked) { G.shot.marked = true; addBallMark(b.x, b.z, b.vx, b.vz, amt); }
+      }
       else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; }
       else if (e.type === 'tree') {   // one sound per hit, at most one per treeGap s
         const SD = FEEL.sound;
         if (G.treeSndT == null || G.time - G.treeSndT >= SD.treeGap) { G.treeSndT = G.time; Snd.play(e.hard ? 'trunk' : 'canopy', clamp((e.vin || SD.treeVRef) / SD.treeVRef, 0, 1)); G.treeSnds = (G.treeSnds || 0) + 1; }
       }
       else if (e.type === 'lip') { Snd.play('lip'); if (e.sev > 0.35) showToast('LIP OUT', '', 1200); }
-      else if (e.type === 'water') Snd.play('splash');
+      else if (e.type === 'water') Snd.play('water');
       else if (e.type === 'holed') { G.sinkT0 = G.time; if (!G.sinkS) startSink(); }   // a dunk from the air; cup and rattle sounds come from the drop itself
     }
     q.length = 0;
@@ -3612,6 +3935,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   function shotEnded() {
     const b = G.ball, h = G.hole, shot = G.shot;
+    flushAfter();
     G.trEnd = G.time;
     if (b.state === 'holed') { holeOut(); return; }
     if (b.state === 'water') {
@@ -3777,57 +4101,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   // round 6: nothing is drawn on the course at rest or in the swing. While the aim is turned (drag, coast, keys or wheel) and
   // holdT s after, a soft beam runs from the ball along the aim, then fades over fadeT s. It is drawn along the aim itself while
-  // the camera's yaw catches up, so it leans the way you're turning. The Landing guide decides whether it ends in the ring
-  // round 7: while pulling (and until contact), with the Landing guide on, a ring on the course along the aim at the distance
-  // the power card shows: full swings the carry (lie and upgrades, no wind), putts the flat roll, on the drawn green. Here: where
-  // it is (world centre and radius); drawPowerRing draws it on the overlay canvas
-  const PR = { on: false, x: 0, z: 0, d: 0, r: 0, over: false, cx: 0, cy: 0, rx: 0, ry: 0, k: 1, n: 0, pts: new Float32Array(2 * 49), drawn: false };
-  function updatePowerRing() {
-    PR.on = false;
-    const s = G.swing, P = G.pendingShot, F = FEEL.ring;
-    const live = save.settings.guide && !G.paused && !G.map && !G.look && G.hole && ((G.mode === 'swing' && s) || (G.mode === 'impact' && P));
-    if (!live) return;
-    const pw = Math.min(s ? s.power : P.power, 1.12), putt = isPutter(), b = G.ball;
-    const d = putt ? puttRoll(pw) : pullCarry(pw);
-    if (d < (putt ? F.puttMinD : F.minD)) return;
-    PR.on = true; PR.d = d; PR.x = b.x + Math.sin(G.aim) * d; PR.z = b.z + Math.cos(G.aim) * d; PR.over = pw > 1; PR.putt = putt;
-    PR.r0 = Math.min(putt ? F.puttR : clamp(d * F.k, F.rMin, F.rMax), F.clear * d);
-  }
-  // the ring on the overlay canvas: draped points projected; widened to minPx across and to minAspect, clipped off the ball
-  function drawPowerRing() {
-    PR.drawn = false;
-    if (!PR.on) return;
-    const F = FEEL.ring, N = 48, P = PR.pts, lf = PR.putt ? F.puttLift : F.lift;
-    camera.updateMatrixWorld();
-    _v.set(PR.x, hFast(PR.x, PR.z) + lf, PR.z).project(camera); if (_v.z >= 1) return;
-    const cx = (_v.x * 0.5 + 0.5) * VW, cy = (0.5 - _v.y * 0.5) * VH;
-    // at least minPx across on screen: metres per px at the ring's distance
-    const cd = Math.max(0.5, camera.position.distanceTo(_w.set(PR.x, hFast(PR.x, PR.z), PR.z))), mpp = 2 * cd * Math.tan(camera.fov * D2R / 2) / VH;
-    const r = Math.min(Math.max(PR.r0, F.minPx * 0.5 * mpp), F.clear * PR.d);
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (let k = 0; k <= N; k++) {
-      const a = k / N * Math.PI * 2, x = PR.x + Math.cos(a) * r, z = PR.z + Math.sin(a) * r;
-      _v.set(x, hFast(x, z) + lf, z).project(camera); if (_v.z >= 1) return;
-      const px = (_v.x * 0.5 + 0.5) * VW, py = (0.5 - _v.y * 0.5) * VH; P[k * 2] = px; P[k * 2 + 1] = py;
-      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
-    }
-    const rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, kY = ry < F.minAspect * rx ? F.minAspect * rx / Math.max(ry, 0.01) : 1;
-    for (let k = 0; k <= N; k++) P[k * 2 + 1] = cy + (P[k * 2 + 1] - cy) * kY;   // widened about the true centre
-    PR.r = r; PR.cx = cx; PR.cy = cy; PR.rx = rx; PR.ry = ry * kY; PR.k = kY; PR.n = N + 1;
-    // never over the ball: clip its disc (+ ballPad) out of the drawing area
-    const bs = ballScreen(), bm = ballMesh, cdB = Math.max(0.05, camera.position.distanceTo(bm.position)), brpx = bm.scale.x / cdB * VH / (2 * Math.tan(camera.fov * D2R / 2)) + F.ballPad;
-    const PL = PALETTE;
-    fx.save();
-    fx.beginPath(); fx.rect(0, 0, VW, VH); fx.arc(bs[0], bs[1], brpx, 0, Math.PI * 2, true); fx.clip('evenodd');
-    fx.beginPath(); fx.moveTo(P[0], P[1]); for (let k = 1; k <= N; k++) fx.lineTo(P[k * 2], P[k * 2 + 1]); fx.closePath();
-    fx.lineJoin = 'round'; fx.globalAlpha = F.alpha;
-    fx.shadowColor = rgba(PL.green, F.edgeA); fx.shadowBlur = F.edgeBlur;
-    fx.strokeStyle = css(PR.over ? PL.warn : PL.cream); fx.lineWidth = F.linePx; fx.stroke();
-    fx.restore();
-    PR.drawn = true;
-  }
+  // the camera's yaw catches up, so it leans the way you're turning. The Landing guide decides whether it ends at the full-power
+  // landing spot. Round 8: no ring at its end and none while pulling; the distance is in the top-left card
   function updateAimVisuals() {
-    updatePowerRing();
     ring.begin();
     const B = FEEL.beam;
     G.beamT = (G.beamT == null ? 99 : G.beamT) + (G.lastDt || 0);
@@ -3849,12 +4125,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const P = G.preview;
       if (save.settings.guide && P) {
         drawBeam(Math.max(P.carry, B.start + 1), B.start, B.w0, B.wMax, B.step, B.lift, fade);
-        const rr = clamp(P.carry * 0.028, 1.5, 7);
-        drapeRing(ring, P.x, P.z, rr, Math.max(0.18, rr * 0.09));
       } else if (!save.settings.guide || PV.done) drawBeam(B.lenNoGuide, B.start, B.w0, B.wMax, B.step, B.lift, fade);
       else beam.mesh.visible = false;
     }
-    matRing.opacity = 0.95 * fade;
     ring.end();
   }
   // the beam from `start` m to `len` m along the aim: width w0 at the ball growing wK per m (at most wMax), soft edges, alpha
@@ -3944,6 +4217,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // round 6: the address ball's size factor: enough for ADDR.ballMinPx CSS px across at this camera distance, 1 .. ballMaxK
   function clubBack() { if (!isPutter()) return 0; const k = Math.max(1, G.ballScale || 1); return E.BALL_R * (Math.sqrt(2 * k - 1) - 1); }   // putts only (round 7 Task 2)
   function addrBallK(cd) { const px = 2 * E.BALL_R / Math.max(cd, 0.1) * VH / (2 * Math.tan(camera.fov * D2R / 2)); return clamp(ADDR.ballMinPx / px, 1, ADDR.ballMaxK); }
+  // the drawn turn (rad) for a ball rolling d m this frame: its drawn size's real roll, easing to FEEL.spinMax rad/s (round 8)
+  function rollTurn(d, dt) { const m = FEEL.spinMax * Math.max(dt || 0, 1e-3); return m * Math.tanh(d / (E.BALL_R * Math.max(1, G.ballScale || 1)) / m); }
   function updateBallVisual(sdt) {
     const b = G.ball, h = G.hole, bd = G.bd;
     const show = G.mode !== 'menu';
@@ -3958,7 +4233,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         const w = Math.hypot(b.wx, b.wy, b.wz);
         if (w > 1) { _ax.set(b.wx / w, b.wy / w, b.wz / w); _q.setFromAxisAngle(_ax, Math.min(w, 40) * (sdt != null ? sdt : G.lastDt)); ballMesh.quaternion.premultiply(_q); }
       } else if (d > 1e-5 && d < 2 && b.state !== 'holed') {
-        _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, d / E.BALL_R); ballMesh.quaternion.premultiply(_q);
+        _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q);
       }
     }
     p.x = bd.x; p.y = bd.y; p.z = bd.z; p.ok = true;
@@ -3976,7 +4251,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       shadowMesh.visible = false;
       // roll the ball by the way it moved
       const dx = q.x - q.px, dz = q.z - q.pz, d = Math.hypot(dx, dz);
-      if (d > 1e-6) { _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, d / E.BALL_R); ballMesh.quaternion.premultiply(_q); }
+      if (d > 1e-6) { _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q); }
       q.px = q.x; q.pz = q.z;
       // the green's drawn relief fades out as the ball drops below the rim (the cup is drawn flat at the pin's height)
       let yd = q.y + visOff(q.x, q.z, 0) * E.smoothstep(0, q.rd, q.y - q.rimY);
@@ -4059,6 +4334,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function sinkHit(q, kind, v) {
     const H = FEEL.holeOut;
     q.hits.push([+(q.t * 1000).toFixed(1), kind, +v.toFixed(3)]);
+    if (kind === 'pole') Snd.play('pin', clamp(v / 2, 0, 1));   // round 8: the flagstick has its own sound
     if (q.first) { q.first = false; q.lastHitT = q.t; Snd.play('cup', clamp(v / 1.5, 0, 1)); return; }
     if (v >= H.rattleMin && q.t - q.lastHitT >= H.rattleGap) { q.lastHitT = q.t; q.rattles++; Snd.play('rattle', clamp(v / 0.8, 0, 1)); }
   }
@@ -4341,6 +4617,15 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     cam.tLook.set(bd.x + dx * 8, bd.y - 1, bd.z + dz * 8);
     cam.k = 3.2;
   }
+  // round 8: after contact the camera's target eases from the address view to the flight view instead of jumping there: the
+  // position and look point (putts: the look point only jumped, from far down the line to the ball) and the field of view
+  function easeCam() {
+    const F = G.camFrom; if (!F) return;
+    const C = FEEL.contact, putt = G.shot && G.shot.putt; F.t += G.lastDt || 0;
+    const e = putt ? E.smoothstep(0, C.puttEase, F.t) : E.smoothstep(C.camHold, C.camHold + C.camEase, F.t);
+    if (e >= 1) { G.camFrom = null; return; }
+    cam.tPos.lerpVectors(F.pos, cam.tPos, e); cam.tLook.lerpVectors(F.look, cam.tLook, e); cam.tFov = lerp(F.fov, cam.tFov, e);
+  }
   // critically damped spring, solved exactly for a target held over dt: x = T + (d + (v + w d) t) e^-wt. The velocity carries
   // across target changes, so every camera move eases in and out; it is stable at any frame time
   function springAxis(x, v, T, w, dt) {
@@ -4420,21 +4705,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (G.paused) { updateCamera(dt); return; }
     swayAmt.value = 0.35 + h.wind.speed * 0.12;
     updateClouds(dt);
-    // contact slow-motion: the time scale dips at contact and eases back
-    let ts = 1;
-    if (G.dip) {
-      // eases in over easeIn s (1 -> min), back out over dur s; never more than maxStep per frame
-      const D = FEEL.dip, t = G.time - G.dip.t0;
-      if (t >= D.easeIn + D.dur) G.dip = null;
-      else ts = t < D.easeIn ? lerp(1, G.dip.min, E.smoothstep(0, D.easeIn, t)) : lerp(G.dip.min, 1, E.smoothstep(0, D.dur, t - D.easeIn));
-      ts = clamp(ts, G.timeScale - D.maxStep, G.timeScale + D.maxStep);
-    }
-    G.timeScale = ts;
-    const sdt = dt * ts; G.sdt = sdt;
+    const sdt = dt; G.sdt = sdt;   // round 8: no slow motion, the shot always runs in real time
+    stepAfter();
     // the club steps before the mode logic so a contact this frame starts the ball flying this frame
     updateClub(sdt);
     // ambient birds
-    G.birdT -= dt; if (G.birdT < 0) { G.birdT = 5 + Math.random() * 9; if (G.mode !== 'menu') Snd.play('bird'); }
 
     cam.tFov = ADDR.fov0;   // the address and intro cameras set their own fov below
     switch (G.mode) {
@@ -4489,11 +4764,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
           if (st !== 'air' && st !== 'roll') { shotEnded(); break; }
         }
         ballInterp();
-        if (G.mode === 'flight' && (G.shot.putt || G.ball.t > 0.45)) flightCam();
+        if (G.mode === 'flight') { flightCam(); easeCam(); }
         break;
       }
       case 'settle': {
-        flightCam();
+        flightCam(); easeCam();
         G.timer -= dt;
         if (G.timer <= 0) nextShot();
         break;
@@ -4901,7 +5176,6 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     drawPinMarker();
     const L = swingLen();
     drawFan(dt, L);
-    if (!G.noPowerRing) drawPowerRing();   // round 7 (G.noPowerRing: tests only)
     const PL = PALETTE, cream = css(PL.cream), green = css(PL.green), yellow = css(PL.yellow), warn = css(PL.warn);
     if (G.mode === 'aim' && !G.map && !G.look) {
       // round 6: the chevron under the ball at every address (the only hint), where a full pull from it fits above the bottom
@@ -4959,7 +5233,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
   function hudVis() {
-    const on = hudOn, m = G.mode, look = !!G.look;
+    const on = hudOn, m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     const strip = on && !!(G.shot && G.shot.stats) && (m === 'flight' || m === 'settle');
     hudSet('hudTop', 'hidden', !(on && !look && !strip));
     hudSet('hudStats', 'hidden', !strip);
@@ -5006,11 +5280,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   const CLUB_SHORT = { DR: 'D', PT: 'P' };
   // round 5: power in the lie card while swinging (every frame; DOM writes only when a value changes); back to the lie at contact
   function updatePowerCard() {
-    const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot));
+    const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot));
     hudSet('lieChip', 'class', 'card info' + (on ? ' power' : ''));
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
-    const pw = Math.min(G.swing ? G.swing.power : G.pendingShot.power, 1.12), club = E.CLUBS[G.club];
+    const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
     hudSet('pwPct', 'class', 'brandtxt num' + (pw > 1 ? ' over' : ''));
     if (club.putter) {
       // round 6: the flat roll this pull gives (big) and, smaller, the last putt on this hole
@@ -5024,7 +5298,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function updateHUD(force) {
     if (!G.hole || !G.round) return;
     const now = performance.now();
-    if (!force && now - hudT < 120) return;
+    if (!force && (now - hudT < 120 || G.hold)) return;
     hudT = now;
     pBeg('updateHUD');
     const h = G.hole;
@@ -5134,12 +5408,12 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function renderMenu() {
     $('mCoins').textContent = save.coins;
     const st = totalStars();
-    $('mStars').textContent = st ? '★ ' + st + ' of 72 stars' : '';
+    $('mStars').textContent = st ? '★ ' + st + ' of ' + TOUR.length * 3 + ' stars' : '';
     const r = save.round;
     $('mContinue').hidden = !r;
     if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + (r.scores.length + 1);
     const hu = highestUnlocked();
-    $('mTourSub').textContent = 'Event ' + (hu + 1) + ' of 24';
+    $('mTourSub').textContent = 'Event ' + evNo(hu) + ' of ' + TOUR.length;
     const dk = todayStr(), db = save.daily[dk];
     $('mDailySub').textContent = db ? 'Today ' + relStr(db.rel) : 'New course every day';
     const upgN = save.upg.power + save.upg.control + save.upg.spin;
@@ -5151,12 +5425,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   function renderTour() {
     const box = $('tourList'); box.innerHTML = '';
-    for (let c = 0; c < 4; c++) {
+    for (const c of [E.REAL, 0, 1, 2, 3]) {
+      const evs = TOUR.filter((i) => E.EVENTS[i].course === c);
       const sec = document.createElement('div'); sec.className = 'course';
-      let starsC = 0; for (let i = c * 6; i < c * 6 + 6; i++) starsC += (save.events[i] && save.events[i].stars) || 0;
-      sec.innerHTML = '<h3>' + E.COURSES[c].name + '<small>★ ' + starsC + ' / 18</small></h3>';
+      let starsC = 0; for (const i of evs) starsC += (save.events[i] && save.events[i].stars) || 0;
+      sec.innerHTML = '<h3>' + E.COURSES[c].name + '<small>★ ' + starsC + ' / ' + evs.length * 3 + '</small></h3>';
       const grid = document.createElement('div'); grid.className = 'evgrid';
-      for (let i = c * 6; i < c * 6 + 6; i++) {
+      for (const i of evs) {
         const ev = E.EVENTS[i], rec = save.events[i], un = eventUnlocked(i);
         const r = E.makeRound('tour-' + i, ev.tier, ev.course);
         const btn = document.createElement('button'); btn.className = 'ev'; btn.disabled = !un;
@@ -5164,8 +5439,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         const dots = Math.round(1 + (ev.tier - 1) / 8.3 * 4);
         let dh = ''; for (let k = 0; k < 5; k++) dh += '<i class="' + (k < dots ? 'on' : '') + '"></i>';
         btn.innerHTML =
-          '<div class="top"><span class="no num">' + (i + 1) + '</span><span class="stars">' + '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span></span></div>' +
-          '<div class="nm">' + ev.name.replace(E.COURSES[c].name + ' ', '') + '</div>' +
+          '<div class="top"><span class="no num">' + evNo(i) + '</span><span class="stars">' + '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span></span></div>' +
+          '<div class="nm">' + (i === AUGUSTA ? '18 holes' : ev.name.replace(E.COURSES[c].name + ' ', '')) + '</div>' +
           '<div class="rw"><span>Par ' + r.par + ' · cut <b>' + relStr(ev.cutRel) + '</b></span><span class="diff">' + dh + '</span></div>' +
           '<div class="rw"><span>' + (un ? (rec ? 'Best <b>' + relStr(rec.best - r.par) + '</b>' : 'Not played') : 'Locked') + '</span></div>';
         btn.addEventListener('click', () => { if (un) beginRound(defFor('tour', i)); });
@@ -5202,19 +5477,23 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   function cardTable(el, upto) {
     const holes = G.round.holes;
-    let h1 = '<tr><th>HOLE</th>', h2 = '<tr><td>PAR</td>', h3 = '<tr><td>SCORE</td>';
-    let pt = 0, st = 0;
-    holes.forEach((hc, i) => {
-      h1 += '<th>' + (i + 1) + '</th>'; h2 += '<td>' + hc.par + '</td>'; pt += hc.par;
-      const s = G.scores[i];
-      if (s != null && i < upto) {
-        st += s; const r = s - hc.par;
-        const cls = s === 1 || r <= -2 ? 'b2' : r === -1 ? 'b1' : r === 1 ? 'o1' : r >= 2 ? 'o2' : '';
-        h3 += '<td><span class="mk ' + cls + '">' + s + '</span></td>';
-      } else h3 += '<td><span class="mk">·</span></td>';
-    });
-    h1 += '<th>TOT</th></tr>'; h2 += '<td>' + pt + '</td></tr>'; h3 += '<td class="tot">' + (st || '–') + '</td></tr>';
-    el.innerHTML = h1 + h2 + h3;
+    let html = '', pt = 0, st = 0; el.classList.toggle('nine', holes.length > 9);
+    for (let i0 = 0; i0 < holes.length; i0 += 9) {   // round 8: 18 holes go in two nines
+      let h1 = '<tr><th>HOLE</th>', h2 = '<tr><td>PAR</td>', h3 = '<tr><td>SCORE</td>', p9 = 0, s9 = 0;
+      holes.slice(i0, i0 + 9).forEach((hc, k) => {
+        const i = i0 + k;
+        h1 += '<th>' + (i + 1) + '</th>'; h2 += '<td>' + hc.par + '</td>'; p9 += hc.par;
+        const s = G.scores[i];
+        if (s != null && i < upto) {
+          s9 += s; const r = s - hc.par;
+          const cls = s === 1 || r <= -2 ? 'b2' : r === -1 ? 'b1' : r === 1 ? 'o1' : r >= 2 ? 'o2' : '';
+          h3 += '<td><span class="mk ' + cls + '">' + s + '</span></td>';
+        } else h3 += '<td><span class="mk">·</span></td>';
+      });
+      pt += p9; st += s9; const last = i0 + 9 >= holes.length;
+      html += h1 + '<th>' + (last ? 'TOT' : 'OUT') + '</th></tr>' + h2 + '<td>' + (last ? pt : p9) + '</td></tr>' + h3 + '<td class="tot">' + ((last ? st : s9) || '–') + '</td></tr>';
+    }
+    el.innerHTML = html;
   }
 
   function showCard() {
@@ -5251,9 +5530,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       if (newStars) { save.coins += newStars * 60; earn.push(['New stars ×' + newStars, newStars * 60]); }
       save.events[def.idx] = { best: Math.min(prev.best, total), stars: Math.max(prev.stars, stars), passed: prev.passed || made };
       ok = made;
-      verdict = made ? (def.idx < 23 ? 'Made the cut. Event ' + (def.idx + 2) + ' unlocked.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
-      $('resNext').hidden = !(made && def.idx < 23);
-      $('resEvent').textContent = 'Event ' + (def.idx + 1) + ' · ' + ev.name + ' · cut ' + relStr(ev.cutRel);
+      verdict = made ? (nextEvent(def.idx) ? 'Made the cut. Event ' + evNo(nextEvent(def.idx)) + ' unlocked.' : def.idx === AUGUSTA ? 'Made the cut.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
+      $('resNext').hidden = !(made && nextEvent(def.idx));
+      $('resEvent').textContent = roundTitle(def) + ' · cut ' + relStr(ev.cutRel);
     } else if (def.kind === 'daily') {
       const prev = save.daily[def.date];
       if (!prev) { save.coins += 100; earn.push(['First daily round today', 100]); }
@@ -5277,7 +5556,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     Snd.play(ok ? 'fanfare' : 'sad');
     G.mode = 'card';
   }
-  $('resNext').addEventListener('click', () => { if (G.def && G.def.kind === 'tour') beginRound(defFor('tour', G.def.idx + 1)); });
+  $('resNext').addEventListener('click', () => { if (G.def && G.def.kind === 'tour') beginRound(defFor('tour', nextEvent(G.def.idx))); });
   $('resAgain').addEventListener('click', () => {
     const d = G.def;
     beginRound(d.kind === 'quick' ? defFor('quick') : d.kind === 'daily' ? defFor('daily') : defFor('tour', d.idx));
@@ -5371,7 +5650,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   // debug hook for automated checks
   window.__tempo = { brandFont: () => G.brandFont, G, E, startRound, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
-    state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: G.timeScale, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
+    state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },
       phi: G.phi, beta: G.beta, ballVis: G.ballVis || 0, fanA: G.fanA || 0, flexG: CV.flexG, flexTau: CV.flexTau, addr: G.club != null ? addrFor(G.club) : null,
@@ -5382,7 +5661,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },
     // round 7: the pull -> power curve, the carry the card and ring show, the live ring (state and the points drawn), the putter's set-back
-    hFast, pullPower, pullCarry, powerRing: () => (PR.on ? Object.assign({}, PR, { pts: Array.from(PR.pts.subarray(0, PR.n * 2)) }) : null), clubBack, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),
+    hFast, pullPower, pullCarry, clubBack, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),
     // round 7: the putting ball's drawn scale (FEEL and now), the green tint in use, the long clubs' drawn plane steepening now (deg)
     puttBall: () => ({ k: FEEL.ballGreenK, now: G.ballScale }), tint: () => ({ tintA: greenTint.uTintA.value, tintH: greenTint.uTintH.value }), swingSteep: () => CV.stD || 0 };
 })();

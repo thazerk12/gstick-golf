@@ -8,7 +8,7 @@ const OUT = process.argv[2] || '/tmp/app4', ROOT = path.join(__dirname, '..');
 fs.mkdirSync(OUT, { recursive: true });
 // a copy of the app we can change to stand in for "next round"
 const SITE = path.join(OUT, 'site'); fs.rmSync(SITE, { recursive: true, force: true }); fs.mkdirSync(SITE, { recursive: true });
-for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'three.min.js', '.nojekyll', 'icons', 'splash']) fs.cpSync(path.join(ROOT, f), path.join(SITE, f), { recursive: true });
+for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'augusta.js', 'sounds.js', '.nojekyll', 'icons', 'splash']) fs.cpSync(path.join(ROOT, f), path.join(SITE, f), { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   let u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -50,6 +50,13 @@ const FACES = [['Archivo', 'normal', 400, 'archivo-latin-400-normal.woff2'], ['A
     T.save().seenHow = true; T.startRound({ kind: 'quick', seed: 'offline', tier: 2, course: 0 }); G.manual = true;
     for (let i = 0; i < 240; i++) T.tick(1 / 60, false); G.club = 0; T.takeShot(1, 0, 1, 0); let n = 0; while (G.mode === 'flight' && n++ < 2000) T.tick(1 / 60, false); for (let i = 0; i < 200; i++) T.tick(1 / 60, false); T.tick(1 / 60, true);
     return { mode: G.mode, ballMovedM: +Math.hypot(G.ball.x, G.ball.z).toFixed(1), fraunces: f, controlled: !!navigator.serviceWorker.controller, online: navigator.onLine };
+  });
+  // round 8: with the network off every recording decodes, and Augusta National (its own data file) loads and plays
+  res.offlineRound8 = await page.evaluate(async () => {
+    const T = window.__tempo, G = T.G; await T.Snd.ready; const clips = Object.keys(T.Snd.recs).length;
+    T.startRound({ kind: 'tour', idx: 24, seed: 'tour-24', tier: T.E.EVENTS[24].tier, course: 4 }); G.manual = true; for (let i = 0; i < 300 && G.mode !== 'aim'; i++) { G.timer = 9; T.tick(1 / 60, false); }
+    const n0 = G.holeIdx; T.takeShot(1, 0, 1, 0); let n = 0; while (G.mode !== 'flight' && n++ < 200) T.tick(1 / 60, false); n = 0; while (G.mode === 'flight' && n++ < 2000) T.tick(1 / 60, false);
+    return { clips, holes: G.round.holes.length, hole: n0 + 1, ballMovedM: +Math.hypot(G.ball.x, G.ball.z).toFixed(1), online: navigator.onLine };
   });
   res.offline.fontRequestsWhileOffline = fontHits - hitsBefore;
   await page.screenshot({ path: path.join(OUT, 'offline_game.png') });

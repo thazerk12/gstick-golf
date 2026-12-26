@@ -46,7 +46,7 @@ const OUT = path.dirname(OUTF);
     let bendV = CV.bend, hitV = CV.hit;
     Object.defineProperty(CV, 'hit', { configurable: true, get: () => hitV, set: (v) => {
       hitV = v;
-      if (v === false) { R.inLoop = true; R.j = 0; R.ts = G.timeScale; }
+      if (v === false) { R.inLoop = true; R.j = 0; R.ts = G.timeScale || 1; }
       else if (R.inLoop && R.hitT == null) R.hitT = R.frame0 + Math.min((R.j + 1) / 240, FD * R.ts) / R.ts;
     } });
     Object.defineProperty(CV, 'bend', { configurable: true, get: () => bendV, set: (v) => {
