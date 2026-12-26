@@ -3674,7 +3674,7 @@
   }
   function runFrame(dt, draw) {
     try { update(dt); } catch (e) { console.error(e); }
-    if (draw) { sky.position.copy(camera.position); pBeg('render'); renderer.render(scene, camera); pEnd('render'); }
+    if (draw && !menuCovers()) { sky.position.copy(camera.position); pBeg('render'); renderer.render(scene, camera); pEnd('render'); }
     pBeg('drawFX'); drawFX(dt); pEnd('drawFX');
   }
   // headless tests drive frames by hand with a fixed dt
@@ -4432,7 +4432,20 @@
   /* =================== screens =================== */
   const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
-  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; }
+  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; }
+  // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
+  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && !menuEl.hidden;
+  // the menu's paper grain: a 128 px tile of soft dark specks, made once (no image file, no blend mode)
+  (function menuGrain() {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d'); if (!x) return;
+      const im = x.createImageData(128, 128);
+      for (let i = 0; i < im.data.length; i += 4) { const v = Math.random(); im.data[i] = 70; im.data[i + 1] = 52; im.data[i + 2] = 36; im.data[i + 3] = v < 0.5 ? 0 : Math.round((v - 0.5) * 70); }
+      x.putImageData(im, 0, 0);
+      $('mGrain').style.backgroundImage = 'url(' + c.toDataURL() + ')';
+    } catch (e) { /* no canvas: no grain */ }
+  })();
 
   function goMenu() {
     G.paused = false;
@@ -4444,14 +4457,15 @@
   function renderMenu() {
     $('mCoins').textContent = save.coins;
     const st = totalStars();
-    $('mStars').textContent = st ? '★ ' + st + ' of ' + TOUR.length * 3 + ' stars' : '';
+    $('mStars').textContent = st;
     const r = save.round;
     $('mContinue').hidden = !r;
+    $('mTour').classList.toggle('primary', !r);   // round 14.1: with no round to continue, the Tour is the big gold button
     if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + (r.scores.length + 1);
     const hu = highestUnlocked();
     $('mTourSub').textContent = 'Event ' + (CHAIN.indexOf(hu) + 1) + ' of ' + CHAIN.length;
-    const dk = todayStr(), db = save.daily[dk];
-    $('mDailySub').textContent = db ? 'Today ' + relStr(db.rel) : 'New course every day';
+    // round 14.1: Daily Round is off the menu. Its round kind stays (defFor, roundTitle, finishRound), so a daily round
+    // saved before the update still continues and scores, and save.daily stays in the save
     { const d = B.slotClub(save.eq, 'DR') || B.slotClub(save.eq, B.SLOTS.find((s2) => B.slotClub(save.eq, s2))), h = d && B.HEAD[d.item];
       const n = B.SLOTS.filter((s2) => save.eq.bag[s2]).length;
       $('mBagSub').textContent = n + ' clubs · ' + Math.round(save.eq.ss) + ' mph' + (h && h.maker === 'uskids' ? ' · U.S. Kids' : h && h.maker === 'house' ? ' · House set' : ''); }
@@ -4797,7 +4811,9 @@
   // menu buttons
   $('mContinue').addEventListener('click', () => { Snd.init(); if (save.round) startRound(save.round.def, save.round.scores); });
   $('mTour').addEventListener('click', () => { Snd.init(); Snd.play('tick'); renderTour(); showScreen('scrTour'); });
-  $('mDaily').addEventListener('click', () => beginRound(defFor('daily')));
+  // round 14.1: settings (sound, units, landing guide) sit behind the menu's gear
+  $('mSet').addEventListener('click', () => { Snd.init(); Snd.play('tick'); $('mSetBox').hidden = !$('mSetBox').hidden; });
+  $('mSetClose').addEventListener('click', () => { Snd.play('tick'); $('mSetBox').hidden = true; });
   $('mQuick').addEventListener('click', () => beginRound(defFor('quick')));
   $('mShop').addEventListener('click', () => { Snd.init(); Snd.play('tick'); renderShop(); showScreen('scrShop'); });
   $('mHow').addEventListener('click', () => { Snd.init(); $('howGo').hidden = true; G.howFrom = 'menu'; showScreen('scrHow'); });

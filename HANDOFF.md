@@ -1,10 +1,10 @@
-# G$tick Golf: engineering handoff (after beta round 14)
+# G$tick Golf: engineering handoff (after beta round 14.1)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
 - **Live site:** https://thazerk12.github.io/gstick-golf/ (GitHub Pages, from the root of `main` in `thazerk12/gstick-golf`). It installs to the iPhone home screen as an app.
 - **Outside loads:** only Google Fonts (Archivo, Big Shoulders Display, and Fraunces italic 900, opsz 9, SOFT 50, WONK 1). three.js r128 ships with the site.
-- **The game:** plays end to end: a 25-event tour (nine 6-hole events and sixteen real courses: The Little Course (nine par 3s), Legends North and South, Franklin Bridge, Santaluz, Royal Melbourne West and Composite, Grey Oaks Palm, Sage Valley, Torrey Pines North and South, TPC Sawgrass, the Old Course, Pebble Beach, Cypress Point, Augusta National), a daily round, quick rounds, a pro shop, scorecards and a local save. The save key is still `tempo-golf-v1`.
+- **The game:** plays end to end: a 25-event tour (nine 6-hole events and sixteen real courses: The Little Course (nine par 3s), Legends North and South, Franklin Bridge, Santaluz, Royal Melbourne West and Composite, Grey Oaks Palm, Sage Valley, Torrey Pines North and South, TPC Sawgrass, the Old Course, Pebble Beach, Cypress Point, Augusta National), quick rounds (round 14.1 took Daily Round off the menu), a pro shop, scorecards and a local save. The save key is still `tempo-golf-v1`.
 
 ## Files
 
@@ -140,7 +140,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 - Cream cards on the course; the PURE toast. No swing meter (round 5).
 - **Flight (round 6):** from contact to the next address five small stat cards (`#hudStats`: clubhead speed = launch ball speed ÷ `FEEL.stats.smash`, power, back β, through φ, tempo; putts: power in ft and through) replace the top cards. A distance label rides above the ball (`drawDistLabel`, `FEEL.label`). A fast-forward button (hold) at the top right while the ball moves. `hudVis` decides what shows.
 - **Transient cards (round 5):** the toast and the popup sit in the band under the HUD cards (top inset + 166 px), one at a time (`hideTransients`). The contact toast shows above the bottom buttons while the ball is in the air (`#toast.low`). Toasts clear when the next address starts.
-- **Version label:** `#verLabel` on the main menu, bottom right ("Round 14"). Bump it every round.
+- **Version label:** `#verLabel` on the main menu, bottom right ("Round 14.1"). Bump it every round. Round 14.1 moved it into the clubhouse menu (`#scrMenu #verLabel`).
 - **Score popup (`#banner`, round 4):** the PURE toast's card, with a yellow underline under par and a warn one over par. The hole-number intro uses the same element.
 - **Hole card and results (`#scrCard`, `#scrResults`, round 4):**
   - a cream panel on a dim green backdrop;
@@ -289,6 +289,16 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Screens:** `#scrShop` (`renderShop`, `SH` state: category, maker, the open card and its picks), `#scrBag` (`renderBag`, rows, locker), `#scrNotice`. Menu button `mBag`.
 - **Callouts:** `yank` ("Yanked it", `FEEL.callout.yank*`): a full swing pulled ≥ 6% past full, at contact before slice / hook; a putt at full putting pull that runs ≥ 3 m long, or pulled left (dev ≥ 0.45) finishing left of the line. It blocks the cart-ride line for that shot.
 - **Tests:** `test/stubdom14.js` boots the real game in plain Node with a hand-made DOM (no installs); `test/bag14.js` (44 checks: carries, migration, Continue, shop, bag, prize, speed, yank, putters); `test/starter14.js` (the bot on event 1 with the kids set and the House set). `test/jsdom14.js` (the real page's shop and bag buttons over `test/node13_1.js`, which now also loads `equipment.js` and `bag.js` and takes `opts.storage`; jsdom 26 + canvas: `NODE_MODS=<node_modules> node test/jsdom14.js`).
+
+## Round 14.1 (the clubhouse menu; read before touching the main menu)
+
+- **Look:** Taylor's pick from the mockups in the project's `gstick-golf/menu/` (look E, first version; mockup source in `mockup-src/lookE.js`). Flat fills, one ink outline (`--ink` #13221a), a paper grain tile made once at boot (`#mGrain`, a 128 px canvas of soft specks; no image file, no blend mode). Fraunces for the sign only, Archivo for the buttons.
+- **Markup (`#scrMenu` > `.cm`):** `.cm-top` (the window: inline SVG scene `.cm-view`, mullions, transom, jambs, counter, mug, card, trophy SVG `.cm-trophy`, sign `.cm-sign` with the old `h1.logo`, top bar `.cm-bar` with `#mCoins`, `#mStars`, `#mHow`, `#mSet`) and `.cm-front` (`#mContinue`, `#mTour`, `#mQuick`, `.cm-row` with `#mBag`, `#mShop`). Settings sheet `#mSetBox` (`#tSound`, `#tUnits`, `#tGuide`, `#mSetClose`); `showScreen` closes it. Every old id except `mDaily` / `mDailySub` is kept.
+- **Layout:** a flex column; the window takes the spare height (min 250 px), the buttons their own. `max-height: 700px` tightens the buttons; `max-width: 380px` the Bag / Pro Shop pair; landscape under 560 px tall goes side by side; wider than 560 px the column sits on the wood wall.
+- **Animation:** CSS only (`cmWave` flag, `cmDrift` clouds, `cmDusk` + `cmSun` light), off under prefers-reduced-motion.
+- **Rendering:** `runFrame` skips `renderer.render` while `menuCovers()` (mode 'menu' and `#scrMenu` shown). The flyover camera still runs, so the other screens show a moving course.
+- **Daily Round:** off the menu only. `defFor('daily')`, `roundTitle` and `finishRound` keep the kind so a saved daily round continues; `save.daily` stays.
+- **Test:** `test/menu14_1.js` (see the round 14.1 report).
 
 ## Known gaps and next candidates
 
