@@ -138,7 +138,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 - Cream cards on the course; the PURE toast. No swing meter (round 5).
 - **Flight (round 6):** from contact to the next address five small stat cards (`#hudStats`: clubhead speed = launch ball speed ÷ `FEEL.stats.smash`, power, back β, through φ, tempo; putts: power in ft and through) replace the top cards. A distance label rides above the ball (`drawDistLabel`, `FEEL.label`). A fast-forward button (hold) at the top right while the ball moves. `hudVis` decides what shows.
 - **Transient cards (round 5):** the toast and the popup sit in the band under the HUD cards (top inset + 166 px), one at a time (`hideTransients`). The contact toast shows above the bottom buttons while the ball is in the air (`#toast.low`). Toasts clear when the next address starts.
-- **Version label:** `#verLabel` on the main menu, bottom right ("Round 12.1"). Bump it every round.
+- **Version label:** `#verLabel` on the main menu, bottom right ("Round 12.2"). Bump it every round.
 - **Score popup (`#banner`, round 4):** the PURE toast's card, with a yellow underline under par and a warn one over par. The hole-number intro uses the same element.
 - **Hole card and results (`#scrCard`, `#scrResults`, round 4):**
   - a cream panel on a dim green backdrop;
@@ -245,6 +245,7 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - `showToast` takes a fifth argument `cls` ('pure' keeps the yellow underline when the headline is a callout); a headline over 14 characters gets `.q.long` (24 px, balanced wrap).
 - `G.shot` also stores `sy` (start height, for the thin rule), `tempo`, `shape` and `calls`. Nothing is saved; the save format is unchanged.
 - `__tempo.CALLOUTS`, `__tempo.callout`, `__tempo.calloutLast()`. Test: `test/callouts12.js`.
+- **Round 12.2:** pure lines need `FEEL.callout.purePow` / `purePath` on top of the PURE label; stuck scales with the start distance (`stuckK`, `stuckMin`, `stuckMax`). Updates: `sw.js` fetches the page with `cache: 'no-cache'`; the page's service-worker script (in `build.py`) calls `update()` when the app returns to the foreground and reloads on the main menu once a new worker takes over. Test: `test/resume12.js`.
 
 ## Known gaps and next candidates
 
