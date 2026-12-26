@@ -183,6 +183,7 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #toast .q.pure .lab { text-decoration: underline var(--yellow) 4px; text-underline-offset: 5px; }
 #toast .q.pen, #toast .q .tag.pen { color: var(--warn); }   /* warn on cream is 4.5:1 */
 #toast .q .tag { font-size: 20px; }
+#toast .q.long { font-size: 24px; text-wrap: balance; }   /* round 12: a long callout ("YOU'RE AN ABSOLUTE STICK PIECE") wraps to two lines at 360 px */
 #toast .d { font-size: 13px; font-weight: 600; }
 /* score popup (round 4): the PURE toast's card and motion; the word in the brand face, yellow underline under par, warn over */
 #banner {
@@ -475,7 +476,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="tGuide">Landing guide <i id="tGuideV">On</i></button>
       </div>
     </div>
-    <div id="verLabel">Round 11</div>
+    <div id="verLabel">Round 12</div>
   </div>
 
   <!-- TOUR -->
@@ -3271,6 +3272,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     putt: { dMax: 24 },
     // flight strip (round 6): clubhead speed = launch ball speed / smash (by club class)
     stats: { smash: { driver: 1.48, wood: 1.45, hybrid: 1.40, iron: 1.35, wedge: 1.25 } },
+    // round 12: shot callouts (CALLOUTS holds the lines). pure / slice / hook are the shot's own label; fat: a full swing whose
+    // tempo cost more than fatTempo (and no other call); longDrive: driver off the tee, total >= driveK x its 100% carry with the
+    // power upgrades (a pure 100% drive on flat ground runs about 1.08x, so it takes a bigger swing or help from the slope or wind);
+    // stuck: from stuckFrom m or more, finishes on the green within stuckM of the pin; thin: power >= thinPow, never more than
+    // thinApex m up, at least thinMin m along; longPutt: long by >= longM and >= longFrac of the putt; shortPutt: short by
+    // >= shortM and >= shortFrac; holed: a hole-out that wasn't a putt, or a putt from holedFrom m or more
+    callout: { fatTempo: 0.9, driveK: 1.15, stuckFrom: 30, stuckM: 3.0, thinPow: 0.6, thinApex: 2.5, thinMin: 25,
+      longM: 2.4, longFrac: 0.35, shortM: 0.9, shortFrac: 0.25, holedFrom: 1.8 },
     // distance label (round 6): rides gap px above the drawn ball (h px tall, font px Archivo 700) in flight and on the roll;
     // at rest it holds restT s, then fades over fadeT s
     label: { gap: 6, h: 16, font: 14, restT: 1, fadeT: 0.4 },
@@ -4131,6 +4140,32 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
 
   /* =================== shots =================== */
+  // round 12: shot callouts. One pool of lines per outcome; add a line to a pool, or a pool with its rule in shotCalls /
+  // endCalls (thresholds in FEEL.callout). A line is never shown twice in a row (across every pool). Later rounds (crowds)
+  // can read the outcome kinds from G.shot.calls.
+  const CALLOUTS = {
+    pure: ['Flushed it', "You're an absolute stick piece", 'Pure', 'Slotted', 'Striped it', 'Piped', 'Nutted it', 'Laced it', 'Butter'],
+    slice: ['Stay on the planet', 'Banana ball', 'Hello, parking lot', 'Out of the area code'],
+    hook: ['Stay on the planet', 'You hooked it', 'Snap hook', 'Duck hook', 'Shut the face', 'Turned it over. A lot.'],
+    fat: ['Chunked it', 'Laid the sod over it'],
+    thin: ['Skulled it', 'Worm burner'],
+    longDrive: ['Mashed', 'Sent it', "That's a cart ride"],
+    stuck: ['Dotted', 'Stuck it', 'Kick-in range'],
+    longPutt: ['Hammer hands', 'Easy, big dog', 'Bring a lunch'],
+    shortPutt: ['Never up, never in', 'Hit it, Alice'],
+    holed: ['Drained', 'Wet', 'Cash', 'Bottom of the cup'],
+  };
+  let calloutLast = '';
+  function callout(kind) {
+    const pool = CALLOUTS[kind];
+    if (!pool || !pool.length) return '';
+    const opts = pool.length > 1 ? pool.filter(l => l !== calloutLast) : pool;
+    const line = opts[Math.floor(Math.random() * opts.length)];
+    calloutLast = line;
+    if (G.shot) (G.shot.calls || (G.shot.calls = [])).push(kind);
+    return line.toUpperCase();
+  }
+
   function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
 
   // pathF: finger drift / swingLen at the line (for PURE); without it (a direct call) it is recovered from rawDev
@@ -4155,7 +4190,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     save.shots = (save.shots || 0) + 1;
     G.strokes++;
     lieDecal(null);   // the lie decal goes as soon as the ball moves
-    G.shot = { club: club.id, putt: !!club.putter, sx: b.x, sz: b.z, lie: G.lie, power, dev, landed: false, carry: 0 };
+    G.shot = { club: club.id, putt: !!club.putter, sx: b.x, sy: b.y, sz: b.z, lie: G.lie, power, dev, tempo: tempoMul, landed: false, carry: 0, calls: [] };
     // the swing's back and through angles for the flight strip (fire() leaves them; a direct call has none)
     const sw = G.swingStats; G.swingStats = null;
     if (club.putter) {
@@ -4185,6 +4220,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       else if (dev > 0) shape = ad > 0.42 ? 'SLICE' : 'FADE';
       else shape = ad > 0.42 ? 'HOOK' : 'DRAW';
       G.shot.label = [shape].concat(tags).join(' · ');
+      G.shot.shape = shape;
+      // round 12: the contact callout (pure, slice, hook, then a heavy slow-tempo strike)
+      const kind = shape === 'PURE' ? 'pure' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : tempoMul < FEEL.callout.fatTempo ? 'fat' : '';
+      if (kind) { const line = callout(kind); G.shot.callLine = line; G.shot.callLabel = (line === shape ? [line] : [line, shape]).concat(tags).join(' · '); }
     }
     G.flash = null;
     G.flashAt = null;
@@ -4199,7 +4238,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // the cards stay as they were in the swing until their turn (G.hold), then the popup after one frame's rest
     G.hold = true;
     after.push(() => { G.hold = false; pBeg('toast/HUD'); fillStats(); updateHUD(true); pEnd('toast/HUD'); }, null,
-      () => { pBeg('toast/HUD'); showToast(G.shot.label, '', 1400, G.shot.putt ? '' : 'low'); pEnd('toast/HUD'); });
+      () => { pBeg('toast/HUD'); showToast(G.shot.callLabel || G.shot.label, '', G.shot.callLabel ? 1700 : 1400, G.shot.putt ? '' : 'low', G.shot.shape === 'PURE' ? 'pure' : ''); pEnd('toast/HUD'); });
     pEnd('takeShot');
   }
 
@@ -4258,10 +4297,21 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       // round 6: how far long or short it finished, along the line from where it started to the cup
       const ux = h.pin.x - shot.sx, uz = h.pin.z - shot.sz, D = Math.hypot(ux, uz) || 1, diff = ((b.x - shot.sx) * ux + (b.z - shot.sz) * uz) / D - D;
       shot.miss = diff;
-      showToast(fmtFt(Math.abs(diff)) + (diff >= 0 ? ' long' : ' short'), G.ball.lipped ? 'LIPPED' : '', 1500);
+      const C = FEEL.callout, miss = fmtFt(Math.abs(diff)) + (diff >= 0 ? ' long' : ' short');
+      // round 12: way past the hole, or well short of it
+      const kind = diff >= C.longM && diff >= C.longFrac * D ? 'longPutt' : -diff >= C.shortM && -diff >= C.shortFrac * D ? 'shortPutt' : '';
+      if (kind) showToast(callout(kind), miss + (G.ball.lipped ? ' · LIPPED' : ''), 1800);
+      else showToast(miss, G.ball.lipped ? 'LIPPED' : '', 1500);
     } else {
-      const carry = shot.carry || total;
-      showToast(shot.label.split(' · ')[0], 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ' + E.SURF_NAMES[lie], 2200);
+      const carry = shot.carry || total, C = FEEL.callout, club = E.CLUBS.find(c => c.id === shot.club);
+      // round 12: what the shot came to (the contact callout already had its say)
+      const dPin = Math.hypot(b.x - h.pin.x, b.z - h.pin.z), dFrom = Math.hypot(shot.sx - h.pin.x, shot.sz - h.pin.z);
+      const kind = shot.club === 'DR' && shot.lie === S.TEE && club && total >= C.driveK * club.fullCarry * (1 + 0.022 * save.upg.power) ? 'longDrive'
+        : lie === S.GREEN && dPin <= C.stuckM && dFrom >= C.stuckFrom ? 'stuck'
+        : shot.power >= C.thinPow && b.maxY - shot.sy < C.thinApex && total >= C.thinMin ? 'thin' : '';
+      const shapeTxt = shot.label.split(' · ')[0], det = 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ' + E.SURF_NAMES[lie];
+      if (kind) showToast(callout(kind), shapeTxt + ' · ' + det, 2400);
+      else showToast(shapeTxt, det, 2200);
       if (shot.club === 'DR' && G.strokes === 1 && (lie === S.FAIRWAY) && total * E.M2YD > save.stats.longest) { save.stats.longest = Math.round(total * E.M2YD); }
     }
     G.mode = 'settle'; G.timer = shot.putt ? 0.8 : 1.3;
@@ -4316,7 +4366,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     save.round = { def: G.def, scores: G.scores.slice() };
     persist();
     if (sound) setTimeout(() => Snd.play(sound), 250);
-    showBanner(word, coins ? '+' + coins + ' COINS' : (picked ? 'Max score is par + 5' : ''), kind, 2600);
+    // round 12: a hole-out from off the green, or a putt from holedFrom m or more, gets a line before the coins
+    const sh = G.shot, holedLine = !picked && sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= FEEL.callout.holedFrom) ? callout('holed') : '';
+    const sub = coins ? '+' + coins + ' COINS' : (picked ? 'Max score is par + 5' : '');
+    showBanner(word, holedLine ? holedLine + (sub ? ' · ' + sub : '') : sub, kind, 2600);
     G.mode = 'holed'; G.timer = 2.9; G.orbit = 0;
     updateHUD(true);
   }
@@ -5676,7 +5729,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
   // slot 'low' (round 5): the contact toast sits above the bottom buttons, under the ball's start, because the ball climbs
   // through the band under the HUD cards in flight; every other toast uses that band
-  function showToast(q, d, ms, slot) {
+  function showToast(q, d, ms, slot, cls) {
     // shot label in the brand face; tags after it smaller (overswing in warn); PURE underlined in yellow; penalties in warn
     const el0 = $('tQ'), parts = (q || '').split(' · '), penalty = /^(WATER|OUT OF BOUNDS)$/.test(parts[0]);
     el0.textContent = '';
@@ -5684,7 +5737,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = parts[0]; el0.appendChild(lab);
       for (let i = 1; i < parts.length; i++) { const t = document.createElement('span'); t.className = 'tag' + (parts[i] === 'OVERSWING' ? ' pen' : ''); t.textContent = ' · ' + parts[i]; el0.appendChild(t); }
     }
-    el0.className = 'q brandtxt' + (parts[0] === 'PURE' ? ' pure' : '') + (penalty ? ' pen' : '');
+    el0.className = 'q brandtxt' + (parts[0] === 'PURE' || cls === 'pure' ? ' pure' : '') + (penalty ? ' pen' : '') + (parts[0].length > 14 ? ' long' : '');
     $('tD').textContent = d || '';
     $('tD').hidden = !d;
     const el = $('toast');
@@ -5969,7 +6022,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },
       phi: G.phi, beta: G.beta, ballVis: G.ballVis || 0, fanA: G.fanA || 0, flexG: CV.flexG, flexTau: CV.flexTau, addr: G.club != null ? addrFor(G.club) : null,
-      camSpring: { omega: cam.k * FEEL.cam.kToOmega, vel: cam.vel.toArray(), lookVel: cam.lvel.toArray(), orbit: G.camOrbit ? G.camOrbit.t : null } }), Snd, greenTint, camera, ADDR, PALETTE, clubModels, snap: camHardSet, lieDecal, lieMesh, showToast, showBanner, showCard, finishRound, world, nextShot, pathMap, ballMesh,
+      camSpring: { omega: cam.k * FEEL.cam.kToOmega, vel: cam.vel.toArray(), lookVel: cam.lvel.toArray(), orbit: G.camOrbit ? G.camOrbit.t : null } }), Snd, greenTint, camera, ADDR, PALETTE, clubModels, snap: camHardSet, lieDecal, lieMesh, showToast, showBanner, showCard, CALLOUTS, callout, calloutLast: () => calloutLast, finishRound, world, nextShot, pathMap, ballMesh,
     addrFor, swingLen, hVis, visOff, flickTan, ballScreen, sizeInfo, size: () => ({ VW, VH, DPR }),
     // round 6: the gesture decision, look mode, camera preset, putt curve, flight strip and label
     gesture: () => G.gesture, pressDecide, look: () => (G.look ? { phase: G.look.phase, t: G.look.t, px: G.look.px, pz: G.look.pz, zoom: G.look.zoom } : null), lookLast: () => G.lookLast || null,
