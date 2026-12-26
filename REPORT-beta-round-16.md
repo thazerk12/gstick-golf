@@ -11,8 +11,9 @@ The plan came from the test kit's frame-by-frame comparison of your two Golf Dre
 3. **A slightly quicker, later snap.** The downswing takes about 210 ms instead of 240, with more of the head's travel in the last few frames before the ball.
 4. **Steadier motion.** The game's clock now runs on the screen's own refresh beat, so a frame that arrives a little early or late no longer makes the club step unevenly.
 5. **A note at 30 fps.** If the phone is running the game at 30 frames a second (Low Power Mode does this), the game says so once a session. At 30 the swing has half as many frames, and no tuning can make it look as smooth as 60.
-6. **Fewer pulls and fades from a natural thumb drift.** The game now learns your own straight line. After 5 full swings it takes the middle of your last 15 flicks as straight, so a thumb that always drifts the same way stops being scored as a swipe. It shifts by at most about 15 px over a full driver flick, and a swipe you mean (well off your usual line) still counts, so you can still shape shots and still miss. Putts aren't affected.
-7. **No freeze frame at contact.** Golf Dreams doesn't pause at impact in any of the swings we measured, so I left one out. Contact is the sound, the ball leaving and the still camera.
+6. **Fewer pulls and fades.** Your first shot log showed what's happening. Your thumb pulls down about 7% to the right, as you said, and the game already allows for that: flicking straight back along that line counts as straight. On full swings, though, your flick comes back up about twice that far to the left (the middle of your flicks is 0.1 left of the pull line, on 24 of 30 full swings). In this game a flick left starts the ball left and fades it right. So the game now learns your own line. After 5 full swings, it takes 90% of the middle of your last 15 full flicks as straight, up to about 20 px over a driver flick. It counts in full from 90% of a full pull and fades out below 55%, because your chips didn't drift. A swipe well off your usual line still counts, so you can still shape shots and still miss. Putts aren't affected. The straight zone is also a touch wider (0.06, was 0.05).
+7. **Overswing is much rarer, and full power stays easy.** You still reach 100% at the same pull. Overswing used to start just 5% past that, but your log shows your natural full pull runs 6% to 43% past it (most often about 20%), so 28 of your 30 full swings overswung. It now starts at 45% past the full pull, beyond 9 in 10 of your swings. Only the most extreme pull shows OVERSWING, and the power number turns orange only there. Run through your log, 2 of 30 full swings would still overswing.
+8. **No freeze frame at contact.** Golf Dreams doesn't pause at impact in any of the swings we measured, so I left one out. Contact is the sound, the ball leaving and the still camera.
 
 ## Before and after, against your Golf Dreams clips
 
@@ -34,10 +35,9 @@ The 7-iron and sand wedge moved the same way (downswing 208 ms, finish at 258-27
 
 At 30 fps: the driver's downswing is 7 frames (8 before) and the biggest frame jump 187 pt (166 before). That's the cost of the quicker downswing, and it's the main reason for the 30 fps note.
 
-**Pulls and fades** (a simulated thumb, 30 driver swings, plus or minus 6 px of random wobble):
-- Drifting 20 px left over the flick: 30 of 30 pull-fades before; now 0 of the last 20, after the first few swings learn the line. PURE went from 0 to 18 of the last 20.
-- Drifting 12 px left: 8 of 30 before, 3 of 30 now (all early).
-- A straight thumb: no change.
+**Pulls and fades, from your shot log** (your 47 full swings replayed through the new rules): of the 30 full-power swings, 24 swiped left (pull-fade), 1 right and 5 straight before. Now 7 swipe left, 6 right and 17 straight, so the misses go both ways instead of always left. Your 17 chips stay about as they were (11 straight before and after).
+
+**With a simulated thumb** (30 driver swings, plus or minus 6 px of random wobble), drifting 20 px left over the flick: 30 of 30 pull-fades before; now 0 of the last 20, and all 20 PURE. A straight thumb: no change.
 
 **Frame clock:** frame times that wobble by about 2.5 ms either way (normal on a phone) now reach the game as steady to within about 0.2 ms, at 60, 30 and 120 Hz, with no drift from real time.
 
@@ -54,7 +54,8 @@ At 30 fps: the driver's downswing is 7 frames (8 before) and the biggest frame j
 
 - How any of it feels on your phone: touch timing, real frame rate and sound timing need the iPhone.
 - **Vibration at contact:** a web app on iPhone can't vibrate (Safari blocks it). A thud at impact would need the game wrapped as a real app.
-- The comparison runs on a scripted thumb. The learned line comes from a simulated drift, not your real swings; the shot log will tell.
+- The comparison runs on a scripted thumb. The learned line was tuned on one shot log of 47 full swings; a second log after round 16 will show whether it holds.
+- **Putts, not changed here:** your log shows short putts are fine (under 4 m nearly all holed), but 5 to 8 m putts ran anywhere from 15% to 355% of the distance. Your pulls for those ranged from 0.33 to 0.82 of the zone, and the roll grows with the square of the pull, so 10% too much pull rolls 21% too far. That's a job for a putting round: a gentler curve in the middle, or a pull guide for the distance.
 - The browser tests from earlier rounds couldn't run, because there's no browser in this container. The Node tests pass (bag14, catalog15, starter14, calib), and a new no-browser rig (`test/rig16/`) ran the real game frame by frame for every number above. It matches the test kit's Chrome numbers on the same build (head path 382 vs 383 px, biggest jump 86 vs 86 px).
 - With the camera still for 0.8 s, a high wedge leaves the top of the screen for a moment before the cut (about 6% of its flight). Golf Dreams accepts the same thing.
 
@@ -64,4 +65,5 @@ At 30 fps: the driver's downswing is 7 frames (8 before) and the biggest frame j
 - `FEEL.contact`: `camHold` 0.8, `cut` true. `easeCam` holds the address target exactly, then sets `G.camCut`, and `updateCamera` hard-sets onto the flight view with the ball's velocity. `flightTilt` is off while the camera holds. `FEEL.power9` `loadFov` and `kickFov` are now 0 (the 100% tick stays).
 - `FEEL.commit.floor` 0.24 to 0.21.
 - `paceDt` / `PACE`: the frame clock (refresh period from the median of the first 16 frames, then phase-locked). `paceNote`: the 30 fps toast, once a session, after 2.5 s at address.
-- `FEEL.learn` / `flickBias` / `flickLearn`: `save.flickLearn` keeps the last 15 raw flicks. The shot log adds `fRaw` and `bias` next to `f` (`f` is now after the bias).
+- `FEEL.learn` (k 0.9, cap 0.1, minPull 0.85, from 0.55, to 0.9) / `flickBias(pull)` / `flickLearn`: `save.flickLearn` keeps the last 15 raw full flicks. `FEEL.path.dead` 0.06. The shot log adds `fRaw`, `bias` and `pullRaw` (`f` is now after the bias). `test/rig16/shotlog16.py` replays a log through these rules.
+- Overswing: `s.pullRaw` is the thumb's real pull (not capped at 1.12); `FEEL.over.dead` 0.45 and `max` 0.15 apply to it. The power card turns warn only past that point.

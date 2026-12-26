@@ -4790,9 +4790,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // (tiltTau s). Direction fan over the ball (full swings): radii fanR0..fanR1 x swingLen, half-angle = the STRAIGHT window
     // atan(dead + 0.12 span), the PURE band atan(pure); alphas; fade in fanIn s from the press, out fanOut s from contact
     // round 16, your natural line: the median flick of your last n full swings (pulls of minPull or more, flicks within +-keep, so a
-    // swipe you meant isn't counted) is taken as straight, k of it, at most cap (about 15 px over a full driver flick), from min swings
-    learn: { n: 15, min: 5, k: 0.75, cap: 0.08, keep: 0.3, minPull: 0.5 },
-    path: { dead: 0.05, span: 0.9, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
+    // swipe you meant isn't counted) is taken as straight, k of it, at most cap (about 20 px over a full driver flick), from min swings.
+    // It applies in full from a pull of `to`, fading out below `from` (Taylor's first shot log: his long swings flick about 0.1 left
+    // of his pull line, his chips don't)
+    learn: { n: 15, min: 5, k: 0.9, cap: 0.1, keep: 0.3, minPull: 0.85, from: 0.55, to: 0.9 },
+    path: { dead: 0.06, span: 0.9, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
@@ -4850,7 +4852,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
     // A quick flick (upstroke q0 -> q1 s) on a near-full swing adds up to `add` power and exaggerates the swipe by `wild`
-    over: { gain: 2.5, rnd: 0.5, dead: 0.05 },   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
+    over: { gain: 2.5, rnd: 0.5, dead: 0.45, max: 0.15 },   // round 16: on the thumb's real pull, not the 1.12 cap: overswing from 1.45 x swingLen (Taylor's log: his full pulls run 1.06-1.43, median 1.2; round 15: dead 0.05 of the capped pull, 28 of his 30 full swings)   // round 15: the first 5% past full costs nothing (a natural full pull runs a little past)
     quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
     // round 10, the top of the swing: after `free` s of holding, the coil slowly lets go: power eases to 1 - lose over about tau s and the
     // club sinks with it (never on putts); sway: the club breathes by this share of its backswing while held
@@ -5331,10 +5333,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function backTan(s) { const B = FEEL.path.baseMax, h = s.yLow - s.y0; return h > 1 ? clamp((s.x0 - s.xLow) / h, -B, B) * E.smoothstep(12, 40, h) : 0; }
   function flickTan(x, y, s) { return (x - s.xLow) / Math.max(1, s.yLow - y) - backTan(s); }
   // round 16: the player's own straight line (FEEL.learn), kept in the save
-  function flickBias() {
+  function flickBias(pull) {
     const L = FEEL.learn, q = save.flickLearn; if (isPutter() || !q || q.length < L.min) return 0;
+    const w = E.smoothstep(L.from, L.to, pull == null ? 1 : pull); if (w <= 0) return 0;
     const v = q.slice().sort((a, b) => a - b), m = v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
-    return clamp(m * L.k, -L.cap, L.cap);
+    return clamp(m * L.k, -L.cap, L.cap) * w;
   }
   function flickLearn(f, pull) {
     const L = FEEL.learn; if (isPutter() || Math.abs(f) > L.keep || pull < L.minPull) return;
@@ -5611,7 +5614,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     CV.abPrev = ab;
     // sideways tilt: the path mapping of the finger's drift (at the line once it has crossed), low-passed so thumb wobble is not
     // copied onto the club; back to square at address
-    if (m === 'swing' && G.swing && G.swing.phase === 'down' && G.swing.yLow - G.swing.y >= FEEL.path.minRise) CV.alphaT = pathMap(flickTan(G.swing.x, G.swing.y, G.swing) - flickBias());
+    if (m === 'swing' && G.swing && G.swing.phase === 'down' && G.swing.yLow - G.swing.y >= FEEL.path.minRise) CV.alphaT = pathMap(flickTan(G.swing.x, G.swing.y, G.swing) - flickBias(G.swing.pull));
     if (CV.phase === 'address' || CV.phase === 'back') { CV.alphaT = 0; CV.alpha *= Math.exp(-dt * 6); }
     else CV.alpha += (CV.alphaT - CV.alpha) * (1 - Math.exp(-dt / FEEL.path.tiltTau));
     const P = CV.shot || G.ball, sp = CV.spec, a = CV.a * D2R, b = CV.b * D2R;
@@ -6012,7 +6015,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     let dev = rawDev;
     const tags = [];
     // round 13.1: full swings stop at 100% power; the overswing (the pull past full, or a direct call's power past 1) still exaggerates the swipe
-    const ov = Math.max(0, (over != null ? over : Math.max(0, power - 1)) - FEEL.over.dead);
+    const ov = Math.min(FEEL.over.max, Math.max(0, (over != null ? over : Math.max(0, power - 1)) - FEEL.over.dead));
     if (!club.putter) power = Math.min(power, 1);
     if (ov > 0) { dev = dev * (1 + ov * FEEL.over.gain) + clamp(gauss(), -2, 2) * ov * FEEL.over.rnd; tags.push('OVERSWING'); }
     if (tempoMul < 0.96) tags.push('SLOW TEMPO');
@@ -7233,9 +7236,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       // so the first sample that has risen is credited at most one frame (17 ms) of travel
       if (s.maxDy - dy <= FEEL.tempoLift) { s.tLift = now; s.lifted = false; }
       else if (!s.lifted) { s.lifted = true; s.tLift = Math.max(s.tLift, now - 17); }
-      s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull) * (s.leak || 1);
+      s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1);
       if (s.maxDy > 10 && dy < s.maxDy - Math.max(14, s.maxDy * 0.12)) { s.phase = 'down'; s.tDown = s.tLift; }
-    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
+    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
     // club reversal (how the club moves only; the shot's threshold above is unchanged): the first sample revPx above the
     // lowest point starts the club down, and finger progress u (0 at the lowest point, 1 at the start line) drives it
     const rise = s.maxDy - dy;
@@ -7343,7 +7346,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // club path from the flick's angle (round 5): the upstroke from the lowest point to where it crosses the start line, from
     // straight up, right +. Right-handed: right is in-to-out (push-draw), left is out-to-in (pull-fade/slice). f = tan(phi) goes
     // through FEEL.path (a dead zone, then a soft slope). The backswing's own angle (press -> lowest point) is kept for display only
-    const fRaw = flickTan(s.ix, s.y0, s), bias = flickBias(), f = fRaw - bias, swipe = pathMap(f);   // round 16: less your natural line
+    const fRaw = flickTan(s.ix, s.y0, s), bias = flickBias(s.pull), f = fRaw - bias, swipe = pathMap(f);   // round 16: less your natural line
     flickLearn(fRaw, s.pull);
     G.phi = Math.atan(f) * 180 / Math.PI;
     G.beta = Math.atan2(s.xLow - s.x0, Math.max(1e-3, s.yLow - s.y0)) * 180 / Math.PI;
@@ -7353,10 +7356,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const TP = FEEL.tempo, tempoMul = isPutter() ? 1 : td <= TP.slow ? 1 : clamp(1 - (td - TP.slow) * TP.perS, TP.min, 1);   // round 6: no tempo on putts
     const K = FEEL.quick, qk = isPutter() ? 0 : (1 - E.smoothstep(K.q1, K.q0, td)) * E.smoothstep(K.p0, 1, s.power);
     G.swingStats = { phi: G.phi, beta: G.beta };
-    G.logIn = { pull: +s.pull.toFixed(3), L: Math.round(L), f: +f.toFixed(4), fRaw: +fRaw.toFixed(4), bias: +bias.toFixed(4), swipe: +swipe.toFixed(4), td: +td.toFixed(3), tempoMul: +tempoMul.toFixed(3), qk: +qk.toFixed(3),
+    G.logIn = { pull: +s.pull.toFixed(3), L: Math.round(L), pullRaw: +(s.pullRaw || s.pull).toFixed(3), f: +f.toFixed(4), fRaw: +fRaw.toFixed(4), bias: +bias.toFixed(4), swipe: +swipe.toFixed(4), td: +td.toFixed(3), tempoMul: +tempoMul.toFixed(3), qk: +qk.toFixed(3),
       press: [Math.round(s.x0), Math.round(s.y0)], low: [Math.round(s.xLow - s.x0), Math.round(s.yLow - s.y0)], cross: Math.round(s.ix - s.x0), raw: thinRaw(s.raw || []) };
     // the finger commits the swing; the shot fires when the clubhead actually reaches the ball
-    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f, over: isPutter() ? 0 : Math.max(0, s.pull - 1) };   // round 13.1: over = the pull past full (power stays at 100%)
+    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f, over: isPutter() ? 0 : Math.max(0, (s.pullRaw || s.pull) - 1) };   // round 16: the real pull past full   // round 13.1: over = the pull past full (power stays at 100%)
     G.flashAt = { x: s.ix, y: s.y0 };
     if (!CV.spec || CV.ci !== G.club) setupClub(G.club);
     clubCommit();
@@ -7690,8 +7693,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
-    // round 13.1: a full swing reads 100% at most; past the full pull the number turns warn (the overswing costs accuracy)
-    const ovr = club.putter ? pw > 1 : G.swing ? G.swing.pull > 1 : G.pendingShot ? G.pendingShot.over > 0 : false;
+    // round 13.1: a full swing reads 100% at most; past the overswing point (round 16: 1.45 x the pull) the number turns warn
+    const ovD = FEEL.over.dead, ovr = club.putter ? pw > 1 : G.swing ? (G.swing.pullRaw || G.swing.pull) - 1 > ovD : G.pendingShot ? G.pendingShot.over > ovD : false;   // round 16: warn only where overswing starts
     hudSet('pwPct', 'class', 'brandtxt num' + (ovr ? ' over' : ''));
     if (club.putter) {
       // round 6: the flat roll this pull gives (big) and, smaller, the last putt on this hole
