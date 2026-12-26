@@ -63,7 +63,7 @@ const COUNT = () => {
     if (!kind) ok(name + ': every button on screen above the home bar, none overlapping', inside && !overlap.length, { overlap, boxes: Object.fromEntries(boxes.map(([k, b]) => [k, [Math.round(b.y), Math.round(b.b)]])) });
     else ok(name + ': menu shows, every button on screen, none overlapping', L.menu && inside && !overlap.length, { overlap, boxes: Object.fromEntries(boxes.map(([k, b]) => [k, [Math.round(b.x), Math.round(b.y), Math.round(b.b)]])) });
     if (w === 393) {
-      ok('Daily Round is gone; label Round 14.1', !L.daily && L.label === 'Round 14.1', L.label);
+      ok('Daily Round is gone; label Round 15', !L.daily && L.label === 'Round 15', L.label);
       ok('no round to continue: The Tour is the big gold button', await page.evaluate(() => document.getElementById('mTour').classList.contains('primary')));
       ok('buttons are at least 44 px tall', boxes.every(([, b]) => b.h >= 40), boxes.map(([k, b]) => k + ' ' + Math.round(b.h)));
     }

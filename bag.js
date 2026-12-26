@@ -1,4 +1,5 @@
-/* G$tick Golf round 14: the player's bag. Pure logic, no drawing, so it runs in Node too (test/bag14.js).
+/* G$tick Golf round 14: the player's bag (round 15: builds, i.e. head loft, hosel and weights, bends, wedge grinds, finishes,
+   any shaft, grips and putter fitting; see the BUILD notes below). Pure logic, no drawing, so it runs in Node too (test/bag14.js).
    The catalog is equipment.js (window.Equipment); the engine (window.Engine) rebuilds its 13 clubs from bagSpec().
    Save fields (under save.eq): v, ss (swing speed, driver mph), inv (owned clubs, one entry per club), bag (slot -> uid or null),
    freeAddon (the first U.S. Kids add-on is free), next (uid counter). Rules and numbers: gstick-golf/equipment/SPEC.md. */
@@ -8,9 +9,10 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const SLOTS = E.BASE.map((c) => c.id), PT = SLOTS.indexOf('PT');
   const SLOT_NAME = { DR: 'Driver', '3W': '3 Wood', '4H': '4 Hybrid', '5I': '5 Iron', '6I': '6 Iron', '7I': '7 Iron', '8I': '8 Iron', '9I': '9 Iron', PW: 'Pitching Wedge', GW: 'Gap Wedge', SW: 'Sand Wedge', LW: 'Lob Wedge', PT: 'Putter' };
-  const HEAD = {}, SHAFT = {};
+  const HEAD = {}, SHAFT = {}, GRIP = {};
   for (const h of Q.HEADS) HEAD[h.id] = h;
   for (const s of Q.SHAFTS) SHAFT[s.id] = s;
+  for (const g of Q.GRIPS || []) GRIP[g.id] = g;
 
   /* ---------- swing speed and fit ---------- */
   const SS_NEW = 75, SS_HOUSE = 105, SS_CAP = 115;
@@ -55,11 +57,14 @@
   }
 
   /* ---------- the save ---------- */
-  function newEq() { return { v: 1, ss: SS_NEW, inv: [], bag: {}, freeAddon: true, next: 1 }; }
-  function addClub(eq, item, slot, shaftId, flex, paid, rounds, from) {
+  function newEq() { return { v: 2, ss: SS_NEW, inv: [], bag: {}, freeAddon: false, next: 1 }; }
+  function addClub(eq, item, slot, shaftId, flex, paid, rounds, from, build) {
     const h = HEAD[item], sh = SHAFT[shaftId || h.shafts[0]];
     const uid = 'c' + (eq.next++);
-    eq.inv.push({ uid, item, slot, shaft: sh.id, flex: flex && sh.flexes[flex] ? flex : bestFlex(sh, eq.ss), paid: paid || 0, at: rounds || 0, from: from || 'shop' });
+    const c = { uid, item, slot, shaft: sh.id, flex: flex && sh.flexes[flex] ? flex : bestFlex(sh, eq.ss), paid: paid || 0, at: rounds || 0, from: from || 'shop' };
+    if (build) for (const k of BUILD_KEYS) if (build[k] != null) c[k] = typeof build[k] === 'object' ? JSON.parse(JSON.stringify(build[k])) : build[k];
+    if (h.kind === 'wedge' && c.wb == null) { const d = wedgeDefault(h, slot); if (d) c.wb = d; }
+    eq.inv.push(c);
     return uid;
   }
   const STARTER = ['uskids-ul7-dr', 'uskids-ul7-4h', 'uskids-ul7-6i', 'uskids-ul7-8i', 'uskids-ul7-pw', 'uskids-ul7-sw', 'uskids-ul7-pt'];
@@ -98,35 +103,180 @@
     }
     const refund = refundFor(save.upg), was = Object.assign({}, save.upg);
     save.coins = (save.coins || 0) + refund;
-    save.eq = houseEq();
+    save.eq = kidsEq();   // round 15: veterans start on the kids set too (the House set is only kept for old round snapshots)
     save.upg = { power: 0, control: 0, spin: 0 };
     save.migratedV2 = true;
     return { kind: 'veteran', refund, was };
   }
   // a veteran's choice on the notice screen: swap the House set for the kids set and 75 mph (coins kept)
   function startKids(save) { save.eq = kidsEq(); }
+  // round 15: the U.S. Kids set is everyone's start (Taylor, Dec 26). A save still on the House set moves to the kids set at 75 mph once:
+  // the House clubs go, clubs you bought stay (in the bag where they were), coins and results stay. A round in progress keeps
+  // its own snapshot, so Continue still plays the clubs it started with
+  function migrate15(save) {
+    const eq = save.eq;
+    if (!eq || eq.v >= 2) return null;
+    const hadHouse = eq.inv.some((c) => c.item.indexOf('house-') === 0);
+    eq.v = 2;
+    if (!hadHouse) return null;
+    const keep = eq.inv.filter((c) => c.item.indexOf('house-') !== 0), inBag = {};
+    for (const c of keep) if (eq.bag[c.slot] === c.uid) inBag[c.slot] = c;
+    const k = kidsEq(); k.v = 2; k.freeAddon = false; k.next = Math.max(k.next, eq.next);
+    const kids = k.inv.slice(); k.inv = [];
+    for (const c of kids) { const n = Object.assign({}, c, { uid: 'c' + (k.next++) }); k.inv.push(n); k.bag[c.slot] = n.uid; }
+    for (const c of keep) { k.inv.push(c); if (inBag[c.slot]) k.bag[c.slot] = c.uid; }
+    save.eq = k;
+    return { kind: 'kids15', kept: keep.length };
+  }
 
   /* ---------- the bag the engine plays ---------- */
   const entry = (eq, uid) => uid ? eq.inv.find((c) => c.uid === uid) || null : null;
   function slotClub(eq, slot) { return entry(eq, eq.bag[slot]); }
-  // the final numbers for one owned club at a swing speed (shafts.md 4.6, with the caps)
+  /* ---------- round 15: builds ----------
+     An owned club (one inv entry) may carry its build:
+       lo   head loft (woods sold in several lofts; irons default to the set's loft)
+       wb   wedge build 'loft.bounce+grind', e.g. '54.10S' (wedges; a head's wedge.def gives the default per slot)
+       hz   adjustable hosel { lo, li }: degrees of loft and of lie (+ upright) from standard; free to change
+       op   movable weights and tracks { group key: option key }; free to change
+       bd   loft / lie bend { lo, li } (irons and wedges, 15 coins a club a change; forged ±2°, cast ±1°)
+       fin  finish key (from the head's finishes); spec  a loft spec (PING Power / Retro)
+       gr, gc, gs  grip id, colourway key and size
+       pl, pn, pf  putter length, shaft lean, fitted (L.A.B.'s lie-angle fitting, or a putter fitting)
+     Rules (economy-and-sponsors.md 3.4, the brand files): woods +1° loft = launch +0.8, spin +4%, carry -1%; irons and wedges
+     +1° = about 3 yd shorter, launch +0.8, spin +3%; 1° upright = drawBias +0.015. Grinds and bounce change spin, start-line
+     error and how much a wedge keeps from sand, rough and tight lies. */
+  const BUILD_KEYS = ['lo', 'wb', 'hz', 'op', 'bd', 'fin', 'spec', 'gr', 'gc', 'gs', 'pl', 'pn', 'pf'];
+  const BEND = 15, FIT_PUTTER = 90, REGRIP_LABOR = 40;
+  function parseWedge(code) {
+    const m = /^([\d.]+)\.(\d{2})([A-Z]+)$/.exec(code || '');
+    return m ? { loft: +m[1], bounce: +m[2], grind: m[3], code: m[2] + m[3] } : null;
+  }
+  // the wedge builds a head sells for one slot: GW 46-52°, SW 53-56°, LW 57° and up (a one-slot wedge takes all its lofts)
+  const WEDGE_RANGE = { GW: [44, 52.5], SW: [52.5, 56.5], LW: [56.5, 66] };
+  function wedgeBuilds(h, slot) {
+    const w = h.wedge; if (!w || !w.lofts) return [];
+    const r = h.slots.length > 1 ? WEDGE_RANGE[slot] || [0, 99] : [0, 99], out = [];
+    for (const lo of Object.keys(w.lofts)) if (+lo >= r[0] && +lo < r[1]) for (const code of w.lofts[lo]) out.push(lo + '.' + code);
+    return out;
+  }
+  function wedgeDefault(h, slot) {
+    const w = h.wedge; if (!w) return null;
+    if (w.def && w.def[slot] && parseWedge(w.def[slot])) return w.def[slot];
+    const all = wedgeBuilds(h, slot); if (!all.length) return null;
+    const std = h.lofts[slot]; let best = all[0], bd = 1e9;
+    for (const c of all) { const d = Math.abs(parseWedge(c).loft - std); if (d < bd) { bd = d; best = c; } }
+    return best;
+  }
+  // a grind's playing numbers, with the bounce mapping: each 2° above the grind's reference bounce keeps more from sand, less from tight lies
+  function grindFx(h, code) {
+    const p = parseWedge(code), w = h.wedge;
+    if (!p || !w || !w.grinds || !w.grinds[p.grind]) return null;
+    const g = w.grinds[p.grind], ref = g.bounceRef != null ? g.bounceRef : 8, st = (w.bounceStep && w.bounceStep.deg) || 2;
+    const steps = (p.bounce - ref) / st, ks = w.bounceStep ? w.bounceStep.sandKeep : 0.015, kt = w.bounceStep ? w.bounceStep.tightKeep : -0.015;
+    return {
+      loft: p.loft, bounce: p.bounce, grind: p.grind, name: g.name || p.grind + ' grind', sole: g.sole || 'full',
+      devMul: g.devMul, spinMul: g.spinMul,
+      sandKeep: clamp(g.sandKeep + ks * steps, 0.88, 1.12), tightKeep: clamp(g.tightKeep + kt * steps, 0.88, 1.12), roughKeep: clamp(g.roughKeep, 0.88, 1.12),
+    };
+  }
+  // multiply / add one fx block into another (launchDelta and drawBias add; mishitKeep adds when given as mishitAdd)
+  function addFx(f, x) {
+    if (!x) return f;
+    for (const k of Object.keys(x)) {
+      const v = x[k]; if (typeof v !== 'number') continue;
+      if (k === 'launchDelta' || k === 'drawBias') f[k] = (f[k] || 0) + v;
+      else if (k === 'mishitAdd') f.mishitKeep = (f.mishitKeep != null ? f.mishitKeep : 0.95) + v;
+      else if (k === 'mishitKeep') f.mishitKeep = v;
+      else if (k === 'carryMul' || k === 'spinMul' || k === 'devMul' || k === 'curveMul') f[k] = (f[k] != null ? f[k] : 1) * v;
+    }
+    return f;
+  }
+  function stdLoft(h, slot, spec) {
+    const ls = spec && h.loftSpecs && h.loftSpecs[spec] && h.loftSpecs[spec].lofts;
+    return ls && ls[slot] != null ? ls[slot] : h.lofts[slot];
+  }
+  // the head loft as built (woods: the head you picked; wedges: the build's loft; irons: the set's loft) plus bends
+  function headLoft(h, c) {
+    const std = h.lofts[c.slot];
+    let lo = h.kind === 'wedge' && c.wb && parseWedge(c.wb) ? parseWedge(c.wb).loft : c.lo != null ? c.lo : stdLoft(h, c.slot, c.spec);
+    if (c.bd) lo += c.bd.lo || 0;
+    return { std, lo, hosel: c.hz ? c.hz.lo || 0 : 0 };
+  }
+  function gripOf(c, h) {
+    const putter = h.kind === 'putter', g = GRIP[c.gr] || GRIP[putter ? 'stock-putter' : 'stock-swing'];
+    if (!g) return null;
+    const col = (g.colors || []).find((k) => k.k === c.gc) || (g.colors || [])[0] || { base: 0x1b1b1b, band: 0x3a3a3a, pattern: 'plain' };
+    return { g, col, size: c.gs && g.sizes && g.sizes.indexOf(c.gs) >= 0 ? c.gs : (g.sizes && (g.sizes.indexOf('standard') >= 0 ? 'standard' : g.sizes[0])) || 'standard' };
+  }
+  // the final numbers for one owned club at a swing speed (shafts.md 4.6, with the caps), with its build (round 15)
   function clubFx(c, ss) {
     const h = HEAD[c.item];
     if (!h) return null;
-    if (h.kind === 'putter') return { puttDevMul: h.pfx.puttDevMul, torqueFree: !!h.pfx.torqueFree, moi: h.pfx.moi, item: h.id, label: label(h) };
+    const house = h.maker === 'house', gp = house ? null : gripOf(c, h);
+    const vis = house ? null : { grip: gp ? { base: gp.col.base, band: gp.col.band, pattern: gp.col.pattern, shape: gp.g.shape, size: gp.size, taper: gp.g.taper } : null };
+    const fin = h.finishes && c.fin ? h.finishes.find((f) => f.k === c.fin) : null;
+    if (vis && fin) { vis.finish = fin.finish || null; if (fin.hex != null) vis.finishHex = fin.hex; }
+    if (h.kind === 'putter') {
+      const sh = SHAFT[c.shaft] || SHAFT[h.shafts[0]], sp = (sh && sh.pfx) || {}, gx = (gp && gp.g.fx) || {};
+      if (vis) vis.shaft = sh ? sh.id : null;
+      const lab = !!(h.putter && h.putter.fit === 'lab');
+      return {
+        puttDevMul: clamp(h.pfx.puttDevMul * (sp.devMul || 1) * (gx.puttDevMul || 1) * (c.pf && !lab ? 0.97 : 1), 0.7, 1.1),
+        speedNoiseMul: house ? null : clamp((h.pfx.speedNoiseMul || 1) * (sp.speedNoiseMul || 1) * (gx.speedNoiseMul || 1), 0.75, 1.1),
+        torqueFree: !!h.pfx.torqueFree, fitted: !!c.pf, moi: h.pfx.moi, lineMul: clamp(gx.lineMul || 1, 1, 1.12), puttLaunch: gx.launchDelta || 0,
+        item: h.id, label: label(h), vis,
+      };
+    }
     const sh = SHAFT[c.shaft] || SHAFT[h.shafts[0]], fl = sh.flexes[c.flex] || sh.flexes[bestFlex(sh, ss)];
-    const ff = flexFit(fl.flex, ss, h.kind !== 'wood'), hx = h.fx, sx = sh.fx;
+    const ff = flexFit(fl.flex, ss, h.kind !== 'wood'), sx = sh.fx;
+    // the head: its fx, the slot's own numbers, the loft spec, the weights and tracks, the hosel and bends, the grind
+    const hx = Object.assign({}, h.fx, h.slotFx && h.slotFx[c.slot]);
+    if (h.kind === 'iron' && c.slot === '4H' && h.slots.length > 1 && !(h.slotFx && h.slotFx['4H'])) addFx(hx, { carryMul: 0.965, launchDelta: -1.2, devMul: 1.08, mishitAdd: -0.01 });   // a set's 4 iron in the long slot
+    if (c.spec && h.loftSpecs && h.loftSpecs[c.spec]) addFx(hx, h.loftSpecs[c.spec].fx);
+    if (h.adj && h.adj.opts) for (const g of h.adj.opts) { const o = g.opts.find((q) => q.k === ((c.op && c.op[g.k]) || g.def)); if (o) addFx(hx, o.fx); }
+    const L = headLoft(h, c), dl = (L.lo - L.std) + L.hosel, lie = (c.hz ? c.hz.li || 0 : 0) + (c.bd ? c.bd.li || 0 : 0);
+    let loftCarry = 1;
+    if (h.kind === 'wood') { loftCarry = 1 - 0.01 * dl; hx.launchDelta += 0.8 * dl; hx.spinMul *= 1 + 0.04 * dl; }
+    else { const base = E.BASE[SLOTS.indexOf(c.slot)].carry; loftCarry = 1 - 3 * dl / base; hx.launchDelta += 0.8 * dl; hx.spinMul *= 1 + 0.03 * dl; }
+    hx.drawBias += 0.015 * lie;
+    let keeps = null;
+    if (h.kind === 'wedge' && c.wb) {
+      const g = grindFx(h, c.wb);
+      if (g) { hx.devMul *= g.devMul; hx.spinMul *= g.spinMul; keeps = { sand: g.sandKeep, tight: g.tightKeep, rough: g.roughKeep }; if (vis) vis.sole = g.sole; }
+    }
+    // the grip: a small trade-off (a cord grip twists less but feels firmer; a jumbo quiets the hands)
+    const gx = gp ? Object.assign({}, gp.g.fx) : {};
+    if (gp && gp.g.sizeFx && gp.g.sizeFx[gp.size]) addFx(gx, gp.g.sizeFx[gp.size]);
+    if (vis) vis.shaft = sh ? sh.id : null;
+    const kidsK = h.maker === 'uskids' ? KIDS_K : 1;
     return {
-      carryMul: speedMul(c.slot, ss) * clamp(hx.carryMul * ff.carryMul, 0.85, 1.08),
-      launchDelta: clamp(hx.launchDelta + (sx.launchDelta || 0) + ff.launchDelta, -3, 3),
+      carryMul: speedMul(c.slot, ss) * kidsK * clamp(loftCarry, 0.85, 1.15) * clamp(hx.carryMul * ff.carryMul, 0.85, 1.08),
+      launchDelta: clamp(hx.launchDelta + (sx.launchDelta || 0) + ff.launchDelta + (gx.launchDelta || 0), -3, 3),
       spinMul: clamp(hx.spinMul * (sx.spinMul || 1) * ff.spinMul, 0.80, 1.25),
-      devMul: clamp(hx.devMul * (sx.devMul || 1) * ff.devMul, 0.70, 1.50),
-      curveMul: clamp(hx.curveMul * (sx.curveMul || 1) * ff.curveMul, 0.40, 1.60),
+      devMul: clamp(hx.devMul * (sx.devMul || 1) * ff.devMul * (gx.devMul || 1), 0.70, 1.50),
+      curveMul: clamp(hx.curveMul * (sx.curveMul || 1) * ff.curveMul * (gx.curveMul || 1), 0.40, 1.60),
       drawBias: clamp(hx.drawBias + ff.drawBias, -0.10, 0.10),
-      mishitKeep: clamp(hx.mishitKeep, 0.85, 0.98),
-      fit: ff.e, item: h.id, label: label(h),
+      mishitKeep: clamp(hx.mishitKeep + (gx.mishitAdd || 0), 0.85, 0.98),
+      keeps, lieFx: h.lieFx || null, maxCarry: h.maxCarryYd || null,
+      fit: ff.e, item: h.id, label: label(h), vis,
     };
   }
+  // U.S. Kids clubs carry about 15% less than an adult head at the same speed (round 15: Taylor asked for a good bit shorter)
+  const KIDS_K = 0.85;
+  // what a build costs to buy: the head per club, a finish's surcharge, a non-stock shaft and a grip (per club)
+  function shaftPrice(h, shaftId) { const sh = SHAFT[shaftId]; if (!sh || h.shafts.indexOf(shaftId) >= 0) return 0; return coinsFor(sh.msrp != null ? sh.msrp : 50); }
+  function gripPrice(gr) { const g = GRIP[gr]; return g ? coinsFor(g.usd || 0) : 0; }
+  function finishPrice(h, fin) { const f = h.finishes && h.finishes.find((x) => x.k === fin); return f && f.usd ? coinsFor(f.usd) : 0; }
+  // shafts a head can take: its stock ones first, then every other shaft of its kind (hybrid-only shafts in the 4H slot only; L.A.B.-only putter shafts on L.A.B.)
+  function shaftsFor(h, slot) {
+    const kind = h.kind === 'putter' ? 'putter' : h.kind === 'wood' ? 'wood' : 'iron';
+    const stock = h.shafts.filter((id) => SHAFT[id]);
+    const more = Q.SHAFTS.filter((s) => s.kind === kind && stock.indexOf(s.id) < 0 && s.maker !== 'House' && s.maker !== 'U.S. Kids Golf' && s.id !== 'uskids-k'
+      && (!s.only || s.only === h.maker) && (!s.hybrid || slot === '4H') && (!s.wedge || h.kind === 'wedge') && s.msrp != null);
+    return { stock, more };
+  }
+  function gripsFor(h) { const k = h.kind === 'putter' ? 'putter' : 'swing'; return (Q.GRIPS || []).filter((g) => g.kind === k); }
+  function bendRange(h) { return h.kind === 'wood' || h.kind === 'putter' ? 0 : h.forged ? 2 : 1; }
   function label(h) { return (h.maker === 'house' ? '' : Q.MAKERS[h.maker] + ' ') + h.name; }
   // one entry per slot for E.calibrateBag (null = empty), from the bag as it is or from a round's snapshot
   function bagSpec(eq) {
@@ -144,27 +294,77 @@
   function owned(eq, item, slot) { return eq.inv.some((c) => c.item === item && c.slot === slot); }
   function isKidsAddon(h) { return h.maker === 'uskids' && STARTER.indexOf(h.id) < 0; }
   // price of buying head h for these slots, with the first kids add-on free
-  function quote(eq, h, slots) {
-    const todo = slots.filter((s) => !owned(eq, h.id, s));
-    if (!todo.length) return { slots: todo, price: 0 };
+  // price of buying head h for these slots (round 15: with the build's shaft, grip and finish, per club). Round 15: a club you
+  // own can be bought again in another build (a second driver in another loft goes to the locker); `owned` only marks it
+  function quote(eq, h, slots, build) {
+    const todo = slots.slice();
+    if (!todo.length) return { slots: todo, price: 0, extra: 0 };
     let price = priceFor(h, todo);
     if (eq.freeAddon && isKidsAddon(h) && todo.length === 1) price = 0;
-    return { slots: todo, price };
+    const b = build || {};
+    const extra = todo.length * (shaftPrice(h, b.shaft) + (b.gr && b.gr !== 'stock-swing' && b.gr !== 'stock-putter' ? gripPrice(b.gr) : 0) + finishPrice(h, b.fin));
+    return { slots: todo, price: price + extra, extra };
   }
-  function buy(save, item, slots, shaftId, flex) {
+  // build: { shaft, flex, lo, wb: { slot: code }, fin, spec, gr, gc, gs, pl, pn, hz, op }
+  function buy(save, item, slots, shaftId, flex, build) {
     const eq = save.eq, h = HEAD[item];
     if (!h) return 'Unknown club';
+    if (h.hidden) return 'Not for sale';
     slots = (slots || h.slots).filter((s) => h.slots.indexOf(s) >= 0);
-    const q = quote(eq, h, slots);
-    if (!q.slots.length) return 'Already in your locker';
+    const b = Object.assign({}, build || {}, { shaft: shaftId || (build && build.shaft) || h.shafts[0] });
+    const kind = h.kind === 'putter' ? 'putter' : h.kind === 'wood' ? 'wood' : 'iron', sh = SHAFT[b.shaft];
+    if (!sh || sh.kind !== kind || (sh.only && sh.only !== h.maker)) return 'That shaft doesn’t fit this club';
+    const q = quote(eq, h, slots, b);
+    if (!q.slots.length) return 'Pick the clubs';
     if ((save.coins || 0) < q.price) return 'Not enough coins';
-    if (shaftId && h.shafts.indexOf(shaftId) < 0) return 'That shaft isn’t offered';
     save.coins -= q.price;
     if (isKidsAddon(h) && q.price === 0) eq.freeAddon = false;
     const each = q.slots.length ? Math.round(q.price / q.slots.length) : 0, rounds = (save.stats && save.stats.rounds) || 0;
-    for (const s of q.slots) eq.bag[s] = addClub(eq, item, s, shaftId, flex, each, rounds, 'shop');   // straight into the bag; the old club goes to the locker
+    for (const s of q.slots) {
+      const bs = Object.assign({}, b); bs.wb = b.wb && typeof b.wb === 'object' ? b.wb[s] : b.wb;
+      if (h.loftOpts && b.lo && typeof b.lo === 'object') bs.lo = b.lo[s]; else if (typeof b.lo !== 'number' || !h.loftOpts || !h.loftOpts[s] || h.loftOpts[s].indexOf(b.lo) < 0) delete bs.lo;
+      eq.bag[s] = addClub(eq, item, s, b.shaft, flex || b.flex, each, rounds, 'shop', bs);   // straight into the bag; the old club goes to the locker
+    }
     return null;
   }
+  /* ---------- round 15: tuning an owned club ---------- */
+  // the adjustable hosel and the weights are free; a bend is 15 coins a club; a grip is its price + 40; a putter fitting 90 (L.A.B.: free)
+  function setHosel(eq, uid, lo, li) {
+    const c = entry(eq, uid), h = c && HEAD[c.item], hz = h && h.adj && h.adj.hosel;
+    if (!hz) return 'This club isn’t adjustable';
+    if (hz.loft.indexOf(lo) < 0 || (li && (!hz.lie || hz.lie.indexOf(li) < 0))) return 'Not a setting';
+    c.hz = lo || li ? { lo, li: li || 0 } : undefined; if (!c.hz) delete c.hz; return null;
+  }
+  function setOpt(eq, uid, group, key) {
+    const c = entry(eq, uid), h = c && HEAD[c.item], g = h && h.adj && h.adj.opts && h.adj.opts.find((x) => x.k === group);
+    if (!g || !g.opts.some((o) => o.k === key)) return 'Not a setting';
+    c.op = Object.assign({}, c.op, { [group]: key }); return null;
+  }
+  function bend(save, uid, lo, li) {
+    const c = entry(save.eq, uid), h = c && HEAD[c.item], r = h ? bendRange(h) : 0;
+    if (!r) return 'This club can’t be bent';
+    if (Math.abs(lo) > r || Math.abs(li) > r) return 'Bends go ±' + r + '° on this head';
+    const was = c.bd || { lo: 0, li: 0 };
+    if (was.lo === lo && was.li === li) return null;
+    if ((save.coins || 0) < BEND) return 'Not enough coins';
+    save.coins -= BEND; if (lo || li) c.bd = { lo, li }; else delete c.bd; return null;
+  }
+  function regrip(save, uid, gr, gc, gs) {
+    const c = entry(save.eq, uid), h = c && HEAD[c.item], g = GRIP[gr];
+    if (!h || !g || g.kind !== (h.kind === 'putter' ? 'putter' : 'swing')) return 'That grip doesn’t fit';
+    const cost = gripPrice(gr) + REGRIP_LABOR;
+    if ((save.coins || 0) < cost) return 'Not enough coins';
+    save.coins -= cost; c.gr = gr; c.gc = gc || (g.colors[0] && g.colors[0].k); c.gs = gs || null; if (!c.gs) delete c.gs; return null;
+  }
+  function regripPrice(gr) { return gripPrice(gr) + REGRIP_LABOR; }
+  function fitPutter(save, uid, len, lean) {
+    const c = entry(save.eq, uid), h = c && HEAD[c.item];
+    if (!h || h.kind !== 'putter' || h.maker === 'house') return 'Not a fitting putter';
+    const cost = c.pf ? 0 : h.putter && h.putter.fit === 'lab' ? 0 : FIT_PUTTER;
+    if ((save.coins || 0) < cost) return 'Not enough coins';
+    save.coins -= cost; c.pf = true; if (len) c.pl = len; if (lean != null) c.pn = lean; return null;
+  }
+  function fitPrice(h, c) { return c && c.pf ? 0 : h.putter && h.putter.fit === 'lab' ? 0 : FIT_PUTTER; }
   function equip(eq, uid) { const c = entry(eq, uid); if (!c) return 'Not found'; eq.bag[c.slot] = uid; return null; }
   // take a club out of the bag (to the locker): the putter stays, and so does at least one full-swing club
   function unequip(eq, slot) {
@@ -189,15 +389,17 @@
     eq.inv = eq.inv.filter((k) => k.uid !== uid);
     return null;
   }
-  // a different stock shaft or flex: 60 coins labour
+  // a different shaft or flex: 60 coins labour, plus the shaft's price when it isn't one of the head's stock shafts (round 15: any shaft of the right kind)
+  function reshaftPrice(h, shaftId) { return LABOR + shaftPrice(h, shaftId); }
   function reshaft(save, uid, shaftId, flex) {
     const eq = save.eq, c = entry(eq, uid);
     if (!c) return 'Not found';
-    const h = HEAD[c.item], sh = SHAFT[shaftId];
-    if (!sh || h.shafts.indexOf(shaftId) < 0 || !sh.flexes[flex]) return 'Not offered';
+    const h = HEAD[c.item], sh = SHAFT[shaftId], kind = h.kind === 'putter' ? 'putter' : h.kind === 'wood' ? 'wood' : 'iron';
+    if (!sh || sh.kind !== kind || (sh.only && sh.only !== h.maker) || !sh.flexes[flex]) return 'Not offered';
     if (c.shaft === shaftId && c.flex === flex) return null;
-    if ((save.coins || 0) < LABOR) return 'Not enough coins';
-    save.coins -= LABOR; c.shaft = shaftId; c.flex = flex; return null;
+    const cost = c.shaft === shaftId ? LABOR : reshaftPrice(h, shaftId);
+    if ((save.coins || 0) < cost) return 'Not enough coins';
+    save.coins -= cost; c.shaft = shaftId; c.flex = flex; return null;
   }
 
   /* ---------- swing speed growth and prize money ---------- */
@@ -231,7 +433,9 @@
   }
 
   const api = {
-    SLOTS, PT, SLOT_NAME, HEAD, SHAFT, MAKERS: Q.MAKERS, HEADS: Q.HEADS, STARTER, SS_NEW, SS_HOUSE, SS_CAP, LABOR, FIN,
+    SLOTS, PT, SLOT_NAME, HEAD, SHAFT, GRIP, GRIPS: Q.GRIPS || [], MAKERS: Q.MAKERS, HEADS: Q.HEADS, BEND, FIT_PUTTER, REGRIP_LABOR, KIDS_K,
+    parseWedge, wedgeBuilds, wedgeDefault, grindFx, headLoft, stdLoft, gripOf, shaftsFor, gripsFor, bendRange, shaftPrice, gripPrice, finishPrice, reshaftPrice, regripPrice, fitPrice,
+    setHosel, setOpt, bend, regrip, fitPutter, migrate15, STARTER, SS_NEW, SS_HOUSE, SS_CAP, LABOR, FIN,
     speedMul, speedMuls, idealFlex, flexErr, flexFit, fitInfo, flexWindow, bestFlex, coinsFor, priceFor, quote,
     newEq, kidsEq, houseEq, upgSpent, refundFor, veteran, migrate, startKids,
     slotClub, entry, clubFx, bagSpec, snapshot, label, owned, isKidsAddon,
