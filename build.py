@@ -3,6 +3,7 @@
 Writes:
   - the site at the repository root, which GitHub Pages serves (https://thazerk12.github.io/gstick-golf/):
       index.html, sw.js, manifest.webmanifest, three.min.js, augusta.js, sounds.js, icons/, splash/, .nojekyll
+    (courses/*.js, the round 11 real courses, are served as they are and loaded when first played)
     This is the installable home-screen app: iOS full-screen tags, the G$ icon, iPhone launch screens, a local three.js
     (r128), and a service worker for offline play. The service worker's cache name is a hash of everything the site
     ships, so every new build replaces the old one on the player's next online launch.
@@ -15,6 +16,12 @@ eng = open('engine.js').read(); game = open('game.js').read()
 DATA = [f for f in ('augusta.js', 'sounds.js') if os.path.exists(f)]   # the real holes' survey data (tools/augusta_gen.py) and the recordings (tools/sounds_gen.py)
 data = {f: open(f).read() for f in DATA}
 out = src.replace('/*__ENGINE__*/', eng).replace('/*__GAME__*/', game)
+# round 11: the real courses in courses/ (made by the course tools, see the round 11 report). They are not in the page: each
+# loads the first time it's played, from a versioned address, so a new file never pairs with an old cached copy
+COURSE_DIR = 'courses'
+courses = sorted(f for f in os.listdir(COURSE_DIR) if f.endswith('.js')) if os.path.isdir(COURSE_DIR) else []
+course_ver = {f: hashlib.sha1(open(os.path.join(COURSE_DIR, f), 'rb').read()).hexdigest()[:10] for f in courses}
+course_files = '<script>window.COURSE_FILES = ' + json.dumps({f[:-3]: f'{COURSE_DIR}/{f}?v={course_ver[f]}' for f in courses}) + ';</script>'
 
 # claude.ai artifact body
 assert out.count('<!--__DATA__-->') == 1
@@ -23,7 +30,7 @@ open('tempo-golf.html', 'w').write(out.replace('<!--__DATA__-->', '\n'.join('<sc
 # the site: same game, with three.js served from the site itself instead of the CDN
 CDN = '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
 assert out.count(CDN) == 1
-body = out.replace(CDN, '<script src="three.min.js"></script>').replace('<!--__DATA__-->', '\n'.join(f'<script src="{f}"></script>' for f in DATA))   # their own files on the site
+body = out.replace(CDN, '<script src="three.min.js"></script>').replace('<!--__DATA__-->', '\n'.join([f'<script src="{f}"></script>' for f in DATA] + [course_files]))   # their own files on the site
 THREE_NPM = 'node_modules/three/build/three.min.js'   # r128; without node_modules the committed copy is kept
 three = open(THREE_NPM if os.path.exists(THREE_NPM) else 'three.min.js', 'rb').read()
 
@@ -66,7 +73,7 @@ core = ['./', './index.html', './three.min.js', './manifest.webmanifest'] + ['./
 sw = '''// G$tick Golf service worker. Build __VER__.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
-const CORE = 'gstick-core-__VER__', FONTS = 'gstick-fonts';
+const CORE = 'gstick-core-__VER__', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
 const FILES = CORE_LIST;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
@@ -85,6 +92,14 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
     return;
   }
+  // round 11: a real course's file: cached the first time it's played, by its versioned address; older versions are dropped
+  if (u.origin === self.location.origin && u.pathname.includes('/courses/') && u.pathname.endsWith('.js')) {
+    e.respondWith(caches.open(COURSES).then((c) => c.match(r).then((m) => m || fetch(r).then((res) => {
+      if (res.ok) { c.put(r, res.clone()); c.keys().then((ks) => ks.forEach((k) => { const ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) c.delete(k); })); }
+      return res;
+    }))));
+    return;
+  }
   if (u.origin === self.location.origin) { e.respondWith(caches.match(r, { ignoreSearch: true }).then((m) => m || fetch(r))); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(FONTS).then((c) => c.match(r).then((m) => m || fetch(r).then((res) => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }))));
@@ -95,7 +110,7 @@ self.addEventListener('fetch', (e) => {
 cut = body.index('</style>') + len('</style>')
 index = head.replace('</head>\n<body>\n', body[:cut] + '\n</head>\n<body>\n') + body[cut:] + '\n' + sw_reg + '</body>\n</html>\n'
 # build version: a hash of everything the site ships
-h = hashlib.sha1(index.encode() + three + json.dumps(manifest).encode() + sw.encode() + ''.join(data[f] for f in DATA).encode())
+h = hashlib.sha1(index.encode() + three + json.dumps(manifest).encode() + sw.encode() + ''.join(data[f] for f in DATA).encode() + json.dumps(course_ver).encode())
 for f in ICONS + [f for _, _, f in SPLASH]: h.update(open('app_assets/' + f, 'rb').read())
 ver = h.hexdigest()[:10]
 sw = sw.replace('__VER__', ver).replace('CORE_LIST', json.dumps(core))

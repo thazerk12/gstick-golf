@@ -78,6 +78,37 @@
   };
   // round 8: Augusta National: the meadow's look with white sand, dark creek beds and pine straw under the trees
   THEMES.augusta = Object.assign({}, THEMES.meadow, { sand: 0xfffaee, sandRim: 0xddcfae, straw: 0xc0875a, bank: 0x86985a, bed: 0x3f8492, water: 0x54b2c4, waterDeep: 0x2b7f98, pine: [0x559a4a, 0x63a850, 0x478b45], style: 'augusta' });
+  // round 11: the six new real courses. `coast`: where the sea is beyond the survey (see buildBackdrop): `h`, ground below this
+  // height is sea (the sea is in the survey); `lines`, the sea lies past each line through (e, n) m in the data's map frame,
+  // facing the bearing `brg` (degrees from north), read off the survey's low ground; `y`, the sea's height. `land`: the ground
+  // beyond the course
+  const COAST_CA = Object.assign({}, THEMES.meadow, {
+    skyTop: 0x4c98cf, fog: 0xd8e6ec, hemiGround: 0x7a9254,
+    fairway: 0x8fc657, fairway2: 0x85bd4f, first: 0x7ab246, rough: 0x6c9f45, rough2: 0x76a94b, deep: 0x5a8a3c,
+    green: 0xa6da68, green2: 0x9cd25f, fringe: 0x8bc552, sand: 0xfbf3dc, sandRim: 0xd8c9a2, tee: 0x96cc59,
+    straw: 0x8c7d52, bank: 0x8f8a63, bed: 0x2f6f86, water: 0x3f97b8, waterDeep: 0x1f5f86,
+    leaves: [0x4f8640, 0x5a9046, 0x46783b, 0x618f45], pine: [0x3f6e3c, 0x4a7a43, 0x365f35],
+    hill: 0x8b9a62, hill2: 0x9daab0, ridgeTop: 0xa3b07a, far: 0x2f6f98, land: 0x6e8f4d, style: 'coast',
+  });
+  THEMES['pebble-beach'] = Object.assign({}, COAST_CA, { coast: { h: 1.8, y: 1.29 } });
+  THEMES['cypress-point'] = Object.assign({}, COAST_CA, { sand: 0xfdf6e4, coast: { h: 1.8, y: 1.35 } });
+  THEMES['torrey-south'] = Object.assign({}, COAST_CA, {
+    sand: 0xf2dfae, sandRim: 0xcdb586, straw: 0xb09a6a, pine: [0x4f7d42, 0x5a8a48, 0x46703c], leaves: [0x6a8c45, 0x76974c, 0x5e8040],
+    hill: 0xa9a676, hill2: 0xc9b8a0, ridgeTop: 0xc2b48a, land: 0x9a9a62, hillH: [6, 16], coast: { lines: [{ e: 130, n: 1200, brg: 265 }], y: 0 },
+  });
+  THEMES['torrey-north'] = Object.assign({}, THEMES['torrey-south'], { coast: { lines: [{ e: 130, n: 450, brg: 268 }], y: 0 } });
+  THEMES['sawgrass-stadium'] = Object.assign({}, THEMES.meadow, {
+    skyTop: 0x58a6dc, fog: 0xe0ecef, hemiGround: 0x6f9550,
+    fairway: 0x92cf55, fairway2: 0x88c64c, first: 0x7dba46, rough: 0x679f3f, rough2: 0x71a945, deep: 0x557f35,
+    sand: 0xfbf4e2, sandRim: 0xd9caa5, straw: 0xa08a5a, bank: 0x6f7a48, bed: 0x2c5b55, water: 0x3f8f9a, waterDeep: 0x245f6e,
+    leaves: [0x557f3c, 0x5f8a42, 0x4b7536], pine: [0x4f8a45, 0x5b9650, 0x467d3e], far: 0x5c8f4a, hill: 0x6f9a55, style: 'florida',
+  });
+  THEMES['old-course'] = Object.assign({}, THEMES.links, {
+    skyTop: 0x6a9cc6, fog: 0xdde5e8, sunI: 0.68, fairway: 0xa9c868, fairway2: 0x9fbf5f, rough: 0xb4ae6c, rough2: 0xa9a463, deep: 0x8f8c52,
+    sand: 0xe9d6a2, sandRim: 0xbfa477, straw: 0x7d7a40, bed: 0x45615c, water: 0x5f8e9c, waterDeep: 0x3d6774,
+    pine: [0x4c6a3a, 0x56743f], leaves: [0x6a8040, 0x75894a], hill: 0x9fa475, hill2: 0xb1b49c, ridgeTop: 0xb7b882, far: 0x5f8496, land: 0x8f9a60,
+    style: 'coast', coast: { lines: [{ e: 1790, n: 650, brg: 123 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay; the Eden estuary
+  });
   const css = (hex) => '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
   const rgba = (hex, a) => 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + a + ')';
   // brand palette (the same values are CSS variables in the page); the HUD, club, tracer, pin marker and logo use only these
@@ -935,7 +966,45 @@
       for (let i = 0; i < 4; i++) { v += amp * nz(Math.cos(a) * f + o, Math.sin(a) * f + o * 1.7); amp *= 0.5; f *= 2.3; }
       return clamp(0.5 + v * 0.75, 0, 1);
     };
-    {
+    // round 11: on the real coasts, which way is the sea (from the survey's ground, or past the coastline in the theme)
+    const co = th.coast, toMap = hole.real && hole.real.toMap;
+    const pastLine = (L, x, z) => { const m = toMap(x, z), b = L.brg * D2R; return (m[0] - L.e) * Math.sin(b) + (m[1] - L.n) * Math.cos(b) > 0; };
+    const seaAt = !co || !toMap ? null : (x, z) => {
+      if (co.h != null) return hole.height(x, z) < co.h;   // beyond the survey the edge's height carries on
+      for (const L of co.lines) if (pastLine(L, x, z)) return true;
+      return false;
+    };
+    const seaDir = (a, r0, r1) => { let k = 0, n = 0; for (let r = r0; r <= r1; r += (r1 - r0) / 4) { n++; if (seaAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)) k++; } return k * 2 > n; };
+    if (seaAt) {   // the ground round the course: sea at the sea's height, land a little under the lowest ground of the hole
+      const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
+      for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
+        const a = k / NA * Math.PI * 2, x = cx + Math.cos(a) * RR[j], z = cz + Math.sin(a) * RR[j], s = j > 0 && seaAt(x, z);
+        // land: under the hole near it, then up to the survey's ground (its edge carried on) from 600 m out, so the hills sit on it
+        const yl = RR[j] < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3);
+        pos.push(x, s ? co.y - (co.lines ? 1.5 : 0.3) : yl, z); const c = s ? cS : cL; cols.push(c.r, c.g, c.b);
+      }
+      for (let j = 0; j < RR.length - 1; j++) for (let k = 0; k < NA; k++) { const a = j * NA + k, b2 = j * NA + (k + 1) % NA; idx.push(a, b2, a + NA, b2, b2 + NA, a + NA); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      group.add(new THREE.Mesh(g, matBack));
+      // the open sea past each coastline: the course's water surface, out to the haze
+      for (const [li, L] of (co.lines || []).entries()) {
+        const ring = []; for (let k = 0; k < 128; k++) { const a = k / 128 * Math.PI * 2; ring.push([cx + Math.cos(a) * 4800, cz + Math.sin(a) * 4800]); }
+        const inS = (p) => pastLine(L, p[0], p[1]), P = [];
+        for (let k = 0; k < ring.length; k++) {   // the circle cut by the coastline (one edge)
+          const A = ring[k], B = ring[(k + 1) % ring.length], a = inS(A), b = inS(B);
+          if (a) P.push(A);
+          if (a !== b) { let lo = 0, hi = 1; for (let it = 0; it < 30; it++) { const t = (lo + hi) / 2, q = [lerp(A[0], B[0], t), lerp(A[1], B[1], t)]; if (inS(q) === a) lo = t; else hi = t; } P.push([lerp(A[0], B[0], lo), lerp(A[1], B[1], lo)]); }
+        }
+        if (P.length < 3) continue;
+        const v2 = P.map((p) => new THREE.Vector2(p[0], p[1])), tri = THREE.ShapeUtils.triangulateShape(v2, []), pos2 = [], idx2 = [];
+        for (const v of v2) pos2.push(v.x, co.y - 0.02 * li, v.y);
+        for (const [a, b2, c] of tri) { const A = v2[a], B = v2[b2], C = v2[c]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) idx2.push(a, c, b2); else idx2.push(a, b2, c); }
+        const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); sg.setIndex(idx2);
+        const sm = new THREE.Mesh(sg, matWater); sm.renderOrder = 2; group.add(sm);
+      }
+    } else {
       const N = 64, pos = [cx, farY + 2, cz], cols = [];
       tmpC.setHex(th.far); cols.push(tmpC.r, tmpC.g, tmpC.b);
       for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; pos.push(cx + Math.cos(a) * (R + 400), farY + 2, cz + Math.sin(a) * (R + 400)); cols.push(tmpC.r, tmpC.g, tmpC.b); }
@@ -945,14 +1014,14 @@
       g.setIndex(idx); g.computeVertexNormals();
       group.add(new THREE.Mesh(g, matBack));
     }
-    const ring = (r0, depth, hfn, cLo, cHi, snowAt) => {
+    const ring = (r0, depth, hfn, cLo, cHi, snowAt, base) => {   // round 11: base(a), the ring's foot at that bearing (else farY)
       const N = 240, pos = [], cols = [], idx = [];
       const lo = new THREE.Color(cLo), hi = new THREE.Color(cHi), snow = new THREE.Color(0xf2f4f7), c = new THREE.Color();
       for (let k = 0; k <= N; k++) {
         const a = k / N * Math.PI * 2, h = hfn(a), ca = Math.cos(a), sa = Math.sin(a);
         const rows = [[0, 0], [0.45, 0.82], [1, 1]];
         for (const [fr, fh] of rows) {
-          const r = r0 + depth * fr, y = farY + h * fh;
+          const r = r0 + depth * fr, y = (base ? base(a) : farY) + h * fh;
           pos.push(cx + ca * r, y, cz + sa * r);
           c.copy(lo).lerp(hi, fh * clamp(h / 60, 0.3, 1));
           if (snowAt && h * fh > snowAt) c.lerp(snow, clamp((h * fh - snowAt) / 40, 0, 1));
@@ -1004,6 +1073,16 @@
       ring(R * 0.5, 40, (a) => 10 + fbm(a, 3) * 6, th.far, th.hill);
       spires(R * 0.5, 460, 24, 44, 0x5fa552, 0x71);
       spires(R * 0.72, 420, 40, 64, 0x86bb84, 0x72);
+    } else if (st === 'coast') {   // round 11: the real coast: no ring on the sea side; low hills inland, standing on the survey's ground
+      const landY = (a) => Math.min(hole.height(cx + Math.cos(a) * R * 0.8, cz + Math.sin(a) * R * 0.8), hole.height(cx + Math.cos(a) * (R * 0.8 + 60), cz + Math.sin(a) * (R * 0.8 + 60))) - 5;
+      const sea = []; for (let k = 0; k <= 240; k++) sea.push(seaDir(k / 240 * Math.PI * 2, R * 0.5, R * 1.1));
+      const seaA = (a) => sea[Math.round(((a % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 240)];
+      const HH = th.hillH || [14, 36];
+      ring(R * 0.8, 60, (a) => (seaA(a) ? 0 : HH[0] + fbm(a, 3) * HH[1]), th.hill, th.ridgeTop, 0, (a) => (seaA(a) ? co.y - 3 : Math.max(farY, landY(a))));
+    } else if (st === 'florida') {   // round 11: flat and wooded: low tree lines all round
+      ring(R * 0.5, 40, (a) => 6 + fbm(a, 3) * 5, th.far, th.hill);
+      spires(R * 0.5, 420, 18, 32, 0x5d8f4c, 0x81);
+      spires(R * 0.72, 380, 26, 42, 0x7fa98a, 0x82);
     } else if (st === 'forest') {
       ring(R * 0.78, 60, (a) => 30 + fbm(a, 3) * 55, th.far, th.hill);
       range(R * 1.12, 26, 135, 300, 0.95, 0x8a9f70, 0x9aacba, 120, 0x77);
@@ -1143,6 +1222,10 @@
     desert: { n: 10, lit: 0xfffaf3, shade: 0xdbd1c7, base: 0xc9bbad, h0: 260, h1: 540 },
     autumn: { n: 22, lit: 0xfdfcfa, shade: 0xc3c8d1, base: 0xadb3bf, h0: 190, h1: 440 },
   };
+  // round 11
+  CLOUD['pebble-beach'] = CLOUD['cypress-point'] = CLOUD['torrey-south'] = CLOUD['torrey-north'] = { n: 20, lit: 0xffffff, shade: 0xc9d3de, base: 0xb3bfcc, h0: 190, h1: 460 };
+  CLOUD['sawgrass-stadium'] = { n: 30, lit: 0xffffff, shade: 0xc2ccd8, base: 0xa9b6c4, h0: 230, h1: 520 };
+  CLOUD['old-course'] = CLOUD.links;
   const cloudSrc = new THREE.IcosahedronGeometry(1, 1).attributes.position.array;
   const matCloud = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   function buildClouds(hole, th, group, sun) {
@@ -1346,6 +1429,7 @@
     buildTee(hole, th, g);
     buildDots(hole, g);
     scene.fog.near = 380; scene.fog.far = Math.max(hole.len * 0.55 + 650, 950) + 700;
+    if (world.th && world.th.coast && world.th.coast.lines) { scene.fog.near = 600; scene.fog.far = 4600; }   // round 11: clear sea air, so the ocean below the cliffs reaches the horizon
     scene.add(g);
     world.group = g;
     lieMesh.visible = false; G.lieRough = false; parts.length = 0; partMesh.count = 0;
@@ -2258,15 +2342,17 @@
   function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   // round 8: the tour is E.TOUR (ten of the events, by their old ids, so old results still count). An event opens once the one before
   // it, or any later one in an old save, has been passed; Augusta is open from the start
-  const TOUR = E.TOUR, AUGUSTA = TOUR[TOUR.length - 1];
+  // round 11: every real course is one 18-hole event, open from the start, outside the unlock chain (as Augusta was)
+  const TOUR = E.TOUR, realEv = (i) => E.isReal(E.EVENTS[i].course);
+  const CHAIN = TOUR.filter((i) => !realEv(i));   // the six-hole events, unlocked one after another
   const evNo = (i) => TOUR.indexOf(i) + 1;   // 0: an event the tour no longer lists
   function eventUnlocked(i) {
-    const k = TOUR.indexOf(i); if (k <= 0 || i === AUGUSTA) return true;
-    for (const e in save.events) if (+e !== AUGUSTA && +e >= TOUR[k - 1] && save.events[e].passed) return true;
+    const k = CHAIN.indexOf(i); if (k <= 0 || realEv(i)) return true;
+    for (const e in save.events) if (!realEv(+e) && +e >= CHAIN[k - 1] && save.events[e].passed) return true;
     return false;
   }
-  function highestUnlocked() { let k = 0; for (const i of TOUR) if (i !== AUGUSTA && eventUnlocked(i)) k = i; return k; }
-  function nextEvent(i) { return TOUR.find((e) => e > i && e !== AUGUSTA); }
+  function highestUnlocked() { let k = 0; for (const i of CHAIN) if (eventUnlocked(i)) k = i; return k; }
+  function nextEvent(i) { return CHAIN.find((e) => e > i); }
   function totalStars() { let s = 0; for (const i of TOUR) s += (save.events[i] && save.events[i].stars) || 0; return s; }
 
   function defFor(kind, idx) {
@@ -2282,9 +2368,34 @@
     return 'Quick Round · ' + E.COURSES[def.course].name;
   }
 
+  // round 11: a real course's file loads the first time it's played (the service worker then keeps it for offline play).
+  // build.py gives each file a versioned address in window.COURSE_FILES
+  const courseLoads = {};
+  function loadCourse(idx) {
+    const C = E.COURSES[idx];
+    if (E.realReady(idx) || !C.file) return Promise.resolve(E.realReady(idx));
+    if (courseLoads[C.key]) return courseLoads[C.key];
+    const url = (window.COURSE_FILES && window.COURSE_FILES[C.key]) || C.file;
+    return (courseLoads[C.key] = new Promise((res) => {
+      const sc = document.createElement('script'); sc.src = url; sc.async = true;
+      sc.onload = () => res(E.realReady(idx));
+      sc.onerror = () => { delete courseLoads[C.key]; sc.remove(); res(false); };
+      document.head.appendChild(sc);
+    }));
+  }
   function startRound(def, scores) {
     Snd.init();
-    if (def.course === E.REAL && !window.AugustaData) { alert('Augusta National has not finished downloading. Open the game once while online, then try again.'); return; }   // round 8: its data file didn't arrive
+    if (E.isReal(def.course) && !E.realReady(def.course)) {
+      const C = E.COURSES[def.course];
+      if (!C.file) { alert(C.name + ' has not finished downloading. Open the game once while online, then try again.'); return; }   // round 8: Augusta's data file didn't arrive
+      if (G.loadingCourse) return;
+      G.loadingCourse = true; const ld = $('loading'); ld.textContent = 'LOADING ' + C.name.toUpperCase() + '…'; ld.hidden = false;
+      loadCourse(def.course).then((ok) => {
+        G.loadingCourse = false; ld.hidden = true;
+        if (ok) startRound(def, scores); else alert(C.name + ' needs a connection the first time you play it. Try again once you are online.');
+      });
+      return;
+    }
     G.def = def;
     G.round = E.makeRound(def.seed, def.tier, def.course);
     G.scores = scores ? scores.slice() : [];
@@ -3915,7 +4026,7 @@
     $('mContinue').hidden = !r;
     if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + (r.scores.length + 1);
     const hu = highestUnlocked();
-    $('mTourSub').textContent = 'Event ' + evNo(hu) + ' of ' + TOUR.length;
+    $('mTourSub').textContent = 'Event ' + (CHAIN.indexOf(hu) + 1) + ' of ' + CHAIN.length;
     const dk = todayStr(), db = save.daily[dk];
     $('mDailySub').textContent = db ? 'Today ' + relStr(db.rel) : 'New course every day';
     const upgN = save.upg.power + save.upg.control + save.upg.spin;
@@ -3927,22 +4038,23 @@
 
   function renderTour() {
     const box = $('tourList'); box.innerHTML = '';
-    for (const c of [E.REAL, 0, 1, 2, 3]) {
-      const evs = TOUR.filter((i) => E.EVENTS[i].course === c);
+    // round 11: the real courses together in one section first (open from the start), then the four generated courses
+    for (const c of ['real', 0, 1, 2, 3]) {
+      const evs = TOUR.filter((i) => (c === 'real' ? realEv(i) : E.EVENTS[i].course === c));
       const sec = document.createElement('div'); sec.className = 'course';
       let starsC = 0; for (const i of evs) starsC += (save.events[i] && save.events[i].stars) || 0;
-      sec.innerHTML = '<h3>' + E.COURSES[c].name + '<small>★ ' + starsC + ' / ' + evs.length * 3 + '</small></h3>';
+      sec.innerHTML = '<h3>' + (c === 'real' ? 'Real courses' : E.COURSES[c].name) + '<small>★ ' + starsC + ' / ' + evs.length * 3 + '</small></h3>';
       const grid = document.createElement('div'); grid.className = 'evgrid';
       for (const i of evs) {
         const ev = E.EVENTS[i], rec = save.events[i], un = eventUnlocked(i);
-        const r = E.makeRound('tour-' + i, ev.tier, ev.course);
+        const r = E.realReady(ev.course) ? E.makeRound('tour-' + i, ev.tier, ev.course) : { par: E.COURSES[ev.course].par };   // round 11: a course not loaded yet
         const btn = document.createElement('button'); btn.className = 'ev'; btn.disabled = !un;
         const stars = (rec && rec.stars) || 0;
         const dots = Math.round(1 + (ev.tier - 1) / 8.3 * 4);
         let dh = ''; for (let k = 0; k < 5; k++) dh += '<i class="' + (k < dots ? 'on' : '') + '"></i>';
         btn.innerHTML =
           '<div class="top"><span class="no num">' + evNo(i) + '</span><span class="stars">' + '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span></span></div>' +
-          '<div class="nm">' + (i === AUGUSTA ? '18 holes' : ev.name.replace(E.COURSES[c].name + ' ', '')) + '</div>' +
+          '<div class="nm">' + (realEv(i) ? ev.name : ev.name.replace(E.COURSES[c].name + ' ', '')) + '</div>' +
           '<div class="rw"><span>Par ' + r.par + ' · cut <b>' + relStr(ev.cutRel) + '</b></span><span class="diff">' + dh + '</span></div>' +
           '<div class="rw"><span>' + (un ? (rec ? 'Best <b>' + relStr(rec.best - r.par) + '</b>' : 'Not played') : 'Locked') + '</span></div>';
         btn.addEventListener('click', () => { if (un) beginRound(defFor('tour', i)); });
@@ -4032,7 +4144,7 @@
       if (newStars) { save.coins += newStars * 60; earn.push(['New stars ×' + newStars, newStars * 60]); }
       save.events[def.idx] = { best: Math.min(prev.best, total), stars: Math.max(prev.stars, stars), passed: prev.passed || made };
       ok = made;
-      verdict = made ? (nextEvent(def.idx) ? 'Made the cut. Event ' + evNo(nextEvent(def.idx)) + ' unlocked.' : def.idx === AUGUSTA ? 'Made the cut.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
+      verdict = made ? (nextEvent(def.idx) ? 'Made the cut. Event ' + evNo(nextEvent(def.idx)) + ' unlocked.' : realEv(def.idx) ? 'Made the cut.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
       $('resNext').hidden = !(made && nextEvent(def.idx));
       $('resEvent').textContent = roundTitle(def) + ' · cut ' + relStr(ev.cutRel);
     } else if (def.kind === 'daily') {

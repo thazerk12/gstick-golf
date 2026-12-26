@@ -1,6 +1,7 @@
 // round 8: the 18 real holes. Lengths, slopes, lies, trees, build time; then a crude bot plays them. node test/augusta8.js [rounds]
+// round 11: COURSE=<index in COURSES> for another real course (5-10)
 const E = require('../engine.js'); E.calibrate();
-const R = E.makeRound('tour-24', 6, E.REAL), n = { x: 0, y: 0, z: 0 }, sl = (h, x, z) => { h.normal(x, z, n); return 100 * Math.sqrt(1 - n.y * n.y) / n.y; };
+const CI = +(process.env.COURSE || E.REAL), R = E.makeRound('tour-' + E.EVENTS.find((e) => e.course === CI).idx, 6, CI), n = { x: 0, y: 0, z: 0 }, sl = (h, x, z) => { h.normal(x, z, n); return 100 * Math.sqrt(1 - n.y * n.y) / n.y; };
 console.log('par', R.par, 'holes', R.holes.length);
 let yds = 0;
 for (const c of R.holes) {
