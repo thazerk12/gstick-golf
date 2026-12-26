@@ -40,44 +40,44 @@
   // course palettes; paint colors are 0xRRGGBB and css()/rgba() turn them into canvas colors
   const THEMES = {
     meadow: {
-      skyTop: 0x3f86d6, fog: 0xd8e8f0, sun: 0xfff1da, sunI: 0.8, hemiSky: 0xe4f0ff, hemiGround: 0x56743e, hemiI: 0.62,
-      fairway: 0x74c254, fairway2: 0x67b649, first: 0x5ca844, rough: 0x4c9638, rough2: 0x579f3f, deep: 0x3d7c30,
-      green: 0x8ad565, green2: 0x7ecb5b, fringe: 0x6dbd4e, sand: 0xeedfb3, sandRim: 0xc8b17e, tee: 0x7cc75a,
-      bed: 0x3b5d46, bank: 0x6a7944, water: 0x4994c8, waterDeep: 0x1e5a85,
-      trunk: 0x6f4d33, leaves: [0x4c9a3d, 0x5aa846, 0x418c37, 0x67b04a, 0x3f8a3b], pine: [0x2f6c47, 0x37784e, 0x2a6341],
-      shrub: [0x4b8f3a, 0x5b9c42], flower: [], cactus: [0x4f8a4a], rock: [0x9a988f, 0x8a877d], grass: [0x4f9a3b, 0x5ea846, 0x468f35],
-      hill: 0x5d8b5a, hill2: 0x8aafa0, ridgeTop: 0x7da383, far: 0x48793a, accent: 0xf4c531, style: 'park',
+      skyTop: 0x4fa3dc, fog: 0xd3ebf2, sun: 0xfff1da, sunI: 0.72, hemiSky: 0xeaf6ff, hemiGround: 0x7f9a56, hemiI: 0.7,
+      fairway: 0x98cf58, fairway2: 0x8dc64f, first: 0x7fb947, rough: 0x6aa53e, rough2: 0x74ae45, deep: 0x568c36,
+      green: 0xaade6a, green2: 0xa0d661, fringe: 0x8ec950, sand: 0xf6dd8c, sandRim: 0xc99a55, tee: 0x9ed25e,
+      bed: 0x4c9aa0, bank: 0xb08a55, water: 0x5cc4d8, waterDeep: 0x2f93b8,
+      trunk: 0x8a5c3a, leaves: [0x6dbb48, 0x7fc653, 0x5fae42, 0x8fd05c, 0x58a53f], pine: [0x55ab4e, 0x64b855, 0x479b48],
+      shrub: [0x62ab44, 0x74ba4d], flower: [], cactus: [0x4f8a4a], rock: [0x9a988f, 0x8a877d], grass: [0x4f9a3b, 0x5ea846, 0x468f35],
+      hill: 0x6fae5a, hill2: 0x7fa3b0, ridgeTop: 0x8cc06a, far: 0x5d9c4c, accent: 0xf4c531, style: 'park',
     },
     links: {
-      skyTop: 0x5a92c4, fog: 0xe0e8ec, sun: 0xfff7e8, sunI: 0.78, hemiSky: 0xeef5ff, hemiGround: 0x7d7a52, hemiI: 0.64,
-      fairway: 0x9cc566, fairway2: 0x90ba5b, first: 0x9eaf61, rough: 0xb2aa70, rough2: 0xa49e65, deep: 0x8e8957,
-      green: 0x8ed06a, green2: 0x84c761, fringe: 0x90bf61, sand: 0xf1e4bd, sandRim: 0xcbb98a, tee: 0x9cc566,
-      bed: 0x3b5c58, bank: 0x857f55, water: 0x4c8db0, waterDeep: 0x23587a,
-      trunk: 0x5d4a33, leaves: [0x6b8a3a, 0x7a9440, 0x5f7f35], pine: [0x4f6e35, 0x5a7a3a],
+      skyTop: 0x5aa4d2, fog: 0xdcecf0, sun: 0xfff7e8, sunI: 0.72, hemiSky: 0xeef5ff, hemiGround: 0x9a9a62, hemiI: 0.7,
+      fairway: 0xaccf66, fairway2: 0xa0c55c, first: 0xadb964, rough: 0xcdbd72, rough2: 0xc1b067, deep: 0xab9b58,
+      green: 0xa6da6c, green2: 0x9cd163, fringe: 0xa0c962, sand: 0xf8e2a0, sandRim: 0xd0a866, tee: 0xaccf66,
+      bed: 0x3b5c58, bank: 0x857f55, water: 0x52b4cc, waterDeep: 0x2a7f9e,
+      trunk: 0x5d4a33, leaves: [0x86ab48, 0x95b550, 0x789f40], pine: [0x4f6e35, 0x5a7a3a],
       shrub: [0x5b7a33, 0x6a8838, 0x55722f], flower: [0xcdb83a, 0xd9c24a], cactus: [0x5a7a3a], rock: [0xa8a49a, 0x96928a], grass: [0xb8ae72, 0xaaa366, 0xc4bb7e],
-      hill: 0xa9a374, hill2: 0xc4c1a6, ridgeTop: 0xbdb68c, far: 0x3f7ea6, accent: 0xf4c531, style: 'links',
+      hill: 0xb7b374, hill2: 0xc4c1a6, ridgeTop: 0xc9c688, far: 0x3f7ea6, accent: 0xf4c531, style: 'links',
     },
     desert: {
-      skyTop: 0x3a86d4, fog: 0xf0e2d0, sun: 0xffe9c8, sunI: 0.85, hemiSky: 0xfff2e0, hemiGround: 0x9a6b45, hemiI: 0.58,
-      fairway: 0x79c257, fairway2: 0x6eb74e, first: 0x8aae58, rough: 0xd6b287, rough2: 0xcaa57a, deep: 0xc29a6d,
-      green: 0x8ad864, green2: 0x80ce5c, fringe: 0x77bf55, sand: 0xf3e0b5, sandRim: 0xd2b685, tee: 0x79c257,
-      bed: 0x4a6f6a, bank: 0xa98a5e, water: 0x3aa8c8, waterDeep: 0x1b6e90,
+      skyTop: 0x4a9edc, fog: 0xf0e2d0, sun: 0xffe9c8, sunI: 0.76, hemiSky: 0xfff2e0, hemiGround: 0xb58458, hemiI: 0.68,
+      fairway: 0x95cd58, fairway2: 0x8ac44f, first: 0xa3b85e, rough: 0xe4bd8a, rough2: 0xd9b07c, deep: 0xcf9f6c,
+      green: 0xa6dc68, green2: 0x9cd45f, fringe: 0x92c855, sand: 0xfbe3a4, sandRim: 0xd2b685, tee: 0x95cd58,
+      bed: 0x4a6f6a, bank: 0xa98a5e, water: 0x4cc0d6, waterDeep: 0x1b6e90,
       trunk: 0x7a5a3a, leaves: [0x6c8f3d, 0x7d9b45], pine: [0x4f7a3a, 0x5a8640],
       shrub: [0x8a8a4a, 0x7a8045, 0x9a9256], flower: [], cactus: [0x4f8a4a, 0x5a9652, 0x467d44], rock: [0xb07a54, 0x9a6a4a, 0xc08a62], grass: [0xc9a878, 0xbf9c6c, 0xa9a05a],
-      hill: 0xc0714c, hill2: 0xd99a72, ridgeTop: 0xe0a77c, far: 0xc9996c, accent: 0xf4c531, style: 'desert',
+      hill: 0xcf7a50, hill2: 0xe3a27a, ridgeTop: 0xeeb388, far: 0xc9996c, accent: 0xf4c531, style: 'desert',
     },
     autumn: {
-      skyTop: 0x4882c4, fog: 0xe4e0d8, sun: 0xffe9cc, sunI: 0.8, hemiSky: 0xf1ecff, hemiGround: 0x5c5a32, hemiI: 0.6,
-      fairway: 0x76b84e, fairway2: 0x6aac46, first: 0x66a242, rough: 0x5c8c38, rough2: 0x6b913d, deep: 0x4a7230,
-      green: 0x86d260, green2: 0x7bc858, fringe: 0x70bb4f, sand: 0xeadaa9, sandRim: 0xc6ad79, tee: 0x76b84e,
-      bed: 0x34584e, bank: 0x6d6a40, water: 0x3f86bb, waterDeep: 0x1d527f,
-      trunk: 0x5e4129, leaves: [0xd9822b, 0xc84c2f, 0xe3b23c, 0xbf6a2a, 0xa83a2a, 0x8f9a3a], pine: [0x23503a, 0x2a5c40, 0x31664a],
+      skyTop: 0x529cd2, fog: 0xe2e8ea, sun: 0xffe9cc, sunI: 0.74, hemiSky: 0xf1ecff, hemiGround: 0x84803f, hemiI: 0.7,
+      fairway: 0x97c853, fairway2: 0x8bbf4a, first: 0x87b047, rough: 0x7ea044, rough2: 0x8aa94a, deep: 0x66873a,
+      green: 0xa6d966, green2: 0x9cd15d, fringe: 0x90c350, sand: 0xf6da8c, sandRim: 0xc89a56, tee: 0x97c853,
+      bed: 0x34584e, bank: 0x6d6a40, water: 0x55b4cc, waterDeep: 0x2c7fa6,
+      trunk: 0x7d5534, leaves: [0xf09a35, 0xe06038, 0xf4c445, 0xd9803a, 0xc84c34, 0xaeb846], pine: [0x3f8a56, 0x4a9860, 0x35794c],
       shrub: [0xa8582a, 0x8a7a34], flower: [], cactus: [0x4f8a4a], rock: [0x8e8c86, 0x7c7a74], grass: [0x5c8c38, 0x6a943e, 0x7a8f3a],
-      hill: 0x6f7f8f, hill2: 0xa7b2c0, ridgeTop: 0x8a9a8a, far: 0x43652d, accent: 0xf4c531, style: 'forest',
+      hill: 0x7f9f6a, hill2: 0x8ea6b8, ridgeTop: 0xa3b27e, far: 0x6d9048, accent: 0xf4c531, style: 'forest',
     },
   };
   // round 8: Augusta National: the meadow's look with white sand, dark creek beds and pine straw under the trees
-  THEMES.augusta = Object.assign({}, THEMES.meadow, { sand: 0xfaf6ea, sandRim: 0xd8d0bc, straw: 0x9a7850, first: 0x5fae47, style: 'augusta' });
+  THEMES.augusta = Object.assign({}, THEMES.meadow, { sand: 0xfffaee, sandRim: 0xddcfae, straw: 0xc0875a, bank: 0x86985a, bed: 0x3f8492, water: 0x54b2c4, waterDeep: 0x2b7f98, pine: [0x559a4a, 0x63a850, 0x478b45], style: 'augusta' });
   const css = (hex) => '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
   const rgba = (hex, a) => 'rgba(' + ((hex >> 16) & 255) + ',' + ((hex >> 8) & 255) + ',' + (hex & 255) + ',' + a + ')';
   // brand palette (the same values are CSS variables in the page); the HUD, club, tracer, pin marker and logo use only these
@@ -114,8 +114,8 @@
       'void main() {',
       '  vec3 d = normalize(vDir);',
       '  float h = d.y;',
-      '  vec3 col = mix(horizon, top * vec3(0.86, 0.93, 1.0), pow(clamp(h, 0.0, 1.0), 0.44));',
-      '  if (h > 0.02) { vec2 q = d.xz / (h + 0.12) * vec2(0.05, 0.13); float ci = dot(texture2D(noiseMap, q).gb, vec2(0.6, 0.4)); col = mix(col, vec3(1.0), smoothstep(0.5, 0.85, ci) * 0.34 * smoothstep(0.03, 0.22, h)); }',   // round 9
+      '  vec3 col = mix(horizon, top, pow(clamp(h, 0.0, 1.0), 0.44));',
+      '  if (h > 0.02) { vec2 q = d.xz / (h + 0.12) * vec2(0.05, 0.13); float ci = dot(texture2D(noiseMap, q).gb, vec2(0.6, 0.4)); col = mix(col, vec3(1.0), smoothstep(0.5, 0.85, ci) * 0.16 * smoothstep(0.03, 0.22, h)); }',   // round 9
       '  col = mix(col, horizon, (1.0 - smoothstep(0.0, 0.06, h)) * 0.35);',
       '  if (h < 0.0) col = horizon;',
       '  float s = max(dot(d, sunDir), 0.0);',
@@ -284,16 +284,24 @@
   // close-up grass grain on the ground so it does not go blurry near the camera
   // green height tint (drawing only): brightness x (1 + A*tanh((y - pinY)/H)), faded to 0 across the fringe by a vertex weight
   const greenTint = { uPinY: { value: 0 }, uTintA: { value: 0 }, uTintH: { value: 1 }, uRelief: { value: 1 } };
+  // round 10: the course picture is about 15 cm a pixel, which blurs at your feet; round the ball it is painted again at NEAR.half * 200 / NEAR.px cm
+  const NEAR = { x: 1e9, z: 0, half: 20, px: 1024, cv: document.createElement('canvas'), rect: { value: new THREE.Vector4(1e9, 0, 1, 0) }, map: { value: null } };
+  NEAR.cv.width = NEAR.cv.height = NEAR.px;
+  function paintNear(x, z) {
+    if (!world.near || Math.hypot(x - NEAR.x, z - NEAR.z) < 3) return;
+    pBeg('paintNear'); NEAR.x = x; NEAR.z = z; world.near(NEAR);
+    if (!NEAR.map.value) { const t = new THREE.CanvasTexture(NEAR.cv); t.flipY = false; t.anisotropy = Math.min(4, maxAniso); NEAR.map.value = t; }
+    NEAR.map.value.needsUpdate = true; NEAR.rect.value.set(x - NEAR.half, z - NEAR.half, 1 / (2 * NEAR.half), 1); pEnd('paintNear');
+  }
   function addDetail(mat, amt, tint) {
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.detailMap = { value: detailTex }; sh.uniforms.uTime = shaderTime;
+      sh.uniforms.detailMap = { value: detailTex }; sh.uniforms.uTime = shaderTime; sh.uniforms.nearMap = NEAR.map; sh.uniforms.uNear = NEAR.rect;
       if (tint) Object.assign(sh.uniforms, greenTint);
       sh.vertexShader = 'varying vec3 vWPos;\n' + (tint ? 'attribute float tintW;\nvarying float vTintW;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (tint ? '\n  vTintW = tintW;' : ''));
-      sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform float uTime;\nvarying vec3 vWPos;\n' + (tint ? 'uniform float uPinY;\nuniform float uTintA;\nuniform float uTintH;\nuniform float uRelief;\nvarying float vTintW;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
+      sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform sampler2D nearMap;\nuniform vec4 uNear;\nuniform float uTime;\nvarying vec3 vWPos;\n' + (tint ? 'uniform float uPinY;\nuniform float uTintA;\nuniform float uTintH;\nuniform float uRelief;\nvarying float vTintW;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
         '#include <map_fragment>',
-        '  float gC = texture2D(detailMap, vWPos.xz * 0.037).g;',
-        '  float gD = texture2D(detailMap, vWPos.xz * 0.21).b;',
-        '  diffuseColor.rgb *= (0.98 + 0.04 * gC) * (0.99 + 0.02 * gD);',
+        '  vec2 nu = (vWPos.xz - uNear.xy) * uNear.z; vec3 nc = texture2D(nearMap, nu).rgb; vec2 ne = min(nu, 1.0 - nu);',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, nc, uNear.w * smoothstep(0.0, 0.12, min(ne.x, ne.y)));',
         // round 9: clean, matte turf: no grain, only soft cloud shadows drifting over the course
         '  float cs = texture2D(detailMap, vWPos.xz * 0.0011 + vec2(uTime * 0.0012, uTime * 0.0007)).g;',
         '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.88, 0.90, 0.94), smoothstep(0.56, 0.82, cs));',
@@ -321,7 +329,7 @@
         '  transformed.z += cos(swP * 0.8) * uSway * swH * ' + (amp * 0.6).toFixed(4) + ';',
       ].join('\n'));
     };
-    { const f0 = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.62, 0.72, 0.40);\n#include <fog_fragment>'); }; }
+    { const f0 = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.38, 0.36, 0.22);\n#include <fog_fragment>'); }; }
     mat.customProgramCacheKey = () => 'sway' + base + '_' + amp;
   }
 
@@ -329,6 +337,8 @@
   const matTerrain = new THREE.MeshLambertMaterial({ color: 0xffffff }); addDetail(matTerrain, 0.08);   // round 9: 0.3 -> 0.08
   const matGreen = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); addDetail(matGreen, 0, true);
   const matBack = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const matPeak = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, emissive: 0x1c262c });
+  const matFar = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });   // round 10: the distant tree line
   const matInst = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const matLeaf = new THREE.MeshLambertMaterial({ vertexColors: true }); addSway(matLeaf, 1.0, 0.016);
   const matPine = new THREE.MeshLambertMaterial({ vertexColors: true }); addSway(matPine, 0.0, 0.026);
@@ -376,11 +386,11 @@
       '  vec3 N = normalize(vec3((n1 + n2 - 1.0) * 0.2 + (n3 - 0.5) * 0.08, 1.0, (n2 - n1) * 0.2 + (n3 - 0.5) * 0.08));',
       '  float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);',
       '  vec3 col = mix(deep, shallow, 0.45 + 0.4 * n1);',
-      '  col = mix(col, skyc, clamp(0.1 + fres * 0.85, 0.0, 0.88));',
+      '  col = mix(col, skyc, clamp(0.06 + fres * 0.6, 0.0, 0.6));',
       '  vec3 H = normalize(sunDir + V);',
       '  col += vec3(1.0, 0.97, 0.88) * pow(max(dot(N, H), 0.0), 260.0) * 1.5;',
       '  float gl2 = texture2D(noiseMap, vW.xz * 1.9 + vec2(time * 0.05, time * 0.04)).r * texture2D(noiseMap, vW.zx * 1.3 - vec2(time * 0.04, 0.0)).r;',
-      '  col += vec3(1.0, 0.98, 0.9) * smoothstep(0.62, 0.8, gl2) * (0.12 + 0.6 * pow(max(dot(N, H), 0.0), 24.0)) * (1.0 - smoothstep(20.0, 140.0, length(cameraPosition - vW)));',   // round 9
+      '  col += vec3(1.0, 0.98, 0.9) * smoothstep(0.66, 0.8, gl2) * (0.08 + 0.6 * pow(max(dot(N, H), 0.0), 24.0)) * (1.0 - smoothstep(20.0, 140.0, length(cameraPosition - vW)));',   // round 9
       '  gl_FragColor = vec4(col, 1.0);',
       '  #include <fog_fragment>',
       '}',
@@ -431,19 +441,21 @@
     const m = mergeGeos(parts);
     if (squash) { m.scale(1, squash, 1); m.computeVertexNormals(); }
     return shadeFaces(m, (x, y, z, nx, ny, nz, f) => {
-      const ao = 0.56 + 0.46 * E.smoothstep(-0.9, 0.8, y);
+      const ao = 0.66 + 0.42 * E.smoothstep(-0.9, 0.8, y);
       const rim = 0.8 + 0.2 * Math.min(1, Math.hypot(x, y, z));
-      return ao * rim * (0.93 + 0.14 * hash2(f * 1.7, seed));
+      return ao * rim * (0.89 + 0.2 * hash2(f * 1.7, seed));
     });
   }
+  // round 10: tiers of drooping boughs with a zigzag hem, light on top and deep underneath
   function tplPine(seed) {
-    const r = E.mulberry32(seed), parts = [], tiers = 4;
+    const r = E.mulberry32(seed), T = [], tiers = 5, N = 12;
     for (let i = 0; i < tiers; i++) {
-      const t0 = i / tiers, rad = 1 - t0 * 0.7, h = 0.38 + (i === tiers - 1 ? 0.12 : 0);
-      const g = new THREE.ConeGeometry(rad, h, 9, 1); g.rotateY(r() * 3); g.translate(0, t0 * 0.72 + h / 2, 0);
-      parts.push(g);
+      const t0 = i / tiers, R = (1 - t0 * 0.8) * 0.98, y0 = t0 * 0.76, y1 = y0 + 0.36 - t0 * 0.08 + (i === tiers - 1 ? 0.04 : 0), ph = r() * 3, tip = [(r() - 0.5) * 0.06, y1, (r() - 0.5) * 0.06], P = [];
+      for (let k = 0; k < N; k++) { const a = ph + k / N * 6.2832, o = k & 1, q = R * (o ? 0.7 : 1) * (0.92 + r() * 0.16); P.push([Math.cos(a) * q, y0 + (o ? 0.055 : -0.015) + r() * 0.012, Math.sin(a) * q]); }
+      for (let k = 0; k < N; k++) { const a = P[k], b = P[(k + 1) % N]; T.push(...b, ...a, ...tip, ...a, ...b, 0, y0 + 0.1, 0); }
     }
-    return shadeFaces(mergeGeos(parts), (x, y, z, nx, ny, nz, f) => (ny < -0.5 ? 0.42 : 0.6 + 0.42 * y) * (0.92 + 0.16 * hash2(f, seed)));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3)); g.computeVertexNormals();
+    return shadeFaces(g, (x, y, z, nx, ny, nz, f) => (ny < 0 ? 0.5 : 0.78 + 0.26 * y) * (0.9 + 0.2 * hash2(f, seed)));
   }
   function tplTrunk() {
     return shadeFaces(mergeGeos([new THREE.CylinderGeometry(0.6, 1, 1, 7, 1, true).translate(0, 0.5, 0)]), (x, y, z, nx, ny, nz, f) => (0.55 + 0.45 * y) * (0.9 + 0.2 * hash2(f, 3)));
@@ -633,13 +645,15 @@
     g.save(); g.clip(gp); g.translate(gx, gz); g.fillStyle = rgba(th.green2, FEEL.green.stripeAlpha); for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2); g.restore();
     stroke(gp, 0.25, 'rgba(255,255,255,0.1)');
   }
-  function paintCourse(hole, th, sun, shadows) {
-    const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ;
+  // near (round 10): a sharp repaint of a small square { x, z, half, px, cv } of the same picture, for the ground at your feet
+  function paintCourse(hole, th, sun, shadows, near) {
+    const b = near ? { minX: near.x - near.half, maxX: near.x + near.half, minZ: near.z - near.half, maxZ: near.z + near.half } : hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ;
     const MAXT = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
     let cw, ch;
     if (D >= W) { ch = MAXT; cw = Math.min(MAXT, pow2(W / D * MAXT)); } else { cw = MAXT; ch = Math.min(MAXT, pow2(D / W * MAXT)); }
-    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-    const g = cv.getContext('2d');
+    if (near) cw = ch = near.px;
+    const cv = near ? near.cv : document.createElement('canvas'); if (!near) { cv.width = cw; cv.height = ch; }
+    const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0);
     const kx = cw / W, kz = ch / D;
     g.setTransform(kx, 0, 0, kz, -b.minX * kx, -b.minZ * kz); // draw in world metres
     const rnd = E.mulberry32(hole.cfg.seed ^ 0x9e37);
@@ -745,10 +759,11 @@
     // soft tree shadows thrown away from the sun, plus contact shading at the trunk
     const sy = Math.max(sun.y, 0.25), kk = hl / sy, ang = Math.atan2(uz, ux);
     for (const p of shadows) {
+      if (near && Math.abs(p.x - near.x) + Math.abs(p.z - near.z) > near.half * 2.9 + (p.h + p.r + p.e) * (1 + kk) * 1.5) continue;
       const cx = p.x + ux * kk * p.h, cz = p.z + uz * kk * p.h, along = p.r + p.e * kk;
       g.save(); g.translate(cx, cz); g.rotate(ang); g.scale(along / p.r, 1);
       const gr = g.createRadialGradient(0, 0, 0, 0, 0, p.r);
-      gr.addColorStop(0, 'rgba(12,30,8,0.4)'); gr.addColorStop(0.55, 'rgba(12,30,8,0.33)'); gr.addColorStop(1, 'rgba(12,30,8,0)');
+      gr.addColorStop(0, 'rgba(22,52,20,0.34)'); gr.addColorStop(0.9, 'rgba(22,52,20,0.32)'); gr.addColorStop(1, 'rgba(12,30,8,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(0, 0, p.r, 0, 6.2832); g.fill();
       g.restore();
       if (p.t) {
@@ -761,11 +776,12 @@
     // very light large-scale mottling only (the pixel grain pass is gone: cleaner, less photographic)
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'overlay';
-    g.globalAlpha = 0.08;
+    g.globalAlpha = near ? 0 : 0.08;
     const T = 256 * 9, ox = -rnd() * T, oy = -rnd() * T;
     for (let y = oy; y < ch; y += T) for (let x = ox; x < cw; x += T) g.drawImage(NOISE.mottle, x, y, T, T);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 
+    if (near) return null;
     const tex = new THREE.CanvasTexture(cv);
     tex.flipY = false; tex.anisotropy = maxAniso;
     return tex;
@@ -952,6 +968,30 @@
       g.setIndex(idx); g.computeVertexNormals();
       group.add(new THREE.Mesh(g, matBack));
     };
+    // round 10: low-poly mountains: peaks as faceted cones round the horizon, each face one colour, snow above a ragged line
+    const range = (r0, n, hLo, hHi, wK, cLo, cHi, snowAt, sd) => {
+      const rnd = E.mulberry32(hole.cfg.seed ^ sd), pos = [], cols = [], lo = new THREE.Color(cLo), hi = new THREE.Color(cHi), sn = new THREE.Color(0xf7fbff), c = new THREE.Color();
+      for (let q = 0; q < n; q++) {
+        const a = (q + rnd() * 0.8) / n * 6.2832, h = lerp(hLo, hHi, Math.pow(rnd(), 1.5)), w = h * (wK + rnd() * 0.5), px = cx + Math.cos(a) * r0, pz = cz + Math.sin(a) * r0, M = 9, L = [], ph = rnd() * 6;
+        const lv = [[1, 0], [0.62, 0.34], [0.27, 0.7]];
+        for (const [k, f] of lv) { const row = []; for (let m = 0; m < M; m++) { const b = ph + m / M * 6.2832, j = 0.78 + rnd() * 0.44; row.push([px + Math.cos(b) * w * k * j, farY + h * (f ? f * (0.88 + rnd() * 0.24) : 0) - (f ? 0 : 6), pz + Math.sin(b) * w * k * j]); } L.push(row); }
+        const top = [px, farY + h, pz], shade = 0.95 + rnd() * 0.1;
+        const tri = (A, B, C) => { const y = (A[1] + B[1] + C[1]) / 3 - farY; pos.push(...A, ...B, ...C); if (snowAt && y > snowAt * (0.85 + rnd() * 0.3)) c.copy(sn); else c.copy(lo).lerp(hi, clamp(y / hHi * 1.6, 0, 1)).multiplyScalar(shade * (0.94 + rnd() * 0.12)); for (let i = 0; i < 3; i++) cols.push(c.r, c.g, c.b); };
+        for (let m = 0; m < M; m++) { const u = (m + 1) % M; for (let l = 0; l < 2; l++) { tri(L[l][m], L[l + 1][m], L[l][u]); tri(L[l][u], L[l + 1][m], L[l + 1][u]); } tri(L[2][m], top, L[2][u]); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+      group.add(new THREE.Mesh(g, matPeak));
+    };
+    // round 10: a skyline of conifers: overlapping spires, light at the tips
+    const spires = (r0, n, hLo, hHi, col, sd) => {
+      const rnd = E.mulberry32(hole.cfg.seed ^ sd), pos = [], cols = [], c = new THREE.Color(col);
+      for (let q = 0; q < n; q++) {
+        const a = (q + rnd() * 0.9) / n * 6.2832, r = r0 + rnd() * 40, h = lerp(hLo, hHi, rnd()), w = h * 0.2 / r, k = 0.86 + rnd() * 0.28;
+        for (let l = 0; l < 3; l++) { const y0 = farY + h * [0, 0.34, 0.62][l], y1 = farY + h * [0.56, 0.82, 1][l], ww = w * [1, 0.74, 0.46][l]; for (const [da, y, m] of [[-ww, y0, 0.74], [0, y1, 1.12], [ww, y0, 0.86]]) { pos.push(cx + Math.cos(a + da) * r, y, cz + Math.sin(a + da) * r); cols.push(c.r * k * m, c.g * k * m, c.b * k * m); } }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+      group.add(new THREE.Mesh(g, matFar));
+    };
     const st = th.style;
     if (st === 'links') {
       const sea = (a) => Math.cos(a - 0.6) > 0.15;
@@ -961,14 +1001,17 @@
       ring(R * 0.78, 50, (a) => 12 + Math.floor(fbm(a, 3) * 4) / 4 * 70, th.hill, th.ridgeTop);
       ring(R, 70, (a) => 40 + Math.floor(fbm(a, 7) * 5) / 5 * 150, th.hill2, th.ridgeTop);
     } else if (st === 'augusta') {   // round 8: flat country: a low line of pines all round, no hills
-      ring(R * 0.5, 40, (a) => 34 + fbm(a, 3) * 10, th.far, th.hill);
-      ring(R * 0.78, 60, (a) => 44 + fbm(a, 11) * 14, th.hill, th.hill2);
+      ring(R * 0.5, 40, (a) => 10 + fbm(a, 3) * 6, th.far, th.hill);
+      spires(R * 0.5, 460, 24, 44, 0x5fa552, 0x71);
+      spires(R * 0.72, 420, 40, 64, 0x86bb84, 0x72);
     } else if (st === 'forest') {
       ring(R * 0.78, 60, (a) => 30 + fbm(a, 3) * 55, th.far, th.hill);
-      ring(R, 90, (a) => 95 + Math.pow(fbm(a, 11), 1.5) * 280, th.hill, th.hill2, 265);
+      range(R * 1.12, 26, 135, 300, 0.95, 0x8a9f70, 0x9aacba, 120, 0x77);
+      spires(R * 0.76, 420, 26, 48, th.far, 0x73);
     } else {
       ring(R * 0.78, 60, (a) => 22 + fbm(a, 3) * 48, th.far, th.hill);
-      ring(R, 90, (a) => 55 + fbm(a, 11) * 130, th.hill, th.hill2);
+      range(R * 1.15, 23, 120, 265, 1.0, 0x8ba56f, 0x98abb8, 112, 0x78);
+      spires(R * 0.74, 380, 22, 42, th.far, 0x74);
     }
   }
 
@@ -1289,6 +1332,7 @@
     const plants = makePlants(hole, th);
     const oldTex = world.tex;
     world.tex = paintCourse(hole, th, sun, plants.shadows);
+    world.near = (n) => paintCourse(hole, th, sun, plants.shadows, n); NEAR.x = 1e9; NEAR.rect.value.w = 0;
     const t = buildTerrain(hole, g, world.tex);
     world.terrain = t.mesh; world.farY = t.farY;
     world.greenMesh = buildGreen(hole, g, world.tex);
@@ -1320,7 +1364,7 @@
     addressOmega: 10,                                      // club easing back to address
     // round 9: the club rides with the thumb: its target moves smoothly between finger samples and the spring is fed the target's
     // own speed (low-passed over ffTau s), so it no longer trails (it was ~100 ms behind)
-    back: { omega: 20, zeta: 1.0, putterOmega: 18, ffTau: 0.02, ff: 0.75, hingeFrom: 0.1, hingeTo: 0.72 },
+    back: { omega: 20, zeta: 1.0, putterOmega: 18, ffTau: 0.02, ff: 0.75, hingeFrom: 0.15, hingeTo: 0.9 },
     // downswing (non-putters): starts on the first finger sample revPx above the lowest point. The club runs on a smooth time
     // curve, not on finger position: angle = a0*(1 - tau^2) + v0*t*exp(-t/topDecay), where a0 and v0 are the club's angle and
     // speed at the reversal (the second term carries the backswing's last motion over the top, so nothing snaps) and tau runs
@@ -1353,7 +1397,7 @@
     // power, tempo and lie). The club's sideways tilt uses the same mapping once the finger has risen minRise px, low-passed
     // (tiltTau s). Direction fan over the ball (full swings): radii fanR0..fanR1 x swingLen, half-angle = the STRAIGHT window
     // atan(dead + 0.12 span), the PURE band atan(pure); alphas; fade in fanIn s from the press, out fanOut s from contact
-    path: { dead: 0.04, span: 0.84, max: 1.6, pure: 0.05, tiltTau: 0.06, minRise: 12,
+    path: { dead: 0.04, span: 0.84, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
@@ -1363,7 +1407,7 @@
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
     // out of the swing plane, as a share of the in-plane bend (so the bend reads from behind the ball)
     flex: { omega: 42, zeta: 0.2, alphaTau: 0.01, alphaMax: 900, releaseLead: 0.046, releaseWidth: 0.006, releaseHold: 0.08, releaseBack: 0.12, droop: 0.5,
-      c: { driver: 2.99e-4, wood: 2.21e-4, iron: 1.573e-4, wedge: 1.2e-4, putter: 0 } },   // round 8: 1.3x round 5 (peak tip about 0.23 m driver, 0.11 m irons); same spring, so it settles as fast
+      c: { driver: 5.9e-4, wood: 4.4e-4, iron: 3.1e-4, wedge: 2.35e-4, putter: 0 } },   // round 8: 1.3x round 5 (peak tip about 0.23 m driver, 0.11 m irons); same spring, so it settles as fast
     tempoLift: 7.68,                                       // px: the downswing clock starts at the last sample this close to the lowest point (round 7: 6 x 1.28, with the pull)
     // sounds. Impacts: noise burst (0.3 ms attack, `burst` s) through resonant bandpass modes [Hz, Q, gain]; `decay` = time to
     // -40 dB; `crack` = a direct high-passed click; `gain` = level at full strike. Turf, sand and rough are filtered noise.
@@ -1402,6 +1446,15 @@
     power: { exp: 1.25 },
     // tempo (lift to the start line, full swings): at most `slow` s is OK; past it the shot loses perS per s, to at least `min`.
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
+    // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
+    // A quick flick (upstroke q0 -> q1 s) on a near-full swing adds up to `add` power and exaggerates the swipe by `wild`
+    over: { gain: 2.5, rnd: 0.5 }, quick: { q0: 0.2, q1: 0.1, add: 0.03, wild: 0.2, p0: 0.85 },
+    // round 10, the top of the swing: after `free` s of holding, the coil slowly lets go: power eases to 1 - lose over about tau s and the
+    // club sinks with it (never on putts); sway: the club breathes by this share of its backswing while held
+    hold: { free: 0.6, lose: 0.3, tau: 1.6, sink: 0.55, sway: 0.012, slack: 4 },
+    // the wrists are a spring of their own: they lag the arms going back and fold on over the top after the hands have stopped
+    arms: { fold: 0.5, from: 0.1, drop: 1.45 },
+    wrist: { omega: 13, zeta: 0.62, carry: 0.05 },
     tempo: { slow: 0.4352, perS: 0.5859375, min: 0.6 },
     // round 6 gestures: a one-finger press anywhere but a button waits for decidePx of movement; within swingDeg of straight
     // down it is a swing (the press point is the start line), anything else turns the aim. A tap does nothing in aim
@@ -1445,12 +1498,12 @@
       wood: { outline: [[-0.46, -0.03], [-0.3, 0.008], [-0.1, 0.016], [0.1, 0.016], [0.28, 0.008], [0.43, -0.035], [0.51, -0.16], [0.53, -0.34], [0.48, -0.55], [0.35, -0.75], [0.14, -0.88], [-0.1, -0.89], [-0.31, -0.78], [-0.45, -0.58], [-0.5, -0.32]],
         faceN: 6, crown: [0.01, -0.45], sole: 0.9, skirt: 0.32, edge: [0.985, 0.62], line: [0.955, 0.7], c1: [0.78, 0.88], c2: [0.45, 0.97], bulgeZ: 0.016,
         mark: [-0.1, -0.3, 0.905, 0.985, 0.006], hosel: [0.44, 0.62, -0.1] } },   // m: shaft and grip radii (top, bottom); head scale (woods: headWood); head height factor by class (keeps the ball visible at address); radial segments
-    swingSteep: { deg: [17, 14, 10, 6, 4], from: 0, to: 0.35 },   // round 7, drawing only: DR, 3W, 4H, 5I, 6I swing on a plane this many degrees steeper, eased in over club angle / aTop from..to (0 at address and contact)
+    swingSteep: { deg: [2, 0, -3, -5, -6, -7, -8, -9, -10, -10, -10, -10], from: 0, to: 0.5 },   // drawing only: degrees added to the address plane as the club goes back. Round 10: flatter, round the body (round 7 had the long clubs 4-17 steeper)
     green: { tintA: 0.30, tintH: 0.10, stripeAlpha: 0.35,   // round 7 tint: 0.30 / 0.10 (round 6: 0.14 / 0.2; the brief's start 0.15 gave 1.9-2.2x the spread)  // height tint: x(1 + tintA*tanh((y - pin.y)/tintH)); stripes 1.7-1.9% contrast by theme
       // round 5, drawing only: the green's height difference from the cup is drawn `relief` times larger (weight w: 1 on the
       // green, 0 at the fringe's outer edge); a ball fades out of it between reliefFade[0] and [1] m above the surface.
       // Slope grid: cream lines every gridGap m, gridW CSS px wide, gridA opacity, on the exaggerated surface
-      relief: 3.5, reliefReal: 1.5, reliefFade: [0.3, 1.0], gridGap: 0.9, gridW: 2.25, gridA: 0.55 },   // round 8: relief 2.5 -> 3.5, gridW 1.5 -> 2.25, gridA 0.35 -> 0.55
+      relief: 3.5, reliefReal: 1.5, reliefFade: [0.3, 1.0], gridGap: 0.9, gridW: 2.5, gridA: 0.85 },   // round 8: relief 2.5 -> 3.5, gridW 1.5 -> 2.25, gridA 0.35 -> 0.55
     roughPaint: { bandW: 6, bandContrast: 0.022, shadeW: 0.6, shadeDark: 0.08 },   // rough mowing bands (m, luma contrast) and the darker band outside the first cut (m, fraction darker)
     // rough lie decal: ellipse length along the line and width (m), darkening, soft rim (share of the radius); ball drawn sink x
     // its diameter lower, eased over sinkT s. At rest in the rough the decal stands in for the ball's contact shadow
@@ -1473,7 +1526,7 @@
   // clubs: flat-shaded Lambert in the brand palette, lit by the same sun and sky as the course (no chrome, no reflections).
   // Each club is three meshes on one vertex-coloured material: grip (static), shaft (bent on the CPU), head + ferrule (rides
   // the tip). r128's Lambert lights per vertex, so the facets come from un-indexed geometry with one normal per face.
-  const matClub = new THREE.MeshLambertMaterial({ vertexColors: true }); matClub.flatShading = true;   // r128's Lambert takes no flatShading option, so it is set directly
+  const matClub = new THREE.MeshLambertMaterial({ vertexColors: true }); matClub.flatShading = true; matClub.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * 0.42;\n#include <fog_fragment>'); };   // r128's Lambert takes no flatShading option, so it is set directly
   const _cc = new THREE.Color();
   // add one part: col is a palette colour or fn(cx, cy, cz, nx, ny, nz) -> colour per face, in the part's own frame; m places it
   function clubPart(list, geo, col, m) {
@@ -1497,17 +1550,18 @@
     return out;
   }
 
+  const CLUB_HEAD = 0xF0692E;   // round 10: a bright head, so the eye can follow it round
   function clubSpec(i) {
     const c = E.CLUBS[i];
     if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0 };
     if (i <= 2) {
       return {
         type: 'wood', th: [48, 50, 53][i], rArm: 0.68, Ls: [1.0, 0.95, 0.9][i], loft: [10, 15, 21][i], graphite: true,
-        dims: [[0.122, 0.062, 0.115], [0.104, 0.043, 0.088], [0.094, 0.04, 0.064]][i], aTop: 150, bTop: 95, aFin: 155, bFin: 95,
+        dims: [[0.122, 0.062, 0.115], [0.104, 0.043, 0.088], [0.094, 0.04, 0.064]][i], aTop: 122, bTop: 112, aFin: 155, bFin: 95,
       };
     }
     const t = (i - 3) / 8;
-    return { type: 'iron', th: lerp(56, 62, t), rArm: lerp(0.66, 0.62, t), Ls: lerp(0.85, 0.775, t), loft: c.loft * 1.2 + 6, wedge: i >= 9, aTop: lerp(142, 128, t), bTop: lerp(90, 82, t), aFin: lerp(150, 135, t), bFin: 92 };
+    return { type: 'iron', th: lerp(56, 62, t), rArm: lerp(0.66, 0.62, t), Ls: lerp(0.85, 0.775, t), loft: c.loft * 1.2 + 6, wedge: i >= 9, aTop: lerp(116, 104, t), bTop: lerp(106, 98, t), aFin: lerp(150, 135, t), bFin: 92 };
   }
 
   const _m4 = new THREE.Matrix4(), _yAxis = new V3(0, 1, 0);
@@ -1522,7 +1576,7 @@
     const th = sp.th * D2R, s = Math.sin(th), c = Math.cos(th), shaftDir = new V3(c, s, 0);
     const top = 0.13, len = sp.Ls + top;
     // shaft (cream2), bent on the CPU
-    const shaftL = []; clubPart(shaftL, new THREE.CylinderGeometry(K.shaftR[0], K.shaftR[1], len, SEG, 12, true).translate(0, top - len / 2, 0), PL.cream2);
+    const shaftL = []; clubPart(shaftL, new THREE.CylinderGeometry(K.shaftR[0], K.shaftR[1], len, SEG, 12, true).translate(0, top - len / 2, 0), 0xE6F1F4);
     const shaft = new THREE.Mesh(mergeParts(shaftL), matClub); grp.add(shaft);
     const tipG = new THREE.Group(); tipG.position.set(0, -sp.Ls, 0); grp.add(tipG);
     const flex = { tip: tipG, Ls: sp.Ls, gb: top - 0.27, Lf: sp.Ls + top - 0.27, last: 0, defs: [] };
@@ -1555,7 +1609,7 @@
       band(Rg.c1, Rg.c2, groups.crown, groups.crown);
       for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(groups.crown, Rg.c2[j], Rg.c2[q], top); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }
       const mk = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return shearLoft(g, sp.loft); };
-      H.push([mk(groups.face), PL.green], [mk(groups.line), PL.cream], [mk(groups.crown), PL.green2], [mk(groups.sole), PL.cream2]);
+      H.push([mk(groups.face), PL.green], [mk(groups.line), PL.cream], [mk(groups.crown), CLUB_HEAD], [mk(groups.sole), PL.cream2]);
       // alignment mark: a short yellow bar on the crown, just behind the top-line, along the target line
       { const z0 = W.mark[0] * Dp, z1 = W.mark[1] * Dp, y0 = W.mark[2] * Hh, y1 = W.mark[3] * Hh, len = Math.hypot(z1 - z0, y1 - y0);
         const g = new THREE.BoxGeometry(W.mark[4], 0.0016, len); g.rotateX(Math.atan2(y1 - y0, -(z1 - z0))); g.translate(cx * 0.2, (y0 + y1) / 2 + 0.0004, (z0 + z1) / 2);
@@ -1578,13 +1632,13 @@
       const T = 0.0085;
       const blade = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 3 });
       blade.translate(0, 0, -T); shearLoft(blade, sp.loft);
-      H.push([blade, (cx, cy, cz, nx, ny, nz) => nx * fN.x + ny * fN.y + nz * fN.z > 0.82 ? PL.green2 : PL.cream2]);   // darker face, cream2 blade
+      H.push([blade, (cx, cy, cz, nx, ny, nz) => nx * fN.x + ny * fN.y + nz * fN.z > 0.82 ? PL.cream2 : CLUB_HEAD]);   // darker face, cream2 blade
       const fl = new THREE.Shape();
       fl.moveTo(...P(0.028, 0)); fl.lineTo(...P(-0.03, 0)); fl.quadraticCurveTo(...P(-0.043, 0.002), ...P(-0.042, 0.015));
       fl.lineTo(...P(0.03, 0.013)); fl.quadraticCurveTo(...P(0.032, 0.004), ...P(0.028, 0));
       const flange = new THREE.ExtrudeGeometry(fl, { depth: 0.018, bevelEnabled: false, curveSegments: 3 });
       flange.translate(0, 0, -0.018 - T * 0.6); shearLoft(flange, sp.loft * 0.5);
-      H.push([flange, PL.cream2]);
+      H.push([flange, CLUB_HEAD]);
       for (let g = 0; g < 4; g++) { const y = (0.012 + g * 0.0065) * sy; H.push([boxAt(0.046 * sx, 0.0013, 0.0012, -0.006, y, 0.0005 - y * k, -sp.loft * D2R), PL.green]); }   // grooves
       { const y = 0.024 * sy; H.push([boxAt(0.026 * sx, 0.013 * sy, 0.002, -0.004, y, -T - 0.0009 - y * k, -sp.loft * D2R), PL.green]); }      // badge on the back
       const base = new V3(0.031 * sx, 0.03 * sy, -0.005 - 0.03 * sy * k);
@@ -1696,11 +1750,13 @@
     planeG.position.set(0, 0, 0).addScaledVector(e1, C.x).addScaledVector(e2, C.y).addScaledVector(e3, C.z);
     planeG.quaternion.setFromRotationMatrix(_m4.makeBasis(e1, e2, e3));
   }
-  function resetClub() { Object.assign(CV, { a: 0, v: 0, b: 0, phase: 'address', t: 0, alpha: 0, alphaT: 0, shot: null, hit: false, bend: 0, bendV: 0, flexInit: false, tau: 0, hitSince: null }); }
+  function resetClub() { Object.assign(CV, { a: 0, v: 0, b: 0, phase: 'address', t: 0, alpha: 0, alphaT: 0, shot: null, hit: false, bend: 0, bendV: 0, wv: 0, wv0: 0, flexInit: false, tau: 0, hitSince: null }); }
   // swing path mapping (FEEL.path): finger drift as a fraction of swingLen -> path value (+ = drift right). dev = -pathMap(f)
   function pathMap(f) { const P = FEEL.path, a = Math.abs(f); return a <= P.dead ? 0 : Math.sign(f) * Math.min(P.max, (a - P.dead) / P.span); }
   // tan of the flick's angle from straight up, from the swing's lowest point to (x, y) (round 5)
-  function flickTan(x, y, s) { return (x - s.xLow) / Math.max(1, s.yLow - y); }
+  // round 10: measured against the thumb's own pull line, not straight up: a thumb pivots, so it pulls down-right and flicks back up-left
+  function backTan(s) { const B = FEEL.path.baseMax, h = s.yLow - s.y0; return h > 1 ? clamp((s.x0 - s.xLow) / h, -B, B) * E.smoothstep(12, 40, h) : 0; }
+  function flickTan(x, y, s) { return (x - s.xLow) / Math.max(1, s.yLow - y) - backTan(s); }
   // predicted time (s, on the touch clock) the finger reaches the start line, from the samples since its lowest point
   function fingerCross(s) {
     const q = s.ls;
@@ -1732,13 +1788,13 @@
     const s = G.swing;
     switch (CV.phase) {
       case 'address':
-        if (G.mode === 'swing' && s) CV.phase = 'back';
+        if (G.mode === 'swing' && s) { CV.phase = 'back'; CV.wv = 0; }
         springTo(0, FEEL.addressOmega, dt); CV.b += (0 - CV.b) * (1 - Math.exp(-dt * FEEL.addressOmega));
         break;
       case 'back': {
         if (!s) { CV.phase = 'address'; break; }
         if (sp.type === 'putter' ? s.phase === 'down' : s.rev) {
-          CV.phase = 'down'; CV.aS = Math.max(CV.a, 1); CV.bS = CV.b; CV.t = 0;
+          CV.phase = 'down'; CV.aS = Math.max(CV.a, 1); CV.bS = CV.b; CV.wv0 = sp.type === 'putter' ? 0 : CV.wv; CV.wv = 0; CV.t = 0;
           CV.pseq = s.useq; CV.dn = false; CV.bBack = false; CV.vAppr = 0;
           if (sp.type !== 'putter') {
             // the club's own clock starts at this substep; tau from 0, T_est from the finger samples so far
@@ -1757,7 +1813,7 @@
         const bT = sp.bTop * E.smoothstep(FEEL.back.hingeFrom, FEEL.back.hingeTo, CV.a / sp.aTop);
         // back from an aborted downswing: the wrists ease onto the backswing hinge instead of snapping
         if (CV.bBack) { CV.b += (bT - CV.b) * (1 - Math.exp(-dt / FEEL.down.bEase)); if (Math.abs(bT - CV.b) < 0.1) CV.bBack = false; }
-        else CV.b = bT;
+        else { const W = FEEL.wrist; CV.wv += (W.omega * W.omega * (bT - CV.b) - 2 * W.zeta * W.omega * CV.wv) * dt; CV.b += CV.wv * dt; }
         break;
       }
       case 'down': {
@@ -1783,7 +1839,7 @@
         if (CV.dn && aN > CV.a) aN = CV.a; else if (aN < CV.a) CV.dn = true;
         CV.v = (aN - CV.a) / dt; CV.a = aN;
         if (CV.a > 0.03 * CV.aS) CV.vAppr = Math.max(0, -CV.v);   // speed on the way in, kept for the commit if the club gets to the ball first
-        CV.b = CV.bS * Math.pow(clamp(CV.a / CV.aS, 0, 1), D.lagExp);
+        CV.b = CV.bS * Math.pow(clamp(CV.a / CV.aS, 0, 1), D.lagExp) + CV.wv0 * el * Math.exp(-el / FEEL.wrist.carry) * (1 - CV.tau);
         break;
       }
       case 'commit': {
@@ -1894,6 +1950,13 @@
     }
     shadeMesh.geometry.attributes.position.needsUpdate = true; shadeMesh.visible = true;
   }
+  // round 10: the arms fold in as the club goes back (drawing only; full length at address, contact and after)
+  // and the middle of the arc comes down with them, so the hands stay in front of the body instead of sweeping out of the picture
+  const HP = { x: 0, y: 0 };
+  function handsAt(aDeg) {
+    const sp = CV.spec, F = FEEL.arms, k = aDeg <= 0 || sp.type === 'putter' ? 0 : F.fold * E.smoothstep(F.from, 1, aDeg / sp.aTop), rA = sp.rArm * (1 - k);
+    HP.x = -rA * Math.sin(aDeg * D2R); HP.y = -rA * Math.cos(aDeg * D2R) - sp.rArm * k * F.drop; return HP;
+  }
   function drawBlur(now) {
     const B = FEEL.blur, sp = CV.spec; blurMesh.visible = false;
     if (sp.type === 'putter' || BL.n < 32 || CV.phase === 'address' || CV.phase === 'finish') return;
@@ -1904,10 +1967,23 @@
     const P = blurMesh.geometry.attributes.position.array, A = blurMesh.geometry.attributes.al.array, N = BL.cols, d0 = sp.Ls * B.from, d1 = sp.Ls * 0.84, d2 = sp.Ls * 1.02;
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1), f = u * m, q = Math.min(m - 1, Math.floor(f)), w = f - q, a = lerp(BL.a[at(q)], BL.a[at(q + 1)], w) * D2R, ab = lerp(BL.ab[at(q)], BL.ab[at(q + 1)], w) * D2R;
-      const sx = -sp.rArm * Math.sin(a), sy = -sp.rArm * Math.cos(a), fade = (1 - u) * (1 - u) * k * B.alpha;
+      handsAt(a / D2R); const sx = HP.x, sy = HP.y, fade = (1 - u) * (1 - u) * k * B.alpha;
       for (let r = 0; r < 3; r++) { const d = r === 0 ? d0 : r === 1 ? d1 : d2, o = (i * 3 + r) * 3; P[o] = sx - d * Math.sin(ab); P[o + 1] = sy - d * Math.cos(ab); P[o + 2] = 0; A[i * 3 + r] = r === 0 ? 0 : r === 1 ? fade * 0.22 : fade; }
     }
     blurMesh.geometry.attributes.position.needsUpdate = blurMesh.geometry.attributes.al.needsUpdate = true; blurMesh.visible = true;
+  }
+  // round 10: holding at the top. Returns the share of the backswing the club still shows
+  function stepHold(s, dt) {
+    const H = FEEL.hold, now = performance.now();
+    if (CV.spec.type === 'putter') return 1;
+    if (s.leak == null) { s.leak = 1; s.hy = 0; s.th = now; }
+    if (s.maxDy > s.hy + H.slack) { s.hy = s.maxDy; s.th = now; }
+    if (!s.rev) {
+      const h = (now - s.th) / 1000, to = h > H.free ? 1 - H.lose * (1 - Math.exp(-(h - H.free) / H.tau)) : 1;
+      s.leak += (to - s.leak) * (1 - Math.exp(-dt / 0.12)); s.power = pullPower(s.pull) * s.leak;
+      s.sw = Math.sin(h * 2.4) * Math.min(1, h / 0.8) * H.sway;
+    }
+    return 1 - (1 - s.leak) * H.sink + (s.sw || 0);
   }
   function updateClub(dt) {
     const m = G.mode;
@@ -1921,7 +1997,7 @@
     // follow-through for the rest of the frame (subRem: club time left in this frame after the current substep)
     CV.hit = false;
     // round 9: the backswing's target glides from where it was to the finger's latest pull over this frame
-    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, 1.12) * CV.spec.aTop; if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
+    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, 1.12) * CV.spec.aTop * stepHold(G.swing, dt); if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
     let rem = dt; const tEnd = performance.now() / 1000;
     while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); blurPush(CV.tSub); rem -= h; }
     // the whoosh follows the club's speed
@@ -1944,7 +2020,7 @@
     // takeaway and back out by contact, so address, contact and the follow-through are drawn as before
     const stD = CV.steep && CV.a > 0 ? CV.steep * E.smoothstep(FEEL.swingSteep.from, FEEL.swingSteep.to, CV.a / sp.aTop) : 0;
     if (stD !== CV.stD) { CV.stD = stD; setPlane(sp.th + stD); }
-    curClub.grp.position.set(-sp.rArm * Math.sin(a), -sp.rArm * Math.cos(a), 0);
+    handsAt(CV.a); curClub.grp.position.set(HP.x, HP.y, 0);
     curClub.grp.rotation.set(0, 0, -(a + b));
     applyFlex(curClub, CV.bend);
     drawBlur(tEnd); drawClubShadow();
@@ -2224,6 +2300,7 @@
     G.hole = E.buildHole(cfg);
     buildWorld(G.hole);
     G.ball.place(G.hole, 0, 0.6);
+    paintNear(0, 0.6);
     G.ball.path = [];
     G.strokes = 0; G.lie = S.TEE; G.map = false; G.lastPutt = null;
     resetClub(); G.pendingShot = null; G.after.length = 0; G.hold = false; G.camFrom = null; G.bprev.ok = false; G.sinkS = null;
@@ -2251,7 +2328,7 @@
     if (club.putter) tempoMul = 1;   // round 6: no tempo penalty on putts (the flick angle still pushes and pulls)
     let dev = rawDev;
     const tags = [];
-    if (power > 1.0) { dev += (Math.random() * 2 - 1) * (power - 1) * 3.6; tags.push('OVERSWING'); }
+    if (power > 1.0) { dev = dev * (1 + (power - 1) * FEEL.over.gain) + clamp(gauss(), -2, 2) * (power - 1) * FEEL.over.rnd; tags.push('OVERSWING'); }
     if (tempoMul < 0.96) tags.push('SLOW TEMPO');
     const ld = E.SP[G.lie].ld * (club.sand && G.lie === S.SAND ? 0.5 : 1);
     if (!club.putter && ld) dev += gauss() * ld;
@@ -2402,7 +2479,7 @@
     if (!lieMesh.visible || Math.hypot(lieMesh.position.x - G.ball.x, lieMesh.position.z - G.ball.z) > 0.05) lieDecal(G.ball.x, G.ball.z);
     G.previewDirty = true;
     hideTransients();   // round 5: the last shot's toast goes as the camera moves to the new address, so it never crosses the aim line
-    G.mode = 'aim'; G.trAim = G.time;
+    G.mode = 'aim'; G.trAim = G.time; paintNear(G.ball.x, G.ball.z);
     updateHUD(true);
   }
 
@@ -3296,9 +3373,9 @@
       // so the first sample that has risen is credited at most one frame (17 ms) of travel
       if (s.maxDy - dy <= FEEL.tempoLift) { s.tLift = now; s.lifted = false; }
       else if (!s.lifted) { s.lifted = true; s.tLift = Math.max(s.tLift, now - 17); }
-      s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull);
+      s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull) * (s.leak || 1);
       if (s.maxDy > 10 && dy < s.maxDy - Math.max(14, s.maxDy * 0.12)) { s.phase = 'down'; s.tDown = s.tLift; }
-    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull); s.xLow = s.x; s.yLow = s.y; }
+    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
     // club reversal (how the club moves only; the shot's threshold above is unchanged): the first sample revPx above the
     // lowest point starts the club down, and finger progress u (0 at the lowest point, 1 at the start line) drives it
     const rise = s.maxDy - dy;
@@ -3413,9 +3490,10 @@
     const dev = -swipe;
     const td = (now - s.tDown) / 1000;
     const TP = FEEL.tempo, tempoMul = isPutter() ? 1 : td <= TP.slow ? 1 : clamp(1 - (td - TP.slow) * TP.perS, TP.min, 1);   // round 6: no tempo on putts
+    const K = FEEL.quick, qk = isPutter() ? 0 : (1 - E.smoothstep(K.q1, K.q0, td)) * E.smoothstep(K.p0, 1, s.power);
     G.swingStats = { phi: G.phi, beta: G.beta };
     // the finger commits the swing; the shot fires when the clubhead actually reaches the ball
-    G.pendingShot = { power: s.power, dev, tempoMul, f };
+    G.pendingShot = { power: s.power, dev: dev * (1 + K.wild * qk), tempoMul: tempoMul * (1 + K.add * qk), f };
     G.flashAt = { x: s.ix, y: s.y0 };
     if (!CV.spec || CV.ci !== G.club) setupClub(G.club);
     clubCommit();
@@ -3525,14 +3603,17 @@
     const P = FEEL.path, on = !isPutter() && (G.mode === 'swing' || G.mode === 'impact');
     G.fanA = on ? Math.min(1, (G.fanA || 0) + dt / P.fanIn) : Math.max(0, (G.fanA || 0) - dt / P.fanOut);
     if (G.fanA <= 0.001) return;
-    const [cx, cy] = ballScreen(), r0 = P.fanR0 * L, r1 = P.fanR1 * L, up = -Math.PI / 2;
+    const [cx, cy] = ballScreen(), r0 = P.fanR0 * L, r1 = P.fanR1 * L;
+    // round 10: the guide leans along your own pull line, the line a straight flick follows back
+    if (G.swing) { const t = Math.atan(backTan(G.swing)); G.fanT = (G.fanT || 0) + (t - (G.fanT || 0)) * (1 - Math.exp(-dt / 0.08)); }
+    const up = -Math.PI / 2 + (G.fanT || 0);
     const th = Math.atan(P.dead + 0.12 * P.span), tp = Math.atan(P.pure), a = G.fanA, PL = PALETTE;
     const sector = (t0, t1) => { fx.beginPath(); fx.arc(cx, cy, r1, up + t0, up + t1); fx.arc(cx, cy, r0, up + t1, up + t0, true); fx.closePath(); fx.fill(); };
     fx.save();
     fx.fillStyle = rgba(PL.cream, P.fanA * a); sector(-th, -tp); sector(tp, th);
     fx.fillStyle = rgba(PL.cream, P.fanPureA * a); sector(-tp, tp);
     fx.strokeStyle = rgba(PL.cream, P.fanLineA * a); fx.lineWidth = P.fanLineW;
-    fx.beginPath(); fx.moveTo(cx, cy - r0); fx.lineTo(cx, cy - r1); fx.stroke();
+    fx.beginPath(); fx.moveTo(cx + Math.cos(up) * r0, cy + Math.sin(up) * r0); fx.lineTo(cx + Math.cos(up) * r1, cy + Math.sin(up) * r1); fx.stroke();
     fx.restore();
   }
   // the address chevron's point (CSS px): under the ball, raised (round 7: above the ball if it has to) so a fitK x swingLen pull

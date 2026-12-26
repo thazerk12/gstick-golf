@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 9)
+# G$tick Golf: engineering handoff (after beta round 10)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -137,7 +137,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 - Cream cards on the course; the PURE toast. No swing meter (round 5).
 - **Flight (round 6):** from contact to the next address five small stat cards (`#hudStats`: clubhead speed = launch ball speed ÷ `FEEL.stats.smash`, power, back β, through φ, tempo; putts: power in ft and through) replace the top cards. A distance label rides above the ball (`drawDistLabel`, `FEEL.label`). A fast-forward button (hold) at the top right while the ball moves. `hudVis` decides what shows.
 - **Transient cards (round 5):** the toast and the popup sit in the band under the HUD cards (top inset + 166 px), one at a time (`hideTransients`). The contact toast shows above the bottom buttons while the ball is in the air (`#toast.low`). Toasts clear when the next address starts.
-- **Version label:** `#verLabel` on the main menu, bottom right ("Round 9"). Bump it every round.
+- **Version label:** `#verLabel` on the main menu, bottom right ("Round 10"). Bump it every round.
 - **Score popup (`#banner`, round 4):** the PURE toast's card, with a yellow underline under par and a warn one over par. The hole-number intro uses the same element.
 - **Hole card and results (`#scrCard`, `#scrResults`, round 4):**
   - a cream panel on a dim green backdrop;
@@ -219,6 +219,12 @@ The paths to Playwright and Chromium are hard-coded for this sandbox; the tests 
 - Aim: speed-sensitive (`FEEL.aim.slow`, `v0`, `v1`), eased in `stepAimDrag`. These replace the round 6 numbers above.
 - Camera heights: `ADDR.preset.*.horizonY` for all presets; the `up` / `down` per club only set the distance.
 - Look: the taste is clean and matte (Golf Dreams), no grass grain. The colour grade is in `THREE.ShaderChunk.fog_fragment`.
+
+## Round 10 (replaces older notes on the plane, direction and colours)
+
+- **Direction:** `flickTan` is measured against the thumb's own pull line (`backTan`, `FEEL.path.baseMax`). Ball flight is in `engine.js` `shotParams` (`side`, `aimOff`). Overswing: `FEEL.over`. Flick speed: `FEEL.quick`. Check with `node test/thumb10.js page.html`.
+- **Swing:** plane `FEEL.swingSteep` (now flatter for every club), arm fold `FEEL.arms` / `handsAt`, wrist spring `FEEL.wrist`, holding at the top `FEEL.hold` / `stepHold`.
+- **Look:** palettes in `THEMES`; `range` (mountains) and `spires` (far trees) in `buildBackdrop`; `tplPine`; `paintNear` repaints the 40 m square round the ball at 4 cm a pixel for each shot.
 
 ## Known gaps and next candidates
 

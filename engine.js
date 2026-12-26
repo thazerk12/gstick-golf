@@ -1038,8 +1038,11 @@
       speed: club.speed * sf * ls * (1 + 0.022 * upg.power),
       launch: club.loft + (lie === S.ROUGH ? 1.5 : 0) + (lie === S.SAND ? 2.5 : 0),
       spin: club.spin * (0.55 + 0.45 * Math.min(sf, 1)) * lsp * (1 + 0.12 * upg.spin),
-      side: dev * 2400 * club.curve * ctl,
-      aimOff: dev * 2.4 * club.dev * ctl * Math.PI / 180,
+      // round 10: real ball flight. The face sends the ball most of the way toward the swipe, the gap between face and path curves it back:
+      // swipe left = starts left, fades right. The start angle grows less than the curve, so a wild swipe still ends up offline
+      // irons curve a little more for the same swipe than a wood would; the lofted clubs hardly curve and go where they are swiped
+      side: dev * (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve * ctl,
+      aimOff: dev * (4.6 + 8 * smoothstep(22, 38, club.loft)) / (1 + 0.45 * Math.abs(dev)) * club.dev * ctl * Math.PI / 180,
     };
   }
   function puttSpeed(hole, dist) { return Math.sqrt(2 * hole.greenRoll * G * Math.max(dist, 0.05)); }
