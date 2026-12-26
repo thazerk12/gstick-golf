@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 8)
+# G$tick Golf: engineering handoff (after beta round 9)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -137,7 +137,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 - Cream cards on the course; the PURE toast. No swing meter (round 5).
 - **Flight (round 6):** from contact to the next address five small stat cards (`#hudStats`: clubhead speed = launch ball speed ÷ `FEEL.stats.smash`, power, back β, through φ, tempo; putts: power in ft and through) replace the top cards. A distance label rides above the ball (`drawDistLabel`, `FEEL.label`). A fast-forward button (hold) at the top right while the ball moves. `hudVis` decides what shows.
 - **Transient cards (round 5):** the toast and the popup sit in the band under the HUD cards (top inset + 166 px), one at a time (`hideTransients`). The contact toast shows above the bottom buttons while the ball is in the air (`#toast.low`). Toasts clear when the next address starts.
-- **Version label:** `#verLabel` on the main menu, bottom right ("Round 8"). Bump it every round.
+- **Version label:** `#verLabel` on the main menu, bottom right ("Round 9"). Bump it every round.
 - **Score popup (`#banner`, round 4):** the PURE toast's card, with a yellow underline under par and a warn one over par. The hole-number intro uses the same element.
 - **Hole card and results (`#scrCard`, `#scrResults`, round 4):**
   - a cream panel on a dim green backdrop;
@@ -211,6 +211,14 @@ The paths to Playwright and Chromium are hard-coded for this sandbox; the tests 
   - Objects: `G`, `E`, `CV`, `cam`, `FEEL`, `ADDR`, `PALETTE`, `Snd`, `world`, `ballMesh`, `lieMesh`, `clubModels`.
   - Functions: `tick(dt, draw)` (set `G.manual = true`), `snap()`, `startRound`, `takeShot(power, dev, tempoMul, f)`, `pathMap`, `lieDecal`, `showBanner`, `showCard`, `finishRound`, `stepClub`, `clubCommit`, `setupClub`; round 5: `addrFor`, `swingLen`, `hVis`, `visOff`, `flickTan`, `ballScreen`; round 6: `gesture`, `pressDecide`, `look`, `lookLast`, `lookMarker`, `toggleLook`, `toggleMap`, `cycleCam`, `camPreset`, `addrHorizonY`, `addrBallK`, `chevronAt`, `puttRoll`, `puttPull`, `fmtFt`, `stats`, `distLabel`, `beamOn`, `beamT`, `aimCoast`, `camYaw`, `smashFor`, `sizeInfo`, `size` (`swingZone` removed); round 7: `hFast`, `pullPower`, `pullCarry`, `powerRing`, `clubBack`, `sinkRd`, `puttBall` (the green ball scale), `tint` (green tint in use), `swingSteep` (the drawn plane steepening now, deg).
   - `state()` returns τ, T_est, the tilt, the time scale and the hole-out state, among others; round 5 adds `phi`, `beta`, `ballVis`, `fanA`, `flexG`, `flexTau`, `addr`.
+
+## Round 9 (read before touching the swing or the look)
+
+- **Phones in Low Power Mode run the game at 30 fps.** Judge the swing at 30 as well as 60: `node test/fluid9.js page.html out.json 30`.
+- Backswing: feed-forward spring (`FEEL.back.ff`, `ffTau`). Downswing: never shorter than `FEEL.commit.floor`. Follow-through: `nMax` 5. Streak: `FEEL.blur`, `drawBlur`. Shadow: `drawClubShadow`. Power feel: `FEEL.power9`, `stepPower9`.
+- Aim: speed-sensitive (`FEEL.aim.slow`, `v0`, `v1`), eased in `stepAimDrag`. These replace the round 6 numbers above.
+- Camera heights: `ADDR.preset.*.horizonY` for all presets; the `up` / `down` per club only set the distance.
+- Look: the taste is clean and matte (Golf Dreams), no grass grain. The colour grade is in `THREE.ShaderChunk.fog_fragment`.
 
 ## Known gaps and next candidates
 
