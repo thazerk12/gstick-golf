@@ -89,9 +89,28 @@
     { key: 'desert', name: 'Red Mesa', hills: 5, dunes: 0.6, teeElev: 6, trees: 0.45, water: 0.7 },
     { key: 'autumn', name: 'Pinecrest', hills: 10, dunes: 0.3, teeElev: 8, trees: 1.35, water: 0.9 },
     { key: 'augusta', name: 'Augusta National', real: true },   // round 8: the 18 real holes (augusta.js, realHole below)
+    // round 11: six more real courses, each in its own file under courses/ (loaded when first played; `par` for the tour list
+    // before then). Append only: a save stores the course by its index here
+    { key: 'pebble-beach', name: 'Pebble Beach', real: true, par: 72, file: 'courses/pebble-beach.js' },
+    { key: 'cypress-point', name: 'Cypress Point', real: true, par: 72, file: 'courses/cypress-point.js' },
+    { key: 'torrey-south', name: 'Torrey Pines South', real: true, par: 72, file: 'courses/torrey-south.js' },
+    // greenK: the greens' slopes at this share of the survey's (round 11: the 2014 survey predates the 2016 rebuild of the North
+    // greens, and several of its greens are steeper than a green can be at stimp 11)
+    { key: 'torrey-north', name: 'Torrey Pines North', real: true, par: 72, greenK: 0.5, file: 'courses/torrey-north.js' },
+    { key: 'sawgrass-stadium', name: 'TPC Sawgrass', real: true, par: 72, file: 'courses/sawgrass-stadium.js' },
+    { key: 'old-course', name: 'The Old Course', real: true, par: 72, file: 'courses/old-course.js' },
   ];
   const REAL = 4, REAL_TIER = 6;
-  const realData = () => root.AugustaData || (typeof require === 'function' ? (root.AugustaData = require('./augusta.js')) : null);
+  const isReal = (idx) => !!(COURSES[idx] && COURSES[idx].real);
+  // a real course's data: Augusta from augusta.js (window.AugustaData), the others from window.RealCourses[key]; in Node, required
+  const realData = (idx) => {
+    const C = COURSES[idx];
+    if (C.key === 'augusta') return root.AugustaData || (typeof require === 'function' ? (root.AugustaData = require('./augusta.js')) : null);
+    const RC = root.RealCourses || (root.RealCourses = {});
+    if (!RC[C.key] && typeof require === 'function' && typeof window === 'undefined') RC[C.key] = require('./' + C.file);
+    return RC[C.key] || null;
+  };
+  const realReady = (idx) => !isReal(idx) || !!(COURSES[idx].key === 'augusta' ? root.AugustaData : root.RealCourses && root.RealCourses[COURSES[idx].key]);
 
   const PAR_PATTERNS = [
     [4, 3, 5, 4, 3, 4], [4, 4, 3, 5, 3, 4], [5, 4, 3, 4, 4, 3], [4, 3, 4, 5, 4, 3],
@@ -99,10 +118,10 @@
   ];
 
   function makeRound(seedStr, tier, courseIdx) {
-    if (courseIdx === REAL) {
-      const H = realData().holes;
-      const holes = H.map((h, i) => ({ seed: hashStr(seedStr + ':h' + i), par: h.par, tier, course: REAL, index: i }));
-      return { seedStr, tier, course: REAL, holes, par: H.reduce((a, h) => a + h.par, 0) };
+    if (isReal(courseIdx)) {
+      const H = realData(courseIdx).holes;
+      const holes = H.map((h, i) => ({ seed: hashStr(seedStr + ':h' + i), par: h.par, tier, course: courseIdx, index: i }));
+      return { seedStr, tier, course: courseIdx, holes, par: H.reduce((a, h) => a + h.par, 0) };
     }
     const rand = mulberry32(hashStr(seedStr));
     const pars = PAR_PATTERNS[Math.floor(rand() * PAR_PATTERNS.length)].slice();
@@ -115,7 +134,7 @@
   /* ---------- hole generation ---------- */
   const GREEN_K = 0.7;   // round 8: greens 30% smaller across
   function buildHole(cfg) {
-    if (cfg.course === REAL) return realHole(cfg);
+    if (isReal(cfg.course)) return realHole(cfg);
     const rand = mulberry32(cfg.seed);
     const tier = cfg.tier, par = cfg.par;
     const C = COURSES[cfg.course];
@@ -476,10 +495,11 @@
      augusta.js holds the surveyed ground, outlines and trees in one map frame (metres east, north). Each hole gets its own frame, as the
      generated ones have: tee at the origin, +z down the first of the line of play, +x to its left (which is how the game's camera
      sees them, so nothing is mirrored). Returns the same interface as buildHole */
-  let RD = null;
-  function realLoad() {
-    if (RD) return RD;
-    const d = realData();
+  const RD = {};   // round 11: decoded data, one per course key (was a single cache for Augusta)
+  function realLoad(idx) {
+    const key = COURSES[idx].key;
+    if (RD[key]) return RD[key];
+    const d = realData(idx);
     const bytes = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
     const grid = (b64, nx, ny, h0, unit) => {   // running sums of byte steps: down the first column, then along each row
       const st = new Int8Array(bytes(b64).buffer), h = new Float32Array(nx * ny);
@@ -488,9 +508,8 @@
     };
     const g = d.grid, t16 = new Uint16Array(bytes(d.trees).buffer), tb = bytes(d.treeBase), trees = [];
     for (let i = 0; i < tb.length; i++) { const k = t16[i * 3 + 2]; trees.push([t16[i * 3] / 10, t16[i * 3 + 1] / 10, (k & 255) / 5, (k >> 8) / 10, tb[i] / 5]); }
-    RD = { d, g: { h: grid(g.b, g.n, g.n, g.h0, g.unit), nx: g.n, ny: g.n, x: 0, y: 0, cell: g.cell },
-      patches: d.patches.map((p) => ({ h: grid(p.b, p.nx, p.ny, p.h0, p.unit), nx: p.nx, ny: p.ny, x: p.x, y: p.y, cell: 1 })), trees };
-    return RD;
+    return (RD[key] = { d, g: { h: grid(g.b, g.n, g.n, g.h0, g.unit), nx: g.n, ny: g.n, x: 0, y: 0, cell: g.cell },
+      patches: d.patches.map((p) => ({ h: grid(p.b, p.nx, p.ny, p.h0, p.unit), nx: p.nx, ny: p.ny, x: p.x, y: p.y, cell: 1 })), trees });
   }
   // smooth (quadratic B-spline) lookup, so slopes are continuous
   function splineH(g, e, n) {
@@ -514,7 +533,7 @@
     return inside ? -Math.sqrt(best) : Math.sqrt(best);
   }
   function realHole(cfg) {
-    const R = realLoad(), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
+    const R = realLoad(cfg.course), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
     const oE = H.line[0], oN = H.line[1];
     const i1 = Math.min(24, H.line.length - 2); let fE = H.line[i1] - oE, fN = H.line[i1 + 1] - oN; { const l = Math.hypot(fE, fN); fE /= l; fN /= l; }
     const X = (e, n) => -(e - oE) * fN + (n - oN) * fE, Z = (e, n) => (e - oE) * fE + (n - oN) * fN;
@@ -559,12 +578,19 @@
     };
 
     const patch = R.patches[cfg.index];
-    const ground = (x, z) => {
+    const ground0 = (x, z) => {
       const m = toMap(x, z), e = m[0], n = m[1];
       const k = smoothstep(1.5, 8, Math.min(e - patch.x, patch.x + patch.nx - e, n - patch.y, patch.y + patch.ny - n));
       if (k >= 1) return splineH(patch, e, n);
       const h = splineH(R.g, e, n); return k > 0 ? lerp(h, splineH(patch, e, n), k) : h;
     };
+    // round 11: a course's greenK flattens its green (tilt and contours) toward the green's mean height, fading out over 8 m round it
+    const gK = COURSES[cfg.course].greenK, ground = gK == null ? ground0 : (() => {
+      let n = 0, sh = 0;
+      for (let x = GP.x0; x <= GP.x1; x += 1) for (let z = GP.z0; z <= GP.z1; z += 1) if (sdPoly(GP, x, z, 0) < 0) { n++; sh += ground0(x, z); }
+      const mh = sh / n;
+      return (x, z) => { const h = ground0(x, z), d = sdPoly(GP, x, z, 8); return d >= 8 ? h : h - (1 - gK) * (1 - smoothstep(0, 8, d)) * (h - mh); };
+    })();
     const teeH = ground(0, 0), teeRot = Math.atan2(pts[3].x, pts[3].z), tc = Math.cos(teeRot), ts = Math.sin(teeRot);
     function height(x, z) {
       let h = ground(x, z);
@@ -658,8 +684,8 @@
 
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     return {
-      cfg, par, tier, course: cfg.course, courseKey: COURSES[REAL].key, len: Ls, yards: Math.round(Ls * M2YD),
-      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared },
+      cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap },   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
@@ -1080,10 +1106,13 @@
   // round 8: Augusta National, all 18 holes, open from the start. The tour lists TOUR; the other events stay defined so an old save's
   // results and a round left half played still work
   EVENTS.push({ idx: 24, course: REAL, tier: REAL_TIER, cutRel: 8, name: COURSES[REAL].name });
-  const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 24];
+  // round 11: one 18-hole event per new real course, open from the start like Augusta (tier and cut as Augusta's)
+  for (let c = 5; c < COURSES.length; c++) EVENTS.push({ idx: EVENTS.length, course: c, tier: REAL_TIER, cutRel: 8, name: COURSES[c].name });
+  // the tour: the nine six-hole events in order, then the real courses (open from the start), easiest first by slope rating
+  const TOUR = [0, 3, 6, 9, 12, 15, 18, 21, 23, 28, 27, 29, 30, 25, 26, 24];
 
   const api = {
-    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM,
+    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
     TREE, makeRound, buildHole, Ball, calibrate, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT,
   };
