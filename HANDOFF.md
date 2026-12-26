@@ -288,7 +288,7 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Putters:** `puttAimK(club, dev)`: aim error × `puttDevMul`, on a poor stroke × MOI (high −6%, low +8%) and torque-free × (1 − 0.28). `speedNoiseMul` is in the catalog but unused.
 - **Screens:** `#scrShop` (`renderShop`, `SH` state: category, maker, the open card and its picks), `#scrBag` (`renderBag`, rows, locker), `#scrNotice`. Menu button `mBag`.
 - **Callouts:** `yank` ("Yanked it", `FEEL.callout.yank*`): a full swing pulled ≥ 6% past full, at contact before slice / hook; a putt at full putting pull that runs ≥ 3 m long, or pulled left (dev ≥ 0.45) finishing left of the line. It blocks the cart-ride line for that shot.
-- **Tests:** `test/stubdom14.js` boots the real game in plain Node with a hand-made DOM (no installs); `test/bag14.js` (44 checks: carries, migration, Continue, shop, bag, prize, speed, yank, putters); `test/starter14.js` (the bot on event 1 with the kids set and the House set).
+- **Tests:** `test/stubdom14.js` boots the real game in plain Node with a hand-made DOM (no installs); `test/bag14.js` (44 checks: carries, migration, Continue, shop, bag, prize, speed, yank, putters); `test/starter14.js` (the bot on event 1 with the kids set and the House set). `test/jsdom14.js` (the real page's shop and bag buttons over `test/node13_1.js`, which now also loads `equipment.js` and `bag.js` and takes `opts.storage`; jsdom 26 + canvas: `NODE_MODS=<node_modules> node test/jsdom14.js`).
 
 ## Known gaps and next candidates
 

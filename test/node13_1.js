@@ -45,7 +45,8 @@ module.exports = async function boot(opts = {}) {
   w.eval(fs.readFileSync(path.join(ROOT, 'three.min.js'), 'utf8'));
   const T = w.THREE;
   T.WebGLRenderer = function () { return { domElement: w.document.createElement('canvas'), capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 8 }, setPixelRatio() {}, getPixelRatio: () => 2, setSize() {}, setClearColor() {}, render() {}, compile() {}, info: { render: { triangles: 0, calls: 0 } } }; };
-  for (const f of ['engine.js', 'augusta.js', 'sounds.js']) if (f !== 'sounds.js' || opts.sounds) w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  if (opts.storage) w.localStorage.setItem('tempo-golf-v1', opts.storage);   // round 14: a save to load
+  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'augusta.js', 'sounds.js']) if (f !== 'sounds.js' || opts.sounds) w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   const courses = fs.readdirSync(path.join(ROOT, 'courses')).filter((f) => f.endsWith('.js'));
   for (const f of courses) w.eval(fs.readFileSync(path.join(ROOT, 'courses', f), 'utf8'));
   w.COURSE_FILES = {};

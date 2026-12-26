@@ -1,0 +1,94 @@
+// round 14: the bag and the pro shop in the real page (jsdom parses game.src.html, so every button is the page's own), on top of
+// test/node13_1.js (no 3D drawing). Needs jsdom and canvas: NODE_MODS=<their node_modules> node test/jsdom14.js
+// Checks: a new player and a round 13.1 save at boot, the notice, the menu, every shop list, opening a card, picking a shaft and a
+// flex, buying, the bag screen and its row actions, the locker, a round on every real course's first hole with the kids bag, the
+// results card, and CPU time per frame at the tee (no GL) against Augusta's.
+const boot = require('./node13_1.js');
+let fails = 0;
+const ok = (name, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (info !== undefined ? '  ' + JSON.stringify(info) : '')); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const vis = (w, id) => !w.document.getElementById(id).hidden;
+const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent('click', { bubbles: true }));
+
+(async () => {
+  // a. a new player
+  {
+    const { w, T, errs } = await boot({});
+    await wait(300);
+    const d = w.document, S = T.save();
+    ok('boot, no errors', !errs.length, errs.slice(0, 3).map(String));
+    ok('new player: notice shown, kids bag, 300 coins, 75 mph', vis(w, 'scrNotice') && S.eq.ss === 75 && S.coins === 300 && d.getElementById('nKids').hidden, d.getElementById('nText').textContent.slice(0, 60));
+    click(d.getElementById('nKeep'));
+    ok('menu: Bag button says 7 clubs, 75 mph, U.S. Kids', vis(w, 'scrMenu') && /7 clubs · 75 mph · U\.S\. Kids/.test(d.getElementById('mBagSub').textContent), d.getElementById('mBagSub').textContent);
+    ok('menu: version label Round 14', d.getElementById('verLabel').textContent === 'Round 14');
+    // the shop
+    click(d.getElementById('mShop'));
+    const cats = [...d.querySelectorAll('#shopCats .chip')], makers = () => [...d.querySelectorAll('#shopMakers .chip')];
+    ok('shop: 6 categories, 7 maker chips', cats.length === 6 && makers().length === 7, cats.map((c) => c.textContent));
+    let cards = 0, empty = [];
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 7; k++) {
+      click(d.querySelectorAll('#shopCats .chip')[i]); click(d.querySelectorAll('#shopMakers .chip')[k]);
+      const n = d.querySelectorAll('#shopList .citem').length; cards += n; if (!n) empty.push(i + '/' + k);
+    }
+    // L.A.B. Golf makes putters only, so its five other lists are empty and say so
+    ok('shop: every list draws; only L.A.B.\'s non-putter lists are empty', cards >= 120 && empty.join() === '0/6,1/6,2/6,3/6,4/6' && !errs.length, { cards, empty });
+    // open a PING driver, pick another shaft and the stiffest flex, see the fit and carry change, then buy it with enough coins
+    click(d.querySelectorAll('#shopCats .chip')[0]); click([...d.querySelectorAll('#shopMakers .chip')].find((c) => c.textContent === 'PING'));
+    click(d.querySelector('#shopList .citem'));
+    const det = () => d.querySelector('#shopList .citem.open .x');
+    ok('a card opens with shafts, flexes, fit and carry', !!det() && det().querySelectorAll('.chip').length >= 3 && /Full carry: DR/.test(det().textContent), det() && det().textContent.slice(0, 160));
+    const flexes = [...det().querySelectorAll('.chips')].pop().querySelectorAll('.chip'), carry0 = det().querySelector('.carries').textContent;
+    click(flexes[flexes.length - 1]);
+    const carry1 = det().querySelector('.carries').textContent, fit1 = det().textContent;
+    ok('a stiffer flex at 75 mph: too stiff, shorter carry', /Too stiff/.test(fit1) && carry1 !== carry0, [carry0, carry1]);
+    const buyB = det().querySelector('.buy');
+    ok('not enough coins: buy is disabled and says how many more', buyB.disabled && /more coins/.test(det().textContent));
+    T.save().coins = 5000; click(flexes[0]);   // a fitted flex this time
+    click(d.querySelector('#shopList .citem.open .x .buy'));
+    const dr = T.Bag.slotClub(T.save().eq, 'DR');
+    ok('bought: the PING driver is in the bag and in the engine', dr && /^ping-/.test(dr.item) && T.E.CLUBS[0].item === dr.item && T.save().coins < 5000, { item: dr && dr.item, coins: T.save().coins });
+    // the bag screen
+    d.querySelector('#scrShop .back') && click(d.querySelector('#scrShop .back'));
+    click(d.getElementById('mBag'));
+    const rows = [...d.querySelectorAll('#bagList .brow')];
+    ok('bag: 13 rows, 6 empty, the kids driver in the locker', rows.length === 13 && rows.filter((r) => r.classList.contains('empty')).length === 6 && /UL7-63 Driver/.test(d.getElementById('lockerList').textContent), { rows: rows.length, locker: d.getElementById('lockerList').textContent.slice(0, 80) });
+    ok('bag: speed 75 and the flex bands', /75/.test(d.getElementById('bSpeed').textContent) && d.querySelectorAll('#bFlex span').length === 6);
+    click(rows[0]);
+    const x = d.querySelector('#bagList .brow .x');
+    ok('a bag row opens: flex chips, take out, sell, shop', !!x && x.querySelectorAll('.chip').length >= 2 && /Take out/.test(x.textContent) && /Sell/.test(x.textContent));
+    // put the kids driver back from the locker
+    click([...d.querySelectorAll('#lockerList .buy')].find((b) => b.textContent === 'Put in bag'));
+    ok('locker: the kids driver back in the bag', T.Bag.slotClub(T.save().eq, 'DR').item === 'uskids-ul7-dr' && T.E.CLUBS[0].item === 'uskids-ul7-dr');
+    ok('no errors in the shop and bag', !errs.length, errs.slice(0, 3).map(String));
+
+    // the first hole of every real course with the kids bag: no errors, empty slots never picked; CPU per frame at the tee
+    const T0 = T, G = T0.G; G.manual = true; T0.save().seenHow = true;
+    const ms = {};
+    let emptyPick = 0;
+    for (let ci = 4; ci < T0.E.COURSES.length; ci++) {
+      const ev = T0.E.EVENTS.findIndex((e) => e.course === ci);
+      T0.startRound(T0.defFor('tour', ev));
+      for (let i = 0; i < 50 && G.loadingCourse; i++) await wait(100);
+      for (let f = 0; f < 400; f++) T0.tick(1 / 60, false);
+      const t0 = Date.now(); for (let f = 0; f < 60; f++) T0.tick(1 / 60, true); ms[T0.E.COURSES[ci].key] = +((Date.now() - t0) / 60).toFixed(2);
+      for (let s = 0, f = 0; s < 4 && f < 20000; f++) { if (G.mode === 'aim') { if (T0.E.CLUBS[G.club].empty) emptyPick++; T0.takeShot(T0.E.CLUBS[G.club].putter ? 0.5 : 0.9, 0.05, 1); s++; } T0.tick(1 / 60, false); }
+    }
+    ok('16 real courses: a few shots each with the kids bag, never an empty slot, no errors', !emptyPick && !errs.length, { emptyPick, errs: errs.slice(0, 2).map(String) });
+    console.log('cpu ms per frame at the tee (no GL): ' + JSON.stringify(ms));
+    // finish an event: results card shows the prize and the speed
+    T0.startRound(T0.defFor('tour', 0)); G.scores = [3, 3, 3, 3, 3, 3]; T0.finishRound();
+    ok('results card: prize and swing speed lines', vis(w, 'scrResults') && /Prize · Win/.test(d.getElementById('resEarn').textContent) && /Swing speed \+/.test(d.getElementById('resEarn').textContent), d.getElementById('resEarn').textContent);
+  }
+  // b. a round 13.1 save with upgrades and a half-played round
+  {
+    const raw = JSON.stringify({ coins: 100, upg: { power: 3, control: 0, spin: 1 }, events: { 0: { best: 24, stars: 2, passed: true } }, daily: {}, stats: { rounds: 12, hio: 0, eagles: 0, birdies: 9, longest: 250 }, settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std' }, round: { def: { kind: 'tour', idx: 3, seed: 'tour-3', tier: 2.08, course: 0 }, scores: [4, 4] }, seenHow: true });
+    const { w, T, errs } = await boot({ seed: raw, storage: raw });
+    await wait(300);
+    const S = T.save(), d = w.document;
+    ok('13.1 save (seeded before boot): refund 1,265 and the House set', S.coins === 100 + Math.round((150 + 300 + 550 + 150) * 1.1) && S.eq.ss === 105 && vis(w, 'scrNotice') && !d.getElementById('nKids').hidden, { coins: S.coins, note: d.getElementById('nText').textContent.slice(0, 80) });
+    click(d.getElementById('nKeep')); T.G.manual = true; click(d.getElementById('mContinue')); await wait(100);
+    ok('Continue resumes hole 3 with the House clubs', T.G.holeIdx === 2 && T.E.CLUBS[0].item === 'house-dr' && Math.round(T.E.CLUBS[0].carry) === 245 && !errs.length, errs.slice(0, 2).map(String));
+  }
+  console.log(fails ? fails + ' FAILED' : 'all passed');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log('CRASH', e.stack); process.exit(2); });
