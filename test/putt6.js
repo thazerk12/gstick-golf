@@ -47,7 +47,7 @@ const SRC = path.resolve(process.argv[2] || path.join(__dirname, '../tempo-golf.
     }
     // a green spot d m from the pin, facing away from the cup (so the roll is not stopped by it)
     const h = G.hole, P = T.E.CLUBS.length - 1;
-    const spot = (d) => { for (let a = 0; a < 72; a++) { const t = a * Math.PI / 36, x = h.pin.x + Math.sin(t) * d, z = h.pin.z + Math.cos(t) * d; if (h.surface(x, z) === E.S.GREEN && h.surface(x + Math.sin(t) * 12, z + Math.cos(t) * 12) === E.S.GREEN) return { x, z, away: t }; } return null; };
+    const spot = (d) => { for (const far of [12, 9, 7, 5]) for (let a = 0; a < 72; a++) { const t = a * Math.PI / 36, x = h.pin.x + Math.sin(t) * d, z = h.pin.z + Math.cos(t) * d; if (h.surface(x, z) === E.S.GREEN && h.surface(x + Math.sin(t) * far, z + Math.cos(t) * far) === E.S.GREEN) return { x, z, away: t }; } return null; };
     const putAt = (x, z, aim) => {
       G.ball.place(h, x, z); G.ball.state = 'rest'; G.lie = h.surface(x, z); G.club = P; G.strokes = 0; G.aim = aim; G.mode = 'aim'; G.swing = null; G.press = null; G.pendingShot = null; G.shot = null; G.map = false; G.look = null; G.camYaw = null;
       Object.assign(CV, { a: 0, v: 0, b: 0, phase: 'address', t: 0, alpha: 0, alphaT: 0, shot: null, hit: false, bend: 0, bendV: 0, flexInit: false }); T.setupClub(P); tick(30);

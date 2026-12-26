@@ -30,8 +30,8 @@ const SRC = process.argv[2] || path.join(__dirname, '../tempo-golf.html'), OUTF 
     // dead centre, slow: would stop about 0.2 m past; firm: about 2 m past
     const vFor = (past) => E.puttSpeed(h, 2 + past);
     // aim correction for the slope: search the offset that holes most centrally (sink closest to the pin line)
-    const centreOff = (v) => { let best = null; for (let o = -0.05; o <= 0.05; o += 0.0005) { const r = sim1(v, o); if (r.holed) { const sr = Math.hypot(r.sink.x - pin.x, r.sink.z - pin.z); const lat = Math.abs((r.sink.x - pin.x) * Math.cos(aim0) - (r.sink.z - pin.z) * Math.sin(aim0)); if (!best || lat < best.lat) best = { o, lat }; } } return best ? best.o : 0; };
-    for (const [name, past] of [['dead centre, slow', 0.2], ['firm', 2.0]]) { const v = vFor(past), o = centreOff(v); pick.push({ name, v, off: o }); }
+    const centreOff = (v) => { let best = null; for (let o = -0.15; o <= 0.15; o += 0.0005) { const r = sim1(v, o); if (r.holed) { const sr = Math.hypot(r.sink.x - pin.x, r.sink.z - pin.z); const lat = Math.abs((r.sink.x - pin.x) * Math.cos(aim0) - (r.sink.z - pin.z) * Math.sin(aim0)); if (!best || lat < best.lat) best = { o, lat }; } } return best ? best.o : 0; };
+    for (const [name, past] of [['dead centre, slow', 0.2], ['firm', 2.0]]) { let v = vFor(past); for (let q = past; q < past + 1 && !sim1(v, centreOff(v)).holed; q += 0.1) v = vFor(q);   /* round 8: enough pace to get there uphill */ const o = centreOff(v); pick.push({ name, v, off: o }); }
     // lip-in: caught by the far wall after riding the edge (the engine's back-wall capture: sink outside the cup radius)
     let lip = null;
     for (const past of [0.3, 0.5, 0.8, 1.1, 1.4]) { const v = vFor(past); for (let o = -0.06; o <= 0.06 && !lip; o += 0.0004) { const r = sim1(v, o); if (r.holed && Math.hypot(r.sink.x - pin.x, r.sink.z - pin.z) >= E.CUP_R - 1e-4) lip = { name: 'lip-in', v, off: o }; } if (lip) break; }

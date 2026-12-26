@@ -2898,11 +2898,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const th = world.th, L = FEEL.land; if (!th) return;
     const y = hFast(x, z), n = Math.round(lerp(L.n0, L.n1, amt)), cols = surf === S.GREEN ? [th.green, th.green2, th.fringe] : surf === S.FAIRWAY || surf === S.TEE ? [th.fairway, th.fairway2, th.first] : th.grass;
     const px = camera.position.distanceTo(_v.set(x, y, z)) * 2 * Math.tan(camera.fov * D2R / 2) / VH, r0 = Math.max(L.r, L.minPx / 2 * px);
-    const sp = Math.hypot(vx, vz) || 1, f = Math.min(1.6, sp * 0.12), up = L.up * (0.45 + 0.55 * amt);
+    // the bits are lighter and darker than the turf under them: in its own colours the puff couldn't be seen
+    const tone = (c, k) => k > 0 ? new THREE.Color(c).lerp(new THREE.Color(0xf2f0b8), k).getHex() : new THREE.Color(c).multiplyScalar(1 + k).getHex();
+    const sp = Math.hypot(vx, vz) || 1, f = Math.min(1.6, sp * 0.12), up = Math.max(L.up, Math.sqrt(2 * E.G * L.minRise * px)) * (0.45 + 0.55 * amt);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.283, o = (0.2 + Math.random() * 0.8) * up * 0.4;
+      const a = Math.random() * 6.283, o = (0.2 + Math.random() * 0.8) * up * 0.6;
       parts.push({ x, y: y + 0.01, z, vx: vx / sp * f * Math.random() + Math.cos(a) * o, vy: up * (0.35 + Math.random() * 0.65), vz: vz / sp * f * Math.random() + Math.sin(a) * o,
-        life: lerp(L.life[0], L.life[1], Math.random()), s: r0 * (0.6 + Math.random() * 0.8), c: cols[i % cols.length], r: Math.random() * 6, w: (Math.random() - 0.5) * 20 });
+        life: lerp(L.life[0], L.life[1], Math.random()), s: r0 * (0.6 + Math.random() * 0.8), c: tone(cols[i % cols.length], L.tones[i % L.tones.length]), r: Math.random() * 6, w: (Math.random() - 0.5) * 20 });
     }
     if (parts.length > PART_MAX) parts.splice(0, parts.length - PART_MAX);
   }
@@ -3105,7 +3107,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     lie: { len: 0.36, wid: 0.28, dark: 0.12, soft: 0.45, sink: 0.25, sinkT: 0.15 },
     // round 8 landings: a bounce at least puffMin m/s hard throws n0..n1 bits of grass (radius: at least minPx CSS px across on
     // screen), up to `up` m/s, gone in life s. The first landing on the green at least markMin m/s hard leaves a ball mark, markR m
-    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 2.6, up: 2.2, life: [0.35, 0.75], markMin: 5, markR: [0.028, 0.045] },
+    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 5, up: 2.2, minRise: 26, life: [0.35, 0.75], tones: [0.6, -0.2, 0.4], markMin: 5, markR: [0.028, 0.045] },
     flagMark: { h: 0.6, dx: 0 },                          // G$ on the flag: mark height as a share of the flag's height; nudge right (em)
   };
   // rough lie decal (see lieDecal): built here, after FEEL
@@ -3799,6 +3801,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   function startRound(def, scores) {
     Snd.init();
+    if (def.course === E.REAL && !window.AugustaData) { alert('Augusta National has not finished downloading. Open the game once while online, then try again.'); return; }   // round 8: its data file didn't arrive
     G.def = def;
     G.round = E.makeRound(def.seed, def.tier, def.course);
     G.scores = scores ? scores.slice() : [];
