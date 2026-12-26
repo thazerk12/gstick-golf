@@ -1570,15 +1570,17 @@
     putt: { dMax: 24 },
     // flight strip (round 6): clubhead speed = launch ball speed / smash (by club class)
     stats: { smash: { driver: 1.48, wood: 1.45, hybrid: 1.40, iron: 1.35, wedge: 1.25 } },
-    // round 12: shot callouts (CALLOUTS holds the lines). pure / slice / hook are the shot's own label. The intended distance is
+    // round 12: shot callouts (CALLOUTS holds the lines). slice / hook are the shot's own label; pure (12.2) is a PURE label (which itself now
+    // needs power >= purePow on a full swing) with the flick within purePath of the pull line (tan, 0.035 = 2 deg). The intended distance is
     // the pin, or the club's full carry (lie and power upgrades) when the pin is further. fat ("Chunked it"): a full swing that
     // finishes under fatFrac of that, and at least fatMin m short; thin ("Skulled it"): finishes off the green at least
     // thinFrac of the pin's distance, and thinMin m, past the pin along the line. longDrive: driver off the tee, total >= driveK x
     // its 100% carry with the power upgrades (a pure 100% drive on flat ground runs about 1.08x, so it takes a bigger swing or
-    // help from the slope or wind); stuck: from stuckFrom m or more, finishes on the green within stuckM of the pin;
+    // help from the slope or wind); stuck (12.2): from off the green, stuckFrom m or more out, finishes on the green within
+    // stuckK x the start distance of the pin, but never more than stuckMax or less than stuckMin (a 15 m chip: 0.9 m, 3 ft; 50 yd: 2.7 m);
     // longPutt: long by >= longM and >= longFrac of the putt; shortPutt: short by >= shortM and >= shortFrac; holed: a hole-out
     // that wasn't a putt, or a putt from holedFrom m or more. A shot that hit a tree is never fat or thin
-    callout: { driveK: 1.15, stuckFrom: 30, stuckM: 3.0, fatFrac: 0.6, fatMin: 10, thinFrac: 0.25, thinMin: 15,
+    callout: { purePow: 0.9, purePath: 0.035, driveK: 1.15, stuckFrom: 10, stuckK: 0.06, stuckMin: 0.9, stuckMax: 3.0, fatFrac: 0.6, fatMin: 10, thinFrac: 0.25, thinMin: 15,
       longM: 2.4, longFrac: 0.35, shortM: 0.9, shortFrac: 0.25, holedFrom: 1.8 },
     // distance label (round 6): rides gap px above the drawn ball (h px tall, font px Archivo 700) in flight and on the roll;
     // at rest it holds restT s, then fades over fadeT s
@@ -2481,7 +2483,8 @@
     if (!club.putter && ld) dev += gauss() * ld;
     let perfect = false;
     const fAbs = pathF != null ? Math.abs(pathF) : (rawDev ? Math.abs(rawDev) * FEEL.path.span + FEEL.path.dead : 0);
-    if (fAbs <= FEEL.path.pure && power <= 1.0 && tempoMul >= 0.96 && Math.abs(dev) < 0.12) { dev *= 0.3; perfect = true; }
+    // round 12.2: a full swing's PURE also needs FEEL.callout.purePow (90%) of power; putts as before
+    if (fAbs <= FEEL.path.pure && power <= 1.0 && (club.putter || power >= FEEL.callout.purePow) && tempoMul >= 0.96 && Math.abs(dev) < 0.12) { dev *= 0.3; perfect = true; }
     G.prevPos = { x: b.x, z: b.z, lie: G.lie };
     if (CV.ci !== G.club) setupClub(G.club);
     CV.shot = { x: b.x, y: b.y, z: b.z, yaw: G.aim, off: clubBack() };
@@ -2523,7 +2526,8 @@
       G.shot.shape = shape;
       G.shot.reach = effCarry(club);   // round 12: the club's full carry from this lie, for the chunked / skulled rule
       // round 12: the contact callout (pure, slice, hook, then a heavy slow-tempo strike)
-      const kind = shape === 'PURE' ? 'pure' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : '';
+      const CO = FEEL.callout, clean = shape === 'PURE' && power >= CO.purePow && fAbs <= CO.purePath;   // round 12.2: pure lines only on a clean full swing
+      const kind = clean ? 'pure' : shape === 'SLICE' ? 'slice' : shape === 'HOOK' ? 'hook' : '';
       if (kind) { const line = callout(kind); G.shot.callLine = line; G.shot.callLabel = (line === shape ? [line] : [line, shape]).concat(tags).join(' · '); }
     }
     G.flash = null;
@@ -2609,7 +2613,7 @@
       // round 12: what the shot came to (the contact callout already had its say)
       const dPin = Math.hypot(b.x - h.pin.x, b.z - h.pin.z), dFrom = Math.hypot(shot.sx - h.pin.x, shot.sz - h.pin.z);
       const kind = shot.club === 'DR' && shot.lie === S.TEE && club && total >= C.driveK * club.fullCarry * (1 + 0.022 * save.upg.power) ? 'longDrive'
-        : lie === S.GREEN && dPin <= C.stuckM && dFrom >= C.stuckFrom ? 'stuck'
+        : lie === S.GREEN && shot.lie !== S.GREEN && dFrom >= C.stuckFrom && dPin <= clamp(C.stuckK * dFrom, C.stuckMin, C.stuckMax) ? 'stuck'
         : badShot(shot, b, h, lie, total);
       const shapeTxt = shot.label.split(' · ')[0], det = 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ' + E.SURF_NAMES[lie];
       if (kind) showToast(callout(kind), shapeTxt + ' · ' + det, 2400);

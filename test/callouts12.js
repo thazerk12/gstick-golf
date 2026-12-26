@@ -31,6 +31,8 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = r
     let hn = 1; for (; hn <= 6; hn++) { start(0, hn); if (G.hole.par >= 4) break; }
     const shoot = (name, power, dev, tempo, f) => { const t = tee(0, hn); setBall(t.x, t.z, 0, t.aim); R[name] = play(power, dev, tempo, f); };
     shoot('pure', 1.0, 0, 1, 0);
+    shoot('halfPure', 0.5, 0, 1, 0);   // round 12.2: a clean 50% swing is STRAIGHT, no PURE and no pure line
+    shoot('purePathWide', 1.0, 0, 1, 0.045);   // PURE label, but the flick 2.6 deg off: no pure line
     shoot('hook', 1.0, -0.8, 1, 0.6);
     shoot('slice', 1.0, 0.8, 1, 0.6);
     shoot('fat', 0.3, 0, 1, 0.2);   // a driver at 30% off a par 4 / 5 tee: well short of its full carry
@@ -50,6 +52,20 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = r
       }
       if (!best || best.d > 2) continue;
       setBall(px, pz, best.ci, aim); R.stuck = play(best.k, 0, 1, 0.2); R.stuck.hole = n; R.stuck.simFt = Math.round(best.d * 3.28);
+    }
+    // round 12.2: a chip from just off the green that finishes inside 3 ft
+    for (let n = 1; n <= 6 && !(R.chip && R.chip.calls.includes('stuck')); n++) {
+      start(0, n); const h = G.hole, ux = G.ball.x - h.pin.x, uz = G.ball.z - h.pin.z, L = Math.hypot(ux, uz), upg = T.save().upg;
+      let px, pz; for (let d = 12; d < 30; d += 0.5) { const x = h.pin.x + ux / L * d, z = h.pin.z + uz / L * d, sf = h.surface(x, z); if (sf === S.FRINGE || sf === S.FAIRWAY || sf === S.ROUGH) { px = x; pz = z; break; } }
+      if (px == null) continue;
+      const aim = Math.atan2(h.pin.x - px, h.pin.z - pz), lie = h.surface(px, pz); let best = null;
+      for (const ci of [10, 11]) for (let k = 0.1; k <= 0.6; k += 0.0025) {
+        const c = E.CLUBS[ci], sp = E.shotParams(c, k, 0, lie, upg), b = new E.Ball(), ev = []; b.place(h, px, pz); b.launch(sp.speed, sp.launch, aim + sp.aimOff, sp.spin, sp.side);
+        let i = 0; while ((b.state === 'air' || b.state === 'roll') && i++ < 60000) b.step(h, E.DT, ev);
+        const d = Math.hypot(b.x - h.pin.x, b.z - h.pin.z); if (b.state === 'rest' && d > 0.3 && (!best || Math.abs(d - 0.7) < Math.abs(best.d - 0.7))) best = { d, k, ci };
+      }
+      if (!best || best.d > 0.9) continue;
+      setBall(px, pz, best.ci, aim); R.chip = play(best.k, 0, 1, 0.2); R.chip.from = +Math.hypot(px - h.pin.x, pz - h.pin.z).toFixed(1); R.chip.hole = n;
     }
     // thin: a wedge from 55 m struck to fly about 95 m, past the pin and off the green
     for (let n = 1; n <= 6 && !(R.thin && R.thin.calls.includes('thin')); n++) {

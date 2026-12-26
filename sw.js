@@ -1,7 +1,7 @@
-// G$tick Golf service worker. Build a0bafe8b7a.
+// G$tick Golf service worker. Build 2c1ad85341.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
-const CORE = 'gstick-core-a0bafe8b7a', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
+const CORE = 'gstick-core-2c1ad85341', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
 const FILES = ["./", "./index.html", "./three.min.js", "./manifest.webmanifest", "./augusta.js", "./sounds.js", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./splash/splash-1179x2556.png", "./splash/splash-1206x2622.png", "./splash/splash-1320x2868.png"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
@@ -14,7 +14,9 @@ self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (r.mode === 'navigate') {
-    e.respondWith(Promise.race([fetch(r), timeout(4000)]).then(clean).then((res) => {
+    // round 12.1: no-cache, so the browser checks with the server instead of reusing its own copy of the page (GitHub Pages lets
+    // it keep one for 10 minutes, which held a new round back after an update)
+    e.respondWith(Promise.race([fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }), timeout(4000)]).then(clean).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CORE).then((c) => c.put('./index.html', copy)); }
       return res;
     }).catch(() => caches.match('./index.html', { ignoreSearch: true })));

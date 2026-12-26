@@ -57,7 +57,18 @@ head = f'''<!doctype html>
 '''
 sw_reg = '''<script>
 // offline play and updates (needs http/https; skipped when the file is opened directly)
-if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // round 12.1: an iPhone home-screen app is resumed, not reloaded, so a new round could wait for a full close. Coming back to
+  // the app asks for a new service worker; once a new one takes over (never on the very first install), the page reloads the
+  // next time it is on the main menu (a round in progress is saved after every hole)
+  const hadCtl = !!navigator.serviceWorker.controller; let fresh = false;
+  const atMenu = () => window.__tempo && window.__tempo.G.mode === 'menu';
+  const maybeReload = () => { if (fresh && atMenu() && !document.hidden) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl) { fresh = true; maybeReload(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; navigator.serviceWorker.getRegistration().then((g) => g && g.update()).catch(() => {}); maybeReload(); });
+  setInterval(maybeReload, 2000);
+}
 </script>
 '''
 manifest = {
@@ -86,7 +97,9 @@ self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (r.mode === 'navigate') {
-    e.respondWith(Promise.race([fetch(r), timeout(4000)]).then(clean).then((res) => {
+    // round 12.1: no-cache, so the browser checks with the server instead of reusing its own copy of the page (GitHub Pages lets
+    // it keep one for 10 minutes, which held a new round back after an update)
+    e.respondWith(Promise.race([fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }), timeout(4000)]).then(clean).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CORE).then((c) => c.put('./index.html', copy)); }
       return res;
     }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
