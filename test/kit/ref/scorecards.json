@@ -1,0 +1,4149 @@
+{
+"note": "Scorecards from the course research (project files gstick-golf/courses/*.scorecard.json, Dec 26 2026): par and yards per tee for each hole, card order.",
+"courses": {
+"franklin-bridge": {
+"name": "Franklin Bridge Golf Club",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Tee 5": 367,
+"Tee 4": 365,
+"Tee 3": 330,
+"Tee 2": 320,
+"Tee 1": 255
+},
+"min": 255,
+"max": 367
+},
+{
+"n": 2,
+"par": 5,
+"yd": {
+"Tee 5": 502,
+"Tee 4": 495,
+"Tee 3": 470,
+"Tee 2": 445,
+"Tee 1": 391
+},
+"min": 391,
+"max": 502
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Tee 5": 220,
+"Tee 4": 170,
+"Tee 3": 155,
+"Tee 2": 140,
+"Tee 1": 105
+},
+"min": 105,
+"max": 220
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Tee 5": 415,
+"Tee 4": 410,
+"Tee 3": 365,
+"Tee 2": 335,
+"Tee 1": 325
+},
+"min": 325,
+"max": 415
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"Tee 5": 208,
+"Tee 4": 175,
+"Tee 3": 145,
+"Tee 2": 130,
+"Tee 1": 108
+},
+"min": 108,
+"max": 208
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Tee 5": 370,
+"Tee 4": 365,
+"Tee 3": 350,
+"Tee 2": 330,
+"Tee 1": 315
+},
+"min": 315,
+"max": 370
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Tee 5": 460,
+"Tee 4": 455,
+"Tee 3": 415,
+"Tee 2": 360,
+"Tee 1": 360
+},
+"min": 360,
+"max": 460
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Tee 5": 400,
+"Tee 4": 395,
+"Tee 3": 356,
+"Tee 2": 328,
+"Tee 1": 292
+},
+"min": 292,
+"max": 400
+},
+{
+"n": 9,
+"par": 3,
+"yd": {
+"Tee 5": 162,
+"Tee 4": 140,
+"Tee 3": 125,
+"Tee 2": 108,
+"Tee 1": 75
+},
+"min": 75,
+"max": 162
+},
+{
+"n": 10,
+"par": 5,
+"yd": {
+"Tee 5": 540,
+"Tee 4": 530,
+"Tee 3": 510,
+"Tee 2": 475,
+"Tee 1": 387
+},
+"min": 387,
+"max": 540
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Tee 5": 382,
+"Tee 4": 377,
+"Tee 3": 355,
+"Tee 2": 325,
+"Tee 1": 278
+},
+"min": 278,
+"max": 382
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"Tee 5": 190,
+"Tee 4": 175,
+"Tee 3": 160,
+"Tee 2": 140,
+"Tee 1": 125
+},
+"min": 125,
+"max": 190
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Tee 5": 424,
+"Tee 4": 395,
+"Tee 3": 355,
+"Tee 2": 340,
+"Tee 1": 265
+},
+"min": 265,
+"max": 424
+},
+{
+"n": 14,
+"par": 3,
+"yd": {
+"Tee 5": 180,
+"Tee 4": 170,
+"Tee 3": 160,
+"Tee 2": 145,
+"Tee 1": 110
+},
+"min": 110,
+"max": 180
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Tee 5": 390,
+"Tee 4": 385,
+"Tee 3": 355,
+"Tee 2": 320,
+"Tee 1": 275
+},
+"min": 275,
+"max": 390
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"Tee 5": 420,
+"Tee 4": 415,
+"Tee 3": 375,
+"Tee 2": 325,
+"Tee 1": 275
+},
+"min": 275,
+"max": 420
+},
+{
+"n": 17,
+"par": 5,
+"yd": {
+"Tee 5": 575,
+"Tee 4": 550,
+"Tee 3": 525,
+"Tee 2": 500,
+"Tee 1": 450
+},
+"min": 450,
+"max": 575
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Tee 5": 424,
+"Tee 4": 385,
+"Tee 3": 350,
+"Tee 2": 301,
+"Tee 1": 245
+},
+"min": 245,
+"max": 424
+}
+]
+},
+"little-course": {
+"name": "The Little Course at Conner Lane",
+"holes": [
+{
+"n": 1,
+"par": 3,
+"yd": {
+"Blue": 130,
+"White": 111,
+"Red": 103
+},
+"min": 103,
+"max": 130
+},
+{
+"n": 2,
+"par": 3,
+"yd": {
+"Blue": 124,
+"White": 100,
+"Red": 95
+},
+"min": 95,
+"max": 124
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Blue": 122,
+"White": 104,
+"Red": 97
+},
+"min": 97,
+"max": 122
+},
+{
+"n": 4,
+"par": 3,
+"yd": {
+"Blue": 85,
+"White": 71,
+"Red": 65
+},
+"min": 65,
+"max": 85
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"Blue": 139,
+"White": 126,
+"Red": 100
+},
+"min": 100,
+"max": 139
+},
+{
+"n": 6,
+"par": 3,
+"yd": {
+"Blue": 132,
+"White": 123,
+"Red": 93
+},
+"min": 93,
+"max": 132
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"Blue": 142,
+"White": 127,
+"Red": 97
+},
+"min": 97,
+"max": 142
+},
+{
+"n": 8,
+"par": 3,
+"yd": {
+"Blue": 191,
+"White": 156,
+"Red": 131
+},
+"min": 131,
+"max": 191
+},
+{
+"n": 9,
+"par": 3,
+"yd": {
+"Blue": 67,
+"White": 60,
+"Red": 54
+},
+"min": 54,
+"max": 67
+}
+]
+},
+"old-course": {
+"name": "The Old Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 375,
+"White (Medal)": 376,
+"Yellow": 355,
+"Green": 339
+},
+"min": 339,
+"max": 376
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 452,
+"White (Medal)": 411,
+"Yellow": 395,
+"Green": 375
+},
+"min": 375,
+"max": 452
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 398,
+"White (Medal)": 370,
+"Yellow": 337,
+"Green": 322
+},
+"min": 322,
+"max": 398
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 480,
+"White (Medal)": 419,
+"Yellow": 411,
+"Green": 401
+},
+"min": 401,
+"max": 480
+},
+{
+"n": 5,
+"par": 5,
+"yd": {
+"Championship (150th Open 2022)": 570,
+"White (Medal)": 514,
+"Yellow": 514,
+"Green": 454
+},
+"min": 454,
+"max": 570
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 414,
+"White (Medal)": 374,
+"Yellow": 360,
+"Green": 325
+},
+"min": 325,
+"max": 414
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 371,
+"White (Medal)": 359,
+"Yellow": 349,
+"Green": 335
+},
+"min": 335,
+"max": 371
+},
+{
+"n": 8,
+"par": 3,
+"yd": {
+"Championship (150th Open 2022)": 187,
+"White (Medal)": 166,
+"Yellow": 154,
+"Green": 145
+},
+"min": 145,
+"max": 187
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 352,
+"White (Medal)": 347,
+"Yellow": 289,
+"Green": 261
+},
+"min": 261,
+"max": 352
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 386,
+"White (Medal)": 340,
+"Yellow": 311,
+"Green": 296
+},
+"min": 296,
+"max": 386
+},
+{
+"n": 11,
+"par": 3,
+"yd": {
+"Championship (150th Open 2022)": 174,
+"White (Medal)": 174,
+"Yellow": 164,
+"Green": 150
+},
+"min": 150,
+"max": 174
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 351,
+"White (Medal)": 316,
+"Yellow": 304,
+"Green": 304
+},
+"min": 304,
+"max": 351
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 465,
+"White (Medal)": 418,
+"Yellow": 388,
+"Green": 377
+},
+"min": 377,
+"max": 465
+},
+{
+"n": 14,
+"par": 5,
+"yd": {
+"Championship (150th Open 2022)": 614,
+"White (Medal)": 530,
+"Yellow": 523,
+"Green": 487
+},
+"min": 487,
+"max": 614
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 455,
+"White (Medal)": 414,
+"Yellow": 391,
+"Green": 369
+},
+"min": 369,
+"max": 455
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 418,
+"White (Medal)": 381,
+"Yellow": 345,
+"Green": 325
+},
+"min": 325,
+"max": 418
+},
+{
+"n": 17,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 495,
+"White (Medal)": 455,
+"Yellow": 436,
+"Green": 427
+},
+"min": 427,
+"max": 495
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Championship (150th Open 2022)": 356,
+"White (Medal)": 357,
+"Yellow": 361,
+"Green": 342
+},
+"min": 342,
+"max": 361
+}
+]
+},
+"pebble-beach": {
+"name": "Pebble Beach Golf Links",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"U.S. Open": 379,
+"Blue": 378,
+"Gold": 349,
+"Gold/White": 349,
+"White": 337,
+"White/Green": 337,
+"Green": 328,
+"Green/Red": 328,
+"Red": 310
+},
+"min": 310,
+"max": 379
+},
+{
+"n": 2,
+"par": 5,
+"yd": {
+"U.S. Open": 516,
+"Blue": 509,
+"Gold": 491,
+"Gold/White": 491,
+"White": 458,
+"White/Green": 458,
+"Green": 428,
+"Green/Red": 428,
+"Red": 358
+},
+"min": 358,
+"max": 516
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"U.S. Open": 403,
+"Blue": 397,
+"Gold": 381,
+"Gold/White": 340,
+"White": 340,
+"White/Green": 340,
+"Green": 291,
+"Green/Red": 291,
+"Red": 285
+},
+"min": 285,
+"max": 403
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"U.S. Open": 335,
+"Blue": 333,
+"Gold": 314,
+"Gold/White": 314,
+"White": 295,
+"White/Green": 295,
+"Green": 251,
+"Green/Red": 251,
+"Red": 197
+},
+"min": 197,
+"max": 335
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"U.S. Open": 195,
+"Blue": 189,
+"Gold": 145,
+"Gold/White": 134,
+"White": 134,
+"White/Green": 125,
+"Green": 125,
+"Green/Red": 111,
+"Red": 111
+},
+"min": 111,
+"max": 195
+},
+{
+"n": 6,
+"par": 5,
+"yd": {
+"U.S. Open": 544,
+"Blue": 498,
+"Gold": 490,
+"Gold/White": 465,
+"White": 465,
+"White/Green": 457,
+"Green": 457,
+"Green/Red": 420,
+"Red": 420
+},
+"min": 420,
+"max": 544
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"U.S. Open": 109,
+"Blue": 107,
+"Gold": 98,
+"Gold/White": 98,
+"White": 94,
+"White/Green": 94,
+"Green": 90,
+"Green/Red": 90,
+"Red": 87
+},
+"min": 87,
+"max": 109
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"U.S. Open": 428,
+"Blue": 416,
+"Gold": 388,
+"Gold/White": 388,
+"White": 364,
+"White/Green": 364,
+"Green": 354,
+"Green/Red": 354,
+"Red": 349
+},
+"min": 349,
+"max": 428
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"U.S. Open": 526,
+"Blue": 483,
+"Gold": 463,
+"Gold/White": 436,
+"White": 436,
+"White/Green": 362,
+"Green": 362,
+"Green/Red": 350,
+"Red": 350
+},
+"min": 350,
+"max": 526
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"U.S. Open": 495,
+"Blue": 444,
+"Gold": 428,
+"Gold/White": 408,
+"White": 408,
+"White/Green": 344,
+"Green": 344,
+"Green/Red": 344,
+"Red": 338
+},
+"min": 338,
+"max": 495
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"U.S. Open": 388,
+"Blue": 370,
+"Gold": 349,
+"Gold/White": 349,
+"White": 338,
+"White/Green": 338,
+"Green": 303,
+"Green/Red": 303,
+"Red": 298
+},
+"min": 298,
+"max": 388
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"U.S. Open": 202,
+"Blue": 202,
+"Gold": 187,
+"Gold/White": 176,
+"White": 176,
+"White/Green": 167,
+"Green": 167,
+"Green/Red": 167,
+"Red": 126
+},
+"min": 126,
+"max": 202
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"U.S. Open": 475,
+"Blue": 401,
+"Gold": 390,
+"Gold/White": 370,
+"White": 370,
+"White/Green": 370,
+"Green": 302,
+"Green/Red": 295,
+"Red": 295
+},
+"min": 295,
+"max": 475
+},
+{
+"n": 14,
+"par": 5,
+"yd": {
+"U.S. Open": 580,
+"Blue": 559,
+"Gold": 545,
+"Gold/White": 490,
+"White": 490,
+"White/Green": 490,
+"Green": 452,
+"Green/Red": 446,
+"Red": 446
+},
+"min": 446,
+"max": 580
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"U.S. Open": 396,
+"Blue": 392,
+"Gold": 368,
+"Gold/White": 368,
+"White": 338,
+"White/Green": 330,
+"Green": 330,
+"Green/Red": 330,
+"Red": 247
+},
+"min": 247,
+"max": 396
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"U.S. Open": 401,
+"Blue": 400,
+"Gold": 378,
+"Gold/White": 368,
+"White": 368,
+"White/Green": 324,
+"Green": 324,
+"Green/Red": 312,
+"Red": 312
+},
+"min": 312,
+"max": 401
+},
+{
+"n": 17,
+"par": 3,
+"yd": {
+"U.S. Open": 209,
+"Blue": 182,
+"Gold": 176,
+"Gold/White": 166,
+"White": 166,
+"White/Green": 148,
+"Green": 148,
+"Green/Red": 142,
+"Red": 142
+},
+"min": 142,
+"max": 209
+},
+{
+"n": 18,
+"par": 5,
+"yd": {
+"U.S. Open": 543,
+"Blue": 541,
+"Gold": 531,
+"Gold/White": 531,
+"White": 506,
+"White/Green": 491,
+"Green": 491,
+"Green/Red": 454,
+"Red": 454
+},
+"min": 454,
+"max": 543
+}
+]
+},
+"royal-melbourne-composite": {
+"name": "Royal Melbourne Golf Club - Composite Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Blue": 392,
+"Red": 330
+},
+"min": 330,
+"max": 392
+},
+{
+"n": 2,
+"par": 5,
+"yd": {
+"Blue": 449,
+"Red": 381
+},
+"min": 381,
+"max": 449
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"Blue": 304,
+"Red": 283
+},
+"min": 283,
+"max": 304
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Blue": 402,
+"Red": 370
+},
+"min": 370,
+"max": 402
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"Blue": 161,
+"Red": 130
+},
+"min": 130,
+"max": 161
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Blue": 391,
+"Red": 337
+},
+"min": 337,
+"max": 391
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"Blue": 135,
+"Red": 115
+},
+"min": 115,
+"max": 135
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Blue": 285,
+"Red": 235
+},
+"min": 235,
+"max": 285
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Blue": 416,
+"Red": 371
+},
+"min": 371,
+"max": 416
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Blue": 435,
+"Red": 417
+},
+"min": 417,
+"max": 435
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Blue": 401,
+"Red": 381
+},
+"min": 381,
+"max": 401
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"Blue": 396,
+"Red": 355
+},
+"min": 355,
+"max": 396
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Blue": 324,
+"Red": 285
+},
+"min": 285,
+"max": 324
+},
+{
+"n": 14,
+"par": 5,
+"yd": {
+"Blue": 461,
+"Red": 368
+},
+"min": 368,
+"max": 461
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Blue": 350,
+"Red": 316
+},
+"min": 316,
+"max": 350
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Blue": 184,
+"Red": 160
+},
+"min": 160,
+"max": 184
+},
+{
+"n": 17,
+"par": 5,
+"yd": {
+"Blue": 520,
+"Red": 423
+},
+"min": 423,
+"max": 520
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Blue": 395,
+"Red": 366
+},
+"min": 366,
+"max": 395
+}
+]
+},
+"royal-melbourne-west": {
+"name": "Royal Melbourne Golf Club - West Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Blue": 392,
+"Red": 330
+},
+"min": 330,
+"max": 392
+},
+{
+"n": 2,
+"par": 5,
+"yd": {
+"Blue": 449,
+"Red": 381
+},
+"min": 381,
+"max": 449
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"Blue": 324,
+"Red": 285
+},
+"min": 285,
+"max": 324
+},
+{
+"n": 4,
+"par": 5,
+"yd": {
+"Blue": 461,
+"Red": 368
+},
+"min": 368,
+"max": 461
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"Blue": 161,
+"Red": 130
+},
+"min": 130,
+"max": 161
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Blue": 391,
+"Red": 337
+},
+"min": 337,
+"max": 391
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"Blue": 135,
+"Red": 115
+},
+"min": 115,
+"max": 135
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Blue": 346,
+"Red": 312
+},
+"min": 312,
+"max": 346
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Blue": 380,
+"Red": 300
+},
+"min": 300,
+"max": 380
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Blue": 285,
+"Red": 235
+},
+"min": 235,
+"max": 285
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Blue": 416,
+"Red": 371
+},
+"min": 371,
+"max": 416
+},
+{
+"n": 12,
+"par": 5,
+"yd": {
+"Blue": 435,
+"Red": 417
+},
+"min": 417,
+"max": 435
+},
+{
+"n": 13,
+"par": 3,
+"yd": {
+"Blue": 134,
+"Red": 115
+},
+"min": 115,
+"max": 134
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"Blue": 335,
+"Red": 285
+},
+"min": 285,
+"max": 335
+},
+{
+"n": 15,
+"par": 5,
+"yd": {
+"Blue": 434,
+"Red": 310
+},
+"min": 310,
+"max": 434
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Blue": 202,
+"Red": 164
+},
+"min": 164,
+"max": 202
+},
+{
+"n": 17,
+"par": 4,
+"yd": {
+"Blue": 401,
+"Red": 381
+},
+"min": 381,
+"max": 401
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Blue": 396,
+"Red": 355
+},
+"min": 355,
+"max": 396
+}
+]
+},
+"sage-valley": {
+"name": "Sage Valley Golf Club",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Black": 424,
+"Blue": 393,
+"Blue/White": 393,
+"White": 361,
+"Green": 306
+},
+"min": 306,
+"max": 424
+},
+{
+"n": 2,
+"par": 3,
+"yd": {
+"Black": 190,
+"Blue": 164,
+"Blue/White": 164,
+"White": 138,
+"Green": 138
+},
+"min": 138,
+"max": 190
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"Black": 429,
+"Blue": 403,
+"Blue/White": 369,
+"White": 369,
+"Green": 260
+},
+"min": 260,
+"max": 429
+},
+{
+"n": 4,
+"par": 5,
+"yd": {
+"Black": 515,
+"Blue": 460,
+"Blue/White": 460,
+"White": 444,
+"Green": 344
+},
+"min": 344,
+"max": 515
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"Black": 430,
+"Blue": 390,
+"Blue/White": 351,
+"White": 351,
+"Green": 304
+},
+"min": 304,
+"max": 430
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Black": 325,
+"Blue": 314,
+"Blue/White": 314,
+"White": 303,
+"Green": 303
+},
+"min": 303,
+"max": 325
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"Black": 229,
+"Blue": 207,
+"Blue/White": 207,
+"White": 179,
+"Green": 141
+},
+"min": 141,
+"max": 229
+},
+{
+"n": 8,
+"par": 5,
+"yd": {
+"Black": 588,
+"Blue": 567,
+"Blue/White": 501,
+"White": 501,
+"Green": 388
+},
+"min": 388,
+"max": 588
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Black": 471,
+"Blue": 429,
+"Blue/White": 373,
+"White": 373,
+"Green": 328
+},
+"min": 328,
+"max": 471
+},
+{
+"n": 10,
+"par": 5,
+"yd": {
+"Black": 579,
+"Blue": 536,
+"Blue/White": 536,
+"White": 474,
+"Green": 394
+},
+"min": 394,
+"max": 579
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Black": 428,
+"Blue": 400,
+"Blue/White": 359,
+"White": 359,
+"Green": 248
+},
+"min": 248,
+"max": 428
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"Black": 201,
+"Blue": 177,
+"Blue/White": 177,
+"White": 148,
+"Green": 148
+},
+"min": 148,
+"max": 201
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Black": 371,
+"Blue": 335,
+"Blue/White": 335,
+"White": 325,
+"Green": 246
+},
+"min": 246,
+"max": 371
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"Black": 443,
+"Blue": 399,
+"Blue/White": 399,
+"White": 369,
+"Green": 318
+},
+"min": 318,
+"max": 443
+},
+{
+"n": 15,
+"par": 5,
+"yd": {
+"Black": 544,
+"Blue": 504,
+"Blue/White": 504,
+"White": 457,
+"Green": 341
+},
+"min": 341,
+"max": 544
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Black": 220,
+"Blue": 201,
+"Blue/White": 177,
+"White": 177,
+"Green": 144
+},
+"min": 144,
+"max": 220
+},
+{
+"n": 17,
+"par": 4,
+"yd": {
+"Black": 492,
+"Blue": 432,
+"Blue/White": 399,
+"White": 399,
+"Green": 305
+},
+"min": 305,
+"max": 492
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Black": 446,
+"Blue": 381,
+"Blue/White": 340,
+"White": 340,
+"Green": 245
+},
+"min": 245,
+"max": 446
+}
+]
+},
+"santaluz": {
+"name": "The Santaluz Club",
+"holes": [
+{
+"n": 1,
+"par": 5,
+"yd": {
+"Black": 583,
+"Santaluz": 561,
+"Blue": 561,
+"Santaluz Club": 529,
+"White": 529,
+"Gold": 505,
+"Santaluz Ladies": 505,
+"Red": 452
+},
+"min": 452,
+"max": 583
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"Black": 442,
+"Santaluz": 442,
+"Blue": 416,
+"Santaluz Club": 396,
+"White": 396,
+"Gold": 335,
+"Santaluz Ladies": 335,
+"Red": 335
+},
+"min": 335,
+"max": 442
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"Black": 385,
+"Santaluz": 385,
+"Blue": 362,
+"Santaluz Club": 362,
+"White": 337,
+"Gold": 288,
+"Santaluz Ladies": 288,
+"Red": 288
+},
+"min": 288,
+"max": 385
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Black": 445,
+"Santaluz": 418,
+"Blue": 418,
+"Santaluz Club": 367,
+"White": 367,
+"Gold": 367,
+"Santaluz Ladies": 367,
+"Red": 345
+},
+"min": 345,
+"max": 445
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"Black": 163,
+"Santaluz": 163,
+"Blue": 150,
+"Santaluz Club": 150,
+"White": 145,
+"Gold": 120,
+"Santaluz Ladies": 120,
+"Red": 97
+},
+"min": 97,
+"max": 163
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Black": 364,
+"Santaluz": 336,
+"Blue": 336,
+"Santaluz Club": 312,
+"White": 312,
+"Gold": 312,
+"Santaluz Ladies": 251,
+"Red": 251
+},
+"min": 251,
+"max": 364
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Black": 460,
+"Santaluz": 460,
+"Blue": 405,
+"Santaluz Club": 380,
+"White": 380,
+"Gold": 346,
+"Santaluz Ladies": 346,
+"Red": 322
+},
+"min": 322,
+"max": 460
+},
+{
+"n": 8,
+"par": 3,
+"yd": {
+"Black": 226,
+"Santaluz": 204,
+"Blue": 204,
+"Santaluz Club": 186,
+"White": 186,
+"Gold": 166,
+"Santaluz Ladies": 166,
+"Red": 146
+},
+"min": 146,
+"max": 226
+},
+{
+"n": 9,
+"par": 5,
+"yd": {
+"Black": 519,
+"Santaluz": 501,
+"Blue": 501,
+"Santaluz Club": 484,
+"White": 484,
+"Gold": 465,
+"Santaluz Ladies": 406,
+"Red": 406
+},
+"min": 406,
+"max": 519
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Black": 397,
+"Santaluz": 397,
+"Blue": 380,
+"Santaluz Club": 364,
+"White": 364,
+"Gold": 340,
+"Santaluz Ladies": 340,
+"Red": 321
+},
+"min": 321,
+"max": 397
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Black": 461,
+"Santaluz": 433,
+"Blue": 433,
+"Santaluz Club": 406,
+"White": 406,
+"Gold": 377,
+"Santaluz Ladies": 377,
+"Red": 354
+},
+"min": 354,
+"max": 461
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"Black": 439,
+"Santaluz": 439,
+"Blue": 408,
+"Santaluz Club": 385,
+"White": 385,
+"Gold": 335,
+"Santaluz Ladies": 335,
+"Red": 301
+},
+"min": 301,
+"max": 439
+},
+{
+"n": 13,
+"par": 5,
+"yd": {
+"Black": 550,
+"Santaluz": 550,
+"Blue": 527,
+"Santaluz Club": 527,
+"White": 502,
+"Gold": 470,
+"Santaluz Ladies": 470,
+"Red": 446
+},
+"min": 446,
+"max": 550
+},
+{
+"n": 14,
+"par": 3,
+"yd": {
+"Black": 188,
+"Santaluz": 174,
+"Blue": 174,
+"Santaluz Club": 161,
+"White": 161,
+"Gold": 127,
+"Santaluz Ladies": 111,
+"Red": 111
+},
+"min": 111,
+"max": 188
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Black": 407,
+"Santaluz": 407,
+"Blue": 385,
+"Santaluz Club": 363,
+"White": 363,
+"Gold": 343,
+"Santaluz Ladies": 237,
+"Red": 237
+},
+"min": 237,
+"max": 407
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"Black": 372,
+"Santaluz": 348,
+"Blue": 348,
+"Santaluz Club": 330,
+"White": 330,
+"Gold": 290,
+"Santaluz Ladies": 274,
+"Red": 274
+},
+"min": 274,
+"max": 372
+},
+{
+"n": 17,
+"par": 3,
+"yd": {
+"Black": 221,
+"Santaluz": 221,
+"Blue": 206,
+"Santaluz Club": 206,
+"White": 192,
+"Gold": 166,
+"Santaluz Ladies": 137,
+"Red": 137
+},
+"min": 137,
+"max": 221
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Black": 490,
+"Santaluz": 447,
+"Blue": 447,
+"Santaluz Club": 411,
+"White": 411,
+"Gold": 377,
+"Santaluz Ladies": 377,
+"Red": 350
+},
+"min": 350,
+"max": 490
+}
+]
+},
+"sawgrass-stadium": {
+"name": "THE PLAYERS Stadium Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"THE PLAYERS": 424,
+"Blue": 394,
+"B&W Blended": 360,
+"White": 360,
+"W&G Blended": 360,
+"Green": 292
+},
+"min": 292,
+"max": 424
+},
+{
+"n": 2,
+"par": 5,
+"yd": {
+"THE PLAYERS": 555,
+"Blue": 507,
+"B&W Blended": 507,
+"White": 469,
+"W&G Blended": 469,
+"Green": 381
+},
+"min": 381,
+"max": 555
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"THE PLAYERS": 182,
+"Blue": 160,
+"B&W Blended": 160,
+"White": 134,
+"W&G Blended": 134,
+"Green": 97
+},
+"min": 97,
+"max": 182
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"THE PLAYERS": 387,
+"Blue": 359,
+"B&W Blended": 359,
+"White": 324,
+"W&G Blended": 263,
+"Green": 263
+},
+"min": 263,
+"max": 387
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"THE PLAYERS": 469,
+"Blue": 446,
+"B&W Blended": 422,
+"White": 422,
+"W&G Blended": 360,
+"Green": 360
+},
+"min": 360,
+"max": 469
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"THE PLAYERS": 413,
+"Blue": 360,
+"B&W Blended": 360,
+"White": 333,
+"W&G Blended": 333,
+"Green": 269
+},
+"min": 269,
+"max": 413
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"THE PLAYERS": 450,
+"Blue": 407,
+"B&W Blended": 382,
+"White": 382,
+"W&G Blended": 329,
+"Green": 329
+},
+"min": 329,
+"max": 450
+},
+{
+"n": 8,
+"par": 3,
+"yd": {
+"THE PLAYERS": 236,
+"Blue": 195,
+"B&W Blended": 168,
+"White": 168,
+"W&G Blended": 168,
+"Green": 121
+},
+"min": 121,
+"max": 236
+},
+{
+"n": 9,
+"par": 5,
+"yd": {
+"THE PLAYERS": 601,
+"Blue": 546,
+"B&W Blended": 546,
+"White": 522,
+"W&G Blended": 453,
+"Green": 453
+},
+"min": 453,
+"max": 601
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"THE PLAYERS": 419,
+"Blue": 392,
+"B&W Blended": 392,
+"White": 351,
+"W&G Blended": 247,
+"Green": 247
+},
+"min": 247,
+"max": 419
+},
+{
+"n": 11,
+"par": 5,
+"yd": {
+"THE PLAYERS": 573,
+"Blue": 519,
+"B&W Blended": 469,
+"White": 469,
+"W&G Blended": 395,
+"Green": 395
+},
+"min": 395,
+"max": 573
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"THE PLAYERS": 365,
+"Blue": 332,
+"B&W Blended": 332,
+"White": 296,
+"W&G Blended": 296,
+"Green": 243
+},
+"min": 243,
+"max": 365
+},
+{
+"n": 13,
+"par": 3,
+"yd": {
+"THE PLAYERS": 183,
+"Blue": 156,
+"B&W Blended": 156,
+"White": 141,
+"W&G Blended": 141,
+"Green": 109
+},
+"min": 109,
+"max": 183
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"THE PLAYERS": 485,
+"Blue": 436,
+"B&W Blended": 377,
+"White": 377,
+"W&G Blended": 334,
+"Green": 334
+},
+"min": 334,
+"max": 485
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"THE PLAYERS": 470,
+"Blue": 421,
+"B&W Blended": 366,
+"White": 366,
+"W&G Blended": 366,
+"Green": 288
+},
+"min": 288,
+"max": 470
+},
+{
+"n": 16,
+"par": 5,
+"yd": {
+"THE PLAYERS": 537,
+"Blue": 486,
+"B&W Blended": 486,
+"White": 470,
+"W&G Blended": 410,
+"Green": 410
+},
+"min": 410,
+"max": 537
+},
+{
+"n": 17,
+"par": 3,
+"yd": {
+"THE PLAYERS": 141,
+"Blue": 128,
+"B&W Blended": 128,
+"White": 115,
+"W&G Blended": 115,
+"Green": 92
+},
+"min": 92,
+"max": 141
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"THE PLAYERS": 462,
+"Blue": 426,
+"B&W Blended": 426,
+"White": 387,
+"W&G Blended": 336,
+"Green": 336
+},
+"min": 336,
+"max": 462
+}
+]
+},
+"torrey-north": {
+"name": "Torrey Pines Golf Course - North Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Black": 421,
+"Brown": 410,
+"Green": 395,
+"White": 351,
+"Yellow": 322
+},
+"min": 322,
+"max": 421
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"Black": 495,
+"Brown": 431,
+"Green": 412,
+"White": 355,
+"Yellow": 344
+},
+"min": 344,
+"max": 495
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Black": 241,
+"Brown": 183,
+"Green": 164,
+"White": 145,
+"Yellow": 138
+},
+"min": 138,
+"max": 241
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Black": 479,
+"Brown": 433,
+"Green": 416,
+"White": 357,
+"Yellow": 317
+},
+"min": 317,
+"max": 479
+},
+{
+"n": 5,
+"par": 5,
+"yd": {
+"Black": 525,
+"Brown": 503,
+"Green": 483,
+"White": 437,
+"Yellow": 424
+},
+"min": 424,
+"max": 525
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Black": 416,
+"Brown": 400,
+"Green": 389,
+"White": 380,
+"Yellow": 309
+},
+"min": 309,
+"max": 416
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Black": 322,
+"Brown": 322,
+"Green": 290,
+"White": 274,
+"Yellow": 233
+},
+"min": 233,
+"max": 322
+},
+{
+"n": 8,
+"par": 3,
+"yd": {
+"Black": 214,
+"Brown": 174,
+"Green": 167,
+"White": 161,
+"Yellow": 128
+},
+"min": 128,
+"max": 214
+},
+{
+"n": 9,
+"par": 5,
+"yd": {
+"Black": 556,
+"Brown": 512,
+"Green": 476,
+"White": 460,
+"Yellow": 401
+},
+"min": 401,
+"max": 556
+},
+{
+"n": 10,
+"par": 5,
+"yd": {
+"Black": 536,
+"Brown": 524,
+"Green": 506,
+"White": 460,
+"Yellow": 422
+},
+"min": 422,
+"max": 536
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Black": 339,
+"Brown": 337,
+"Green": 321,
+"White": 310,
+"Yellow": 258
+},
+"min": 258,
+"max": 339
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"Black": 203,
+"Brown": 174,
+"Green": 155,
+"White": 108,
+"Yellow": 101
+},
+"min": 101,
+"max": 203
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Black": 459,
+"Brown": 430,
+"Green": 399,
+"White": 383,
+"Yellow": 306
+},
+"min": 306,
+"max": 459
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"Black": 451,
+"Brown": 408,
+"Green": 352,
+"White": 340,
+"Yellow": 292
+},
+"min": 292,
+"max": 451
+},
+{
+"n": 15,
+"par": 3,
+"yd": {
+"Black": 202,
+"Brown": 177,
+"Green": 165,
+"White": 145,
+"Yellow": 141
+},
+"min": 141,
+"max": 202
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"Black": 393,
+"Brown": 388,
+"Green": 345,
+"White": 336,
+"Yellow": 308
+},
+"min": 308,
+"max": 393
+},
+{
+"n": 17,
+"par": 5,
+"yd": {
+"Black": 520,
+"Brown": 520,
+"Green": 486,
+"White": 472,
+"Yellow": 404
+},
+"min": 404,
+"max": 520
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Black": 486,
+"Brown": 455,
+"Green": 422,
+"White": 373,
+"Yellow": 342
+},
+"min": 342,
+"max": 486
+}
+]
+},
+"torrey-south": {
+"name": "Torrey Pines Golf Course - South Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Black": 451,
+"Brown": 434,
+"Green": 419,
+"White": 409,
+"Yellow": 350
+},
+"min": 350,
+"max": 451
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"Black": 389,
+"Brown": 361,
+"Green": 344,
+"White": 323,
+"Yellow": 283
+},
+"min": 283,
+"max": 389
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Black": 201,
+"Brown": 159,
+"Green": 146,
+"White": 142,
+"Yellow": 106
+},
+"min": 106,
+"max": 201
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Black": 490,
+"Brown": 462,
+"Green": 420,
+"White": 384,
+"Yellow": 353
+},
+"min": 353,
+"max": 490
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"Black": 454,
+"Brown": 404,
+"Green": 393,
+"White": 382,
+"Yellow": 320
+},
+"min": 320,
+"max": 454
+},
+{
+"n": 6,
+"par": 5,
+"yd": {
+"Black": 564,
+"Brown": 530,
+"Green": 505,
+"White": 449,
+"Yellow": 431
+},
+"min": 431,
+"max": 564
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Black": 462,
+"Brown": 443,
+"Green": 424,
+"White": 387,
+"Yellow": 378
+},
+"min": 378,
+"max": 462
+},
+{
+"n": 8,
+"par": 3,
+"yd": {
+"Black": 177,
+"Brown": 161,
+"Green": 149,
+"White": 139,
+"Yellow": 90
+},
+"min": 90,
+"max": 177
+},
+{
+"n": 9,
+"par": 5,
+"yd": {
+"Black": 615,
+"Brown": 535,
+"Green": 514,
+"White": 457,
+"Yellow": 432
+},
+"min": 432,
+"max": 615
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Black": 454,
+"Brown": 371,
+"Green": 352,
+"White": 308,
+"Yellow": 294
+},
+"min": 294,
+"max": 454
+},
+{
+"n": 11,
+"par": 3,
+"yd": {
+"Black": 225,
+"Brown": 202,
+"Green": 190,
+"White": 171,
+"Yellow": 104
+},
+"min": 104,
+"max": 225
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"Black": 505,
+"Brown": 458,
+"Green": 444,
+"White": 411,
+"Yellow": 370
+},
+"min": 370,
+"max": 505
+},
+{
+"n": 13,
+"par": 5,
+"yd": {
+"Black": 621,
+"Brown": 539,
+"Green": 514,
+"White": 486,
+"Yellow": 407
+},
+"min": 407,
+"max": 621
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"Black": 437,
+"Brown": 414,
+"Green": 394,
+"White": 359,
+"Yellow": 277
+},
+"min": 277,
+"max": 437
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Black": 517,
+"Brown": 394,
+"Green": 355,
+"White": 339,
+"Yellow": 276
+},
+"min": 276,
+"max": 517
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Black": 227,
+"Brown": 204,
+"Green": 183,
+"White": 151,
+"Yellow": 142
+},
+"min": 142,
+"max": 227
+},
+{
+"n": 17,
+"par": 4,
+"yd": {
+"Black": 443,
+"Brown": 422,
+"Green": 398,
+"White": 375,
+"Yellow": 346
+},
+"min": 346,
+"max": 443
+},
+{
+"n": 18,
+"par": 5,
+"yd": {
+"Black": 570,
+"Brown": 522,
+"Green": 491,
+"White": 473,
+"Yellow": 414
+},
+"min": 414,
+"max": 570
+}
+]
+},
+"legends-north": {
+"name": "North Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Gold": 417,
+"Black": 413,
+"Blue": 384,
+"Blue/White": 384,
+"White": 351,
+"White/Green": 351,
+"Green": 298,
+"Green/Red": 298,
+"Red": 295,
+"Forward": 295
+},
+"min": 295,
+"max": 417
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"Gold": 357,
+"Black": 354,
+"Blue": 324,
+"Blue/White": 324,
+"White": 300,
+"White/Green": 300,
+"Green": 292,
+"Green/Red": 251,
+"Red": 251,
+"Forward": 251
+},
+"min": 251,
+"max": 357
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Gold": 193,
+"Black": 189,
+"Blue": 169,
+"Blue/White": 169,
+"White": 156,
+"White/Green": 156,
+"Green": 136,
+"Green/Red": 136,
+"Red": 134,
+"Forward": 134
+},
+"min": 134,
+"max": 193
+},
+{
+"n": 4,
+"par": 5,
+"yd": {
+"Gold": 637,
+"Black": 611,
+"Blue": 578,
+"Blue/White": 535,
+"White": 535,
+"White/Green": 477,
+"Green": 477,
+"Green/Red": 404,
+"Red": 404,
+"Forward": 354
+},
+"min": 354,
+"max": 637
+},
+{
+"n": 5,
+"par": 3,
+"yd": {
+"Gold": 204,
+"Black": 187,
+"Blue": 182,
+"Blue/White": 167,
+"White": 167,
+"White/Green": 167,
+"Green": 143,
+"Green/Red": 143,
+"Red": 140,
+"Forward": 140
+},
+"min": 140,
+"max": 204
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"Gold": 468,
+"Black": 426,
+"Blue": 419,
+"Blue/White": 389,
+"White": 389,
+"White/Green": 360,
+"Green": 360,
+"Green/Red": 305,
+"Red": 305,
+"Forward": 255
+},
+"min": 255,
+"max": 468
+},
+{
+"n": 7,
+"par": 5,
+"yd": {
+"Gold": 508,
+"Black": 504,
+"Blue": 473,
+"Blue/White": 473,
+"White": 465,
+"White/Green": 465,
+"Green": 455,
+"Green/Red": 455,
+"Red": 437,
+"Forward": 437
+},
+"min": 437,
+"max": 508
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Gold": 415,
+"Black": 390,
+"Blue": 382,
+"Blue/White": 355,
+"White": 355,
+"White/Green": 355,
+"Green": 320,
+"Green/Red": 320,
+"Red": 315,
+"Forward": 285
+},
+"min": 285,
+"max": 415
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Gold": 455,
+"Black": 432,
+"Blue": 409,
+"Blue/White": 377,
+"White": 377,
+"White/Green": 325,
+"Green": 325,
+"Green/Red": 325,
+"Red": 322,
+"Forward": 282
+},
+"min": 282,
+"max": 455
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Gold": 388,
+"Black": 382,
+"Blue": 352,
+"Blue/White": 352,
+"White": 344,
+"White/Green": 344,
+"Green": 325,
+"Green/Red": 270,
+"Red": 270,
+"Forward": 270
+},
+"min": 270,
+"max": 388
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Gold": 387,
+"Black": 383,
+"Blue": 362,
+"Blue/White": 362,
+"White": 322,
+"White/Green": 322,
+"Green": 318,
+"Green/Red": 318,
+"Red": 291,
+"Forward": 291
+},
+"min": 291,
+"max": 387
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"Gold": 225,
+"Black": 205,
+"Blue": 195,
+"Blue/White": 186,
+"White": 186,
+"White/Green": 160,
+"Green": 160,
+"Green/Red": 160,
+"Red": 155,
+"Forward": 115
+},
+"min": 115,
+"max": 225
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Gold": 460,
+"Black": 425,
+"Blue": 415,
+"Blue/White": 390,
+"White": 390,
+"White/Green": 390,
+"Green": 334,
+"Green/Red": 334,
+"Red": 330,
+"Forward": 280
+},
+"min": 280,
+"max": 460
+},
+{
+"n": 14,
+"par": 5,
+"yd": {
+"Gold": 590,
+"Black": 586,
+"Blue": 567,
+"Blue/White": 547,
+"White": 547,
+"White/Green": 482,
+"Green": 482,
+"Green/Red": 482,
+"Red": 475,
+"Forward": 425
+},
+"min": 425,
+"max": 590
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Gold": 422,
+"Black": 403,
+"Blue": 373,
+"Blue/White": 373,
+"White": 360,
+"White/Green": 360,
+"Green": 329,
+"Green/Red": 302,
+"Red": 302,
+"Forward": 302
+},
+"min": 302,
+"max": 422
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Gold": 172,
+"Black": 169,
+"Blue": 154,
+"Blue/White": 154,
+"White": 136,
+"White/Green": 136,
+"Green": 133,
+"Green/Red": 133,
+"Red": 120,
+"Forward": 120
+},
+"min": 120,
+"max": 172
+},
+{
+"n": 17,
+"par": 4,
+"yd": {
+"Gold": 365,
+"Black": 360,
+"Blue": 321,
+"Blue/White": 321,
+"White": 311,
+"White/Green": 311,
+"Green": 290,
+"Green/Red": 290,
+"Red": 247,
+"Forward": 247
+},
+"min": 247,
+"max": 365
+},
+{
+"n": 18,
+"par": 5,
+"yd": {
+"Gold": 527,
+"Black": 523,
+"Blue": 510,
+"Blue/White": 510,
+"White": 504,
+"White/Green": 464,
+"Green": 464,
+"Green/Red": 402,
+"Red": 402,
+"Forward": 352
+},
+"min": 352,
+"max": 527
+}
+]
+},
+"legends-south": {
+"name": "South Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Gold": 414,
+"Black": 411,
+"Blue": 382,
+"Blue/White": 382,
+"White": 347,
+"White/Green": 296,
+"Green": 296,
+"Green/Red": 296,
+"Red": 293,
+"Forward": 293
+},
+"min": 293,
+"max": 414
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"Gold": 467,
+"Black": 439,
+"Blue": 433,
+"Blue/White": 390,
+"White": 390,
+"White/Green": 349,
+"Green": 349,
+"Green/Red": 349,
+"Red": 349,
+"Forward": 349
+},
+"min": 349,
+"max": 467
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Gold": 196,
+"Black": 190,
+"Blue": 170,
+"Blue/White": 170,
+"White": 160,
+"White/Green": 141,
+"Green": 141,
+"Green/Red": 119,
+"Red": 119,
+"Forward": 119
+},
+"min": 119,
+"max": 196
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Gold": 416,
+"Black": 412,
+"Blue": 385,
+"Blue/White": 385,
+"White": 375,
+"White/Green": 375,
+"Green": 351,
+"Green/Red": 312,
+"Red": 312,
+"Forward": 312
+},
+"min": 312,
+"max": 416
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"Gold": 389,
+"Black": 384,
+"Blue": 350,
+"Blue/White": 350,
+"White": 328,
+"White/Green": 328,
+"Green": 325,
+"Green/Red": 325,
+"Red": 310,
+"Forward": 310
+},
+"min": 310,
+"max": 389
+},
+{
+"n": 6,
+"par": 5,
+"yd": {
+"Gold": 590,
+"Black": 585,
+"Blue": 539,
+"Blue/White": 539,
+"White": 502,
+"White/Green": 445,
+"Green": 445,
+"Green/Red": 445,
+"Red": 440,
+"Forward": 380
+},
+"min": 380,
+"max": 590
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Gold": 458,
+"Black": 424,
+"Blue": 421,
+"Blue/White": 386,
+"White": 386,
+"White/Green": 332,
+"Green": 332,
+"Green/Red": 332,
+"Red": 327,
+"Forward": 292
+},
+"min": 292,
+"max": 458
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Gold": 427,
+"Black": 401,
+"Blue": 393,
+"Blue/White": 370,
+"White": 370,
+"White/Green": 353,
+"Green": 353,
+"Green/Red": 353,
+"Red": 349,
+"Forward": 299
+},
+"min": 299,
+"max": 427
+},
+{
+"n": 9,
+"par": 3,
+"yd": {
+"Gold": 221,
+"Black": 217,
+"Blue": 201,
+"Blue/White": 183,
+"White": 183,
+"White/Green": 183,
+"Green": 164,
+"Green/Red": 164,
+"Red": 159,
+"Forward": 159
+},
+"min": 159,
+"max": 221
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Gold": 465,
+"Black": 440,
+"Blue": 434,
+"Blue/White": 394,
+"White": 394,
+"White/Green": 394,
+"Green": 342,
+"Green/Red": 342,
+"Red": 394,
+"Forward": 394
+},
+"min": 342,
+"max": 465
+},
+{
+"n": 11,
+"par": 3,
+"yd": {
+"Gold": 166,
+"Black": 163,
+"Blue": 155,
+"Blue/White": 155,
+"White": 141,
+"White/Green": 141,
+"Green": 138,
+"Green/Red": 117,
+"Red": 117,
+"Forward": 117
+},
+"min": 117,
+"max": 166
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"Gold": 467,
+"Black": 425,
+"Blue": 416,
+"Blue/White": 363,
+"White": 363,
+"White/Green": 363,
+"Green": 345,
+"Green/Red": 345,
+"Red": 340,
+"Forward": 300
+},
+"min": 300,
+"max": 467
+},
+{
+"n": 13,
+"par": 3,
+"yd": {
+"Gold": 184,
+"Black": 179,
+"Blue": 167,
+"Blue/White": 167,
+"White": 117,
+"White/Green": 117,
+"Green": 113,
+"Green/Red": 113,
+"Red": 84,
+"Forward": 84
+},
+"min": 84,
+"max": 184
+},
+{
+"n": 14,
+"par": 5,
+"yd": {
+"Gold": 517,
+"Black": 514,
+"Blue": 496,
+"Blue/White": 496,
+"White": 485,
+"White/Green": 485,
+"Green": 464,
+"Green/Red": 425,
+"Red": 425,
+"Forward": 425
+},
+"min": 425,
+"max": 517
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Gold": 424,
+"Black": 421,
+"Blue": 396,
+"Blue/White": 373,
+"White": 373,
+"White/Green": 350,
+"Green": 350,
+"Green/Red": 350,
+"Red": 346,
+"Forward": 306
+},
+"min": 306,
+"max": 424
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Gold": 201,
+"Black": 197,
+"Blue": 172,
+"Blue/White": 172,
+"White": 167,
+"White/Green": 143,
+"Green": 143,
+"Green/Red": 143,
+"Red": 100,
+"Forward": 100
+},
+"min": 100,
+"max": 201
+},
+{
+"n": 17,
+"par": 5,
+"yd": {
+"Gold": 576,
+"Black": 571,
+"Blue": 555,
+"Blue/White": 555,
+"White": 539,
+"White/Green": 510,
+"Green": 510,
+"Green/Red": 446,
+"Red": 446,
+"Forward": 396
+},
+"min": 396,
+"max": 576
+},
+{
+"n": 18,
+"par": 5,
+"yd": {
+"Gold": 522,
+"Black": 518,
+"Blue": 490,
+"Blue/White": 490,
+"White": 475,
+"White/Green": 475,
+"Green": 453,
+"Green/Red": 401,
+"Red": 401,
+"Forward": 401
+},
+"min": 401,
+"max": 522
+}
+]
+},
+"cypress-point": {
+"name": "Cypress Point Club",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"Blue": 420,
+"White": 407,
+"Red": 407
+},
+"min": 407,
+"max": 420
+},
+{
+"n": 2,
+"par": 5,
+"yd": {
+"Blue": 549,
+"White": 535,
+"Red": 508
+},
+"min": 508,
+"max": 549
+},
+{
+"n": 3,
+"par": 3,
+"yd": {
+"Blue": 156,
+"White": 151,
+"Red": 140
+},
+"min": 140,
+"max": 156
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Blue": 383,
+"White": 370,
+"Red": 359
+},
+"min": 359,
+"max": 383
+},
+{
+"n": 5,
+"par": 5,
+"yd": {
+"Blue": 491,
+"White": 472,
+"Red": 415
+},
+"min": 415,
+"max": 491
+},
+{
+"n": 6,
+"par": 5,
+"yd": {
+"Blue": 521,
+"White": 509,
+"Red": 479
+},
+"min": 479,
+"max": 521
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"Blue": 170,
+"White": 159,
+"Red": 158
+},
+"min": 158,
+"max": 170
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Blue": 369,
+"White": 342,
+"Red": 322
+},
+"min": 322,
+"max": 369
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Blue": 289,
+"White": 283,
+"Red": 245
+},
+"min": 245,
+"max": 289
+},
+{
+"n": 10,
+"par": 5,
+"yd": {
+"Blue": 476,
+"White": 476,
+"Red": 476
+},
+"min": 476,
+"max": 476
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"Blue": 440,
+"White": 427,
+"Red": 398
+},
+"min": 398,
+"max": 440
+},
+{
+"n": 12,
+"par": 4,
+"yd": {
+"Blue": 404,
+"White": 397,
+"Red": 313
+},
+"min": 313,
+"max": 404
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Blue": 366,
+"White": 344,
+"Red": 285
+},
+"min": 285,
+"max": 366
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"Blue": 393,
+"White": 384,
+"Red": 324
+},
+"min": 324,
+"max": 393
+},
+{
+"n": 15,
+"par": 3,
+"yd": {
+"Blue": 135,
+"White": 120,
+"Red": 113
+},
+"min": 113,
+"max": 135
+},
+{
+"n": 16,
+"par": 3,
+"yd": {
+"Blue": 233,
+"White": 218,
+"Red": 210
+},
+"min": 210,
+"max": 233
+},
+{
+"n": 17,
+"par": 4,
+"yd": {
+"Blue": 386,
+"White": 374,
+"Red": 350
+},
+"min": 350,
+"max": 386
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"Blue": 343,
+"White": 326,
+"Red": 295
+},
+"min": 295,
+"max": 343
+}
+]
+},
+"grey-oaks-pine": {
+"name": "Pine Course",
+"holes": [
+{
+"n": 1,
+"par": 5,
+"yd": {
+"Grey": 529,
+"Blue": 524,
+"White": 500,
+"Gold": 500,
+"Green": 468,
+"Red": 409
+},
+"min": 409,
+"max": 529
+},
+{
+"n": 2,
+"par": 3,
+"yd": {
+"Grey": 194,
+"Blue": 182,
+"White": 163,
+"Gold": 138,
+"Green": 138,
+"Red": 111
+},
+"min": 111,
+"max": 194
+},
+{
+"n": 3,
+"par": 5,
+"yd": {
+"Grey": 524,
+"Blue": 505,
+"White": 474,
+"Gold": 474,
+"Green": 442,
+"Red": 404
+},
+"min": 404,
+"max": 524
+},
+{
+"n": 4,
+"par": 4,
+"yd": {
+"Grey": 422,
+"Blue": 400,
+"White": 376,
+"Gold": 343,
+"Green": 343,
+"Red": 291
+},
+"min": 291,
+"max": 422
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"Grey": 393,
+"Blue": 376,
+"White": 353,
+"Gold": 353,
+"Green": 315,
+"Red": 271
+},
+"min": 271,
+"max": 393
+},
+{
+"n": 6,
+"par": 3,
+"yd": {
+"Grey": 193,
+"Blue": 178,
+"White": 160,
+"Gold": 160,
+"Green": 150,
+"Red": 100
+},
+"min": 100,
+"max": 193
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"Grey": 419,
+"Blue": 412,
+"White": 360,
+"Gold": 312,
+"Green": 312,
+"Red": 278
+},
+"min": 278,
+"max": 419
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"Grey": 440,
+"Blue": 387,
+"White": 369,
+"Gold": 347,
+"Green": 327,
+"Red": 279
+},
+"min": 279,
+"max": 440
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"Grey": 450,
+"Blue": 428,
+"White": 413,
+"Gold": 413,
+"Green": 395,
+"Red": 328
+},
+"min": 328,
+"max": 450
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"Grey": 416,
+"Blue": 401,
+"White": 365,
+"Gold": 365,
+"Green": 319,
+"Red": 291
+},
+"min": 291,
+"max": 416
+},
+{
+"n": 11,
+"par": 5,
+"yd": {
+"Grey": 542,
+"Blue": 521,
+"White": 488,
+"Gold": 488,
+"Green": 425,
+"Red": 381
+},
+"min": 381,
+"max": 542
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"Grey": 203,
+"Blue": 188,
+"White": 174,
+"Gold": 174,
+"Green": 160,
+"Red": 100
+},
+"min": 100,
+"max": 203
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"Grey": 398,
+"Blue": 371,
+"White": 349,
+"Gold": 349,
+"Green": 339,
+"Red": 323
+},
+"min": 323,
+"max": 398
+},
+{
+"n": 14,
+"par": 4,
+"yd": {
+"Grey": 419,
+"Blue": 400,
+"White": 382,
+"Gold": 353,
+"Green": 353,
+"Red": 323
+},
+"min": 323,
+"max": 419
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"Grey": 431,
+"Blue": 403,
+"White": 369,
+"Gold": 340,
+"Green": 340,
+"Red": 303
+},
+"min": 303,
+"max": 431
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"Grey": 375,
+"Blue": 357,
+"White": 347,
+"Gold": 312,
+"Green": 261,
+"Red": 253
+},
+"min": 253,
+"max": 375
+},
+{
+"n": 17,
+"par": 3,
+"yd": {
+"Grey": 212,
+"Blue": 188,
+"White": 155,
+"Gold": 155,
+"Green": 107,
+"Red": 93
+},
+"min": 93,
+"max": 212
+},
+{
+"n": 18,
+"par": 5,
+"yd": {
+"Grey": 571,
+"Blue": 557,
+"White": 540,
+"Gold": 457,
+"Green": 457,
+"Red": 449
+},
+"min": 449,
+"max": 571
+}
+]
+},
+"grey-oaks-palm": {
+"name": "Palm Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"I": 351,
+"II": 341,
+"III": 325,
+"III/IV": 325,
+"IV": 282,
+"IV/V": 282,
+"V": 244
+},
+"min": 244,
+"max": 351
+},
+{
+"n": 2,
+"par": 3,
+"yd": {
+"I": 179,
+"II": 176,
+"III": 159,
+"III/IV": 159,
+"IV": 142,
+"IV/V": 142,
+"V": 123
+},
+"min": 123,
+"max": 179
+},
+{
+"n": 3,
+"par": 4,
+"yd": {
+"I": 348,
+"II": 329,
+"III": 318,
+"III/IV": 318,
+"IV": 266,
+"IV/V": 266,
+"V": 220
+},
+"min": 220,
+"max": 348
+},
+{
+"n": 4,
+"par": 5,
+"yd": {
+"I": 553,
+"II": 524,
+"III": 506,
+"III/IV": 506,
+"IV": 487,
+"IV/V": 487,
+"V": 402
+},
+"min": 402,
+"max": 553
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"I": 392,
+"II": 380,
+"III": 356,
+"III/IV": 313,
+"IV": 313,
+"IV/V": 313,
+"V": 281
+},
+"min": 281,
+"max": 392
+},
+{
+"n": 6,
+"par": 3,
+"yd": {
+"I": 180,
+"II": 160,
+"III": 139,
+"III/IV": 139,
+"IV": 116,
+"IV/V": 116,
+"V": 102
+},
+"min": 102,
+"max": 180
+},
+{
+"n": 7,
+"par": 4,
+"yd": {
+"I": 426,
+"II": 410,
+"III": 399,
+"III/IV": 376,
+"IV": 376,
+"IV/V": 332,
+"V": 332
+},
+"min": 332,
+"max": 426
+},
+{
+"n": 8,
+"par": 5,
+"yd": {
+"I": 541,
+"II": 504,
+"III": 490,
+"III/IV": 490,
+"IV": 465,
+"IV/V": 465,
+"V": 425
+},
+"min": 425,
+"max": 541
+},
+{
+"n": 9,
+"par": 4,
+"yd": {
+"I": 436,
+"II": 417,
+"III": 394,
+"III/IV": 358,
+"IV": 358,
+"IV/V": 330,
+"V": 330
+},
+"min": 330,
+"max": 436
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"I": 349,
+"II": 323,
+"III": 305,
+"III/IV": 305,
+"IV": 267,
+"IV/V": 267,
+"V": 229
+},
+"min": 229,
+"max": 349
+},
+{
+"n": 11,
+"par": 4,
+"yd": {
+"I": 421,
+"II": 405,
+"III": 391,
+"III/IV": 391,
+"IV": 377,
+"IV/V": 295,
+"V": 295
+},
+"min": 295,
+"max": 421
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"I": 181,
+"II": 148,
+"III": 133,
+"III/IV": 133,
+"IV": 112,
+"IV/V": 112,
+"V": 98
+},
+"min": 98,
+"max": 181
+},
+{
+"n": 13,
+"par": 4,
+"yd": {
+"I": 428,
+"II": 386,
+"III": 372,
+"III/IV": 345,
+"IV": 345,
+"IV/V": 302,
+"V": 302
+},
+"min": 302,
+"max": 428
+},
+{
+"n": 14,
+"par": 3,
+"yd": {
+"I": 203,
+"II": 186,
+"III": 170,
+"III/IV": 139,
+"IV": 139,
+"IV/V": 139,
+"V": 104
+},
+"min": 104,
+"max": 203
+},
+{
+"n": 15,
+"par": 5,
+"yd": {
+"I": 531,
+"II": 508,
+"III": 499,
+"III/IV": 499,
+"IV": 479,
+"IV/V": 435,
+"V": 435
+},
+"min": 435,
+"max": 531
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"I": 395,
+"II": 372,
+"III": 358,
+"III/IV": 358,
+"IV": 316,
+"IV/V": 316,
+"V": 275
+},
+"min": 275,
+"max": 395
+},
+{
+"n": 17,
+"par": 5,
+"yd": {
+"I": 581,
+"II": 552,
+"III": 539,
+"III/IV": 507,
+"IV": 507,
+"IV/V": 450,
+"V": 450
+},
+"min": 450,
+"max": 581
+},
+{
+"n": 18,
+"par": 4,
+"yd": {
+"I": 387,
+"II": 355,
+"III": 343,
+"III/IV": 343,
+"IV": 310,
+"IV/V": 269,
+"V": 269
+},
+"min": 269,
+"max": 387
+}
+]
+},
+"grey-oaks-estuary": {
+"name": "Estuary Course",
+"holes": [
+{
+"n": 1,
+"par": 4,
+"yd": {
+"I": 313,
+"II": 304,
+"III": 287,
+"IV": 279,
+"V": 210
+},
+"min": 210,
+"max": 313
+},
+{
+"n": 2,
+"par": 4,
+"yd": {
+"I": 464,
+"II": 444,
+"III": 373,
+"IV": 333,
+"V": 325
+},
+"min": 325,
+"max": 464
+},
+{
+"n": 3,
+"par": 5,
+"yd": {
+"I": 522,
+"II": 499,
+"III": 475,
+"IV": 443,
+"V": 435
+},
+"min": 435,
+"max": 522
+},
+{
+"n": 4,
+"par": 5,
+"yd": {
+"I": 497,
+"II": 472,
+"III": 454,
+"IV": 416,
+"V": 409
+},
+"min": 409,
+"max": 497
+},
+{
+"n": 5,
+"par": 4,
+"yd": {
+"I": 434,
+"II": 407,
+"III": 385,
+"IV": 329,
+"V": 325
+},
+"min": 325,
+"max": 434
+},
+{
+"n": 6,
+"par": 4,
+"yd": {
+"I": 389,
+"II": 368,
+"III": 353,
+"IV": 345,
+"V": 281
+},
+"min": 281,
+"max": 389
+},
+{
+"n": 7,
+"par": 3,
+"yd": {
+"I": 211,
+"II": 194,
+"III": 174,
+"IV": 164,
+"V": 133
+},
+"min": 133,
+"max": 211
+},
+{
+"n": 8,
+"par": 4,
+"yd": {
+"I": 335,
+"II": 317,
+"III": 317,
+"IV": 290,
+"V": 257
+},
+"min": 257,
+"max": 335
+},
+{
+"n": 9,
+"par": 3,
+"yd": {
+"I": 149,
+"II": 143,
+"III": 143,
+"IV": 114,
+"V": 101
+},
+"min": 101,
+"max": 149
+},
+{
+"n": 10,
+"par": 4,
+"yd": {
+"I": 428,
+"II": 406,
+"III": 385,
+"IV": 336,
+"V": 331
+},
+"min": 331,
+"max": 428
+},
+{
+"n": 11,
+"par": 5,
+"yd": {
+"I": 575,
+"II": 543,
+"III": 462,
+"IV": 442,
+"V": 442
+},
+"min": 442,
+"max": 575
+},
+{
+"n": 12,
+"par": 3,
+"yd": {
+"I": 163,
+"II": 149,
+"III": 143,
+"IV": 128,
+"V": 124
+},
+"min": 124,
+"max": 163
+},
+{
+"n": 13,
+"par": 5,
+"yd": {
+"I": 542,
+"II": 515,
+"III": 479,
+"IV": 415,
+"V": 411
+},
+"min": 411,
+"max": 542
+},
+{
+"n": 14,
+"par": 3,
+"yd": {
+"I": 187,
+"II": 175,
+"III": 165,
+"IV": 155,
+"V": 118
+},
+"min": 118,
+"max": 187
+},
+{
+"n": 15,
+"par": 4,
+"yd": {
+"I": 407,
+"II": 380,
+"III": 350,
+"IV": 344,
+"V": 309
+},
+"min": 309,
+"max": 407
+},
+{
+"n": 16,
+"par": 4,
+"yd": {
+"I": 374,
+"II": 353,
+"III": 338,
+"IV": 330,
+"V": 292
+},
+"min": 292,
+"max": 374
+},
+{
+"n": 17,
+"par": 3,
+"yd": {
+"I": 239,
+"II": 214,
+"III": 188,
+"IV": 155,
+"V": 147
+},
+"min": 147,
+"max": 239
+},
+{
+"n": 18,
+"par": 5,
+"yd": {
+"I": 496,
+"II": 467,
+"III": 445,
+"IV": 439,
+"V": 384
+},
+"min": 384,
+"max": 496
+}
+]
+}
+}
+}
