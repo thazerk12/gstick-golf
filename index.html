@@ -3272,8 +3272,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     putt: { dMax: 24 },
     // flight strip (round 6): clubhead speed = launch ball speed / smash (by club class)
     stats: { smash: { driver: 1.48, wood: 1.45, hybrid: 1.40, iron: 1.35, wedge: 1.25 } },
-    // round 12: shot callouts (CALLOUTS holds the lines). slice / hook are the shot's own label; pure (12.2) is a PURE label on a
-    // full swing only (power >= purePow) with the flick within purePath of the pull line (tan, 0.035 = 2 deg). The intended distance is
+    // round 12: shot callouts (CALLOUTS holds the lines). slice / hook are the shot's own label; pure (12.2) is a PURE label (which itself now
+    // needs power >= purePow on a full swing) with the flick within purePath of the pull line (tan, 0.035 = 2 deg). The intended distance is
     // the pin, or the club's full carry (lie and power upgrades) when the pin is further. fat ("Chunked it"): a full swing that
     // finishes under fatFrac of that, and at least fatMin m short; thin ("Skulled it"): finishes off the green at least
     // thinFrac of the pin's distance, and thinMin m, past the pin along the line. longDrive: driver off the tee, total >= driveK x
@@ -4185,7 +4185,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (!club.putter && ld) dev += gauss() * ld;
     let perfect = false;
     const fAbs = pathF != null ? Math.abs(pathF) : (rawDev ? Math.abs(rawDev) * FEEL.path.span + FEEL.path.dead : 0);
-    if (fAbs <= FEEL.path.pure && power <= 1.0 && tempoMul >= 0.96 && Math.abs(dev) < 0.12) { dev *= 0.3; perfect = true; }
+    // round 12.2: a full swing's PURE also needs FEEL.callout.purePow (90%) of power; putts as before
+    if (fAbs <= FEEL.path.pure && power <= 1.0 && (club.putter || power >= FEEL.callout.purePow) && tempoMul >= 0.96 && Math.abs(dev) < 0.12) { dev *= 0.3; perfect = true; }
     G.prevPos = { x: b.x, z: b.z, lie: G.lie };
     if (CV.ci !== G.club) setupClub(G.club);
     CV.shot = { x: b.x, y: b.y, z: b.z, yaw: G.aim, off: clubBack() };

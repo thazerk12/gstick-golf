@@ -31,7 +31,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright'), path = r
     let hn = 1; for (; hn <= 6; hn++) { start(0, hn); if (G.hole.par >= 4) break; }
     const shoot = (name, power, dev, tempo, f) => { const t = tee(0, hn); setBall(t.x, t.z, 0, t.aim); R[name] = play(power, dev, tempo, f); };
     shoot('pure', 1.0, 0, 1, 0);
-    shoot('halfPure', 0.5, 0, 1, 0);   // round 12.2: a PURE label at 50% power gets no pure line
+    shoot('halfPure', 0.5, 0, 1, 0);   // round 12.2: a clean 50% swing is STRAIGHT, no PURE and no pure line
     shoot('purePathWide', 1.0, 0, 1, 0.045);   // PURE label, but the flick 2.6 deg off: no pure line
     shoot('hook', 1.0, -0.8, 1, 0.6);
     shoot('slice', 1.0, 0.8, 1, 0.6);
