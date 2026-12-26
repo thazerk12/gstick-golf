@@ -1350,23 +1350,19 @@
     // sounds. Impacts: noise burst (0.3 ms attack, `burst` s) through resonant bandpass modes [Hz, Q, gain]; `decay` = time to
     // -40 dB; `crack` = a direct high-passed click; `gain` = level at full strike. Turf, sand and rough are filtered noise.
     sound: {
-      modeNorm: 780,
-      driver: { modes: [[1250, 10, 0.3], [2350, 40, 1], [3650, 380, 6], [5100, 160, 1.2]], burst: 0.0005, decay: 0.16, crack: 0.08, gain: 0.168, off: 0.31 },
-      wood: { modes: [[1150, 10, 0.3], [2200, 36, 1], [3400, 320, 5], [4800, 130, 1]], burst: 0.0005, decay: 0.14, crack: 0.08, gain: 0.19, off: 0.31 },
-      iron: { modes: [[1900, 78, 4], [2900, 110, 3], [3900, 120, 1.5]], burst: 0.0005, decay: 0.07, crack: 0.03, gain: 0.177, off: 0.52 },
-      wedge: { modes: [[2150, 80, 4], [3250, 115, 2.8], [4400, 130, 1.3]], burst: 0.0005, decay: 0.06, crack: 5, gain: 0.098, off: 0.52 },
-      putt: { modes: [[1150, 39, 4], [1480, 50, 2], [2300, 8, 0.05]], burst: 0.0015, decay: 0.05, crack: 0, gain: 0.18, min: 0.15, off: 0.77, vFull: 4.5 },   // vFull: ball speed (m/s) for full volume
-      turf: { freq: 230, q: 0.8, lp: 500, delay: 0.008, attack: 0.004, decay: 0.1, gain: 0.6, woods: 0.4, wedge: 0.85, wedgeUp: 1.25 },
-      rough: { fScale: 0.8, crack: 0.5, click: 0.75, swish: { freq: 2500, q: 1.2, attack: 0.008, decay: 0.12, gain: 0.04 } },
-      sand: { click: 0.12, thump: { lp: 350, attack: 0.0008, decay: 0.15, gain: 1.2 }, spray: { freq: 3500, q: 0.5, hp: 2500, attack: 0.012, decay: 0.38, gain: 0.12 } },
+      // round 8: real recordings (sounds.js, sources in SOUNDS.md). Every clip is cut to the same loudness; these set how loud each
+      // plays (the clubs, trees and cup at the level of the synthesized sounds they replace). min: share left on the softest hit.
+      // Hits play at up to +-vary of their pitch, so no two are identical
+      vary: 0.025,
+      driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
+      putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
+      rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
+      land: { fairway: 0.4, green: 0.3, sand: 0.4, under: 0.2, swish: 0.16, min: 0.15 },   // soft; under + swish: the rough
+      canopy: { gain: 0.3, min: 0.4 }, trunk: { gain: 0.35, min: 0.45 }, cup: { gain: 0.4, min: 0.35 }, rattle: { gain: 0.14, min: 0.3 },
+      pin: { gain: 0.25, min: 0.3 }, lip: { gain: 0.25, min: 1 }, water: { gain: 0.5, min: 1 },
+      birds: 0.12, breeze: { base: 0.08, perWind: 0.03, max: 0.3 },   // the background, always quiet
       // whoosh gain = gain * power * min(1, club speed / vRef)^2; its bandpass slides f0 -> f1 with speed; tau = smoothing (s)
       whoosh: { gain: 0.22, vRef: 3000, f0: 250, f1: 1600, q: 1.1, tau: 0.008, fall: 0.12 },   // fall: fade time after contact (s)
-      // round 4, struck like the impacts. Level: gain x (min + (1 - min) x amt); amt from the hit speed. No oscillators
-      canopy: { modes: [[440, 18, 1], [640, 20, 0.8], [890, 18, 0.45]], burst: 0.002, decay: 0.14, crack: 0, gain: 0.2, min: 0.4, off: 0.11 },   // soft wooden bonk (~41 ms to -40 dB)
-      leaf: { freq: 3200, q: 1.1, delay: 0.004, attack: 0.012, decay: 0.12, gain: 0.008 },                                                       // quiet leaf swish with the bonk
-      trunk: { modes: [[500, 22, 1], [760, 26, 0.7], [1120, 20, 0.35]], burst: 0.0008, decay: 0.14, crack: 0.015, gain: 0.26, min: 0.45, off: 0.4 },   // firmer knock
-      cup: { modes: [[920, 30, 1], [1780, 34, 0.55], [2750, 26, 0.25]], burst: 0.0012, decay: 0.09, crack: 0, gain: 0.2, min: 0.35, off: 0.63 },   // hollow plastic tok (~30 ms)
-      rattle: { modes: [[1320, 22, 1], [2520, 26, 0.45]], burst: 0.0008, decay: 0.04, crack: 0, gain: 0.12, min: 0.3, off: 0.92 },                // small tick (~15 ms)
       treeGap: 0.25, treeVRef: 45,                         // at most one tree sound per treeGap s; hit speed (m/s) for full level
     },
     tree: E.TREE,                                          // the engine's tree response (canopy e, keepT, scatterDeg, spin, ignore; trunk): changing it here changes the physics
@@ -1879,29 +1875,44 @@
 
   /* =================== audio =================== */
   const Snd = (function () {
-    let ctx = null, master = null, noise = null, windG = null, on = save.settings.sound;
+    let ctx = null, master = null, noise = null, windG = null, birdG = null, on = save.settings.sound;
     function init() {
       if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
       try {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         master = ctx.createGain(); master.gain.value = on ? 0.8 : 0; master.connect(ctx.destination);
         noise = makeNoise(ctx);
-        const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 360;
-        windG = ctx.createGain(); windG.gain.value = 0;
-        src.connect(lp); lp.connect(windG); windG.connect(master); src.start();
+        const loop = (name) => {   // the background: a recording that runs into itself
+          const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+          ready.then(() => { const b = recs[name] && recs[name][0]; if (!b) return; const q = ctx.createBufferSource(), L = GolfSounds[name + 'Loop']; q.buffer = b.buf; q.loop = true; q.loopStart = L[0]; q.loopEnd = L[1]; q.connect(g); q.start(0, L[0]); });
+          return g;
+        };
+        windG = loop('breeze'); birdG = loop('birds');
         warm();
       } catch (e) { ctx = null; }
+    }
+    // the recordings, decoded once at load. at: where the hit starts (MP3 decoders add a few ms in front, and not all the same)
+    const recs = {}, last = {};
+    const ready = (() => {
+      const GS = window.GolfSounds, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!GS || !OC) return Promise.resolve();
+      const c = new OC(1, 1, 44100), jobs = [];
+      for (const k in GS) if (typeof GS[k][0] === 'string') GS[k].forEach((b64, i) => {
+        const s = atob(b64), a = new Uint8Array(s.length); for (let j = 0; j < a.length; j++) a[j] = s.charCodeAt(j);
+        jobs.push(new Promise((ok) => { const done = (buf) => { if (buf) { const d = buf.getChannelData(0); let m = 0, n = 0; for (let j = 0; j < d.length; j++) m = Math.max(m, Math.abs(d[j])); while (n < d.length && Math.abs(d[n]) < m * 0.02) n++; (recs[k] = recs[k] || [])[i] = { buf, at: Math.max(0, n / buf.sampleRate - 0.0005) }; } ok(); };
+          const p = c.decodeAudioData(a.buffer, done, () => done(null)); if (p && p.catch) p.catch(() => {}); }));
+      });
+      return Promise.all(jobs);
+    })();
+    function rec(c, out, t, name, gain) {
+      const L = recs[name]; if (!L || !L.length || gain <= 0) return;
+      let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === last[name]) i = (i + 1) % L.length; last[name] = i;   // never the same take twice running
+      const q = c.createBufferSource(), g = c.createGain(); if (!L[i]) return;
+      q.buffer = L[i].buf; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * FEEL.sound.vary; g.gain.value = gain; q.connect(g); g.connect(out); q.start(t, L[i].at);
     }
     function env(g, t, a, peak, dec) {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
       g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
-    }
-    function nz(t, dur, type, freq, q, peak, dec) {
-      const s = ctx.createBufferSource(); s.buffer = noise;
-      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || 1;
-      const g = ctx.createGain(); s.connect(f); f.connect(g); g.connect(master);
-      env(g, t, 0.003, peak, dec); s.start(t, Math.random() * 1.2); s.stop(t + dur); return f;
     }
     function tone(t, f0, f1, dur, peak, type) {
       const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t);
@@ -1914,85 +1925,44 @@
       amt = amt == null ? 1 : amt;
       const t = ctx.currentTime;
       switch (name) {
-        case 'rattle': case 'cup': case 'canopy': case 'trunk': fxVoice(ctx, master, noise, t, name, amt); break;
-        case 'thud': nz(t, 0.12, 'lowpass', 300 + amt * 300, 0.9, Math.min(0.45, 0.06 + amt * 0.35), 0.08); break;
-        case 'lip': tone(t, 950, 520, 0.05, 0.18, 'triangle'); break;
-        case 'splash': { const f = nz(t, 0.9, 'lowpass', 2600, 0.7, 0.45, 0.65); f.frequency.exponentialRampToValueAtTime(250, t + 0.65); break; }
+        case 'rattle': case 'cup': case 'canopy': case 'trunk': case 'pin': case 'lip': case 'water': fxVoice(ctx, master, t, name, amt); break;
         case 'chime': [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.09, f, 0, 0.35, 0.14, 'sine')); break;
         case 'fanfare': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t + i * 0.08, f, 0, 0.55, 0.13, 'triangle')); break;
         case 'sad': [392, 330, 262].forEach((f, i) => tone(t + i * 0.14, f, 0, 0.3, 0.09, 'sine')); break;
         case 'tick': tone(t, 1900, 0, 0.025, 0.04, 'sine'); break;
-        case 'bird': { const n = 2 + Math.floor(Math.random() * 3), base = 2500 + Math.random() * 1500; for (let i = 0; i < n; i++) tone(t + i * 0.11, base, base * 1.32, 0.06, 0.03, 'sine'); break; }
       }
     }
-    function land(surf, amt) { play('thud', amt); }
-    function setWind(w) { if (windG && ctx) windG.gain.setTargetAtTime(on ? Math.min(0.1, 0.006 + w * 0.011) : 0, ctx.currentTime, 0.6); }
+    function landInto(c, out, t, surf, amt) {
+      const L = FEEL.sound.land, a = L.min + (1 - L.min) * clamp(amt, 0, 1);
+      if (surf === S.SAND) rec(c, out, t, 'sand', L.sand * a);
+      else if (surf === S.GREEN || surf === S.FRINGE) rec(c, out, t, 'green', L.green * a);
+      else if (surf === S.ROUGH || surf === S.OB) { rec(c, out, t, 'green', L.under * a); rec(c, out, t, 'swish', L.swish * a); }
+      else if (surf !== S.WATER) rec(c, out, t, 'fairway', L.fairway * a);
+    }
+    function land(surf, amt) { if (ctx && on) landInto(ctx, master, ctx.currentTime, surf, amt); }
+    function setWind(w) {
+      if (!windG || !ctx) return; const B = FEEL.sound.breeze, t = ctx.currentTime;
+      windG.gain.setTargetAtTime(Math.min(B.max, B.base + w * B.perWind), t, 0.6); birdG.gain.setTargetAtTime(FEEL.sound.birds, t, 0.6);
+    }
     function setOn(v) { on = v; if (master) master.gain.value = v ? 0.8 : 0; }
 
-    // ---- club impacts: a sub-millisecond noise burst struck through resonant bandpass modes, like a struck object.
-    // No oscillators and no pitch sweeps. Voices are in FEEL.sound and render into any context (OfflineAudioContext in tests).
     function makeNoise(c) { const len = Math.floor(c.sampleRate * 2), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), r = E.mulberry32(0x5eed); for (let i = 0; i < len; i++) d[i] = r() * 2 - 1; return b; }
-    function burstSrc(c, nb, t, off) { const s = c.createBufferSource(); s.buffer = nb; s.start(t, off == null ? Math.random() * 1.5 : off); return s; }
-    // linear attack, then an exponential fall that is 40 dB down at t + attack + decay
-    function envAD(g, t, attack, peak, decay) {
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack);
-      g.gain.exponentialRampToValueAtTime(Math.max(peak * 0.01, 1e-6), t + attack + decay);
-      g.gain.exponentialRampToValueAtTime(Math.max(peak * 1e-4, 1e-8), t + attack + decay * 1.6);
+    // kind: 'driver' | 'wood' | 'iron' | 'wedge' | 'putt'; lie: S.*; amt: 0..1 strike size (putts: stroke length)
+    function voice(c, out, t, kind, lie, amt) {
+      const V = FEEL.sound, v = V[kind], g = v.gain * (v.min + (1 - v.min) * clamp(amt, 0, 1));
+      const sand = kind !== 'putt' && lie === S.SAND, rough = kind !== 'putt' && lie === S.ROUGH;
+      rec(c, out, t, kind, g * (sand ? V.bunker.club : rough ? V.rough.club : 1));
+      if (sand) rec(c, out, t, 'sand', V.bunker.sand * (0.35 + 0.65 * amt));
+      if (rough) rec(c, out, t, 'swish', V.rough.swish * (0.35 + 0.65 * amt));
     }
-    function struck(c, out, nb, t, v, peak, fScale, crackScale) {
-      // the same slice of noise every time, so a strike is consistent (a struck object); levels then follow the strike size
-      const src = burstSrc(c, nb, t, v.off), ex = c.createGain();
-      ex.gain.setValueAtTime(0, t); ex.gain.linearRampToValueAtTime(1, t + 0.0003); ex.gain.exponentialRampToValueAtTime(0.001, t + 0.0003 + v.burst);
-      src.connect(ex);
-      const og = c.createGain(); envAD(og, t, 0.0003, peak, v.decay);
-      og.connect(out);
-      const fs = fScale || 1, ck = crackScale == null ? 1 : crackScale;
-      for (let i = 0; i < v.modes.length; i++) {
-        const m = v.modes[i], bp = c.createBiquadFilter(), mg = c.createGain();
-        // a narrow band passes little of a broadband burst, so each mode is scaled by Q/f (and burst length) to ring at m[2]
-        bp.type = 'bandpass'; bp.frequency.value = m[0] * fs; bp.Q.value = m[1]; mg.gain.value = m[2] * m[1] / m[0] * FEEL.sound.modeNorm * Math.sqrt(0.002 / v.burst);
-        ex.connect(bp); bp.connect(mg); mg.connect(og);
-      }
-      if (v.crack && ck > 0) { const hp = c.createBiquadFilter(), cg = c.createGain(); hp.type = 'highpass'; hp.frequency.value = 3000; cg.gain.value = v.crack * ck; ex.connect(hp); hp.connect(cg); cg.connect(og); }
-      src.stop(t + v.decay * 1.7 + 0.02);
-    }
-    function noiseVoice(c, out, nb, t, type, freq, q, attack, peak, decay, f2) {
-      const src = burstSrc(c, nb, t), f = c.createBiquadFilter(), g = c.createGain();
-      f.type = type; f.frequency.value = freq; f.Q.value = q; envAD(g, t, attack, peak, decay);
-      let a = f;
-      if (f2) { const b = c.createBiquadFilter(); b.type = f2.type; b.frequency.value = f2.freq; b.Q.value = 0.7; f.connect(b); a = b; }
-      src.connect(f); a.connect(g); g.connect(out); src.stop(t + attack + decay * 1.7 + 0.02);
-    }
-    // kind: 'driver' | 'wood' | 'iron' | 'wedge' | 'putt'; lie: S.*; amt: 0..1 strike size (putts: stroke length); pw: swing power (turf)
-    function voice(c, out, nb, t, kind, lie, amt, pw) {
-      const V = FEEL.sound, v = V[kind];
-      if (kind === 'putt') { struck(c, out, nb, t, v, v.gain * (v.min + (1 - v.min) * amt)); return; }
-      const loud = 0.35 + 0.65 * amt;
-      if (lie === S.SAND) {
-        const th = V.sand.thump, sp = V.sand.spray;
-        struck(c, out, nb, t, v, v.gain * loud * V.sand.click, V.rough.fScale, V.rough.crack);
-        noiseVoice(c, out, nb, t, 'lowpass', th.lp, 0.7, th.attack, th.gain * loud, th.decay);
-        noiseVoice(c, out, nb, t + 0.004, 'bandpass', sp.freq, sp.q, sp.attack, sp.gain * loud, sp.decay, { type: 'highpass', freq: sp.hp });
-        return;
-      }
-      const rough = lie === S.ROUGH;
-      struck(c, out, nb, t, v, v.gain * loud * (rough ? V.rough.click : 1), rough ? V.rough.fScale : 1, rough ? V.rough.crack : 1);
-      if (rough) { const w = V.rough.swish; noiseVoice(c, out, nb, t + 0.002, 'bandpass', w.freq, w.q, w.attack, w.gain * loud, w.decay); }
-      const u = V.turf, turf = kind === 'iron' ? 1 : kind === 'wedge' ? u.wedge : lie === S.TEE ? 0 : u.woods;
-      if (turf > 0) noiseVoice(c, out, nb, t + u.delay, 'bandpass', u.freq * (kind === 'wedge' ? u.wedgeUp : 1), u.q, u.attack, u.gain * turf * (0.3 + 0.7 * Math.min(1, pw)), u.decay, { type: 'lowpass', freq: u.lp });
-    }
-    function impact(kind, lie, amt, pw) { if (!ctx || !on) return; voice(ctx, master, noise, ctx.currentTime, kind, lie, amt, pw == null ? amt : pw); }
-    // tree, cup and rattle: struck like the impacts (a short noise burst through a few resonant modes), level by amt (0..1).
-    // The canopy adds a quiet leaf swish
-    function fxVoice(c, out, nb, t, kind, amt) {
-      const V = FEEL.sound, v = V[kind], a = clamp(amt == null ? 1 : amt, 0, 1);
-      struck(c, out, nb, t, v, v.gain * (v.min + (1 - v.min) * a));
-      if (kind === 'canopy') { const w = V.leaf; noiseVoice(c, out, nb, t + w.delay, 'bandpass', w.freq, w.q, w.attack, w.gain * (0.5 + 0.5 * a), w.decay); }
-    }
+    function impact(kind, lie, amt) { if (!ctx || !on) return; voice(ctx, master, ctx.currentTime, kind, lie, amt); }
+    function fxVoice(c, out, t, kind, amt) { const v = FEEL.sound[kind], a = clamp(amt == null ? 1 : amt, 0, 1); rec(c, out, t, kind, v.gain * (v.min + (1 - v.min) * a)); }
     // tests: render a voice into another context (an OfflineAudioContext), by default at t = 0.01 s
     function renderInto(c, kind, lie, amt, pw, t, dest) {
-      if (kind === 'canopy' || kind === 'trunk' || kind === 'cup' || kind === 'rattle') fxVoice(c, dest || c.destination, makeNoise(c), t == null ? 0.01 : t, kind, amt);
-      else voice(c, dest || c.destination, makeNoise(c), t == null ? 0.01 : t, kind, lie, amt, pw == null ? amt : pw);
+      const out = dest || c.destination, t0 = t == null ? 0.01 : t;
+      if (kind === 'land') landInto(c, out, t0, lie, amt);
+      else if (/^(canopy|trunk|cup|rattle|pin|lip|water)$/.test(kind)) fxVoice(c, out, t0, kind, amt);
+      else voice(c, out, t0, kind, lie, amt);
     }
 
     // ---- swing whoosh: starts at the club's reversal, follows club speed (rising to impact), falls through the follow-through
@@ -2020,13 +1990,12 @@
       if (!ctx) return;
       const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
       const t = ctx.currentTime + 0.02;
-      for (const k of ['driver', 'wood', 'iron', 'wedge', 'putt']) for (const lie of [S.TEE, S.FAIRWAY, S.ROUGH, S.SAND]) voice(ctx, sink, noise, t, k, lie, 0.8, 0.8);
-      for (const k of ['canopy', 'trunk', 'cup', 'rattle']) fxVoice(ctx, sink, noise, t, k, 0.8);
+      ready.then(() => { for (const k in recs) if (k !== 'birds' && k !== 'breeze') rec(ctx, sink, ctx.currentTime, k, 1); });
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.connect(f); f.connect(g); g.connect(sink);
       g.gain.setTargetAtTime(0, t, 0.01); f.frequency.setTargetAtTime(500, t, 0.01); s.start(t); s.stop(t + 0.05);
       setTimeout(() => sink.disconnect(), 1500);
     }
-    return { init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
+    return { recs, ready, init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
   })();
 
   /* =================== game state =================== */
@@ -2034,7 +2003,7 @@
     mode: 'boot', hole: null, ball: new E.Ball(), strokes: 0, lie: S.TEE, aim: 0, club: 0,
     round: null, def: null, scores: [], holeIdx: 0, time: 0, timer: 0, acc: 0, ff: false, map: false,
     shot: null, prevPos: null, evq: [], preview: null, previewDirty: true, swing: null, aimDrag: null,
-    keys: {}, flash: null, birdT: 4, menuAng: 0, paused: false, lastPutt: false,
+    keys: {}, flash: null, menuAng: 0, paused: false, lastPutt: false,
     pendingShot: null, after: [], hold: false, camFrom: null, sinkT0: 0, ip: { x: 0, y: 0, z: 0 }, bd: { x: 0, y: 0, z: 0 }, ipAlpha: 1, camOrbit: null, bprev: { x: 0, y: 0, z: 0, ok: false }, flashAt: null,
     ballCap: 1.5, capFrom: 1.5, capTo: 1.5, capT: 1, ballScale: 1,
     manual: false,
@@ -2287,7 +2256,7 @@
         if (G.treeSndT == null || G.time - G.treeSndT >= SD.treeGap) { G.treeSndT = G.time; Snd.play(e.hard ? 'trunk' : 'canopy', clamp((e.vin || SD.treeVRef) / SD.treeVRef, 0, 1)); G.treeSnds = (G.treeSnds || 0) + 1; }
       }
       else if (e.type === 'lip') { Snd.play('lip'); if (e.sev > 0.35) showToast('LIP OUT', '', 1200); }
-      else if (e.type === 'water') Snd.play('splash');
+      else if (e.type === 'water') Snd.play('water');
       else if (e.type === 'holed') { G.sinkT0 = G.time; if (!G.sinkS) startSink(); }   // a dunk from the air; cup and rattle sounds come from the drop itself
     }
     q.length = 0;
@@ -2694,6 +2663,7 @@
   function sinkHit(q, kind, v) {
     const H = FEEL.holeOut;
     q.hits.push([+(q.t * 1000).toFixed(1), kind, +v.toFixed(3)]);
+    if (kind === 'pole') Snd.play('pin', clamp(v / 2, 0, 1));   // round 8: the flagstick has its own sound
     if (q.first) { q.first = false; q.lastHitT = q.t; Snd.play('cup', clamp(v / 1.5, 0, 1)); return; }
     if (v >= H.rattleMin && q.t - q.lastHitT >= H.rattleGap) { q.lastHitT = q.t; q.rattles++; Snd.play('rattle', clamp(v / 0.8, 0, 1)); }
   }
@@ -3069,7 +3039,6 @@
     // the club steps before the mode logic so a contact this frame starts the ball flying this frame
     updateClub(sdt);
     // ambient birds
-    G.birdT -= dt; if (G.birdT < 0) { G.birdT = 5 + Math.random() * 9; if (G.mode !== 'menu') Snd.play('bird'); }
 
     cam.tFov = ADDR.fov0;   // the address and intro cameras set their own fov below
     switch (G.mode) {
