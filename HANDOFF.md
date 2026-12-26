@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 15)
+# G$tick Golf: engineering handoff (after beta round 16)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -90,7 +90,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
     - Wrist release lags: `b ∝ (a/aS)^0.5`.
   - **Commit:** when the finger crosses, a cubic Hermite carries the club into the ball at matched speed, within `commit.max` 32 ms.
   - **Contact:** the time already past contact inside its 240 Hz substep is carried into the follow-through. The ball starts at the exact time since contact.
-  - **Follow-through:** it starts at the club's impact speed (`follow.nMax` 14).
+  - **Follow-through (round 16, full swings):** arm and wrists turn together, starting at `follow.speedK` × the club's speed over the last frame before contact, at a speed falling as 1 − k^m, past the finish by `over`, then an underdamped spring settles it (`omega`, `zeta`). Putters keep `Tf` / `n`.
   - **Putter:** springs on finger progress (unchanged since round 1).
 - **Contact dip (`FEEL.dip`):** the time scale eases from 1 to its minimum (0.5 at full power, 0.8 at 30%) over 60 ms, then back to 1 over 0.3 s. No frame changes it by more than 0.15. Putts get no dip.
 - **Shaft flex (drawing only, `FEEL.flex`, round 5):** a spring driven by the angular acceleration. The load is released 46 ms before contact as timed by the downswing's own clock (T_est on the τ curve, then the commit), stays off 80 ms after contact, then returns over 120 ms. A toe-down droop out of the swing plane is 0.5 × the bend. Peak tip deflection: driver ~176 mm, 7-iron ~86 mm.
@@ -313,6 +313,17 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Pull:** `FEEL.swingZone.clubK` per slot (putter ×1.5, wedges ×1.3, PW ×1.15, irons ×1.02–1.11, woods ×1; capped at `capMax` 332.8 px); `FEEL.power.wedgeExp` 1.55 for the PW and wedges; `FEEL.over.dead` 0.05 (the first 5% past full is free); `FEEL.path.dead` 0.05, `span` 0.9.
 - **Shot log:** `localStorage['gstick-shotlog-v1']`, an array of the newest 600 swings. Each: `at` (unix s), `kind`, `ev`, `course`, `hole`, `par`, `stroke`, `club`, `item`, `lie`, `pinM`, `aimDeg` (+ right of the pin), `ss`, `power`, `over` (past full after the dead zone), `devIn` (swipe in), `dev` (after overswing and lie), `tempo`, `cam`, from the finger: `pull` (of swingLen), `L` (swingLen px), `f` (flick tan), `swipe`, `td` (s), `tempoMul`, `qk`, `press` [x, y], `low` [dx, dy], `cross` (dx at the start line), `raw` (up to 40 [dx, dy, ms] samples from the press); full swings `launch { mps, deg, rpm, side (+ curves right), startDeg (+ starts right) }`; the result `label`, `calls`, `carryM`, `totalM`, `alongM`, `offlineM` (+ right), `end` (surface, water or holed), `pinAfterM`, `tree`. Settings > Send shot log (`#tLog`, count in `#tLogV`) shares `{ v: 1, game, build, exported, screen { w, h, dpr }, shots }` as `gstick-shotlog-YYYYMMDD-HHMM.json` through `navigator.share` (a download where sharing files isn't offered), then drops what it sent; a closed share sheet keeps it. `test/shotlog15.js <file> [--csv out.csv]` sums one up.
 - **Tests:** `test/catalog15.js` (Node), `test/shop15.js` (Playwright: migration, every card, builds, buying, tuning, the shot log), `test/clubsheet15.js` (the looks sheet), `test/shotlog15.js` (reads a log). `bag14.js`, `jsdom14.js` and `menu14_1.js` updated to the round 15 rules. Playwright here: `npm i playwright@1.49.0` and Chrome for Testing's headless shell 131.0.6778.85, linked to `/opt/npm-tools/node_modules/playwright` and `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`.
+
+## Round 16 (swing feel; read before touching the follow-through, the contact camera, the frame clock or the flick path)
+
+- **Follow-through:** `FEEL.follow` m 3, over 0.06, speedK 0.45, speedWin 1/60, Tmin 0.1, Tmax 0.36, omega 12, zeta 0.7. `contactSpeed()` reads the arm-plus-wrist turn over the last frame before contact from the blur buffer (`BL`). `setFollow` sets `CV.thF` (aFin + bFin) and `CV.Tf`; `followPose` and the `finish` case use them when `CV.thF` is set (full swings). `FEEL.flex.finishZeta` 0.45 damps the shaft in the finish. Target from the Golf Dreams clips: finish at about 240-280 ms, the head 40-48 pt a frame for 6-7 frames, then a hard stop and a rock back of about 55 pt.
+- **Contact camera:** `FEEL.contact` camHold 0.8, cut true (false: the old ease over camEase). `easeCam` holds `G.camFrom` exactly, then sets `G.camCut`; `updateCamera` hard-sets onto the flight target with the ball's velocity. `flightTilt` waits for the cut. `FEEL.power9` loadFov 0, kickFov 0.
+- **Downswing:** `FEEL.commit.floor` 0.21 (was 0.24). On screen ours already put 66% of the head's path in the last 4 frames (Golf Dreams 57-59%), so the τ curve is unchanged.
+- **Frame clock:** `paceDt(raw)` in `frame()`: the refresh period from the median of the first 16 frame times, then the game clock advances by whole periods, phase-locked to the timestamps (0.1 of the error, 0.002 into the period); a stall over 4 periods or a drift over 2 restarts it. `paceNote` toasts "30 FPS" once a session after 2.5 s at address at a period over 25 ms. `__tempo.paceDt`, `PACE`, `paceNote`.
+- **Your straight line:** `FEEL.learn` n 15, min 5, k 0.75, cap 0.08, keep 0.3, minPull 0.5. `flickLearn(fRaw, pull)` keeps raw flicks in `save.flickLearn`; `flickBias()` (0 for putters) is taken off `f` in `fire` and off the club's tilt. The shot log has `fRaw` and `bias`; `f` is after the bias. `__tempo.flickBias`.
+- **Round 15.1:** `FEEL.quick` had been swallowed by a comment, so every full swing threw in `fire`. Check that a scripted driver swing reaches contact after editing `FEEL`.
+- **No-browser rig:** `test/rig16/` (see its README) runs the real game in Node with a small DOM and `@napi-rs/canvas`, reusing the test kit's scripted thumb and analysis (`KIT=` path to `test/kit/feel.js` until PR #17 is merged). It matches the kit's Chrome numbers. Browser (Playwright) tests couldn't run in round 16's container.
+- **Open:** haptics need a native wrapper (iOS web can't vibrate); the learned line is tuned on a simulated drift, so check it against a real shot log; head stillness is 333 ms vs Golf Dreams' 233-250 because of one more shaft wobble.
 
 ## Known gaps and next candidates
 
