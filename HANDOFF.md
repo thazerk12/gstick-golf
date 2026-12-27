@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 17)
+# G$tick Golf: engineering handoff (after beta round 17.1)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -384,4 +384,12 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Save:** `settings.crowd` ('full' | 'light' | 'off'), `settings.chatter`, `crowdSeen`. Older saves load unchanged (defaults merge).
 - **Lines:** `crowd_bank.js` is generated: `python3 tools/crowd_bank.py <project>/gstick-golf/patrons/crowd-bank/` (checks 34 characters and ASCII).
 - **Tests:** `xvfb-run -a node test/rig17/crowd17.js SITE OUT [course keys]` (a real WebGL1 context through headless-gl: `npm i gl@8.1.6` in a scratch folder, `GL=` its path; Xvfb is in the container; nothing is a browser), `KIT=<feel.js> node test/rig17/tour17.js SITE [course] [holes]`. `test/rig16/boot.js` takes `opts.gl` (it then passes the host's typed arrays into the page, which headless-gl needs).
+
+## Round 17.1 (a livelier gallery)
+
+- **Bodies:** knees (bones 9, 10; parents 7, 8) in both templates (the far one now has two legs); props in the near template as hat kinds 6 (cup, left hand) and 7 (phone, right hand), shown by style.
+- **Styles (`STYLE`, `iMisc2.w`):** plain, chat, drink, phone, hips, folded, seated, walk; idle poses per style in clip 0, `walk` (10), `film` (12: phones up in place of the hush). Seated legs ignore reactions; seated lift -0.46.
+- **Attention (shader):** max(`uHush` (now only the swing and 0.3 s after contact), `uAim` (address: within `uAim.z` 40 m of the ball, fading from 60%), `uBall.w`, the reactions). Away from attention a person turns by `iMisc2.z` (the social yaw to the group's centre) and walkers walk.
+- **Placement:** groups of 1-4 (`group`), front rope row singles and pairs half turned (socK 0.55), others back to ~6.6 m; chairs behind greens (`GEO.chair`, galleries of 100+, Augusta 22% of the green zone, else 10%); the gallery path (one side, rope line + 6.5 m, runs of rough 24 m+) painted in `paintCourse` from `CR.paths`; walkers (8%, max 40, part of the size) stepped in `stepWalkers` (matrices on the CPU, near slots via `CR.nearSlot`, hidden in the camera's line at address).
+- **Test:** `test/rig17/look171.js SITE OUT [keys]` for pictures.
 

@@ -791,7 +791,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 17</div>
+    <div id="verLabel">Round 17.1</div>
   </div>
 
   <!-- TOUR -->
@@ -4007,7 +4007,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     shrub: [0, 1].map((i) => tplCanopy(501 + i * 13, 4, 0.66)),
     trunk: tplTrunk(), cactus: tplCactus(), rock: [0, 1].map((i) => tplRock(701 + i * 5)),
   };
-  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropeStake: new THREE.CylinderGeometry(0.018, 0.022, 0.8, 5).translate(0, 0.4, 0) };   // round 17: the gallery ropes' stakes
+  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropeStake: new THREE.CylinderGeometry(0.018, 0.022, 0.8, 5).translate(0, 0.4, 0), chair: (() => {   // round 17.1: a folding chair (seat toward +z)
+    const L = [new THREE.BoxGeometry(0.46, 0.035, 0.4).translate(0, 0.43, 0.08), new THREE.BoxGeometry(0.46, 0.34, 0.03).rotateX(-0.16).translate(0, 0.66, -0.13)];
+    for (const x of [-0.21, 0.21]) { L.push(new THREE.BoxGeometry(0.025, 0.62, 0.025).rotateX(0.55).translate(x, 0.27, 0.06)); L.push(new THREE.BoxGeometry(0.025, 0.62, 0.025).rotateX(-0.55).translate(x, 0.27, 0.06)); }
+    const g = mergeGeos(L); return g; })() };   // round 17: the gallery ropes' stakes
   SHARED.add(GEO.stake);
   const dotTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 32;
@@ -4307,6 +4310,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
     }
 
+    // round 17.1: the gallery path at tour events (a cart-path coloured walk 2.6 m wide, behind the rope line)
+    if (CR.hole === hole && CR.paths) for (const P of CR.paths) {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const [wd, col] of [[2.9, 'rgba(150,138,108,0.55)'], [2.5, 'rgba(206,196,170,0.95)']]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0], P[i][1]); g.stroke(); }
+    }
     // soft tree shadows thrown away from the sun, plus contact shading at the trunk
     const sy = Math.max(sun.y, 0.25), kk = hl / sy, ang = Math.atan2(uz, ux);
     for (const p of shadows) {
@@ -7659,8 +7667,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      nine-bone rig. Crowd-wide reactions are uniforms (the newest A, the one before B), rippling out from the spot.
      Speech bubbles (the crowd bank, crowd_bank.js) are drawn on the FX canvas. Spec: the project's gstick-golf/patrons/. */
   const PAT = (() => {
-    const PIVOT = [[0, 0.95, 0], [0, 1.0, 0], [0, 1.5, 0], [0.205, 1.41, 0], [0.215, 1.11, 0], [-0.205, 1.41, 0], [-0.215, 1.11, 0], [0.09, 0.93, 0], [-0.09, 0.93, 0]];
-    const SL = { skin: 0, shirt: 1, pants: 2, hat: 3, shoes: 4, shin: 5 }, HK = { cap: 1, bucket: 2, visor: 3, straw: 4, hair: 5 };
+    // round 17.1: knees (9, 10) so people can sit and walk
+    const PIVOT = [[0, 0.95, 0], [0, 1.0, 0], [0, 1.5, 0], [0.205, 1.41, 0], [0.215, 1.11, 0], [-0.205, 1.41, 0], [-0.215, 1.11, 0], [0.09, 0.93, 0], [-0.09, 0.93, 0], [0.09, 0.5, 0], [-0.09, 0.5, 0]];
+    const SL = { skin: 0, shirt: 1, pants: 2, hat: 3, shoes: 4, shin: 5, cup: 6, phone: 7 }, HK = { cap: 1, bucket: 2, visor: 3, straw: 4, hair: 5, cup: 6, phone: 7 };
     function builder() {
       const P = [], B = [], S = [], H = [];
       const tri = (a, b, c, bone, slot, hk) => { P.push(a, b, c); B.push(bone, bone, bone); S.push(slot, slot, slot); H.push(hk || 0, hk || 0, hk || 0); };
@@ -7684,10 +7693,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // the reference model (patrons/reference/patron_proto.js), with the shin as its own slot (skin under shorts)
     function nearT() {
       const g = builder();
-      for (const [x, bone] of [[0.09, 7], [-0.09, 8]]) {
+      for (const [x, bone, knee] of [[0.09, 7, 9], [-0.09, 8, 10]]) {
         g.prism(5, [x, 0.93, 0], [0.078, 0.082], [x, 0.5, 0], [0.062, 0.066], bone, SL.pants, 0, 0.6);
-        g.prism(5, [x, 0.5, 0], [0.062, 0.066], [x, 0.1, 0.005], [0.05, 0.054], bone, SL.shin, 0, 0.6);
-        g.prism(4, [x, 0.0, 0.03], [0.065, 0.12], [x, 0.1, 0.02], [0.055, 0.09], bone, SL.shoes, 3, Math.PI / 4);
+        g.prism(5, [x, 0.5, 0], [0.062, 0.066], [x, 0.1, 0.005], [0.05, 0.054], knee, SL.shin, 0, 0.6);
+        g.prism(4, [x, 0.0, 0.03], [0.065, 0.12], [x, 0.1, 0.02], [0.055, 0.09], knee, SL.shoes, 3, Math.PI / 4);
       }
       g.prism(6, [0, 0.86, 0], [0.17, 0.11], [0, 1.0, 0], [0.18, 0.115], 0, SL.pants, 1);
       g.prism(6, [0, 0.98, 0], [0.175, 0.115], [0, 1.24, 0.01], [0.19, 0.13], 1, SL.shirt, 0);
@@ -7710,11 +7719,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       g.prism(10, [0, 1.68, 0.005], [0.12, 0.13], [0, 1.62, 0.005], [0.31, 0.31], 2, SL.hat, 0, 0, HK.straw);
       g.prism(8, [0, 1.68, 0.005], [0.12, 0.13], [0, 1.8, 0.005], [0.1, 0.11], 2, SL.hat, 2, 0, HK.straw);
       g.blob([0, 1.645, -0.005], [0.108, 0.1, 0.12], 7, 4, 2, SL.hat, HK.hair);
+      // round 17.1: a cup in the left hand, a phone in the right (shown only for those who hold one)
+      g.prism(6, [0.222, 0.78, 0.045], [0.032, 0.032], [0.222, 0.9, 0.045], [0.038, 0.038], 4, SL.cup, 2, 0, HK.cup);
+      { const x = -0.222, y = 0.83, z = 0.05, w = 0.036, h = 0.075, d = 0.006; const P8 = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) P8.push([x + a * w, y + b * h, z + c * d]);
+        const F = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]; for (const f of F) g.quad(P8[f[0]], P8[f[1]], P8[f[2]], P8[f[3]], 6, SL.phone, HK.phone); }
       return geo(g);
     }
     function farT() {
       const g = builder();
-      g.prism(4, [0, 0.0, 0], [0.17, 0.1], [0, 0.95, 0], [0.17, 0.1], 0, SL.pants, 0, Math.PI / 4);
+      for (const [x, bone] of [[0.085, 7], [-0.085, 8]]) g.prism(4, [x, 0.0, 0], [0.085, 0.1], [x, 0.95, 0], [0.085, 0.1], bone, SL.pants, 0, Math.PI / 4);   // round 17.1: two legs, for walking
       g.prism(4, [0, 0.95, 0], [0.19, 0.12], [0, 1.45, 0], [0.21, 0.12], 1, SL.shirt, 2, Math.PI / 4);
       g.prism(4, [0, 1.5, 0], [0.1, 0.1], [0, 1.73, 0], [0.09, 0.09], 2, SL.skin, 2, Math.PI / 4);
       for (const [s, up] of [[1, 3], [-1, 5]]) g.prism(3, [s * 0.215, 1.43, 0], [0.05, 0.05], [s * 0.22, 0.85, 0], [0.04, 0.04], up, SL.shirt, 0, 0);
@@ -7745,12 +7758,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return { PIVOT, near, far, tris: { near: near.attributes.position.count / 3, far: far.attributes.position.count / 3 } };
   })();
   // the moves, in the shader's order (patrons SPEC section 4)
-  const CLIPS = ['idle', 'hush', 'clap', 'applaud', 'cheer', 'groan', 'wince', 'duck', 'point', 'track'];
+  const CLIPS = ['idle', 'hush', 'clap', 'applaud', 'cheer', 'groan', 'wince', 'duck', 'point', 'track', 'walk', 'sit', 'film'];   // round 17.1: walk, sit (idle styles), film
   const CLIP_LEN = { clap: 2.2, applaud: 2.6, cheer: 3.2, groan: 1.8, wince: 1.6, duck: 1.5, point: 2.4, track: 2 };
   const CROWD_U = {
     uRA: { value: new THREE.Vector4(-1, 0, 0, 0) }, uRAk: { value: new THREE.Vector4(12, 40, 0.25, 0) },
     uRB: { value: new THREE.Vector4(-1, 0, 0, 0) }, uRBk: { value: new THREE.Vector4(12, 40, 0.25, 0) },
-    uHush: { value: 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uHush: { value: 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, 0) }, uAim: { value: new THREE.Vector4(0, 0, 40, 0) },
   };
   function patronShader(mat, nearMesh) {
     const uNear = { value: new THREE.Vector4(0, 0, 0, nearMesh ? 0 : 1) };
@@ -7759,15 +7772,29 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const piv = PAT.PIVOT.map((p, i) => (i ? '  else ' : '  ') + 'if (b == ' + i + ') return vec3(' + p.map(f).join(', ') + ');').join('\n');
     const GL = [
       'attribute vec4 aRig; attribute vec3 iCol0; attribute vec3 iCol1; attribute vec3 iCol2; attribute vec3 iCol3; attribute vec4 iMisc; attribute vec4 iMisc2; attribute vec3 iAct;',
-      'uniform float uTime; uniform vec4 uRA; uniform vec4 uRAk; uniform vec4 uRB; uniform vec4 uRBk; uniform float uHush; uniform vec4 uBall; uniform vec4 uNear;',
+      'uniform float uTime; uniform vec4 uRA; uniform vec4 uRAk; uniform vec4 uRB; uniform vec4 uRBk; uniform float uHush; uniform vec4 uBall; uniform vec4 uNear; uniform vec4 uAim;',
       'varying vec3 vPC;',
-      'float pSd; float pWA; float pLA; float pWB; float pLB; float pWP; float pLP; float pHu; int pCA; int pCB; int pCP; vec3 pTrack;',
+      'float pSd; float pWA; float pLA; float pWB; float pLB; float pWP; float pLP; float pHu; int pCA; int pCB; int pCP; vec3 pTrack; float pSt; float pWk;',
       'vec3 pivotOf(int b) {', piv, '  return vec3(0.0); }',
-      'int parentOf(int b) { if (b == 0) return -1; if (b == 4) return 3; if (b == 6) return 5; if (b == 2 || b == 3 || b == 5) return 1; return 0; }',
+      'int parentOf(int b) { if (b == 0) return -1; if (b == 4) return 3; if (b == 6) return 5; if (b == 9) return 7; if (b == 10) return 8; if (b == 2 || b == 3 || b == 5) return 1; return 0; }',
       'float pS(float t, float f, float ph) { return sin(t * f * 6.2831853 + pSd * 6.2831853 + ph); }',
       'vec3 clipAng(int c, int b, float t) {',
       '  vec3 a = vec3(0.0); if (b == 3) a.z = 0.08; if (b == 5) a.z = -0.08;',
-      '  if (c == 0) { if (b == 1) a = vec3(0.03, 0.0, 0.03 * pS(t, 0.15, 0.0)); else if (b == 2) a.y = 0.4 * pS(t, 0.07, 1.0); else if (b == 3) a.x = 0.05 * pS(t, 0.2, 0.0); else if (b == 5) a.x = 0.05 * pS(t, 0.2, 2.0); }',
+      // round 17.1: idle by style (pSt): 0 plain, 1 chatting, 2 a drink, 3 a phone, 4 hands on hips, 5 arms folded, 6 seated, 7 walking
+      '  if (c == 0) {',
+      '    float sh = pS(t, 0.11, 0.0); float lk = pS(t, 0.07, 1.0) + 0.5 * pS(t, 0.19, 2.5);',
+      '    if (b == 0) a = vec3(0.0, 0.06 * sh, 0.035 * sh); else if (b == 1) a = vec3(0.03, 0.05 * pS(t, 0.09, 1.7), -0.03 * sh); else if (b == 2) a = vec3(0.04 * pS(t, 0.13, 0.4), 0.45 * lk, 0.0);',
+      '    else if (b == 7) a.z = 0.05 * max(sh, 0.0); else if (b == 8) a.z = 0.05 * min(sh, 0.0); else if (b == 9) a.x = 0.12 * max(-sh, 0.0); else if (b == 10) a.x = 0.12 * max(sh, 0.0);',
+      '    else if (b == 3) a.x = 0.05 * pS(t, 0.2, 0.0); else if (b == 5) a.x = 0.05 * pS(t, 0.2, 2.0);',
+      '    if (pSt > 0.5 && pSt < 1.5) { if (b == 5) a = vec3(-0.35 + 0.2 * pS(t, 0.43, 0.0), 0.0, -0.1); else if (b == 6) a = vec3(-1.1 + 0.45 * pS(t, 0.81, 1.0), -0.35, 0.0); else if (b == 2) a = vec3(0.1 * pS(t, 0.6, 0.0), 0.2 * lk, 0.0); else if (b == 1) a.y = 0.08 * pS(t, 0.27, 0.0); }',
+      '    else if (pSt > 1.5 && pSt < 2.5) { float ph = fract(t / 7.0 + pSd); float up = smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.22, 0.3, ph)); if (b == 3) a = vec3(-0.3 - 0.75 * up, 0.0, -0.05); else if (b == 4) a = vec3(-1.25 - 1.0 * up, 0.15, 0.0); else if (b == 2) a.x = mix(a.x, -0.25, up); }',
+      '    else if (pSt > 2.5 && pSt < 3.5) { float ph = fract(t / 11.0 + pSd); float up = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.35, 0.45, ph)); if (b == 5) a = vec3(-0.6 - 0.75 * up, 0.0, 0.05); else if (b == 6) a = vec3(-1.35 + 0.35 * up, -0.35 * (1.0 - up), 0.0); else if (b == 2) a.x = mix(0.38, -0.05, up); }',
+      '    else if (pSt > 3.5 && pSt < 4.5) { if (b == 3) a = vec3(-0.1, 0.0, 0.55); else if (b == 4) a = vec3(-0.35, 0.0, -1.9); else if (b == 5) a = vec3(-0.1, 0.0, -0.55); else if (b == 6) a = vec3(-0.35, 0.0, 1.9); }',
+      '    else if (pSt > 4.5 && pSt < 5.5) { if (b == 3) a = vec3(-0.45, 0.0, -0.22); else if (b == 4) a = vec3(-1.45, 0.95, 0.0); else if (b == 5) a = vec3(-0.45, 0.0, 0.22); else if (b == 6) a = vec3(-1.35, -0.95, 0.0); }',
+      '    else if (pSt > 5.5 && pSt < 6.5) { if (b == 7 || b == 8) a = vec3(-1.5, 0.0, b == 7 ? 0.08 : -0.08); else if (b == 9 || b == 10) a = vec3(1.45, 0.0, 0.0); else if (b == 3) a = vec3(-0.55, 0.0, 0.0); else if (b == 5) a = vec3(-0.55, 0.0, 0.0); else if (b == 4 || b == 6) a.x = -0.7; else if (b == 1) a.x = 0.12; }',
+      '  }',
+      '  else if (c == 10) { float w = pS(t, 0.95, 0.0); if (b == 7) a.x = 0.42 * w; else if (b == 8) a.x = -0.42 * w; else if (b == 9) a.x = 0.55 * max(-w, 0.0) + 0.1; else if (b == 10) a.x = 0.55 * max(w, 0.0) + 0.1; else if (b == 3) a = vec3(-0.32 * w, 0.0, 0.08); else if (b == 5) a = vec3(0.32 * w, 0.0, -0.08); else if (b == 4 || b == 6) a.x = -0.25; else if (b == 1) a = vec3(0.05, 0.06 * w, 0.0); else if (b == 2) a.y = 0.15 * pS(t, 0.1, 1.0); }',
+      '  else if (c == 12) { if (b == 5) a = vec3(-1.45, 0.0, 0.1); else if (b == 6) a = vec3(-0.85, -0.2, 0.0); else if (b == 3) a = vec3(-0.25, 0.0, 0.08); else if (b == 2) a.x = -0.05; }',
       '  else if (c == 1) { if (b == 3) a = vec3(-0.35, 0.0, -0.12); else if (b == 5) a = vec3(-0.35, 0.0, 0.12); else if (b == 4) a = vec3(-0.9, 0.4, 0.0); else if (b == 6) a = vec3(-0.9, -0.4, 0.0); }',
       '  else if (c == 2 || c == 3) { float hi = c == 3 ? 1.0 : 0.0; float k = 0.5 + 0.5 * pS(t, c == 3 ? 3.2 : 2.4, 0.0);',
       '    if (b == 3) a = vec3(-0.55 - 0.45 * hi, 0.0, -0.15 - 0.12 * k); else if (b == 5) a = vec3(-0.55 - 0.45 * hi, 0.0, 0.15 + 0.12 * k);',
@@ -7779,7 +7806,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '  else if (c == 8) { if (b == 5) a = vec3(-1.45, 0.0, 0.15); else if (b == 6) a.x = -0.1; else if (b == 2) a.y = -0.25; else if (b == 1) a.y = -0.15; }',
       '  else if (c == 9) { if (b == 2) a = vec3(-0.35, 0.3, 0.0); else if (b == 3) a.x = -0.3; else if (b == 5) a.x = -0.3; else if (b == 4 || b == 6) a.x = -0.6; }',
       '  return a; }',
-      'float clipLift(int c, float t) { if (c == 3) return 0.02 * abs(pS(t, 1.6, 0.0)); if (c == 4) return 0.07 * abs(pS(t, 1.8, 0.0)); if (c == 7) return -0.16; return 0.0; }',
+      'float clipLift(int c, float t) { if (c == 3) return 0.02 * abs(pS(t, 1.6, 0.0)); if (c == 4) return 0.07 * abs(pS(t, 1.8, 0.0)); if (c == 7) return -0.16; if (c == 10) return 0.025 * abs(pS(t, 1.9, 0.0)); return 0.0; }',
       'float clipLen(int c) { ' + CLIPS.map((k, i) => (CLIP_LEN[k] ? 'if (c == ' + i + ') return ' + f(CLIP_LEN[k]) + '; ' : '')).join('') + 'return 2.0; }',
       'float reactW(vec4 R, vec4 K, vec2 ip, out float lt) {',
       '  lt = 0.0; if (R.x < 0.0) return 0.0;',
@@ -7788,7 +7815,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '  return w * mix(1.0, K.z, smoothstep(K.x, K.y, d)); }',
       'vec3 boneAng(int b) {',
       '  vec3 a = clipAng(0, b, uTime);',
-      '  if (pHu > 0.001) a = mix(a, clipAng(1, b, uTime), pHu);',
+      '  if (pWk > 0.001) a = mix(a, clipAng(10, b, uTime), pWk);',
+      '  if (pSt > 5.5 && pSt < 6.5 && b >= 7) return a;',   // seated legs stay seated
+      '  if (pHu > 0.001) a = mix(a, clipAng(pSt > 2.5 && pSt < 3.5 ? 12 : 1, b, uTime), pHu);',   // phones go up to film
       '  if (pWB > 0.001) a = mix(a, clipAng(pCB, b, pLB), pWB);',
       '  if (pWA > 0.001) a = mix(a, clipAng(pCA, b, pLA), pWA);',
       '  if (pWP > 0.001) a = mix(a, clipAng(pCP, b, pLP), pWP);',
@@ -7805,13 +7834,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '  pSd = iMisc.x; float pWd = iMisc.y; float hat = iMisc.w;',
       '  vec3 pP = position; vec3 pN = normal;',
       '  int bone = int(aRig.x + 0.5); float slot = aRig.y; float hk = aRig.z;',
-      '  bool hideV = hk > 0.5 && !(abs(hk - hat) < 0.5 || (hk > 4.5 && hat < 0.5));',
+      '  pSt = iMisc2.w;',
+      '  bool hideV = hk > 5.5 ? !((hk < 6.5 && abs(pSt - 2.0) < 0.5) || (hk > 6.5 && abs(pSt - 3.0) < 0.5)) : hk > 0.5 && !(abs(hk - hat) < 0.5 || (hk > 4.5 && hat < 0.5));',
       '  vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);',
       '  if (uNear.w > 0.5 && distance(ip, uNear.xy) < uNear.z) hideV = true;',
       '  pP.x *= pWd; pP.z *= pWd * mix(1.0, iMisc.z, aRig.w);',
       '  pWA = reactW(uRA, uRAk, ip, pLA); pWB = reactW(uRB, uRBk, ip, pLB); pCA = int(uRA.x + 0.5); pCB = int(uRB.x + 0.5);',
       '  pCP = int(iAct.x + 0.5); pLP = uTime - iAct.y; pWP = iAct.z > 0.0 ? iAct.z * smoothstep(0.0, 0.25, pLP) * (1.0 - smoothstep(clipLen(pCP) - 0.4, clipLen(pCP), pLP)) : 0.0;',
-      '  pHu = uHush * (1.0 - max(pWA, max(pWB, pWP)));',
+      // round 17.1: attention: the swing (everyone), address (those near the ball), the ball in the air, or a reaction. Away from
+      // it people stand turned to their group, chatting, drinking, on their phones; walkers walk
+      '  float aimW = uAim.w * (1.0 - smoothstep(uAim.z * 0.6, uAim.z, distance(ip, uAim.xy)));',
+      '  float pAtt = max(max(uHush, aimW), max(uBall.w, max(pWA, pWB)));',
+      '  pWk = pSt > 6.5 ? 1.0 - pAtt : 0.0;',
+      '  pHu = max(uHush, aimW) * (1.0 - max(pWA, max(pWB, pWP)));',
       '  pTrack = vec3(0.0);',
       '  if (uBall.w > 0.001) {',
       '    vec3 dB = uBall.xyz - instanceMatrix[3].xyz; float lx = dot(dB, normalize(instanceMatrix[0].xyz)); float lz = dot(dB, normalize(instanceMatrix[2].xyz));',
@@ -7821,9 +7856,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '  int k = bone;',
       '  for (int i = 0; i < 4; i++) { if (k < 0) break; vec3 pv = pivotOf(k); pv.x *= pWd; vec3 e = boneAng(k); pP = rotE(pP - pv, e) + pv; pN = rotE(pN, e); k = parentOf(k); }',
       '  float lift = 0.0; if (pWB > 0.001) lift = mix(lift, clipLift(pCB, pLB), pWB); if (pWA > 0.001) lift = mix(lift, clipLift(pCA, pLA), pWA); if (pWP > 0.001) lift = mix(lift, clipLift(pCP, pLP), pWP);',
+      '  if (pSt > 5.5 && pSt < 6.5) lift -= 0.46;',
       '  pP.y += lift;',
+      '  float sy = iMisc2.z * (1.0 - pAtt); if (abs(sy) > 0.001) { float cy = cos(sy); float sn = sin(sy); pP.xz = vec2(pP.x * cy + pP.z * sn, -pP.x * sn + pP.z * cy); pN.xz = vec2(pN.x * cy + pN.z * sn, -pN.x * sn + pN.z * cy); }',
       '  if (hideV) pP = vec3(0.0, 1.5, 0.0);',
-      '  vPC = slot < 0.5 ? iCol0 : slot < 1.5 ? iCol1 : slot < 2.5 ? iCol2 : slot < 3.5 ? iCol3 : slot < 4.5 ? shoeCol(iMisc2.y) : (iMisc2.x > 0.5 ? iCol0 : iCol2);',
+      '  vPC = slot < 0.5 ? iCol0 : slot < 1.5 ? iCol1 : slot < 2.5 ? iCol2 : slot < 3.5 ? iCol3 : slot < 4.5 ? shoeCol(iMisc2.y) : slot < 5.5 ? (iMisc2.x > 0.5 ? iCol0 : iCol2) : slot < 6.5 ? vec3(0.93, 0.92, 0.88) : vec3(0.1, 0.1, 0.12);',
       '  vec3 objectNormal = pN;',
     ].join('\n');
     mat.onBeforeCompile = (sh) => {
@@ -7871,6 +7908,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function crowdTier() { const t = CROWD_TIER[save.settings.crowd]; return t == null ? 1 : t; }
 
   // ---- placement (SPEC section 3): visual only, deterministic per hole
+  // round 17.1: people come in small groups (turned to each other between shots), with a style each (chatting, a drink, a
+  // phone, hands on hips, arms folded), some seated in folding chairs behind the green, and some walking the gallery path
+  const STYLE = { plain: 0, chat: 1, drink: 2, phone: 3, hips: 4, folded: 5, seated: 6, walk: 7 };
+  function pickStyle(rnd, group) {
+    const r = rnd();
+    if (group > 1 && r < 0.5) return STYLE.chat;
+    const q = rnd();
+    return q < 0.26 ? STYLE.plain : q < 0.44 ? STYLE.chat : q < 0.62 ? STYLE.drink : q < 0.76 ? STYLE.phone : q < 0.88 ? STYLE.hips : STYLE.folded;
+  }
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function placeCrowd(hole, N, local) {
     const rnd = E.mulberry32((hole.cfg.seed ^ 0xC20D) >>> 0), out = [], grid = new Map(), ci = { d: 0, s: 0, side: 1 };
     const nrm = { x: 0, y: 1, z: 0 }, real = !!hole.real, ropeGap = real ? 10 : 9, tf = 1 / 0.55;
@@ -7885,55 +7932,97 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       for (let a = 0; a < 4; a++) { const ang = a * 1.5708 + 0.4; if (bad(hole.surface(x + Math.sin(ang) * 3, z + Math.cos(ang) * 3))) return false; }
       return true;
     }
-    function add(x, z, fx, fz, zone) {
-      if (!ok(x, z)) return false;
-      const yaw = Math.atan2(fx - x, fz - z) + (rnd() - 0.5) * 0.7;
+    const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
+    function person(x, z, yaw, zone, style, soc) {
       const hatR = rnd(), hat = hatR < 0.25 ? 0 : hatR < 0.62 ? 1 : hatR < 0.74 ? 2 : hatR < 0.86 ? 3 : 4;
-      const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
       const p = { x, z, y: hole.height(x, z) - 0.03, yaw, zone, h: 0.9 + rnd() * 0.18, w: 0.9 + rnd() * 0.25, belly: 1 + rnd() * 0.35, hat, seed: rnd(),
         shorts: rnd() < 0.3 ? 1 : 0, shoe: Math.floor(rnd() * 4), skin: pick(PAT_COL.skin), shirt: pick(PAT_COL.shirt), pants: pick(PAT_COL.pants),
-        hatC: hat === 0 ? pick(PAT_COL.hair) : hat === 4 ? 0xd9c27e : pick(PAT_COL.hat), act: null };
+        hatC: hat === 0 ? pick(PAT_COL.hair) : hat === 4 ? 0xd9c27e : pick(PAT_COL.hat), act: null, style, soc: soc || 0 };
       const k = Math.floor(x * tf) * 65536 + Math.floor(z * tf); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(p);
-      out.push(p); return true;
+      out.push(p); return p;
+    }
+    // a group of 1 to 4 round a centre (fx, fz: what they watch); members face the play, turned to the centre between shots
+    function group(cx, cz, fx, fz, zone, max, socK) {
+      const r0 = rnd(), n = Math.min(max, r0 < 0.3 ? 1 : r0 < 0.65 ? 2 : r0 < 0.87 ? 3 : 4);
+      const pts = [];
+      if (n === 1) pts.push([cx, cz]);
+      else { const rr = 0.48 + n * 0.08, a0 = rnd() * 6.283; for (let k = 0; k < n; k++) { const a = a0 + k * 6.283 / n + (rnd() - 0.5) * 0.4; pts.push([cx + Math.sin(a) * rr, cz + Math.cos(a) * rr]); } }
+      for (const q of pts) if (!ok(q[0], q[1])) return 0;
+      for (const q of pts) {
+        const yaw = Math.atan2(fx - q[0], fz - q[1]) + (rnd() - 0.5) * 0.5;
+        const soc = n > 1 ? wrapA(Math.atan2(cx - q[0], cz - q[1]) - yaw) * (socK || 1) : (rnd() - 0.5) * 1.4;
+        person(q[0], q[1], yaw, zone, pickStyle(rnd, n), soc);
+      }
+      return n;
     }
     const L = hole.len, pin = hole.pin, gx = hole.green.x, gz = hole.green.z;
     const app = hole.pointAtS(Math.max(0, L - 30)), ax = app.x - gx, az = app.z - gz, aang = Math.atan2(ax, az);   // toward the fairway
     const teeDir = Math.atan2(hole.pts[Math.min(3, hole.pts.length - 1)].x, hole.pts[Math.min(3, hole.pts.length - 1)].z);
-    const shares = local ? { green: 1, land: 0, tee: 0, rope: 0 } : hole.par >= 4 ? { green: 0.4, land: 0.25, tee: 0.12, rope: 0.23 } : { green: 0.52, land: 0, tee: 0.14, rope: 0.34 };
-    const want = (z) => Math.round(N * shares[z]);
-    // green: a horseshoe 6 to 12 m beyond the fringe, open +-35 degrees toward the fairway, deeper behind
+    const nWalk = !local && N >= 24 ? Math.min(40, Math.round(N * 0.08)) : 0, NS = N - nWalk;   // the walkers are part of the gallery's size
+    const shares = local ? { green: 1, land: 0, tee: 0, rope: 0 } : hole.par >= 4 ? { green: 0.38, land: 0.25, tee: 0.11, rope: 0.26 } : { green: 0.5, land: 0, tee: 0.14, rope: 0.36 };
+    const want = (z) => Math.round(NS * shares[z]);
     const edgeR = (ang) => { let r = 1; while (r < 70) { const s = hole.surface(gx + Math.sin(ang) * r, gz + Math.cos(ang) * r); if (s !== S.GREEN && s !== S.FRINGE) break; r += 0.6; } return r; };
     const edges = []; for (let i = 0; i < 48; i++) edges.push(edgeR(i / 48 * 6.2832));
-    let n = 0, tries = 0;
+    // seats behind the green: a short row of folding chairs at the bigger events (most at Augusta)
+    const chairs = [], seatK = local || N < 100 ? 0 : hole.courseKey === 'augusta' ? 0.22 : 0.1;
+    let seats = Math.round(N * shares.green * seatK), tries = 0;
+    while (seats > 0 && tries++ < 400) {
+      const i = Math.floor(rnd() * 48), ang = i / 48 * 6.2832; let rel = wrapA(ang - aang); if (Math.abs(rel) < 2.0) continue;
+      const r = edges[i] + 6 + rnd() * 1.5, k = Math.min(seats, 2 + Math.floor(rnd() * 4)), tx = Math.cos(ang), tz = -Math.sin(ang);
+      const P = []; for (let j = 0; j < k; j++) { const o = (j - (k - 1) / 2) * 0.72; P.push([gx + Math.sin(ang) * r + tx * o, gz + Math.cos(ang) * r + tz * o]); }
+      if (!P.every((q) => ok(q[0], q[1]))) continue;
+      for (const q of P) { const yaw = Math.atan2(pin.x - q[0], pin.z - q[1]); person(q[0], q[1], yaw, 'green', STYLE.seated, 0); chairs.push({ x: q[0], z: q[1], y: hole.height(q[0], q[1]), yaw }); }
+      seats -= k;
+    }
     for (const zone of ['green', 'land', 'tee', 'rope']) {
-      const goal = want(zone); n = 0; tries = 0;
+      const goal = want(zone); let n = out.filter((p) => p.zone === zone).length; tries = 0;
       while (n < goal && tries < goal * 14 + 40) {
         tries++;
-        let x, z, fx, fz;
+        let x, z, fx, fz, max = goal - n, socK = 1;
         if (zone === 'green') {
           const i = Math.floor(rnd() * 48), ang = i / 48 * 6.2832 + (rnd() - 0.5) * 0.13;
-          let rel = ang - aang; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          if (Math.abs(rel) < 35 * D2R) continue;
-          const behind = Math.abs(rel) > 2.2 ? 1 : 0, r = edges[i] + 6 + rnd() * 6 + Math.floor(rnd() * (2 + behind * 2)) * 0.8;
+          const rel = wrapA(ang - aang); if (Math.abs(rel) < 35 * D2R) continue;
+          const behind = Math.abs(rel) > 2.2 ? 1 : 0, r = edges[i] + 6.5 + rnd() * 6 + (rnd() < 0.25 ? 2 + rnd() * 4 : 0) + behind * rnd() * 2;
           x = gx + Math.sin(ang) * r; z = gz + Math.cos(ang) * r; fx = pin.x; fz = pin.z;
-        } else if (zone === 'land') {
-          const s = 175 + rnd() * 85; if (s > L - 40) { tries += 3; continue; }
-          const p = hole.pointAtS(s), side = rnd() < 0.5 ? -1 : 1, off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + Math.floor(rnd() * 3) * 0.9 + rnd() * 0.5;
+        } else if (zone === 'land' || zone === 'rope') {
+          const s = zone === 'land' ? 175 + rnd() * 85 : 20 + rnd() * Math.max(10, L - 45); if (s > L - (zone === 'land' ? 40 : 25)) { tries += 3; continue; }
+          if (zone === 'rope' && s % 65 < 5) continue;   // a walkway gap every 65 m
+          const p = hole.pointAtS(s), side = rnd() < 0.5 ? -1 : 1, front = rnd() < 0.55;
+          // the front row lines the rope (singles and pairs, half turned to each other); others stand back in groups
+          const off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + (front ? rnd() * 0.3 : 1.1 + rnd() * 5.5);
+          if (front) { max = Math.min(max, 2); socK = 0.55; }
           x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
-        } else if (zone === 'tee') {
+        } else {
           const ang = teeDir + Math.PI + (rnd() * 2 - 1) * (Math.PI - 70 * D2R), r = 8 + rnd() * 8;
           x = Math.sin(ang) * r; z = Math.cos(ang) * r; fx = 0; fz = 0;
-        } else {
-          const s = 20 + rnd() * Math.max(10, L - 45), p = hole.pointAtS(s);
-          if (Math.floor(s / 65) % 1 === 0 && s % 65 < 5) continue;   // a walkway gap every 65 m
-          const side = rnd() < 0.5 ? -1 : 1, off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + Math.floor(rnd() * 3) * 0.85 + rnd() * 0.4;
-          x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
         }
-        if (add(x, z, fx, fz, zone)) n++;
+        n += group(x, z, fx, fz, zone, Math.max(1, max), socK);
+      }
+    }
+    // the gallery path: one side of the hole, 6 m behind the rope line; walkers use it (painted into the ground in makeCrowd)
+    const path = [];
+    if (!local && N >= 24) {
+      let best = null;
+      for (const side of [-1, 1]) {
+        const P = [];
+        for (let s = Math.max(hole.fwStart || 0, 12); s < L - 22; s += 4) { const q = hole.pointAtS(s), off = Math.max(hole.fwHalf(s), 10) + ropeGap + 6.5, x = q.x + q.nx * off * side, z = q.z + q.nz * off * side; hole.centerInfo(x, z, ci); P.push({ x, z, ok: hole.surface(x, z) === S.ROUGH && ci.d < hole.obDist - 3 && !hole.treesNear(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < (t.trunkR || 0.3) + 1.0) }); }
+        const good = P.filter((q) => q.ok).length; if (!best || good > best.good) best = { P, good, side };
+      }
+      // runs of good points, at least 24 m long
+      let run = [];
+      for (const q of best.P.concat([{ ok: false }])) { if (q.ok) run.push([q.x, q.z]); else { if (run.length >= 7) path.push(run); run = []; } }
+      // walkers: about 8% of the gallery (at most 40), some on the path
+      const nW = nWalk;
+      for (let k = 0, t = 0; k < nW && path.length && t < nW * 6; t++) {
+        const seg = path[Math.floor(rnd() * path.length)], u = rnd() * (seg.length - 1), i = Math.floor(u), f = u - i, a = seg[i], b = seg[Math.min(i + 1, seg.length - 1)];
+        const x = a[0] + (b[0] - a[0]) * f + (rnd() - 0.5) * 1.4, z = a[1] + (b[1] - a[1]) * f + (rnd() - 0.5) * 1.4;
+        if (near(x, z)) continue;
+        const p = person(x, z, 0, 'walk', STYLE.walk, 0); p.walk = { seg, u, dir: rnd() < 0.5 ? -1 : 1, v: 1.05 + rnd() * 0.4, side: (rnd() - 0.5) * 1.4, wait: 0 }; k++;
       }
     }
     // shuffle once, so a lower drawn count thins the whole gallery evenly (SPEC section 3)
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
+    out.chairs = chairs; out.path = path;
     return out;
   }
   // ropes on thin stakes every 6 m at 0.75 m, sagging between; broken at water, sand, greens and the walkway gaps
@@ -7983,14 +8072,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     _pc.setHex(p.shirt); A.iCol1.setXYZ(i, _pc.r, _pc.g, _pc.b);
     _pc.setHex(p.pants); A.iCol2.setXYZ(i, _pc.r, _pc.g, _pc.b);
     _pc.setHex(p.hatC); A.iCol3.setXYZ(i, _pc.r, _pc.g, _pc.b);
-    A.iMisc.setXYZW(i, p.seed, p.w, p.belly, p.hat); A.iMisc2.setXYZW(i, p.shorts, p.shoe, 0, 0);
+    A.iMisc.setXYZW(i, p.seed, p.w, p.belly, p.hat); A.iMisc2.setXYZW(i, p.shorts, p.shoe, p.soc || 0, p.style || 0);
     if (p.act) A.iAct.setXYZ(i, p.act[0], p.act[1], p.act[2]); else A.iAct.setXYZ(i, 0, 0, 0);
   }
   function patronDirty(m) { const A = m.geometry.attributes; m.instanceMatrix.needsUpdate = true; for (const k of ['iCol0', 'iCol1', 'iCol2', 'iCol3', 'iMisc', 'iMisc2', 'iAct']) A[k].needsUpdate = true; }
 
   // called by buildWorld, before the course is painted (the patrons' soft shadows go into the ground)
   function makeCrowd(hole, group, shadows) {
-    CR.list = []; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
+    CR.list = []; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.paths = null; CR.walk = []; CR.nearSlot = new Map(); CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
     CROWD_U.uRA.value.x = -1; CROWD_U.uRB.value.x = -1; CROWD_U.uHush.value = 0; CROWD_U.uBall.value.w = 0; CR.ballW = 0; CR.hushT = 0;
     const size = crowdSizeFor(G.def, hole); CR.size = size;
     if (!size || crowdTier() <= 0) { setCrowdBed(); return; }
@@ -8001,9 +8090,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!L.length) { setCrowdBed(); return; }
     for (const p of L) {
       _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); _ps.set(p.h, p.h, p.h); p.m = new THREE.Matrix4().compose(_pv.set(p.x, p.y, p.z), _pq, _ps);
-      shadows.push({ x: p.x, z: p.z, h: 0.95 * p.h, r: 0.24 * p.w, e: 0.55, t: 0 });
+      if (!p.walk) shadows.push({ x: p.x, z: p.z, h: (p.style === STYLE.seated ? 0.6 : 0.95) * p.h, r: 0.24 * p.w, e: 0.55, t: 0 });
     }
-    CR.list = L; CR.n = L.length;
+    CR.list = L; CR.n = L.length; CR.paths = L.path; CR.walk = [];
+    L.forEach((p, i) => { if (p.walk) CR.walk.push(i); });
+    if (L.chairs.length) {
+      const ch = new THREE.InstancedMesh(GEO.chair, matInst, L.chairs.length); ch.frustumCulled = false;
+      L.chairs.forEach((c, i) => { _obj.position.set(c.x, c.y, c.z); _obj.rotation.set(0, c.yaw, 0); _obj.scale.set(1, 1, 1); _obj.updateMatrix(); ch.setMatrixAt(i, _obj.matrix); ch.setColorAt(i, tmpC.setHex(i % 3 ? 0x3d6b4c : 0x23365a)); });
+      group.add(ch);
+    }
     const far = patronMesh(PAT.far, L.length, matPatronFar), near = patronMesh(PAT.near, 64, matPatronNear);
     L.forEach((p, i) => patronWrite(far, i, p)); patronDirty(far);
     CR.far = far; CR.near = near; group.add(far); group.add(near);
@@ -8030,7 +8125,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (let i = 0; i < CR.drawN; i++) { const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d < 2025) cand.push([d, i]); }
     cand.sort((a, b) => a[0] - b[0]);
     const k = Math.min(cap, cand.length); CR.nearIdx = [];
-    for (let j = 0; j < k; j++) { const i = cand[j][1]; CR.nearIdx.push(i); patronWrite(near, j, CR.list[i], CR.fixed.get(i)); }
+    CR.nearSlot = new Map();
+    for (let j = 0; j < k; j++) { const i = cand[j][1]; CR.nearIdx.push(i); CR.nearSlot.set(i, j); patronWrite(near, j, CR.list[i], CR.fixed.get(i)); }
     near.count = k; patronDirty(near);
     const R = k < cand.length ? Math.sqrt((cand[k - 1][0] + cand[k][0]) / 2) : 45;
     matPatronFar.userData.uNear.value.set(c.x, c.z, k ? R : 0, 1);
@@ -8045,7 +8141,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     CR.fixed.clear();
     for (let i = 0; i < CR.drawN; i++) {
       const p = CR.list[i], ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez);
-      if (d > 20) continue;
+      if (d > 20 || p.walk) continue;
       const along = ex * dx + ez * dz, perp = Math.abs(ex * dz - ez * dx);
       if (along > -0.5 && along < back && perp < 1.4) { _ps.set(0.0001, 0.0001, 0.0001); _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); CR.fixed.set(i, new THREE.Matrix4().compose(_pv.set(p.x, p.y, p.z), _pq, _ps)); }
       else if (d < 3.5) { const k = 3.5 / Math.max(d, 0.01); _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); _ps.set(p.h, p.h, p.h); CR.fixed.set(i, new THREE.Matrix4().compose(_pv.set(b.x + ex * k, G.hole.height(b.x + ex * k, b.z + ez * k) - 0.03, b.z + ez * k), _pq, _ps)); }
@@ -8142,8 +8238,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!CR.far) return;
     pBeg('crowd');
     const m = G.mode, atRest = m === 'aim' || m === 'swing' || m === 'impact';
-    const hushOn = atRest || (m === 'flight' && G.time - CR.contactT < 0.3);
-    const U = CROWD_U.uHush; U.value = clamp(U.value + (hushOn ? dt / 0.6 : -dt / 0.3), 0, 1);
+    // round 17.1: the whole gallery hushes for the swing; at address only those within 40 m of the ball watch you
+    const hushOn = m === 'swing' || m === 'impact' || (m === 'flight' && G.time - CR.contactT < 0.3);
+    const U = CROWD_U.uHush; U.value = clamp(U.value + (hushOn ? dt / 0.35 : -dt / 0.3), 0, 1);
+    const UA = CROWD_U.uAim.value; UA.w = clamp(UA.w + (atRest ? dt / 0.8 : -dt / 0.5), 0, 1); UA.x = G.ball.x; UA.y = G.ball.z; UA.z = 40;
+    stepWalkers(dt);
     const tracking = m === 'flight' || (m === 'settle' && G.timer > 0.6);
     CR.ballW = clamp(CR.ballW + (tracking ? dt / 0.3 : -dt / 0.8), 0, 1);
     const bv = CROWD_U.uBall.value; bv.set(G.ip.x != null ? ballMesh.position.x : G.ball.x, ballMesh.position.y, ballMesh.position.z, CR.ballW);
@@ -8172,6 +8271,37 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (CR.far) { crowdCount(); if (!CR.drawN) CR.near.count = 0; setCrowdBed(); return; }
     if (save.settings.crowd === 'off' || !G.hole || !world.group) return;
     makeCrowd(G.hole, world.group, []); renderer.compile(scene, camera);
+  }
+  // round 17.1: walkers stroll the gallery path, stop and watch when you address the ball near them or the ball is in the air,
+  // and turn back at the path's ends after a short wait
+  const _wm = new THREE.Matrix4();
+  function stepWalkers(dt) {
+    if (!CR.walk.length || !CR.far) return;
+    const U = CROWD_U, ax = U.uAim.value.x, az = U.uAim.value.y, b = G.ball;
+    let dirtyF = false, dirtyN = false;
+    for (const i of CR.walk) {
+      if (i >= CR.drawN) continue;
+      const p = CR.list[i], w = p.walk, seg = w.seg;
+      const aimW = U.uAim.value.w * (1 - E.smoothstep(24, 40, Math.hypot(p.x - ax, p.z - az)));
+      const att = Math.max(U.uHush.value, aimW, U.uBall.value.w), go = 1 - att;
+      if (w.wait > 0) { w.wait -= dt; if (w.wait <= 0) w.dir = -w.dir; continue; }
+      if (go < 0.02) continue;
+      const i0 = Math.floor(w.u), a = seg[i0], c = seg[Math.min(i0 + 1, seg.length - 1)], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      w.u += w.dir * w.v * go * dt / L;
+      if (w.u <= 0 || w.u >= seg.length - 1) { w.u = clamp(w.u, 0, seg.length - 1.001); w.wait = 1 + Math.random() * 3; }
+      const j = Math.floor(w.u), f = w.u - j, q0 = seg[j], q1 = seg[Math.min(j + 1, seg.length - 1)];
+      const dx = q1[0] - q0[0], dz = q1[1] - q0[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l;
+      p.x = q0[0] + dx * f + nx * w.side; p.z = q0[1] + dz * f + nz * w.side; p.y = G.hole.height(p.x, p.z) - 0.03;
+      p.yaw = Math.atan2(dx * w.dir, dz * w.dir);
+      // never in the camera's line at address
+      const ex = p.x - b.x, ez = p.z - b.z, yx = -Math.sin(addrYaw()), yz = -Math.cos(addrYaw()), al = ex * yx + ez * yz, pe = Math.abs(ex * yz - ez * yx);
+      const hide = G.mode !== 'flight' && al > -0.5 && al < 13 && pe < 1.4;
+      _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); const k = hide ? 0.0001 : p.h; _ps.set(k, k, k); p.m.compose(_pv.set(p.x, p.y, p.z), _pq, _ps);
+      CR.far.setMatrixAt(i, p.m); dirtyF = true;
+      const sl = CR.nearSlot.get(i); if (sl != null) { CR.near.setMatrixAt(sl, p.m); dirtyN = true; }
+    }
+    if (dirtyF) CR.far.instanceMatrix.needsUpdate = true;
+    if (dirtyN) CR.near.instanceMatrix.needsUpdate = true;
   }
   function crowdHoleStart() { CR.pace.t = 0; CR.pace.n = 0; CR.pace.sum = 0; CR.pace.slow = 0; CR.roarT = 0; Bub.holeStart(); }
 
