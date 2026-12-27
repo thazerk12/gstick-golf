@@ -1,7 +1,7 @@
-// G$tick Golf service worker. Build 8de58ab424.
+// G$tick Golf service worker. Build f732152ec1.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
-const CORE = 'gstick-core-8de58ab424', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
+const CORE = 'gstick-core-f732152ec1', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
 const FILES = ["./", "./index.html", "./three.min.js", "./manifest.webmanifest", "./augusta.js", "./sounds.js", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./splash/splash-1179x2556.png", "./splash/splash-1206x2622.png", "./splash/splash-1320x2868.png", "./fonts/dancing-script-700.woff2", "./fonts/pacifico-400.woff2"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
@@ -22,8 +22,8 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
     return;
   }
-  // round 11: a real course's file: cached the first time it's played, by its versioned address; older versions are dropped
-  if (u.origin === self.location.origin && u.pathname.includes('/courses/') && u.pathname.endsWith('.js')) {
+  // round 11: a real course's file (round 18: and its scenery file): cached the first time it's played, by its versioned address; older versions are dropped
+  if (u.origin === self.location.origin && (u.pathname.includes('/courses/') || u.pathname.includes('/scenery/')) && u.pathname.endsWith('.js')) {
     e.respondWith(caches.open(COURSES).then((c) => c.match(r).then((m) => m || fetch(r).then((res) => {
       if (res.ok) { c.put(r, res.clone()); c.keys().then((ks) => ks.forEach((k) => { const ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) c.delete(k); })); }
       return res;

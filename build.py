@@ -27,6 +27,11 @@ COURSE_DIR = 'courses'
 courses = sorted(f for f in os.listdir(COURSE_DIR) if f.endswith('.js')) if os.path.isdir(COURSE_DIR) else []
 course_ver = {f: hashlib.sha1(open(os.path.join(COURSE_DIR, f), 'rb').read()).hexdigest()[:10] for f in courses}
 course_files = '<script>window.COURSE_FILES = ' + json.dumps({f[:-3]: f'{COURSE_DIR}/{f}?v={course_ver[f]}' for f in courses}) + ';</script>'
+# round 18: each real course's scenery (scenery/<key>.js: buildings, paths, trees' species, the flyover...), loaded with its course
+SCN_DIR = 'scenery'
+scen = sorted(f for f in os.listdir(SCN_DIR) if f.endswith('.js')) if os.path.isdir(SCN_DIR) else []
+scen_ver = {f: hashlib.sha1(open(os.path.join(SCN_DIR, f), 'rb').read()).hexdigest()[:10] for f in scen}
+course_files += '<script>window.SCENERY_FILES = ' + json.dumps({f[:-3]: f'{SCN_DIR}/{f}?v={scen_ver[f]}' for f in scen}) + ';</script>'
 
 # claude.ai artifact body
 assert out.count('<!--__DATA__-->') == 1
@@ -112,8 +117,8 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
     return;
   }
-  // round 11: a real course's file: cached the first time it's played, by its versioned address; older versions are dropped
-  if (u.origin === self.location.origin && u.pathname.includes('/courses/') && u.pathname.endsWith('.js')) {
+  // round 11: a real course's file (round 18: and its scenery file): cached the first time it's played, by its versioned address; older versions are dropped
+  if (u.origin === self.location.origin && (u.pathname.includes('/courses/') || u.pathname.includes('/scenery/')) && u.pathname.endsWith('.js')) {
     e.respondWith(caches.open(COURSES).then((c) => c.match(r).then((m) => m || fetch(r).then((res) => {
       if (res.ok) { c.put(r, res.clone()); c.keys().then((ks) => ks.forEach((k) => { const ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) c.delete(k); })); }
       return res;

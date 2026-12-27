@@ -217,6 +217,13 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .screen.dim { background: rgba(8, 15, 11, 0.8); }
 .panel { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* build label (round 5): bump it every round */
+/* round 18: the course flyover's caption (a lower third) and its Skip button */
+#flyCap { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity 0.5s, transform 0.5s; text-align: left; }
+#flyCap.on { opacity: 1; transform: none; }
+#flyCap .fc-t { display: inline-block; background: var(--cream); color: var(--green); font-family: var(--f-body); font-weight: 800; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+#flyCap.big .fc-t { font-size: 26px; padding: 10px 14px; }
+#flyCap .fc-s { margin-top: 6px; color: var(--cream); font-family: var(--f-body); font-weight: 600; font-size: 13px; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+#btnSkip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: max(14px, env(safe-area-inset-right, 0px)); background: rgba(31,58,42,0.72); color: var(--cream); border: 0; border-radius: 18px; padding: 8px 16px; font-family: var(--f-body); font-weight: 700; font-size: 14px; }
 #verLabel { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); font-family: var(--f-body); font-size: 11px; font-weight: 600; color: var(--cream2); pointer-events: none; }
 @media (min-width: 760px) { .panel { margin-left: clamp(0px, 6vw, 96px); } }
 .panel.wide { max-width: 860px; }
@@ -739,6 +746,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   <div id="banner"><div class="card tcard"><div class="q brandtxt" id="bW"></div><div class="d" id="bS"></div></div></div>
 
   <!-- MENU (round 14.1: the clubhouse window) -->
+  <div id="flyCap"><div class="fc-t" id="flyT"></div><div class="fc-s" id="flyS"></div></div>
+  <button id="btnSkip" hidden>Skip</button>
   <div class="screen" id="scrMenu" hidden>
     <div class="cm">
       <div class="cm-top">
@@ -791,7 +800,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 17.2</div>
+    <div id="verLabel">Round 18</div>
   </div>
 
   <!-- TOUR -->
@@ -921,6 +930,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="pPerf">Perf <i id="pPerfV">Off</i></button>
         <button class="tog" id="pCrowd">Crowd <i id="pCrowdV">Full</i></button>
         <button class="tog" id="pChat">Patron chatter <i id="pChatV">Crowd cam</i></button>
+        <button class="tog" id="pScen">Scenery <i id="pScenV">Full</i></button>
+        <button class="tog" id="pFly">Course flyover <i id="pFlyV">On</i></button>
       </div>
       <pre class="sizeinfo num" id="sizeInfo" hidden></pre>
     </div>
@@ -933,7 +944,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=fd0dc835d1", "cypress-point": "scenery/cypress-point.js?v=00064f315d", "franklin-bridge": "scenery/franklin-bridge.js?v=889839f1b7", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=9b789f1f72", "legends-north": "scenery/legends-north.js?v=f952d62d14", "legends-south": "scenery/legends-south.js?v=467f1cafe9", "little-course": "scenery/little-course.js?v=1fa2d2230b", "old-course": "scenery/old-course.js?v=918f34a70e", "pebble-beach": "scenery/pebble-beach.js?v=92d2379844", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=2109d8b67d", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=ddc893de19", "sage-valley": "scenery/sage-valley.js?v=00e0438bc3", "santaluz": "scenery/santaluz.js?v=27c454f989", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=e8c3800241", "torrey-north": "scenery/torrey-north.js?v=cde52a614f", "torrey-south": "scenery/torrey-south.js?v=a03b59ad24"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -1482,8 +1493,99 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     }
     return inside ? -Math.sqrt(best) : Math.sqrt(best);
   }
+  // round 18: a course's scenery file (scenery/<key>.js, window.CourseScenery[key]) changes the real course's data once per load:
+  // its hole edits (added trees and bunkers, removed trees), survey "trees" that are really roofs (inside a building or a
+  // footprint) dropped, and every tree given a kit (its species' model) by the file's rules, first match wins, the share drawn
+  // from a hash of the tree's place. Map frame: e east, n north, metres. The kit decides the collision shape (kitShape)
+  const scenery = (key) => (root.CourseScenery && root.CourseScenery[key]) || null;
+  const KITS = ['oak-round', 'sycamore', 'magnolia', 'flowering', 'willow', 'cedar-column', 'pine-cone', 'pine-tall', 'monterey-pine', 'cypress-windswept',
+    'torrey-pine', 'live-oak', 'eucalyptus', 'tea-tree', 'palm-sabal', 'palm-royal', 'palm-coconut', 'palm-fan', 'gorse', 'shrub'];
+  function mapPoly(a, k) {   // a flat [e, n, ...] list (k: its unit in m) as an sdPoly outline
+    const p = new Float32Array(a.length); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < a.length; i += 2) { const x = p[i] = a[i] * k, z = p[i + 1] = a[i + 1] * k; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    return { p, x0, x1, z0, z1 };
+  }
+  function boxPoly(s, extra) {   // a structure's rotated box (w across, d deep) as an outline
+    const r = (s.rot || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r), w = (s.w || 10) / 2 + (extra || 0), d = (s.d || 10) / 2 + (extra || 0), o = [];
+    for (const [u, v] of [[-w, -d], [w, -d], [w, d], [-w, d]]) o.push(s.e + u * c + v * sn, s.n - u * sn + v * c);
+    return mapPoly(o, 1);
+  }
+  function sceneryApply(R, key) {
+    const SC = scenery(key);
+    if (R.scFor === SC && R.trees2) return R;
+    R.scFor = SC; const D = R.d;
+    let trees = R.trees.slice(); const bunkers = D.bunkers.slice();
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
+      const H = SC.holeEdits[h];
+      for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2]);
+      for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
+    }
+    const blds = [];
+    if (SC) for (const s of SC.structures || []) {
+      if (s.kind === 'footprint' && s.p && s.p.length >= 6) blds.push(mapPoly(s.p, 1));
+      else if ((s.kind === 'building' || s.kind === 'shelter' || s.kind === 'grandstand') && s.e != null) {
+        blds.push(boxPoly(s, 0.5));
+        for (const W of s.wings || []) { const r = (s.rot || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r); blds.push(boxPoly({ e: s.e + W.dx * c + W.dz * sn, n: s.n - W.dx * sn + W.dz * c, w: W.w, d: W.d, rot: s.rot }, 0.5)); }
+      }
+    }
+    if (blds.length) trees = trees.filter((t) => { for (const P of blds) if (sdPoly(P, t[0], t[1], 0) < 0) return false; return true; });
+    const rules = (SC && SC.trees) || [], kit = new Array(trees.length), rule = new Int16Array(trees.length).fill(-1);
+    if (rules.length) {
+      const water = D.water.map((w) => mapPoly(w.p, 0.1)), woods = D.woods.map((w) => mapPoly(w, 0.1));
+      const sPts = SC.structures ? SC.structures.filter((s) => s.kind === 'building' || s.kind === 'footprint' || s.kind === 'shelter').map((s) => (s.p ? [s.p[0], s.p[1]] : [s.e, s.n])) : [];
+      const lines = D.holes.map((H) => H.line);
+      const lineD = (L, e, n) => { let b = 1e18; for (let i = 0; i + 3 < L.length; i += 2) { const ax = L[i], az = L[i + 1], dx = L[i + 2] - ax, dz = L[i + 3] - az, l2 = dx * dx + dz * dz || 1; let t = ((e - ax) * dx + (n - az) * dz) / l2; t = clamp(t, 0, 1); const qx = e - ax - t * dx, qz = n - az - t * dz; b = Math.min(b, qx * qx + qz * qz); } return Math.sqrt(b); };
+      const g = R.g, gh = (e, n) => splineH(g, e, n);
+      for (let i = 0; i < trees.length; i++) {
+        const [e, n, h, r] = trees[i]; let wd = null;
+        const wDist = () => { if (wd == null) { wd = 1e9; for (const P of water) wd = Math.min(wd, sdPoly(P, e, n, 400)); } return wd; };
+        for (let k = 0; k < rules.length; k++) {
+          const Q = rules[k], w = Q.when || {};
+          if (w.hMin != null && h < w.hMin || w.hMax != null && h > w.hMax || w.rMin != null && r < w.rMin || w.rMax != null && r > w.rMax) continue;
+          const ratio = h / Math.max(0.3, 2 * r);
+          if (w.ratioMin != null && ratio < w.ratioMin || w.ratioMax != null && ratio > w.ratioMax) continue;
+          if (w.nearWater != null && wDist() > w.nearWater || w.farWater != null && wDist() < w.farWater) continue;
+          if (w.inWoods != null) { let inn = false; for (const P of woods) if (sdPoly(P, e, n, 0) < 0) { inn = true; break; } if (inn !== !!w.inWoods) continue; }
+          if (w.near && Math.hypot(e - w.near.e, n - w.near.n) > w.near.r) continue;
+          if (w.holes) { let ok = false; for (const hn of w.holes) { const L = lines[hn - 1]; if (L && lineD(L, e, n) < 120) { ok = true; break; } } if (!ok) continue; }
+          if (w.nearStructure != null) { let ok = false; for (const q of sPts) if (Math.abs(q[0] - e) < w.nearStructure + 40 && Math.abs(q[1] - n) < w.nearStructure + 40 && Math.hypot(q[0] - e, q[1] - n) < w.nearStructure + 15) { ok = true; break; } if (!ok) continue; }
+          if (w.seaSide != null) { let ok = false; for (let a = 0; a < 8 && !ok; a++) for (const f of [0.5, 1]) if (gh(e + Math.cos(a * 0.785) * w.seaSide * f, n + Math.sin(a * 0.785) * w.seaSide * f) < 3) { ok = true; break; } if (!ok) continue; }
+          if (Q.share != null && Q.share < 1 && hash01(e * 1.37 + k * 17.1, n * 0.91 - k * 5.3) >= Q.share) continue;
+          kit[i] = KITS.indexOf(Q.kit) >= 0 ? Q.kit : 'oak-round'; rule[i] = k; break;
+        }
+      }
+    }
+    R.trees2 = trees; R.kit = kit; R.rule = rule; R.bunkers = bunkers;
+    return R;
+  }
+  // round 18: a kit's crown from the survey's height h, crown radius r and lowest branch `base` (m): a sphere (ey 1), a flattened
+  // sphere (ey < 1) or a cone ('pine'), so a ball bounces off what is drawn. Without a kit: the round 8 rule (tall ones are pines)
+  function kitShape(kit, x, z, h, r, base) {
+    const ball = (cr, ey, trunkR) => ({ x, z, kind: 'round', kit, ey, trunkR, cr, cy: h - cr * ey, trunkH: Math.max(0.6, h - cr * ey * 1.7) });
+    const cone = (cr, trunkR) => ({ x, z, kind: 'pine', kit, trunkH: base, trunkR, cy: (base + h) / 2, cr, ch: h - base });
+    switch (kit) {
+      case 'cedar-column': return cone(Math.min(r, h * 0.2 + 0.6, 3.2), clamp(h * 0.012, 0.12, 0.3));
+      case 'pine-cone': return cone(Math.min(r, 5, h * 0.34), clamp(h * 0.012, 0.15, 0.4));
+      case 'pine-tall': { const cr = Math.min(r, h * 0.24, 5); return ball(cr, 0.75, clamp(h * 0.011, 0.15, 0.35)); }
+      case 'live-oak': case 'cypress-windswept': case 'torrey-pine': return ball(Math.min(r * 1.05, h * 0.75, 11), 0.55, 0.32);
+      case 'tea-tree': return ball(Math.min(r, h * 0.7, 6), 0.6, 0.18);
+      case 'eucalyptus': return ball(Math.min(r, h * 0.33, 7), 0.95, 0.26);
+      case 'monterey-pine': return ball(Math.min(r, h * 0.42, 8), 0.8, 0.3);
+      case 'palm-sabal': case 'palm-royal': case 'palm-coconut': case 'palm-fan': { const cr = Math.min(r, kit === 'palm-fan' ? 2 : 3.4, h * 0.28); return ball(cr, 0.5, kit === 'palm-royal' ? 0.24 : 0.18); }
+      case 'gorse': case 'shrub': { const hh = Math.min(h, 4.5), cr = Math.min(r, Math.max(1, hh * 0.9)); return { x, z, kind: 'round', kit, ey: Math.min(1, hh / (2 * cr) + 0.1), trunkR: 0, cr, cy: Math.min(1, hh / (2 * cr) + 0.1) * cr, trunkH: 0 }; }
+      case undefined: case null: break;
+      default: {   // round 18: broadleaves: the crown fills from the lowest branch (at least a quarter of the way up) to the top
+        const b0 = clamp(base, h * 0.22, h * 0.45), vr = (h - b0) / 2, cr = Math.min(r, h * 0.6, 12), ey = clamp(vr / Math.max(0.5, cr), 0.7, 1.45);
+        return { x, z, kind: 'round', kit, ey, trunkR: clamp(h * 0.016, 0.16, 0.45), cr, cy: h - cr * ey, trunkH: Math.max(0.6, h - cr * ey * 1.7) };
+      }
+    }
+    const pine = h > 13 || h > r * 4;   // the survey has no species: tall ones are drawn as pines
+    return pine ? { x, z, kind: 'pine', trunkH: base, trunkR: clamp(h * 0.012, 0.15, 0.4), cy: (base + h) / 2, cr: Math.min(r, 5), ch: h - base }
+      : { x, z, kind: 'round', trunkH: Math.max(0.6, h - 1.7 * Math.min(r, h * 0.42)), trunkR: 0.2, cr: Math.min(r, h * 0.42), cy: h - Math.min(r, h * 0.42) };
+  }
   function realHole(cfg) {
-    const R = realLoad(cfg.course), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
+    const R = sceneryApply(realLoad(cfg.course), COURSES[cfg.course].key), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
     const oE = H.line[0], oN = H.line[1];
     const i1 = Math.min(24, H.line.length - 2); let fE = H.line[i1] - oE, fN = H.line[i1 + 1] - oN; { const l = Math.hypot(fE, fN); fE /= l; fN /= l; }
     const X = (e, n) => -(e - oE) * fN + (n - oN) * fE, Z = (e, n) => (e - oE) * fE + (n - oN) * fN;
@@ -1509,7 +1611,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     };
     const inView = (P) => P.x1 > bounds.minX && P.x0 < bounds.maxX && P.z1 > bounds.minZ && P.z0 < bounds.maxZ;
     const list = (a) => a.map(poly).filter(inView);
-    const fair = list(D.fair), fairHoles = list(D.fairHoles), tees = list(D.tees), sand = list(D.bunkers), woods = list(D.woods);
+    const fair = list(D.fair), fairHoles = list(D.fairHoles), tees = list(D.tees), sand = list(R.bunkers), woods = list(D.woods);   // round 18: R.bunkers (a scenery file can add some)
     // every other hole's green in view is cut turf here, not a putting surface
     const others = list(D.greens.filter((_, i) => i !== cfg.index).concat(D.others)), own = H.fair.map((i) => poly(D.fair[i]));
     const GP = poly(D.greens[cfg.index]), green = { x: pts[N].x, z: pts[N].z };
@@ -1615,14 +1717,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
     // trees: every crown the survey found near the hole, at its real place, height, width and lowest branch
     let cleared = 0; const trees = [], treeGrid = new Map(), tcell = 12;
-    for (const [e, n, h, r, base] of R.trees) {
+    for (let ti = 0; ti < R.trees2.length; ti++) {
+      const [e, n, h, r, base] = R.trees2[ti];
       const x = X(e, n), z = Z(e, n);
       if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
       // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
       centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
-      const pine = h > 13 || h > r * 4;   // the survey has no species: tall ones are drawn as pines
-      const t = pine ? { x, z, kind: 'pine', trunkH: base, trunkR: clamp(h * 0.012, 0.15, 0.4), cy: (base + h) / 2, cr: Math.min(r, 5), ch: h - base }
-        : { x, z, kind: 'round', trunkH: Math.max(0.6, h - 1.7 * Math.min(r, h * 0.42)), trunkR: 0.2, cr: Math.min(r, h * 0.42), cy: h - Math.min(r, h * 0.42) };
+      const t = kitShape(R.kit[ti], x, z, h, r, base);   // round 18: the kit's shape (the round 8 rule without a scenery file)
+      t.rule = R.rule[ti]; t.h = h; t.e = e; t.n = n;
       t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
       const key = Math.floor(x / tcell) + ',' + Math.floor(z / tcell); let a = treeGrid.get(key); if (!a) treeGrid.set(key, a = []); a.push(t);
     }
@@ -1635,7 +1737,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     return {
       cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
-      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap },   // round 11: toMap (hole frame to the data's map frame) for the coastline
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN } },   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
@@ -1897,11 +1999,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         nx = ux / l; ny = k / l; nz = uz / l;
         px = t.x + ux * (cr + 0.02); py = this.y; pz = t.z + uz * (cr + 0.02);
       } else {
-        const ddy = this.y - (t.y + t.cy), d2 = dx * dx + ddy * ddy + dz * dz;
+        const ey = t.ey || 1, ddy = (this.y - (t.y + t.cy)) / ey, d2 = dx * dx + ddy * ddy + dz * dz;   // round 18: ey < 1, a flattened crown
         if (d2 >= cr * cr) continue;
-        const d = Math.sqrt(d2) || 1;
-        nx = dx / d; ny = ddy / d; nz = dz / d;
-        px = t.x + nx * (cr + 0.02); py = t.y + t.cy + ny * (cr + 0.02); pz = t.z + nz * (cr + 0.02);
+        const d = Math.sqrt(d2) || 1, ux = dx / d, uy = ddy / d, uz = dz / d, gl = Math.sqrt(ux * ux + uy * uy / (ey * ey) + uz * uz) || 1;
+        nx = ux / gl; ny = uy / ey / gl; nz = uz / gl;
+        px = t.x + ux * (cr + 0.02); py = t.y + t.cy + uy * (cr + 0.02) * ey; pz = t.z + uz * (cr + 0.02);
       }
       const vn = this.vx * nx + this.vy * ny + this.vz * nz;
       if (vn >= 0) continue;   // already on its way out
@@ -2186,6 +2288,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
+    // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
+    realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
+    realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
     ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
@@ -3342,7 +3447,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return {
       coins: 0, upg: { power: 0, control: 0, spin: 0 }, events: {}, daily: {},
       stats: { rounds: 0, hio: 0, eagles: 0, birdies: 0, longest: 0 },
-      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam' }, round: null, seenHow: false,
+      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam', scenery: 'full', flyover: true }, round: null, seenHow: false,
       crowdSeen: [],   // round 17: the last 120 patron lines shown, skipped next round
       eq: null,   // round 14: the bag (bag.js); migratedV2 is set once the old upgrades have become coins
     };
@@ -3864,6 +3969,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const matLeaf = new THREE.MeshLambertMaterial({ vertexColors: true }); addSway(matLeaf, 1.0, 0.016);
   const matPine = new THREE.MeshLambertMaterial({ vertexColors: true }); addSway(matPine, 0.0, 0.026);
   const matShrub = new THREE.MeshLambertMaterial({ vertexColors: true }); addSway(matShrub, 0.7, 0.02);
+  const matPalm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); addSway(matPalm, 0.6, 0.03);   // round 18: fronds are single sheets
   const matWood = new THREE.MeshLambertMaterial({ vertexColors: true });
   // slope grid (round 5): ribbons a fixed number of CSS px wide, built from segment ends (position, other end, side)
   const matGrid = new THREE.ShaderMaterial({
@@ -4045,8 +4151,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       P.push({ g: 'rock' + Math.floor(rnd() * 2), x, y: y - s * 0.22, z, ry, sx: s, sy: s, sz: s, c: pick(th.rock), v: 0.1 });
       SH.push({ x, z, h: s * 0.2, r: s * 0.95, e: s * 0.2, t: 0 });
     };
+    const S18 = hole.real ? sceneryOf(hole) : null;
     for (const t of hole.trees) {
       const ry = t.rnd * 6.283;
+      if (t.kit) { kitTree(P, SH, t, th, S18, rnd); continue; }   // round 18: the tree's species (its kit)
       if (t.kind === 'round') canopyTree(t.x, t.z, t.y, t.cy, t.cr, t.trunkR, ry, th.leaves);
       else if (t.kind === 'pine') pineTree(t.x, t.z, t.y, t.trunkH, t.ch, t.cr, t.trunkR, ry);
       else if (t.kind === 'shrub') shrub(t.x, t.z, t.y, t.cr, ry, rnd() < 0.3 && th.flower.length ? th.flower : th.shrub);
@@ -4103,6 +4211,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return { list: P, shadows: SH };
   }
 
+  const _vq = new THREE.Quaternion(), _vUp = new THREE.Vector3(0, 1, 0), _vD = new THREE.Vector3();
   function buildVegetation(P, group) {
     const by = {};
     for (const p of P) (by[p.g] = by[p.g] || []).push(p);
@@ -4113,12 +4222,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       else if (k.startsWith('canopy')) { geo = TPL.canopy[+k.slice(6)]; mat = matLeaf; }
       else if (k.startsWith('pine')) { geo = TPL.pine[+k.slice(4)]; mat = matPine; }
       else if (k.startsWith('shrub')) { geo = TPL.shrub[+k.slice(5)]; mat = matShrub; }
+      else if (k[0] === 'K') { const [kit, vi] = k.slice(1).split('|'); geo = (KIT_TPL[kit] || TPL.canopy)[+vi]; mat = PINEKITS[kit] ? matPine : kit === 'gorse' || kit === 'shrub' ? matShrub : PALMS[kit] ? matPalm : matLeaf; }   // round 18
+      else if (k === 'Xbloom') { geo = KIT_EXTRA.bloom; mat = matLeaf; }
+      else if (k === 'Xmoss') { geo = KIT_EXTRA.moss; mat = matLeaf; }
+      else if (k === 'trunkPalm') { geo = KIT_EXTRA.trunkPalm; mat = matWood; }
       else if (k === 'cactus') { geo = TPL.cactus; mat = matWood; }
       else { geo = TPL.rock[+k.slice(4)]; mat = matWood; }
       const m = new THREE.InstancedMesh(geo, mat, arr.length);
       m.frustumCulled = false;
       arr.forEach((p, i) => {
-        _obj.position.set(p.x, p.y, p.z); _obj.rotation.set(0, p.ry, 0); _obj.scale.set(p.sx, p.sy, p.sz); _obj.updateMatrix();
+        _obj.position.set(p.x, p.y, p.z); _obj.rotation.set(0, p.ry, 0); _obj.scale.set(p.sx, p.sy, p.sz);
+        if (p.tx || p.tz) { _vq.setFromUnitVectors(_vUp, _vD.set(p.tx, Math.sqrt(Math.max(0.2, 1 - p.tx * p.tx - p.tz * p.tz)), p.tz)); _obj.quaternion.premultiply(_vq); }   // round 18: a leaning trunk
+        _obj.updateMatrix();
         m.setMatrixAt(i, _obj.matrix);
         tmpC.setHex(p.c).multiplyScalar(1 - p.v + Math.random() * p.v * 2);
         m.setColorAt(i, tmpC);
@@ -4173,6 +4288,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const stripes = (w, a) => { g.fillStyle = a; const s1 = hole.len + 60; for (let o = -hole.obDist - 40; o < hole.obDist + 40; o += w * 2) { pathBand(-60, s1, () => o, () => o + w, 6); g.fill(); } };
     g.lineJoin = 'round';
     g.fillStyle = css(th.rough); g.fillRect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
+    // round 18: the native band (fescue, pine straw, scrub, heath...) from the scenery file, from `from` m off the line of play out
+    const SN = sceneryOf(hole) && sceneryOf(hole).native;
+    if (SN && SN.colour) { const f0 = SN.from || 40, f1 = SN.to || hole.obDist + 40; g.fillStyle = css(nativeC(sceneryOf(hole), th)); for (const sd of [-1, 1]) { pathBand(-60, hole.len + 70, () => sd * f0, () => sd * f1, 6); g.fill(); }
+      if (SN.alt) { g.fillStyle = rgba(hexN(SN.alt), 0.5); for (const sd of [-1, 1]) { pathBand(-60, hole.len + 70, () => sd * (f0 + 12), () => sd * (f0 + 26), 6); g.fill(); } }
+      g.strokeStyle = rgba(th.rough, 0.6); g.lineWidth = 4; for (const sd of [-1, 1]) { pathBand(-60, hole.len + 70, () => sd * f0 - 2, () => sd * f0 + 2, 6); g.fill(); } }
     g.fillStyle = css(th.straw); each(R.woods, (q) => { g.fill(q); stroke(q, 2.5, rgba(th.straw, 0.35)); });
     const water = polyPath(R.water);
     stroke(water, 3, css(th.bank)); g.fillStyle = css(th.bed); g.fill(water);
@@ -4194,6 +4314,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // this hole's own tee keeps the tee colour
     each(R.tees, (q, P) => { const own = P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3; stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
     g.restore();
+    // round 18: the cart paths, roads and ground paint (map frame), drawn in the hole's frame
+    if (hole.real.frame && sceneryOf(hole) && SCN.ready && SCN.key === hole.courseKey) { const q = { x: 0, z: 0 }; paintExtras(g, (e, n) => { map2hole(hole, e, n, q); return [q.x, q.z]; }, 1); }
     // bunkers: grass lip, sand, lip shadow on the sun side
     each(R.sand, (q) => {
       stroke(q, 1.4, 'rgba(40,60,22,0.4)');
@@ -4311,7 +4433,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
 
     // round 17.1: the gallery path at tour events (a cart-path coloured walk 2.6 m wide, behind the rope line)
-    if (CR.hole === hole && CR.paths) for (const P of CR.paths) {
+    if (CR.hole === hole && CR.paths && !CR.pathsCart) for (const P of CR.paths) {   // round 18: not over a real cart path
       g.lineCap = 'round'; g.lineJoin = 'round';
       for (const [wd, col] of [[2.9, 'rgba(150,138,108,0.55)'], [2.5, 'rgba(206,196,170,0.95)']]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0], P[i][1]); g.stroke(); }
     }
@@ -4487,6 +4609,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // distant scenery: a near ring of wooded hills and a far range, both softened by the haze
   function buildBackdrop(hole, th, group, farY) {
     const cx = hole.green.x / 2, cz = hole.green.z / 2;
+    // round 18: with a scenery file the real course round the hole, its buildings and the real land to the horizon stand in for the
+    // flat disc and the made-up hills; only the sea past the coastline and the trees past the survey are added here
+    const S18 = sceneryHole(hole, group, th);
     const R = Math.max(hole.len * 0.55 + 650, 950);
     const nz = E.makeNoise(E.mulberry32(hole.cfg.seed ^ 0x5151));
     const fbm = (a, o) => {
@@ -4505,6 +4630,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const seaDir = (a, r0, r1) => { let k = 0, n = 0; for (let r = r0; r <= r1; r += (r1 - r0) / 4) { n++; if (seaAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)) k++; } return k * 2 > n; };
     // round 13.1: the land's height at a point (the disc below, between its rings), so the trees beyond the course stand on it
     let landAt = () => farY + 2;
+    if (S18) {
+      const C = SCN, F = hole.real.frame;
+      landAt = (x, z) => { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; return C.farMeshH ? C.farMeshH(e, n) : C.ground(e, n); };
+    }
     if (seaAt) {   // the ground round the course: sea at the sea's height, land a little under the lowest ground of the hole
       const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
       const ylAt = (r, x, z) => (r < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3));
@@ -4527,7 +4656,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       g.setIndex(idx); g.computeVertexNormals();
-      group.add(new THREE.Mesh(g, matBack));
+      if (!S18) group.add(new THREE.Mesh(g, matBack)); else g.dispose();
       // the open sea past each coastline: the course's water surface, out to the haze
       for (const [li, L] of (co.lines || []).entries()) {
         const ring = []; for (let k = 0; k < 128; k++) { const a = k / 128 * Math.PI * 2; ring.push([cx + Math.cos(a) * 4800, cz + Math.sin(a) * 4800]); }
@@ -4544,7 +4673,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); sg.setIndex(idx2);
         const sm = new THREE.Mesh(sg, matWater); sm.renderOrder = 2; group.add(sm);
       }
-    } else {
+    } else if (!S18) {
       const N = 64, pos = [cx, farY + 2, cz], cols = [];
       tmpC.setHex(th.far); cols.push(tmpC.r, tmpC.g, tmpC.b);
       for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; pos.push(cx + Math.cos(a) * (R + 400), farY + 2, cz + Math.sin(a) * (R + 400)); cols.push(tmpC.r, tmpC.g, tmpC.b); }
@@ -4601,8 +4730,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
       group.add(new THREE.Mesh(g, matFar));
     };
-    const st = th.style;
-    if (st === 'links') {
+    const st = S18 ? 'scenery18' : th.style;
+    if (st === 'scenery18') { /* round 18: the real land is drawn (farLandBuild) */ }
+    else if (st === 'links') {
       const sea = (a) => Math.cos(a - 0.6) > 0.15;
       ring(R * 0.8, 60, (a) => (sea(a) ? 0 : 10 + fbm(a, 3) * 32), th.hill, th.ridgeTop);
       ring(R, 80, (a) => (sea(a) ? 0 : 25 + fbm(a, 9) * 60), th.hill2, th.hill2);
@@ -4639,7 +4769,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       range(R * 1.15, 23, 120, 265, 1.0, 0x8ba56f, 0x98abb8, 112, 0x78);
       spires(R * 0.74, 380, 22, 42, th.far, 0x74);
     }
-    if (hole.real && th.backTrees) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz);
+    if (hole.real && (th.backTrees || S18)) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18);
   }
   // round 13.1: past the edge of the course the land was bare and flat to the horizon. Clumps of low-poly trees (or, on a links,
   // gorse) are scattered over it, thicker where a noise field says so, out to about 1.2 km: two instanced meshes, a few thousand
@@ -4650,16 +4780,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   };
   SHARED.add(BACK_TPL.blob); SHARED.add(BACK_TPL.cone);
   const matBackTree = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz) {
-    const BT = th.backTrees, b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = Math.min(R * 0.85, 1250);
-    const inHole = (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
+  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18) {
+    const SB = S18 && SCN.S && SCN.S.backTrees, BT0 = th.backTrees || { n: 900, pine: 0.3, h: [10, 18], clump: -0.2 };
+    // round 18: the scenery file's trees past the course (its kits' shares: the cone-shaped ones as cones), only outside the survey
+    const BT = SB ? { n: Math.round((SB.n || BT0.n) * (sceneryLight() ? 0.5 : 1)), h: SB.h || BT0.h, clump: SB.clump != null ? SB.clump : BT0.clump, pine: (SB.kits || []).reduce((a, k) => a + (/cedar|pine-cone|pine-tall/.test(k.kit) ? k.share || 0 : 0), 0) } : BT0;
+    const fol = SB && SB.kits ? [].concat(...SB.kits.map((k) => (k.foliage || []).map((c) => hexN(c)))) : null;
+    const b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = S18 ? 2400 : Math.min(R * 0.85, 1250), F = hole.real.frame;
+    const inHole = S18 ? (x, z) => SCN.GR.inSurvey(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN, -12) : (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
     const P = { blob: [], cone: [] };
     for (let tries = 0, n = 0; tries < BT.n * 6 && n < BT.n; tries++) {
       const a = rnd() * 6.2832, r = Math.sqrt(lerp(0.0, 1, rnd())) * r1, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (inHole(x, z) || nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump) continue;
       if (seaAt && seaAt(x, z)) continue;
+      if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && landAt(x, z) < (th.coast.y || 0) + 4)) continue; }
       const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
-      const cols = pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
+      const cols = fol && fol.length ? fol : pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
       P[pine ? 'cone' : 'blob'].push([x, landAt(x, z) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
     }
     for (const k of ['blob', 'cone']) {
@@ -4672,6 +4807,924 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
       group.add(m);
     }
+  }
+
+  /* =================== round 18: course scenery =================== */
+  // Each real course's scenery file (scenery/<key>.js, window.CourseScenery[key]; scenery/FORMAT.md) adds what the survey can't
+  // show: buildings, bridges, walls, nets, roads, cart paths and parked carts, the real ground out to the horizon, the rest of the
+  // course round the hole you are on, the trees' species, the light and the flyover. Built once per course in "course space":
+  // the map frame drawn as x = e, z = -n (y up, the survey's absolute heights). A hole's own frame is course space turned and
+  // moved (hole.real.frame, courseXform), so one set of meshes serves every hole
+  const SCN = { key: null, S: null, size: 0, ready: false, holder: null, geos: [], tex: null, light: null };
+  const sceneryOf = (hole) => (hole && hole.real && window.CourseScenery && window.CourseScenery[hole.courseKey]) || null;
+  function courseXform(hole, obj) {
+    const F = hole.real.frame;
+    obj.rotation.set(0, Math.atan2(-F.fE, -F.fN), 0); obj.position.set(F.fN * F.oE - F.fE * F.oN, 0, -F.fE * F.oE - F.fN * F.oN); obj.updateMatrix();
+  }
+  function map2hole(hole, e, n, out) { const F = hole.real.frame; out.x = -(e - F.oE) * F.fN + (n - F.oN) * F.fE; out.z = (e - F.oE) * F.fE + (n - F.oN) * F.fN; return out; }
+  const hexN = (v, d) => (v == null ? d : typeof v === 'number' ? v : parseInt(String(v).replace('#', ''), 16));
+  const sceneryLight = () => save.settings.scenery === 'light';
+  // round 18: the native ground's colour, a little toward the rough so a whole course of pine straw or scrub doesn't shout
+  const nativeC = (S, th) => new THREE.Color(hexN(S.native.colour)).lerp(new THREE.Color(th.rough), 0.4).getHex();
+  // round 18: the course's theme: THEMES[key] with the scenery file's palette and flag on top
+  const THEME18 = {};
+  function themeFor(hole) {
+    const base = THEMES[hole.courseKey] || THEMES.meadow, S = sceneryOf(hole);
+    if (!S) return base;
+    if (THEME18[hole.courseKey] && THEME18[hole.courseKey].src === S) return THEME18[hole.courseKey].th;
+    const th = Object.assign({}, base);
+    for (const k in S.theme || {}) { const v = S.theme[k]; th[k] = Array.isArray(v) ? v.map((x) => hexN(x)) : hexN(v); }
+    if (S.flag) {
+      const F = S.flag, o = { bg: hexN(F.bg, 0xffffff), ink: hexN(F.ink, PALETTE.green) };
+      if (F.name) o.name = F.name; if (F.emblem) o.emblem = F.emblem;
+      if (F.pattern) { o.pattern = F.pattern; o.bg2 = hexN(F.bg2, 0xffffff); } if (F.fly) o.fly = hexN(F.fly); if (F.script) { o.script = true; ballFonts(); }
+      if (F.byHole) { const BH = {}; for (const n in F.byHole) BH[n] = { bg: hexN(F.byHole[n].bg), ink: hexN(F.byHole[n].ink) }; o.byHole = (n) => BH[n] || null; }
+      else if (base.flag && base.flag.byHole) o.byHole = base.flag.byHole;
+      th.flag = o;
+    }
+    if (S.woods) th.straw = new THREE.Color(hexN(S.woods)).lerp(new THREE.Color(th.rough), 0.5).multiplyScalar(0.96).getHex();
+    THEME18[hole.courseKey] = { src: S, th };
+    return th;
+  }
+
+  /* ---- the course's ground: the survey inside its square, the real terrain rings (scenery `far`) outside, blended over 250 m ---- */
+  function makeGround(ci, S, size) {
+    const g = E.realGround(ci), F = S.far;
+    const farH = !F ? null : (e, n) => {
+      const de = e - F.c[0], dn = n - F.c[1], d = Math.hypot(de, dn), b = ((Math.atan2(de, dn) / D2R) + 360) % 360, R = F.r, H = F.h;
+      const bi = b / 5, i0 = Math.floor(bi) % 72, i1 = (i0 + 1) % 72, tb = bi - Math.floor(bi);
+      const at = (j) => lerp(H[j][i0], H[j][i1], tb);
+      if (d <= R[0]) return at(0);
+      let j = 0; while (j < R.length - 2 && R[j + 1] < d) j++;
+      const t = clamp((d - R[j]) / (R[j + 1] - R[j]), 0, 1); return lerp(at(j), at(j + 1), t);
+    };
+    const seaAtFar = !F ? () => false : (e, n) => {
+      const de = e - F.c[0], dn = n - F.c[1], d = Math.hypot(de, dn), b = ((Math.atan2(de, dn) / D2R) + 360) % 360, R = F.r;
+      let j = 0; while (j < R.length - 1 && R[j] < d) j++; const row = F.sea[Math.max(0, j - (R[j] > d && j > 0 && d - R[j - 1] < R[j] - d ? 1 : 0))];
+      return row && row[Math.round(b / 5) % 72] === '1';
+    };
+    const ground = (e, n) => {
+      const ce = clamp(e, 1, size - 1), cn = clamp(n, 1, size - 1), out = Math.hypot(e - ce, n - cn), h = g(ce, cn);
+      if (out <= 0 || !farH) return h;
+      return lerp(h, farH(e, n), E.smoothstep(0, 250, out));
+    };
+    return { ground, farH, seaAtFar, inSurvey: (e, n, m) => e > (m || 0) && n > (m || 0) && e < size - (m || 0) && n < size - (m || 0) };
+  }
+
+  /* ---- a little geometry kit: one vertex-coloured triangle soup per course (flat-shaded, drawn double-sided) ---- */
+  function GB() { this.p = []; this.c = []; }
+  GB.prototype.tri = function (a, b, c, col) { this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i++) this.c.push(col.r, col.g, col.b); };
+  GB.prototype.quad = function (a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); };
+  // a box in a local frame: centre (u, v) across / forward, from y0 up h, w across, d deep, turned by the frame
+  GB.prototype.boxF = function (fr, u, v, y0, w, d, h, col, colTop, noBottom) {
+    const P = (uu, vv, y) => fr.pt(u + uu, v + vv, y);
+    const a = [P(-w / 2, -d / 2, y0), P(w / 2, -d / 2, y0), P(w / 2, d / 2, y0), P(-w / 2, d / 2, y0)];
+    const b = [P(-w / 2, -d / 2, y0 + h), P(w / 2, -d / 2, y0 + h), P(w / 2, d / 2, y0 + h), P(-w / 2, d / 2, y0 + h)];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad(a[i], a[j], b[j], b[i], col); }
+    this.quad(b[0], b[1], b[2], b[3], colTop || col);
+    if (!noBottom) this.quad(a[3], a[2], a[1], a[0], col);
+  };
+  // a vertical prism round a centre (columns, towers, posts), n sides, radius r0 at the foot, r1 at the top
+  GB.prototype.cyl = function (x, y0, z, r0, r1, h, n, col, cap) {
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832;
+      const A = [x + Math.cos(a0) * r0, y0, z + Math.sin(a0) * r0], B = [x + Math.cos(a1) * r0, y0, z + Math.sin(a1) * r0];
+      const C = [x + Math.cos(a1) * r1, y0 + h, z + Math.sin(a1) * r1], D = [x + Math.cos(a0) * r1, y0 + h, z + Math.sin(a0) * r1];
+      this.quad(A, B, C, D, col);
+      if (cap && r1 > 0) this.tri([x, y0 + h, z], D, C, cap);
+    }
+  };
+  GB.prototype.mesh = function (mat) {
+    if (!this.p.length) return null;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.computeVertexNormals(); SHARED.add(g); SCN.geos.push(g);
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+  };
+  // a local frame for a structure: origin (e, n) in the map, rot deg clockwise from north (front = +v), heights from the ground
+  function frameAt(e, n, rotDeg, y) {
+    const r = (rotDeg || 0) * D2R, c = Math.cos(r), s = Math.sin(r);
+    return { y, c, s, pt: (u, v, yy) => [e + u * c + v * s, yy, -(n - u * s + v * c)], map: (u, v) => [e + u * c + v * s, n - u * s + v * c] };
+  }
+  const col3 = (v, d) => new THREE.Color(hexN(v, d));
+  const shadeC = (c, k) => new THREE.Color(c.r * k, c.g * k, c.b * k);
+  // the materials: matte vertex colours, lifted in the shade a little like the foliage, fogged as the course
+  const matStruct = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  matStruct.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.22, 0.22, 0.2);\n#include <fog_fragment>'); };
+  matStruct.customProgramCacheKey = () => 'struct18';
+  const matNet = new THREE.MeshBasicMaterial({ color: 0x2b2f2c, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+  const matRoad = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+  const matEstate = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
+  // round 18: the far land is coloured toward the haze by distance itself (aerial perspective, at most 85%), not by the scene's fog,
+  // so the real skyline still shows as a soft ridge line kilometres out
+  const matFarLand = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
+  matFarLand.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.12, 0.12, 0.12);\n#include <fog_fragment>'); };
+  matFarLand.customProgramCacheKey = () => 'farland18';
+
+  /* ---- buildings ---- */
+  function roofOn(B, fr, u, v, w, d, y, roof, roofH, col, eave) {
+    const o = eave == null ? 0.45 : eave, W = w / 2 + o, D = d / 2 + o, top = y + roofH, P = (a, b, yy) => fr.pt(u + a, v + b, yy);
+    if (roof === 'flat') { B.boxF(fr, u, v, y, w + 0.3, d + 0.3, 0.5, shadeC(col, 0.9), col); return; }
+    // eave soffit
+    B.quad(P(-W, -D, y), P(W, -D, y), P(W, D, y), P(-W, D, y), shadeC(col, 0.7));
+    if (roof === 'gable') {
+      const long = w >= d;
+      if (long) {
+        B.quad(P(-W, D, y), P(W, D, y), P(W, 0, top), P(-W, 0, top), col); B.quad(P(W, -D, y), P(-W, -D, y), P(-W, 0, top), P(W, 0, top), shadeC(col, 0.92));
+        B.tri(P(-W, -D, y), P(-W, D, y), P(-W, 0, top), shadeC(col, 0.85)); B.tri(P(W, D, y), P(W, -D, y), P(W, 0, top), shadeC(col, 0.85));
+      } else {
+        B.quad(P(W, -D, y), P(W, D, y), P(0, D, top), P(0, -D, top), col); B.quad(P(-W, D, y), P(-W, -D, y), P(0, -D, top), P(0, D, top), shadeC(col, 0.92));
+        B.tri(P(-W, -D, y), P(W, -D, y), P(0, -D, top), shadeC(col, 0.85)); B.tri(P(W, D, y), P(-W, D, y), P(0, D, top), shadeC(col, 0.85));
+      }
+      return;
+    }
+    // hip (and mansard, drawn as a steeper hip): a ridge along the longer side
+    const r = Math.max(0, (Math.max(W, D) - Math.min(W, D))), long = W >= D;
+    const R1 = long ? P(-r, 0, top) : P(0, -r, top), R2 = long ? P(r, 0, top) : P(0, r, top);
+    if (long) {
+      B.quad(P(-W, D, y), P(W, D, y), R2, R1, col); B.quad(P(W, -D, y), P(-W, -D, y), R1, R2, shadeC(col, 0.92));
+      B.tri(P(-W, -D, y), P(-W, D, y), R1, shadeC(col, 0.86)); B.tri(P(W, D, y), P(W, -D, y), R2, shadeC(col, 0.86));
+    } else {
+      B.quad(P(W, -D, y), P(W, D, y), R2, R1, col); B.quad(P(-W, D, y), P(-W, -D, y), R1, R2, shadeC(col, 0.92));
+      B.tri(P(-W, -D, y), P(W, -D, y), R1, shadeC(col, 0.86)); B.tri(P(W, D, y), P(-W, D, y), R2, shadeC(col, 0.86));
+    }
+  }
+  function windowsOn(B, fr, u, v, w, d, y0, h, floors, cWin, cTrim, shutter, sides, skipMid) {
+    const fl = Math.max(1, floors || Math.round(h / 3.4)), fh = h / fl;
+    const faces = [[0, d / 2, 1, 0, w], [0, -d / 2, -1, 0, w]];
+    if (sides) faces.push([w / 2, 0, 0, 1, d], [-w / 2, 0, 0, -1, d]);
+    for (const [cu, cv, nv, nu, len] of faces) {
+      const nWin = Math.max(1, Math.floor(len / 3.2)), step = len / nWin;
+      for (let k = 0; k < nWin; k++) {
+        const t = -len / 2 + step * (k + 0.5);
+        if (skipMid && nv === 1 && Math.abs(t) < skipMid) continue;
+        for (let f = 0; f < fl; f++) {
+          const yb = y0 + f * fh + fh * 0.3, yt = yb + fh * 0.48, hw = Math.min(0.62, step * 0.25), off = 0.06;
+          const Q = (a, yy) => (nu === 0 ? fr.pt(u + cu + t + a, v + cv + nv * off, yy) : fr.pt(u + cu + nu * off, v + cv + t + a, yy));
+          if (cTrim) B.quad(Q(-hw - 0.12, yb - 0.12), Q(hw + 0.12, yb - 0.12), Q(hw + 0.12, yt + 0.12), Q(-hw - 0.12, yt + 0.12), cTrim);
+          const Qi = (a, yy) => (nu === 0 ? fr.pt(u + cu + t + a, v + cv + nv * (off + 0.02), yy) : fr.pt(u + cu + nu * (off + 0.02), v + cv + t + a, yy));
+          B.quad(Qi(-hw, yb), Qi(hw, yb), Qi(hw, yt), Qi(-hw, yt), cWin);
+          if (shutter) for (const sd of [-1, 1]) B.quad(Qi(sd * hw + sd * 0.14, yb), Qi(sd * hw + sd * 0.56, yb), Qi(sd * hw + sd * 0.56, yt), Qi(sd * hw + sd * 0.14, yt), shutter);
+        }
+      }
+    }
+  }
+  function usFlag3(B, x, y, z, ax, az, w, h) {   // a plain US flag as quads: 13 stripes and a blue canton (no stars), ax/az the fly direction
+    const red = new THREE.Color(0xb3243a), white = new THREE.Color(0xf4f1ea), blue = new THREE.Color(0x2c3a6e), P = (a, b) => [x + ax * a, y - b, z + az * a];
+    for (let i = 0; i < 13; i++) { const b0 = i * h / 13, b1 = (i + 1) * h / 13; B.quad(P(0, b0), P(w, b0), P(w, b1), P(0, b1), i & 1 ? white : red); }
+    const cw = w * 0.4, ch = h * 7 / 13; const Pc = (a, b) => [x + ax * a + 0.01, y - b, z + az * a + 0.01];
+    B.quad(Pc(0, 0), Pc(cw, 0), Pc(cw, ch), Pc(0, ch), blue);
+  }
+  function buildingStruct(B, s, ground) {
+    const y = ground(s.e, s.n), fr = frameAt(s.e, s.n, s.rot, y), C = s.colours || {};
+    const cWall = col3(C.wall, 0xe8e2d4), cRoof = col3(C.roof, 0x5a5a56), cTrim = col3(C.trim, 0xf4f1ea), cWin = col3(C.window, 0x2c3a40);
+    const h = s.h || 7, w = s.w || 12, d = s.d || 10, roofH = s.roofH != null ? s.roofH : Math.min(w, d) * 0.28, light = sceneryLight();
+    const part = (u, v, ww, dd, hh, roof, rH) => {
+      B.boxF(fr, u, v, y - 1.2, ww, dd, hh + 1.2, cWall, cWall, true);
+      B.boxF(fr, u, v, y + hh - 0.3, ww + 0.16, dd + 0.16, 0.3, cTrim, cTrim, true);   // the cornice
+      roofOn(B, fr, u, v, ww, dd, y + hh, roof || 'hip', rH != null ? rH : Math.min(ww, dd) * 0.28, cRoof);
+      if (s.windows !== false && !light) windowsOn(B, fr, u, v, ww, dd, y, hh - 0.3, Math.max(1, Math.round((s.floors || Math.round(h / 3.4)) * hh / h)), cWin, cTrim, s.shutters ? col3(s.shutters) : null, ww * dd < 1400, 0);
+    };
+    for (const W of s.wings || []) part(W.dx || 0, W.dz || 0, W.w || 8, W.d || 8, W.h || h * 0.8, W.roof || s.roof, W.roofH);
+    B.boxF(fr, 0, 0, y - 1.2, w, d, h + 1.2, cWall, cWall, true);
+    B.boxF(fr, 0, 0, y + h - 0.35, w + 0.2, d + 0.2, 0.35, cTrim, cTrim, true);
+    roofOn(B, fr, 0, 0, w, d, y + h, s.roof || 'hip', roofH, cRoof);
+    if (s.windows !== false) windowsOn(B, fr, 0, 0, w, d, y, h - 0.35, s.floors, cWin, cTrim, s.shutters ? col3(s.shutters) : null, true, s.porch ? (s.porch.w || 6) / 2 + 0.4 : 1.1);
+    // the front door
+    { const dw = 0.7, Q = (a, yy) => fr.pt(a, d / 2 + 0.09, yy); B.quad(Q(-dw - 0.18, y), Q(dw + 0.18, y), Q(dw + 0.18, y + 2.9), Q(-dw - 0.18, y + 2.9), cTrim); B.quad(Q(-dw, y), Q(dw, y), Q(dw, y + 2.6), Q(-dw, y + 2.6), new THREE.Color(0x3b2b22)); }
+    for (let i = 0; i < (s.chimneys || 0); i++) {
+      const u = (i % 2 ? 1 : -1) * w * 0.3, v = i >= 2 ? d * 0.18 : -d * 0.05;
+      B.boxF(fr, u, v, y + h, 1.1, 0.9, roofH + 1.4, col3(C.chimney || C.wall, 0x8e4a36), shadeC(col3(C.chimney || C.wall, 0x8e4a36), 0.6));
+    }
+    const Pc = s.porch;
+    if (Pc) {
+      const pw = Pc.w || 6, pd = Pc.d || 3, ph = Pc.h || Math.min(h, 4.5), cP = col3(Pc.colour, 0xf4f1ea), v0 = d / 2 + pd / 2, nC = Pc.columns || 4;
+      B.boxF(fr, 0, v0, y - 0.2, pw, pd, 0.45, shadeC(cP, 0.9));   // the porch floor and step
+      B.boxF(fr, 0, d / 2 + pd + 0.4, y - 0.2, pw * 0.7, 0.8, 0.22, shadeC(cP, 0.85));
+      for (let k = 0; k < nC; k++) { const u = -pw / 2 + 0.35 + (pw - 0.7) * (nC === 1 ? 0.5 : k / (nC - 1)), p = fr.pt(u, d / 2 + pd - 0.35, 0); B.cyl(p[0], y + 0.25, p[2], 0.2, 0.17, ph - 0.25, 8, cP); }
+      B.boxF(fr, 0, v0, y + ph, pw + 0.3, pd + 0.2, 0.45, cP);   // the entablature
+      if (Pc.pediment) { const top = y + ph + 0.45 + Math.min(1.6, pw * 0.22), Q = (a, b, yy) => fr.pt(a, b, yy);
+        B.tri(Q(-pw / 2 - 0.15, d / 2 + pd + 0.1, y + ph + 0.45), Q(pw / 2 + 0.15, d / 2 + pd + 0.1, y + ph + 0.45), Q(0, d / 2 + pd + 0.1, top), cP);
+        B.quad(Q(pw / 2 + 0.25, d / 2 + pd + 0.15, y + ph + 0.45), Q(pw / 2 + 0.25, d / 2 - 0.2, y + ph + 0.45), Q(0, d / 2 - 0.2, top + 0.05), Q(0, d / 2 + pd + 0.15, top + 0.05), cRoof);
+        B.quad(Q(-pw / 2 - 0.25, d / 2 - 0.2, y + ph + 0.45), Q(-pw / 2 - 0.25, d / 2 + pd + 0.15, y + ph + 0.45), Q(0, d / 2 + pd + 0.15, top + 0.05), Q(0, d / 2 - 0.2, top + 0.05), shadeC(cRoof, 0.9)); }
+    }
+    if (s.flagpole) {
+      const p = fr.pt(-(Pc ? (Pc.w || 6) / 2 + 2.2 : w / 2 - 1.5), d / 2 + (Pc ? Pc.d || 3 : 0) + 2.5, 0), ph = 9;
+      B.cyl(p[0], y, p[2], 0.07, 0.05, ph, 6, new THREE.Color(0xf4f4f0)); usFlag3(B, p[0], y + ph - 0.1, p[2], fr.c, fr.s, 2.1, 1.25);
+    }
+  }
+  function footprintStruct(B, s, ground) {
+    const P = s.p, n = P.length / 2; if (n < 3) return;
+    let ce = 0, cn = 0, gy = 1e9; for (let i = 0; i < n; i++) { ce += P[2 * i] / n; cn += P[2 * i + 1] / n; }
+    for (let i = 0; i < n; i++) gy = Math.min(gy, ground(P[2 * i], P[2 * i + 1]));
+    const C = s.colours || {}, cWall = col3(C.wall, 0xe2dccd), cRoof = col3(C.roof, 0x5f5c55), cTrim = col3(C.trim, 0xf0ede4), h = s.h || 6, y0 = gy - 1, y1 = gy + h;
+    // walls, the roof's outline turned to run anticlockwise (map frame)
+    let ar = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; ar += P[2 * i] * P[2 * j + 1] - P[2 * j] * P[2 * i + 1]; }
+    const idx = []; for (let i = 0; i < n; i++) idx.push(ar >= 0 ? i : n - 1 - i);
+    const V = (i, y) => [P[2 * idx[i]], y, -P[2 * idx[i] + 1]];
+    const winOk = !sceneryLight() && (s.name || h >= 10) && s.windows !== false, cWin = col3(C.window, 0x34414a);
+    let nWin = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n; B.quad(V(i, y0), V(j, y0), V(j, y1), V(i, y1), cWall);
+      if (winOk && nWin < 60) {
+        const a = V(i, 0), b = V(j, 0), L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < 4) continue;
+        const ux = (b[0] - a[0]) / L, uz = (b[2] - a[2]) / L, nx = uz, nz = -ux, fl = Math.max(1, Math.round(h / 3.4)), k = Math.floor(L / 3.4);
+        // outward normal (anticlockwise in the map is clockwise in course space)
+        const sgn = 1;
+        for (let q = 0; q < k && nWin < 60; q++) for (let f = 0; f < fl; f++) {
+          const t = (q + 0.5) * L / k, cx = a[0] + ux * t + nx * 0.07 * sgn, cz = a[2] + uz * t + nz * 0.07 * sgn, yb = gy + f * h / fl + 0.9, yt = yb + h / fl * 0.45, hw = 0.55;
+          B.quad([cx - ux * hw, yb, cz - uz * hw], [cx + ux * hw, yb, cz + uz * hw], [cx + ux * hw, yt, cz + uz * hw], [cx - ux * hw, yt, cz - uz * hw], cWin); nWin++;
+        }
+      }
+    }
+    const v2 = []; for (let i = 0; i < n; i++) v2.push(new THREE.Vector2(P[2 * i], P[2 * i + 1]));
+    let tri; try { tri = THREE.ShapeUtils.triangulateShape(v2, []); } catch (e) { tri = []; }
+    if (s.roof === 'hip' && n <= 24) {
+      // a hipped roof: the outline raised to a smaller copy of itself round its centre, then a cap
+      let mn = 1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n; mn = Math.min(mn, Math.hypot(P[2 * i] - ce, P[2 * i + 1] - cn)); }
+      const rH = s.roofH != null ? s.roofH : Math.min(4, mn * 0.55), k = clamp(1 - rH * 1.3 / Math.max(1, mn), 0.12, 0.85), top = y1 + rH;
+      const T = (i) => [ce + (P[2 * idx[i]] - ce) * k, top, -(cn + (P[2 * idx[i] + 1] - cn) * k)];
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; B.quad(V(i, y1), V(j, y1), T(j), T(i), (i & 1) ? cRoof : shadeC(cRoof, 0.9)); }
+      for (const [a, b, c] of tri) B.tri([ce + (P[2 * a] - ce) * k, top, -(cn + (P[2 * a + 1] - cn) * k)], [ce + (P[2 * b] - ce) * k, top, -(cn + (P[2 * b + 1] - cn) * k)], [ce + (P[2 * c] - ce) * k, top, -(cn + (P[2 * c + 1] - cn) * k)], cRoof);
+    } else {
+      for (const [a, b, c] of tri) B.tri([P[2 * a], y1 + 0.02, -P[2 * a + 1]], [P[2 * b], y1 + 0.02, -P[2 * b + 1]], [P[2 * c], y1 + 0.02, -P[2 * c + 1]], cRoof);
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; B.quad(V(i, y1 - 0.3), V(j, y1 - 0.3), V(j, y1 + 0.35), V(i, y1 + 0.35), cTrim); }   // a parapet band
+    }
+  }
+  /* ---- bridges, walls, nets, stands, towers, huts, houses, towns ---- */
+  // a polyline in map metres walked in steps of `step` m: f(e, n, ux, un, len, along)
+  function walkLine(P, step, f) {
+    for (let i = 0; i + 3 < P.length; i += 2) {
+      const e0 = P[i], n0 = P[i + 1], e1 = P[i + 2], n1 = P[i + 3], L = Math.hypot(e1 - e0, n1 - n0); if (L < 0.05) continue;
+      const k = Math.max(1, Math.ceil(L / step));
+      for (let j = 0; j < k; j++) f(e0 + (e1 - e0) * (j + 0.5) / k, n0 + (n1 - n0) * (j + 0.5) / k, (e1 - e0) / L, (n1 - n0) / L, L / k, i);
+    }
+  }
+  function segBox(B, e, n, ue, un, len, y0, h, t, col, colTop) {   // a box along a segment's direction (map frame)
+    const rot = Math.atan2(ue, un) / D2R;   // the segment's heading: its length along the frame's forward (v)
+    B.boxF(frameAt(e, n, rot, y0), 0, 0, y0, t, len, h, col, colTop || col);
+  }
+  function bridgeStruct(B, s, ground, waterY) {
+    const P = s.p; if (!P || P.length < 4) return;
+    const e0 = P[0], n0 = P[1], e1 = P[P.length - 2], n1 = P[P.length - 1], L = Math.hypot(e1 - e0, n1 - n0); if (L < 1) return;
+    const ue = (e1 - e0) / L, un = (n1 - n0) / L, w = s.w || 2.4, st = s.style || 'flat', C = s.colours || {};
+    const deck = col3(C.deck, st === 'stone' ? 0xb4aa98 : st === 'arch' || st === 'truss' ? 0xb8352c : 0x8a7458), rail = col3(C.rail, st === 'arch' || st === 'truss' ? 0xc23b30 : st === 'stone' ? 0xa89e8c : 0x7a6650), pier = col3(C.pier, st === 'stone' ? 0x9c9282 : 0x6a5a48);
+    const ya = ground(e0, n0) + 0.15, yb = ground(e1, n1) + 0.15, rise = s.rise != null ? s.rise : st === 'truss' ? 0.15 : st === 'arch' ? Math.min(2.2, L * 0.09) : st === 'stone' ? Math.min(2.6, L * 0.12) : 0.3;
+    const N = Math.max(6, Math.ceil(L / 1.5)), yAt = (t) => lerp(ya, yb, t) + rise * Math.sin(Math.PI * t);
+    const lo = Math.min(waterY != null ? waterY : 1e9, Math.min(ground(lerp(e0, e1, 0.5), lerp(n0, n1, 0.5)), ya, yb) - 0.5);
+    const pt = (t, side, y) => [lerp(e0, e1, t) + side * un * w / 2, y, -(lerp(n0, n1, t) - side * ue * w / 2)];
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N, t1 = (i + 1) / N, y0 = yAt(t0), y1 = yAt(t1);
+      B.quad(pt(t0, -1, y0), pt(t1, -1, y1), pt(t1, 1, y1), pt(t0, 1, y0), deck);
+      const th = st === 'stone' ? 0.9 : 0.25;
+      B.quad(pt(t0, -1, y0 - th), pt(t0, 1, y0 - th), pt(t1, 1, y1 - th), pt(t1, -1, y1 - th), shadeC(deck, 0.7));
+      for (const sd of [-1, 1]) {
+        B.quad(pt(t0, sd, y0 - th), pt(t1, sd, y1 - th), pt(t1, sd, y1), pt(t0, sd, y0), shadeC(deck, 0.82));
+        if (st === 'stone') { B.quad(pt(t0, sd, y0), pt(t1, sd, y1), pt(t1, sd, y1 + 0.75), pt(t0, sd, y0 + 0.75), rail); B.quad(pt(t0, sd * 0.86, y0 + 0.75), pt(t1, sd * 0.86, y1 + 0.75), pt(t1, sd, y1 + 0.75), pt(t0, sd, y0 + 0.75), shadeC(rail, 1.08)); }
+        else if (st !== 'truss') { const a = pt(t0, sd, y0 + 1.0), b = pt(t1, sd, y1 + 1.0); B.quad(a, b, [b[0], b[1] + 0.12, b[2]], [a[0], a[1] + 0.12, a[2]], rail); if (st !== 'trestle' || i % 2 === 0) { const q = pt(t0, sd * 0.97, y0); B.cyl(q[0], y0, q[2], 0.07, 0.07, 1.05, 4, rail); } }
+      }
+    }
+    // the stone arch's spandrel walls down to the water, trestle legs, small piers at the ends
+    if (st === 'stone') {   // spandrel walls from the arch's curve up to the deck, solid at the ends (the abutments)
+      const under = (t) => lo + (yAt(t) - 0.9 - lo) * Math.sqrt(Math.max(0, 1 - (2 * t - 1) * (2 * t - 1))) * 0.88;
+      for (const sd of [-1, 1]) for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N; B.quad(pt(t0, sd, under(t0)), pt(t1, sd, under(t1)), pt(t1, sd, yAt(t1) - 0.9), pt(t0, sd, yAt(t0) - 0.9), shadeC(pier, 0.95)); B.quad(pt(t0, -1, under(t0)), pt(t0, 1, under(t0)), pt(t1, 1, under(t1)), pt(t1, -1, under(t1)), shadeC(pier, 0.55)); }
+    }
+    if (st === 'truss') {   // round 18: a red steel Warren pony truss each side (Franklin Bridge's bridge on 4 and the little one by 18), two crossed quads a bar
+      const H = s.trussH || Math.min(3.2, Math.max(1.1, L * 0.16)), NP = Math.max(3, Math.round(L / Math.max(1.6, H * 1.1)));
+      const bar = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], dl = Math.hypot(dx, dy, dz) || 1;
+        let ux = -dz, uz = dx, ul = Math.hypot(ux, uz); if (ul < 1e-3) { ux = 1; uz = 0; ul = 1; } ux *= r / ul; uz *= r / ul;
+        const vx = (dy * uz) / dl, vy = (dz * ux - dx * uz) / dl, vz = (-dy * ux) / dl;
+        B.quad([a[0] - ux, a[1], a[2] - uz], [b[0] - ux, b[1], b[2] - uz], [b[0] + ux, b[1], b[2] + uz], [a[0] + ux, a[1], a[2] + uz], rail);
+        B.quad([a[0] - vx, a[1] - vy, a[2] - vz], [b[0] - vx, b[1] - vy, b[2] - vz], [b[0] + vx, b[1] + vy, b[2] + vz], [a[0] + vx, a[1] + vy, a[2] + vz], shadeC(rail, 0.85)); };
+      const r = Math.min(0.16, 0.05 + L * 0.003);
+      for (const sd of [-1, 1]) for (let i = 0; i < NP; i++) {
+        const t0 = i / NP, t1 = (i + 1) / NP, tm = (t0 + t1) / 2, y0 = yAt(t0), y1 = yAt(t1), ym = yAt(tm);
+        const b0 = pt(t0, sd, y0), b1 = pt(t1, sd, y1), top0 = pt(t0, sd, y0 + H), top1 = pt(t1, sd, y1 + H);
+        bar(b0, b1, r); if (i > 0) bar(top0, top1, r); bar(pt(tm, sd, ym), pt(tm, sd, ym + H), r * 0.7);
+        if (i === 0) bar(b0, top1, r * 1.1); else if (i === NP - 1) bar(top0, b1, r * 1.1); else bar(i % 2 ? b0 : top0, i % 2 ? top1 : b1, r * 0.8);
+      }
+    }
+    if (st === 'trestle') for (let i = 1; i < N; i += 2) { const t = i / N; for (const sd of [-1, 1]) { const q = pt(t, sd * 0.8, 0); B.cyl(q[0], lo - 1, q[2], 0.16, 0.14, yAt(t) - lo + 0.8, 5, pier); } }
+    for (const t of [0, 1]) for (const sd of [-1, 1]) { const q = pt(t, sd * 1.05, 0); B.cyl(q[0], yAt(t) - 1.2, q[2], 0.22, 0.2, st === 'truss' ? 1.25 : 2.4, 4, st === 'arch' ? rail : pier, rail); }
+  }
+  function wallStruct(B, s, ground) {
+    const P = s.p; if (!P || P.length < 4) return;
+    const st = s.style || 'stone', h = s.h || (st === 'hedge' ? 1.4 : st === 'fence' || st === 'rail' ? 1.2 : 1), t = s.t || (st === 'hedge' ? 1.2 : st === 'stone' ? 0.5 : 0.25);
+    const col = col3(s.colour, st === 'hedge' ? 0x3f6c34 : st === 'stone' ? 0xa49a88 : st === 'bulkhead' ? 0x6b5640 : 0x8a7a66);
+    if (st === 'fence' || st === 'rail') {
+      // posts (three-sided) and the rails as thin flat bands (the material is double-sided), about 12 triangles every 3 m
+      walkLine(P, 3, (e, n, ue, un, len) => { const y = ground(e, n), a = [e - ue * len / 2, n - un * len / 2], b = [e + ue * len / 2, n + un * len / 2], ya = ground(a[0], a[1]), yb = ground(b[0], b[1]);
+        B.cyl(a[0], ya - 0.3, -a[1], 0.07, 0.06, h + 0.3, 3, col);
+        for (const f of st === 'rail' ? [0.45, 0.9] : [0.35, 0.7, 1.05]) B.quad([a[0], ya + f * h - 0.05, -a[1]], [b[0], yb + f * h - 0.05, -b[1]], [b[0], yb + f * h + 0.05, -b[1]], [a[0], ya + f * h + 0.05, -a[1]], col); void y; });
+      return;
+    }
+    const bulk = st === 'bulkhead' || st === 'timber';
+    walkLine(P, 4, (e, n, ue, un, len) => {
+      const y = ground(e, n), y0 = bulk ? y - 1.6 : y - 0.4;
+      segBox(B, e, n, ue, un, len + (st === 'hedge' ? 0.4 : 0.05), y0, (bulk ? Math.max(h, 0.5) + 1.6 : h + 0.4) + (st === 'hedge' ? (hash2(e, n) - 0.5) * 0.25 : 0), t, st === 'hedge' ? shadeC(col, 0.92 + hash2(n, e) * 0.16) : col, st === 'stone' ? shadeC(col, 1.08) : null);
+    });
+  }
+  function netStruct(B, NB, s, ground) {
+    const P = s.p; if (!P || P.length < 4) return;
+    const h = s.h || 20, every = s.every || 15, C = s.colours || {}, pole = col3(C.pole, 0x6d6f6c), net = col3(C.net, 0x2b2f2c);
+    let prev = null;
+    const put = (e, n) => { const y = ground(e, n), p = [e, y, -n]; B.cyl(e, y - 0.5, -n, 0.2, 0.14, h + 0.5, 6, pole);
+      if (prev) { NB.quad([prev[0], prev[1] + 0.4, prev[2]], [p[0], p[1] + 0.4, p[2]], [p[0], p[1] + h - 0.2, p[2]], [prev[0], prev[1] + h - 0.2, prev[2]], net);
+        // the top cable
+        const L = Math.hypot(p[0] - prev[0], p[2] - prev[2]), ue = (p[0] - prev[0]) / L, un = -(p[2] - prev[2]) / L; segBox(B, (e + prev[0]) / 2, (n - prev[2]) / 2, ue, un, L, (y + prev[1]) / 2 + h - 0.12, 0.08, 0.06, pole); }
+      prev = p; };
+    for (let i = 0; i + 1 < P.length; i += 2) {
+      if (i === 0) { put(P[0], P[1]); continue; }
+      const e0 = P[i - 2], n0 = P[i - 1], e1 = P[i], n1 = P[i + 1], L = Math.hypot(e1 - e0, n1 - n0), k = Math.max(1, Math.round(L / every));
+      for (let j = 1; j <= k; j++) put(lerp(e0, e1, j / k), lerp(n0, n1, j / k));
+    }
+  }
+  function standStruct(B, s, ground) {
+    const y = ground(s.e, s.n), fr = frameAt(s.e, s.n, s.rot, y), C = s.colours || {}, w = s.w || 30, d = s.d || 10, h = s.h || 6;
+    const seat = col3(C.seat, 0x2f5641), frame = col3(C.frame, 0xd9d6cc), roof = col3(C.roof, 0xf2efe6), rows = Math.max(3, Math.round(d / 1.2));
+    for (let r = 0; r < rows; r++) { const v = d / 2 - (r + 0.5) * d / rows, yy = y + (r + 1) * h / rows; B.boxF(fr, 0, v, yy - 0.3, w, d / rows, 0.3, r & 1 ? seat : shadeC(seat, 1.12)); B.boxF(fr, 0, v + d / rows / 2, y, w, 0.08, (r + 1) * h / rows - 0.3, shadeC(frame, 0.8)); }
+    for (const u of [-w / 2, w / 2]) B.boxF(fr, u, 0, y, 0.25, d, h + 0.2, frame);
+    if (s.roof) { for (const u of [-w / 2 + 0.3, w / 2 - 0.3]) B.boxF(fr, u, -d / 2 + 0.3, y + h, 0.3, 0.3, 3.2, frame); B.boxF(fr, 0, 0, y + h + 3.2, w + 0.6, d + 1, 0.35, roof); }
+    if (s.board) { B.boxF(fr, 0, -d / 2 - 0.4, y, w * 0.9, 0.6, h + 3.5, col3(s.board, 0x1f3a2a)); }
+  }
+  function towerStruct(B, s, ground) {
+    const y = ground(s.e, s.n), h = s.h || 20, r = s.r || 1, col = col3(s.colour, 0x9a9ea2), st = s.style || 'mast', x = s.e, z = -s.n;
+    if (st === 'lighthouse') { B.cyl(x, y - 0.5, z, r, r * 0.75, h * 0.85, 10, col); B.cyl(x, y + h * 0.85, z, r * 0.8, r * 0.8, h * 0.1, 8, new THREE.Color(0xf0e6c0)); B.cyl(x, y + h * 0.95, z, r * 0.9, 0, h * 0.08, 8, new THREE.Color(0xb3322b)); }
+    else if (st === 'spire') { const fr = frameAt(s.e, s.n, s.rot || 0, y); B.boxF(fr, 0, 0, y - 0.5, r * 2, r * 2, h * 0.62, col); B.cyl(x, y + h * 0.62, z, r * 1.25, 0, h * 0.38, 4, shadeC(col, 0.85)); }
+    else if (st === 'chimney') B.cyl(x, y - 0.5, z, r, r * 0.8, h, 8, col, shadeC(col, 0.4));
+    else if (st === 'water') { for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.785; B.cyl(x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.25, 0.2, h * 0.7, 4, shadeC(col, 0.8)); } B.cyl(x, y + h * 0.7, z, r * 1.4, r * 1.4, h * 0.3, 12, col, col); }
+    else { B.cyl(x, y - 0.5, z, Math.min(r, 0.9), Math.min(r, 0.9) * 0.35, h, 6, col); for (const f of [0.82, 0.92]) B.cyl(x, y + h * f, z, 0.9, 0.9, 0.5, 6, shadeC(col, 0.85)); }
+  }
+  function shelterStruct(B, s, ground) {
+    const y = ground(s.e, s.n), fr = frameAt(s.e, s.n, s.rot, y), C = s.colours || {}, w = s.w || 4, d = s.d || 3, h = s.h || 2.8, st = s.style || 'hut';
+    const wall = col3(C.wall, st === 'tent' ? 0xf4f2ec : 0xd8cdb4), roof = col3(C.roof, st === 'tent' ? 0xf4f2ec : 0x5d4b3a);
+    if (st === 'pergola') {
+      for (const u of [-w / 2, -w / 6, w / 6, w / 2]) for (const v of [-d / 2, d / 2]) { const p = fr.pt(u, v, 0); B.cyl(p[0], y, p[2], 0.2, 0.18, h, 8, wall); }
+      for (let k = 0; k <= 8; k++) B.boxF(fr, -w / 2 + w * k / 8, 0, y + h, 0.14, d + 0.6, 0.22, roof);
+      for (const v of [-d / 2, d / 2]) B.boxF(fr, 0, v, y + h - 0.25, w + 0.6, 0.25, 0.25, wall);
+      return;
+    }
+    B.boxF(fr, 0, 0, y - 0.5, w, d, h + 0.5, wall);
+    if (st === 'tent') { const P = (a, b, yy) => fr.pt(a, b, yy), top = y + h + Math.min(w, d) * 0.45; B.tri(P(-w / 2, -d / 2, y + h), P(w / 2, -d / 2, y + h), P(0, 0, top), roof); B.tri(P(w / 2, -d / 2, y + h), P(w / 2, d / 2, y + h), P(0, 0, top), shadeC(roof, 0.92)); B.tri(P(w / 2, d / 2, y + h), P(-w / 2, d / 2, y + h), P(0, 0, top), roof); B.tri(P(-w / 2, d / 2, y + h), P(-w / 2, -d / 2, y + h), P(0, 0, top), shadeC(roof, 0.92)); }
+    else roofOn(B, fr, 0, 0, w, d, y + h, s.roof === 'flat' ? 'flat' : s.roof === 'gable' ? 'gable' : 'hip', Math.min(w, d) * 0.3, roof, 0.35);
+    const Q = (a, yy) => fr.pt(a, d / 2 + 0.05, yy); if (st !== 'tent') B.quad(Q(-0.5, y), Q(0.5, y), Q(0.5, y + 2), Q(-0.5, y + 2), new THREE.Color(0x3b2f26));
+  }
+  function houseAt(B, e, n, rot, w, d, h, roof, cw, cr, ground, trees, rnd, leaves) {
+    const y = ground(e, n), fr = frameAt(e, n, rot, y);
+    B.boxF(fr, 0, 0, y - 0.8, w, d, h + 0.8, cw, cw, true);
+    roofOn(B, fr, 0, 0, w, d, y + h, roof || 'hip', Math.min(w, d) * 0.3, cr, 0.4);
+    if (!sceneryLight()) { const Q = (a, yy) => fr.pt(a, d / 2 + 0.05, yy), win = new THREE.Color(0x36434a); for (const a of [-w * 0.3, w * 0.3]) B.quad(Q(a - 0.6, y + 1.1), Q(a + 0.6, y + 1.1), Q(a + 0.6, y + 2.2), Q(a - 0.6, y + 2.2), win); B.quad(Q(-0.5, y), Q(0.5, y), Q(0.5, y + 2.1), Q(-0.5, y + 2.1), new THREE.Color(0x4a3a2e)); }
+    for (let k = 0; k < (trees || 0); k++) { const a = rnd() * 6.283, r = Math.max(w, d) * 0.6 + 3 + rnd() * 4, te = e + Math.cos(a) * r, tn = n + Math.sin(a) * r, ty = ground(te, tn), cr2 = 2 + rnd() * 2.5, c = new THREE.Color(leaves[(rnd() * leaves.length) | 0]);
+      B.cyl(te, ty, -tn, 0.22, 0.18, 2.5 + cr2 * 0.6, 3, new THREE.Color(0x5b4a3a)); octAt(B, te, ty + 2.5 + cr2 * 1.2, -tn, cr2, c); }
+  }
+  // a faceted ball (an octahedron split once), for yard trees and far tree tops
+  const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position.array; return Array.from(p); })();
+  function octAt(B, x, y, z, r, c) { const V = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]]; for (let i = 0; i < 4; i++) { const a = V[i], b = V[(i + 1) % 4]; B.tri([x + a[0], y, z + a[2]], [x + b[0], y, z + b[2]], [x, y + r * 0.9, z], c); B.tri([x + b[0], y, z + b[2]], [x + a[0], y, z + a[2]], [x, y - r * 0.8, z], shadeC(c, 0.72)); } }
+  function icoAt(B, x, y, z, r, c) { for (let i = 0; i < ICO.length; i += 9) { const k = 0.82 + 0.3 * ((ICO[i + 1] + ICO[i + 4] + ICO[i + 7]) / 3 + 1) / 2; const cc = shadeC(c, k); B.tri([x + ICO[i] * r, y + ICO[i + 1] * r * 0.9, z + ICO[i + 2] * r], [x + ICO[i + 3] * r, y + ICO[i + 4] * r * 0.9, z + ICO[i + 5] * r], [x + ICO[i + 6] * r, y + ICO[i + 7] * r * 0.9, z + ICO[i + 8] * r], cc); } }
+  function housesStruct(B, s, ground, th, rnd) {
+    const P = s.p; if (!P || P.length < 4) return;
+    const C = s.colours || {}, walls = (C.walls || ['#e8e2d4']).map((v) => col3(v)), roofs = (C.roofs || ['#6a5f55']).map((v) => col3(v)), H = s.h || [5, 7], SZ = s.size || [9, 14], N = s.n || 10;
+    const one = (e, n, rot) => { const w = lerp(SZ[0], SZ[1], rnd()), d = w * lerp(0.65, 0.9, rnd()); houseAt(B, e, n, rot, w, d, lerp(H[0], H[1], rnd()), s.roof, walls[(rnd() * walls.length) | 0], roofs[(rnd() * roofs.length) | 0], ground, Math.min(1, Math.round((s.trees || 0) / Math.max(1, N) + rnd() * 0.4)), rnd, th.leaves); };
+    if (s.area) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); }
+      const poly = E.mapPoly(P, 1);
+      for (let k = 0, tries = 0; k < N && tries < N * 20; tries++) { const e = lerp(x0, x1, rnd()), n = lerp(y0, y1, rnd()); if (E.sdPoly(poly, e, n, 0) > -3) continue; one(e, n, rnd() * 360); k++; }
+    } else {
+      let L = 0; for (let i = 0; i + 3 < P.length; i += 2) L += Math.hypot(P[i + 2] - P[i], P[i + 3] - P[i + 1]);
+      const gap = L / Math.max(1, N); let acc = gap / 2;
+      for (let i = 0; i + 3 < P.length; i += 2) {
+        const e0 = P[i], n0 = P[i + 1], e1 = P[i + 2], n1 = P[i + 3], l = Math.hypot(e1 - e0, n1 - n0); if (l < 0.1) continue;
+        while (acc < l) { const t = acc / l, rot = Math.atan2(e1 - e0, n1 - n0) / D2R + 90 + (s.side === 'left' ? 180 : 0); one(lerp(e0, e1, t) + (rnd() - 0.5) * 3, lerp(n0, n1, t) + (rnd() - 0.5) * 3, rot); acc += gap * lerp(0.8, 1.2, rnd()); }
+        acc -= l;
+      }
+    }
+  }
+  function townStruct(B, s, ground, rnd) {
+    const P = s.p; if (!P || P.length < 4) return;
+    const C = s.colours || {}, walls = [].concat(C.walls || C.wall || ['#c9b08a']).map((v) => col3(v)), roofs = [].concat(C.roofs || C.roof || ['#4b4e55']).map((v) => col3(v)), H = s.h || [8, 13], dp = s.depth || 10;
+    for (let i = 0; i + 3 < P.length; i += 2) {
+      const e0 = P[i], n0 = P[i + 1], e1 = P[i + 2], n1 = P[i + 3], l = Math.hypot(e1 - e0, n1 - n0); if (l < 2) continue;
+      const rot = Math.atan2(e1 - e0, n1 - n0) / D2R + 90; let t = 0;
+      while (t < l) { const seg = Math.min(l - t, lerp(7, 13, rnd())), c = (t + seg / 2) / l, e = lerp(e0, e1, c), n = lerp(n0, n1, c), y = ground(e, n), h = lerp(H[0], H[1], rnd()), fr = frameAt(e, n, rot, y), cw = walls[(rnd() * walls.length) | 0], cr = roofs[(rnd() * roofs.length) | 0];
+        B.boxF(fr, 0, 0, y - 1, seg + 0.05, dp, h + 1, cw, cw, true); roofOn(B, fr, 0, 0, seg, dp, y + h, 'gable', dp * 0.32, cr, 0.25);
+        if (!sceneryLight()) windowsOn(B, fr, 0, 0, seg, dp, y, h, Math.max(2, Math.round(h / 3.2)), new THREE.Color(0x36434a), null, null, false, 0);
+        if (rnd() < 0.5) B.boxF(fr, seg * 0.35, 0, y + h, 0.8, 1.4, dp * 0.32 + 1.3, shadeC(cw, 0.85));
+        t += seg; }
+    }
+  }
+  function plazaStruct(B, s, ground) {
+    const P = s.p; if (!P || P.length < 6) return;
+    const n = P.length / 2; let ce = 0, cn = 0, gy = 1e9; for (let i = 0; i < n; i++) { ce += P[2 * i] / n; cn += P[2 * i + 1] / n; gy = Math.min(gy, ground(P[2 * i], P[2 * i + 1])); }
+    const top = gy + 0.18, cP = col3(s.colour, 0xcfc8ba), cE = col3(s.edge, 0xa14c35);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = [P[2 * i], top, -P[2 * i + 1]], Bv = [P[2 * j], top, -P[2 * j + 1]];
+      B.quad([A[0], gy - 0.3, A[2]], [Bv[0], gy - 0.3, Bv[2]], Bv, A, cE);
+      const k = 0.88, Ai = [ce + (A[0] - ce) * k, top + 0.005, -(cn + (-A[2] - cn) * k)], Bi = [ce + (Bv[0] - ce) * k, top + 0.005, -(cn + (-Bv[2] - cn) * k)];
+      B.quad(A, Bv, Bi, Ai, cE); B.tri(Ai, Bi, [ce, top + 0.005, -cn], (i & 1) ? cP : shadeC(cP, 0.95)); }
+    if (s.pedestal) { const pd = s.pedestal, pc = col3(pd.colour, 0xa14c35); B.cyl(ce, top, -cn, (pd.r || 0.7) * 1.3, (pd.r || 0.7) * 1.3, 0.25, 8, shadeC(pc, 0.9)); B.cyl(ce, top + 0.25, -cn, pd.r || 0.7, (pd.r || 0.7) * 0.85, pd.h || 1.2, 8, pc, col3('#d8d0c0')); }
+  }
+  function cartAt(B, e, n, heading, ground, k) {
+    const y = ground(e, n), fr = frameAt(e, n, heading, y), white = new THREE.Color(0xf2f0ea), dark = new THREE.Color(0x2a2c2b), seat = new THREE.Color(k ? 0x2f5641 : 0x3a3f44);
+    B.boxF(fr, 0, 0, y + 0.3, 1.2, 2.35, 0.55, white);           // the body
+    B.boxF(fr, 0, 0.75, y + 0.85, 1.15, 0.7, 0.25, white);       // the front cowl
+    B.boxF(fr, 0, -0.25, y + 0.85, 1.1, 0.55, 0.22, seat); B.boxF(fr, 0, -0.55, y + 1.05, 1.1, 0.12, 0.6, seat);
+    B.boxF(fr, 0, -0.95, y + 0.85, 1.0, 0.5, 0.75, new THREE.Color(0x3a3a38));   // the bag well
+    for (const [u, v] of [[-0.52, 0.55], [0.52, 0.55], [-0.52, -0.62], [0.52, -0.62]]) B.boxF(fr, u, v, y + 1.1, 0.06, 0.06, 0.95, dark);
+    B.boxF(fr, 0, 0, y + 2.02, 1.3, 1.6, 0.08, white);           // the roof
+    for (const [u, v] of [[-0.62, 0.72], [0.62, 0.72], [-0.62, -0.72], [0.62, -0.72]]) B.boxF(fr, u, v, y, 0.16, 0.44, 0.44, dark);
+  }
+  function roadRibbon(RB, s, ground, inSurvey) {
+    const P = s.p; if (!P || P.length < 4) return;
+    const w = s.w || 7, col = col3(s.colour, 0x5a5c5e), line = s.line ? col3(s.line) : null;
+    walkLine(P, 6, (e, n, ue, un, len) => {
+      if (inSurvey(e, n, 2)) return;   // inside the survey the road is painted into the ground picture
+      const a0 = [e - ue * len / 2, n - un * len / 2], a1 = [e + ue * len / 2, n + un * len / 2], nx = un, nz = -ue;
+      const y0 = ground(a0[0], a0[1]) + 0.12, y1 = ground(a1[0], a1[1]) + 0.12;
+      RB.quad([a0[0] - nx * w / 2, y0, -(a0[1] - nz * w / 2)], [a1[0] - nx * w / 2, y1, -(a1[1] - nz * w / 2)], [a1[0] + nx * w / 2, y1, -(a1[1] + nz * w / 2)], [a0[0] + nx * w / 2, y0, -(a0[1] + nz * w / 2)], col);
+      if (line) RB.quad([a0[0] - nx * 0.1, y0 + 0.01, -(a0[1] - nz * 0.1)], [a1[0] - nx * 0.1, y1 + 0.01, -(a1[1] - nz * 0.1)], [a1[0] + nx * 0.1, y1 + 0.01, -(a1[1] + nz * 0.1)], [a0[0] + nx * 0.1, y0 + 0.01, -(a0[1] + nz * 0.1)], line);
+    });
+  }
+  /* ---- round 18: the tree kits (scenery/FORMAT.md). Each crown fits a unit ball round its centre (cones: the round 10 pine's
+     frame, 0..1 up); the instance scales it by the survey's crown (engine kitShape). Grey vertex shading, tinted per tree ---- */
+  function lobes(seed, L, shade) {   // L: [x, y, z, r, sy] lobes merged
+    const r = E.mulberry32(seed), parts = [];
+    for (const [x, y, z, rad, sy] of L) { const g = new THREE.IcosahedronGeometry(1, 1); g.scale(rad, rad * (sy || 0.85) * (0.9 + r() * 0.2), rad); g.translate(x, y, z); parts.push(g); }
+    return shadeFaces(mergeGeos(parts), shade || ((x, y, z, nx, ny, nz, f) => (0.66 + 0.42 * E.smoothstep(-0.9, 0.8, y)) * (0.89 + 0.2 * hash2(f * 1.7, seed))));
+  }
+  function ringLobes(seed, n, R, y0, y1, r0, r1, sy, extra) {
+    const r = E.mulberry32(seed), L = extra ? extra.slice() : [];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * 0.6, rr = R * (0.75 + r() * 0.3); L.push([Math.cos(a) * rr, lerp(y0, y1, r()), Math.sin(a) * rr, lerp(r0, r1, r()), sy]); }
+    return L;
+  }
+  function tplFlame(seed, tiers, wK) {   // a narrow column of drooping tiers (eastern red cedar), the pine's frame
+    const r = E.mulberry32(seed), T = [], N = 9;
+    for (let i = 0; i < tiers; i++) {
+      const t0 = i / tiers, R = Math.sin(Math.PI * Math.min(1, 0.18 + t0 * 0.95)) * wK * (1 - t0 * 0.35) + 0.05, y0 = t0 * 0.86, y1 = y0 + 0.2, ph = r() * 3, tip = [0, y1 + 0.04, 0], P = [];
+      for (let k = 0; k < N; k++) { const a = ph + k / N * 6.2832, o = k & 1, q = R * (o ? 0.75 : 1) * (0.9 + r() * 0.2); P.push([Math.cos(a) * q, y0 + (o ? 0.04 : -0.01), Math.sin(a) * q]); }
+      for (let k = 0; k < N; k++) { const a = P[k], b = P[(k + 1) % N]; T.push(...b, ...a, ...tip, ...a, ...b, 0, y0 + 0.06, 0); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3)); g.computeVertexNormals();
+    return shadeFaces(g, (x, y, z, nx, ny, nz, f) => (ny < 0 ? 0.48 : 0.72 + 0.3 * y) * (0.9 + 0.2 * hash2(f, seed)));
+  }
+  function tplFronds(seed, n, droop, len, wid, up) {   // palm fronds: arching blades from the head (y 0.25), drooping to the tips
+    const r = E.mulberry32(seed), T = [], seg = 5;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.2832 + r() * 0.3, el = (up ? lerp(-0.2, 1.1, r()) : lerp(0.15, 0.75, r())), L = len * (0.8 + r() * 0.3), ca = Math.cos(a), sa = Math.sin(a);
+      const pts = []; for (let k = 0; k <= seg; k++) { const t = k / seg, d = L * t, y = 0.25 + Math.sin(el) * d - droop * t * t * L; pts.push([ca * d * Math.cos(el * 0.4), y, sa * d * Math.cos(el * 0.4)]); }
+      for (let k = 0; k < seg; k++) { const w0 = wid * Math.sin(Math.PI * Math.min(1, (k + 0.2) / seg)), w1 = wid * Math.sin(Math.PI * Math.min(1, (k + 1.2) / seg)) * (k === seg - 1 ? 0.2 : 1), A = pts[k], B = pts[k + 1];
+        const px = -sa, pz = ca;
+        T.push(A[0] - px * w0, A[1] - 0.02, A[2] - pz * w0, B[0] - px * w1, B[1] - 0.02, B[2] - pz * w1, B[0], B[1] + 0.03, B[2]);
+        T.push(A[0] - px * w0, A[1] - 0.02, A[2] - pz * w0, B[0], B[1] + 0.03, B[2], A[0], A[1] + 0.03, A[2]);
+        T.push(A[0], A[1] + 0.03, A[2], B[0], B[1] + 0.03, B[2], B[0] + px * w1, B[1] - 0.02, B[2] + pz * w1);
+        T.push(A[0], A[1] + 0.03, A[2], B[0] + px * w1, B[1] - 0.02, B[2] + pz * w1, A[0] + px * w0, A[1] - 0.02, A[2] + pz * w0); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3)); g.computeVertexNormals();
+    return shadeFaces(g, (x, y, z, nx, ny, nz, f) => (0.7 + 0.3 * Math.abs(ny)) * (0.88 + 0.24 * hash2(f, seed)));
+  }
+  function withPart(geo, part, k) {   // merge a second piece (a limb, a crownshaft) shaded by k into a crown template
+    const pc = part.attributes.position.count, col = new Float32Array(pc * 3); for (let i = 0; i < pc * 3; i++) col[i] = k;
+    part.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const a = geo.attributes.position.array, ca = geo.attributes.color.array, b = part.attributes.position.array, cb = part.attributes.color.array;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([...a, ...b]), 3)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from([...ca, ...cb]), 3));
+    g.computeVertexNormals(); SHARED.add(g); return g;
+  }
+  function limbs(L, r0) {   // limbs from under the crown (0, -0.9, 0) out to each tuft
+    const parts = [], up = new V3(0, 1, 0);
+    for (const [x, y, z] of L) { const d = new V3(x, y + 0.9, z), len = d.length(), g = new THREE.CylinderGeometry(r0 * 0.6, r0, len, 4, 1, true); g.translate(0, len / 2, 0); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()))); g.translate(0, -0.9, 0); parts.push(g.toNonIndexed()); }
+    return mergeGeos(parts);
+  }
+  const KIT_TPL = (() => {
+    const T = {};
+    T['oak-round'] = TPL.canopy;
+    T.sycamore = [0, 1, 2].map((i) => lobes(901 + i, ringLobes(911 + i, 4, 0.48, -0.25, 0.4, 0.34, 0.5, 0.8, [[0, 0.05, 0, 0.62, 0.8]])));
+    T.magnolia = [0, 1].map((i) => lobes(931 + i, [[0, -0.35, 0, 0.78, 0.7], [0.15, 0.15, 0.1, 0.6, 0.8], [-0.1, 0.55, -0.05, 0.42, 0.85], [0, 0.85, 0, 0.2, 1]], (x, y, z, nx, ny, nz, f) => (0.6 + 0.38 * E.smoothstep(-0.9, 0.9, y)) * (0.86 + 0.3 * hash2(f, 931 + i)) * (ny > 0.5 ? 1.12 : 1)));
+    T.flowering = [0, 1].map((i) => tplCanopy(951 + i * 7, 4));
+    T.willow = [0, 1].map((i) => {   // a weeping crown: a low dome with long hanging lobes round its rim
+      const r = E.mulberry32(977 + i), L = [[0, 0.3, 0, 0.62, 0.6], [0.2, 0.45, -0.1, 0.4, 0.7]];
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + r() * 0.5, d = 0.62 + r() * 0.15; L.push([Math.cos(a) * d, -0.25 - r() * 0.2, Math.sin(a) * d, 0.26 + r() * 0.08, 2.4]); }
+      return lobes(971 + i, L, (x, y, z, nx, ny, nz, f) => (0.62 + 0.4 * E.smoothstep(-1, 0.6, y)) * (0.88 + 0.22 * hash2(f, 971 + i)));
+    });
+    T['cedar-column'] = [0, 1].map((i) => tplFlame(1001 + i * 5, 8, 0.95));
+    T['pine-cone'] = TPL.pine;
+    T['pine-tall'] = [0, 1, 2].map((i) => lobes(1021 + i, ringLobes(1025 + i, 3, 0.5, -0.2, 0.3, 0.38, 0.52, 0.62, [[0, 0.1, 0, 0.5, 0.6]])));
+    T['monterey-pine'] = [0, 1].map((i) => lobes(1041 + i, ringLobes(1045 + i, 5, 0.55, -0.35, 0.45, 0.34, 0.5, 0.7, [[0, 0.2, 0, 0.6, 0.7]]), (x, y, z, nx, ny, nz, f) => (0.58 + 0.42 * E.smoothstep(-0.9, 0.7, y)) * (0.84 + 0.3 * hash2(f * 2.3, 1041 + i))));
+    T['cypress-windswept'] = [0, 1].map((i) => { const r = E.mulberry32(1061 + i), L = []; for (let k = 0; k < 5; k++) { const t = k / 4; L.push([lerp(-0.45, 0.4, t) + (r() - 0.5) * 0.3, lerp(-0.55, 0.65, t) + (r() - 0.5) * 0.1, (r() - 0.5) * 0.5, lerp(0.62, 0.42, t) * (0.85 + r() * 0.3), 0.32]); } L.push([0.1, 0.72, 0, 0.7, 0.22]); return lobes(1065 + i, L); });
+    T['torrey-pine'] = [0, 1].map((i) => { const r = E.mulberry32(1081 + i), L = []; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + r(), d = 0.45 + r() * 0.4; L.push([Math.cos(a) * d, -0.2 + r() * 0.65, Math.sin(a) * d, 0.26 + r() * 0.14, 0.6]); }
+      return withPart(lobes(1085 + i, L), limbs(L, 0.07), 0.42); });
+    T['live-oak'] = [0, 1, 2].map((i) => lobes(1101 + i, ringLobes(1105 + i, 5, 0.62, -0.3, 0.25, 0.36, 0.5, 0.55, [[0, 0.1, 0, 0.6, 0.55]])));
+    T.eucalyptus = [0, 1].map((i) => { const r = E.mulberry32(1121 + i), L = []; for (let k = 0; k < 6; k++) { const a = k * 2.4 + r(), d = 0.35 + r() * 0.45; L.push([Math.cos(a) * d, lerp(-0.6, 0.7, k / 5), Math.sin(a) * d, 0.28 + r() * 0.16, 1.1]); }
+      return withPart(lobes(1125 + i, L, (x, y, z, nx, ny, nz, f) => (0.7 + 0.3 * E.smoothstep(-1, 0.8, y)) * (0.86 + 0.26 * hash2(f, 1125 + i))), limbs(L.slice(0, 4), 0.05), 1.6); });
+    T['tea-tree'] = [0, 1].map((i) => lobes(1141 + i, ringLobes(1145 + i, 4, 0.5, -0.3, 0.3, 0.35, 0.5, 0.7, [[0, 0, 0, 0.6, 0.7]])));
+    T['palm-sabal'] = [0, 1].map((i) => tplFronds(1161 + i, 22, 0.25, 0.85, 0.16, true));
+    T['palm-royal'] = [0, 1].map((i) => withPart(tplFronds(1181 + i, 14, 0.9, 1.05, 0.13), new THREE.CylinderGeometry(0.11, 0.13, 0.7, 8, 1, true).translate(0, -0.15, 0).toNonIndexed(), 0.85));
+    T['palm-coconut'] = [0, 1].map((i) => tplFronds(1201 + i, 13, 1.0, 1.1, 0.13));
+    T['palm-fan'] = [0, 1].map((i) => tplFronds(1221 + i, 18, 0.15, 0.7, 0.2, true));
+    T.gorse = [0, 1].map((i) => lobes(1241 + i, ringLobes(1245 + i, 4, 0.5, -0.15, 0.2, 0.36, 0.5, 0.7, [[0, 0, 0, 0.6, 0.7]])));
+    T.shrub = TPL.shrub;
+    return T;
+  })();
+  const KIT_EXTRA = {
+    bloom: (() => { const r = E.mulberry32(1301), parts = []; for (let i = 0; i < 26; i++) { const a = r() * 6.283, el = lerp(-0.35, 1.2, r()), g = new THREE.IcosahedronGeometry(0.15 + r() * 0.07, 0); g.translate(Math.cos(a) * Math.cos(el) * 0.93, Math.sin(el) * 0.85, Math.sin(a) * Math.cos(el) * 0.93); parts.push(g); } return shadeFaces(mergeGeos(parts), (x, y) => 0.85 + 0.2 * y); })(),
+    moss: (() => { const r = E.mulberry32(1321), T = []; for (let i = 0; i < 16; i++) { const a = r() * 6.283, d = 0.25 + r() * 0.6, x = Math.cos(a) * d, z = Math.sin(a) * d, y0 = -0.2 - r() * 0.2, y1 = y0 - 0.35 - r() * 0.3, w = 0.06; T.push(x - w, y0, z, x + w, y0, z, x, y1, z, x, y0, z - w, x, y0, z + w, x, y1, z); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3)); g.computeVertexNormals(); return shadeFaces(g, () => 1); })(),
+    trunkPalm: shadeFaces(mergeGeos([new THREE.CylinderGeometry(0.72, 1, 1, 7, 6, true).translate(0, 0.5, 0)]), (x, y, z, nx, ny, nz, f) => (0.6 + 0.3 * y) * (((f >> 3) & 1) ? 0.85 : 1.05)),
+  };
+  const PINEKITS = { 'cedar-column': 1, 'pine-cone': 1 }, PALMS = { 'palm-sabal': 1, 'palm-royal': 1, 'palm-coconut': 1, 'palm-fan': 1 };
+  // round 18: one surveyed tree with a kit, as plant instances (crown, trunk, blooms, moss) and its painted shadow
+  function kitTree(P, SH, t, th, S, rnd) {
+    const Q = (S && S.trees && t.rule >= 0 && S.trees[t.rule]) || {}, kit = t.kit, ry = t.rnd * 6.283;
+    const fol = Q.foliage && Q.foliage.length ? Q.foliage : null, pickF = () => (fol ? hexN(fol[Math.floor(rnd() * fol.length) % fol.length]) : th.leaves[Math.floor(rnd() * th.leaves.length) % th.leaves.length]);
+    const trunkC = hexN(Q.trunk, kit === 'sycamore' ? 0xddd6c8 : kit === 'eucalyptus' ? 0xcfc6b4 : kit === 'palm-royal' ? 0xc9c3b4 : th.trunk);
+    const vars = KIT_TPL[kit] || TPL.canopy, vi = Math.floor(t.rnd * 97) % vars.length;
+    let lean = 0, leanA = 0;
+    if (Q.lean || kit === 'palm-coconut') { lean = (Q.lean != null ? Q.lean : 9 + t.rnd * 8) * D2R; leanA = (Q.leanAz != null ? Q.leanAz : t.rnd * 360) * D2R; }
+    // the lean's direction in the hole frame: a bearing in the map turned like the hole (hole.real.frame)
+    let lx = 0, lz = 0; if (lean) { const F = G.hole && G.hole.real && G.hole.real.frame; const be = Math.sin(leanA), bn = Math.cos(leanA); lx = F ? -be * F.fN + bn * F.fE : be; lz = F ? be * F.fE + bn * F.fN : bn; }
+    const tilt = (yh) => ({ x: lx * Math.sin(lean) * yh, z: lz * Math.sin(lean) * yh });
+    if (PINEKITS[kit]) {
+      P.push({ g: 'trunk', x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: t.trunkH + t.ch * 0.3, sz: t.trunkR, c: trunkC, v: 0.12 });
+      P.push({ g: 'K' + kit + '|' + vi, x: t.x, y: t.y + t.trunkH * 0.75, z: t.z, ry, sx: t.cr, sy: t.ch, sz: t.cr, c: pickF(), v: 0.1, pine: true });
+      SH.push({ x: t.x, z: t.z, h: t.trunkH + t.ch * 0.35, r: t.cr * 0.7, e: t.ch * 0.45, t: t.trunkR });
+      return;
+    }
+    const cy = t.cy, cr = t.cr, ey = t.ey || 1, top = tilt(cy);
+    if (t.trunkR > 0) {
+      const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
+      P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
+    }
+    const c = kit === 'flowering' && Q.bloom && rnd() < 0.55 ? hexN(Q.bloom) : pickF();
+    P.push({ g: 'K' + kit + '|' + vi, x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr, sy: cr * ey, sz: cr, c, v: 0.12 });
+    if (Q.bloom && (kit === 'flowering' || kit === 'gorse' || kit === 'magnolia')) P.push({ g: 'Xbloom', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr * 1.02, sy: cr * ey * 1.02, sz: cr * 1.02, c: hexN(Q.bloom), v: 0.08 });
+    if (Q.moss && kit === 'live-oak') P.push({ g: 'Xmoss', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr, sy: cr * ey * 1.4, sz: cr, c: 0x9aa58a, v: 0.08 });
+    SH.push({ x: t.x + top.x * 0.5, z: t.z + top.z * 0.5, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: t.trunkR });
+  }
+  /* ---- round 18: the course's own meshes, built once (structures, nets, roads beyond the survey, carts, the ground picture of the
+     whole course, the land out to the horizon), and the lists each hole needs (paths, paint, far trees) ---- */
+  function sceneryDispose() {
+    for (const g of SCN.geos) { SHARED.delete(g); g.dispose(); }
+    SCN.geos = []; if (SCN.tex) SCN.tex.dispose(); SCN.tex = null; SCN.holder = null; SCN.ready = false; SCN.key = null; SCN.S = null;
+  }
+  function sceneryCourse(hole) {
+    const S = sceneryOf(hole); if (!S || !S.geo) return null;
+    if (SCN.ready && SCN.key === hole.courseKey && SCN.S === S && SCN.light === sceneryLight()) return SCN;
+    sceneryDispose(); SCN.kindTris = {};
+    const t0 = performance.now(), ci = hole.course, R = E.realCourse(ci), D = R.d, size = D.grid.n * D.grid.cell, th = themeFor(hole);
+    const GR = makeGround(ci, S, size), ground = GR.ground, light = sceneryLight(), co = th.coast || null;
+    Object.assign(SCN, { key: hole.courseKey, S, size, GR, ground, light, R, th, co });
+    const holder = new THREE.Group(); holder.matrixAutoUpdate = false;
+    const B = new GB(), NB = new GB(), RB = new GB(), rnd = E.mulberry32((E.hashStr(hole.courseKey) ^ 0x18) >>> 0);
+    const waterY = (e, n) => { let best = null, bd = 80; for (const w of D.water) for (const v of w.lev) { const d = Math.hypot(v[0] - e, v[1] - n); if (d < bd) { bd = d; best = v[2]; } } return best; };
+    const skip = light ? { houses: 1, town: 1, statue: 1 } : {};
+    let nS = 0;
+    for (const s of S.structures || []) {
+      if (skip[s.kind] || light && s.kind === 'footprint' && !s.name && (s.h || 6) < 9) continue;
+      const p0 = B.p.length + RB.p.length;
+      try {
+        switch (s.kind) {
+          case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
+          case 'footprint': footprintStruct(B, s, ground); break;
+          case 'bridge': bridgeStruct(B, s, ground, s.p ? waterY((s.p[0] + s.p[s.p.length - 2]) / 2, (s.p[1] + s.p[s.p.length - 1]) / 2) : null); break;
+          case 'wall': wallStruct(B, s, ground); break;
+          case 'hedge': wallStruct(B, Object.assign({ style: 'hedge' }, s), ground); break;
+          case 'net': netStruct(B, NB, s, ground); break;
+          case 'grandstand': standStruct(B, s, ground); break;
+          case 'tower': towerStruct(B, s, ground); break;
+          case 'shelter': shelterStruct(B, s, ground); break;
+          case 'houses': housesStruct(B, s, ground, th, rnd); break;
+          case 'town': townStruct(B, s, ground, rnd); break;
+          case 'road': roadRibbon(RB, s, ground, GR.inSurvey); break;
+          case 'plaza': plazaStruct(B, s, ground); break;
+          case 'flagpole': { const y = ground(s.e, s.n), h = s.h || 9; B.cyl(s.e, y, -s.n, 0.08, 0.05, h, 6, new THREE.Color(0xf4f4f0)); if (s.flag === 'us' || !s.flag) usFlag3(B, s.e, y + h - 0.1, -s.n, 1, 0, 2.1, 1.25); else { const c = col3(s.colour, s.flag === 'white' ? 0xf4f2ec : 0xe3b93f); B.quad([s.e, y + h - 0.1, -s.n], [s.e + 2, y + h - 0.1, -s.n], [s.e + 2, y + h - 1.3, -s.n], [s.e, y + h - 1.3, -s.n], c); } break; }
+          case 'statue': { const y = ground(s.e, s.n), h = s.h || 3, c = col3(s.colour, 0x6b5a44); B.boxF(frameAt(s.e, s.n, s.rot || 0, y), 0, 0, y - 0.3, 1.4, 1.4, h * 0.45 + 0.3, new THREE.Color(0xc8c0b0)); B.boxF(frameAt(s.e, s.n, s.rot || 0, y), 0, 0, y + h * 0.45, 0.5, 0.35, h * 0.45, c); icoAt(B, s.e, y + h * 0.95, -s.n, 0.22, c); break; }
+          default: break;
+        }
+        nS++; (SCN.kindTris = SCN.kindTris || {})[s.kind] = (SCN.kindTris[s.kind] || 0) + (B.p.length + RB.p.length - p0) / 9;
+      } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
+    }
+    for (const c of S.carts || []) cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15);
+    for (const m of [B.mesh(matStruct), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);
+    SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9;
+    // the paths and paint, kept for each hole's own ground picture
+    SCN.paths = (S.paths || []).filter((p) => p && p.length >= 4);
+    SCN.paint = (S.paint || []).filter((p) => p && p.p && p.p.length >= 6);
+    SCN.roads = (S.structures || []).filter((s) => s.kind === 'road' && s.p && s.p.length >= 4);
+    // the course's ground picture and mesh, and the land past it
+    estateBuild(holder, R, S, th, size, ground, light);
+    farLandBuild(holder, S, th, size, GR, co);
+    SCN.holder = holder; SCN.ready = true; SCN.ms = performance.now() - t0;
+    return SCN;
+  }
+  // a map-frame outline (dm or m) as a canvas path in course space (x = e, y = -n)
+  function mapPath(list, k) { const q = new Path2D(); for (const a of list) { q.moveTo(a[0] * k, -a[1] * k); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i] * k, -a[i + 1] * k); q.closePath(); } return q; }
+  function linePath(list) { const q = new Path2D(); for (const a of list) { q.moveTo(a[0], -a[1]); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i], -a[i + 1]); } return q; }
+  function estateBuild(holder, R, S, th, size, ground, light) {
+    const D = R.d, px = light ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
+    const g = cv.getContext('2d'), k = px / size; g.setTransform(k, 0, 0, k, 0, size * k);   // course space (x, z) -> pixels
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.fillStyle = css(th.rough); g.fillRect(0, -size, size, size);
+    // the sea and low ground on the coasts painted from the survey's heights (the ocean is the survey's own low ground there)
+    const co = th.coast;
+    if (co && co.h != null) {   // a soft-edged mask from the heights, scaled up smoothly
+      const M = 512, mc = document.createElement('canvas'); mc.width = mc.height = M; const mg = mc.getContext('2d'), id = mg.createImageData(M, M), cf = new THREE.Color(th.water);
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h ? 255 : 0; }
+      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size);
+    }
+    // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
+    if (S.native && S.native.colour) {
+      g.fillStyle = css(nativeC(S, th)); g.fillRect(0, -size, size, size);
+      const bw = Math.max(16, (S.native.from || 40) * 1.4); g.strokeStyle = css(th.rough); g.lineWidth = bw;
+      g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
+    }
+    g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
+    const water = mapPath(D.water.map((w) => w.p), 0.1);
+    g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
+    const fw = mapPath(D.fair, 0.1);
+    g.lineWidth = 5; g.strokeStyle = css(th.first); g.stroke(fw); g.fillStyle = css(th.fairway); g.fill(fw);
+    if (D.fairHoles.length) { g.fillStyle = css(th.rough); g.fill(mapPath(D.fairHoles, 0.1)); }
+    const gr = mapPath(D.greens.concat(D.others), 0.1); g.lineWidth = 3.6; g.strokeStyle = css(th.fringe); g.stroke(gr); g.fillStyle = css(th.green); g.fill(gr);
+    g.fillStyle = css(th.tee); g.fill(mapPath(D.tees, 0.1));
+    const sd = mapPath(R.bunkers, 0.1); g.lineWidth = 0.8; g.strokeStyle = css(th.sandRim); g.stroke(sd); g.fillStyle = css(th.sand); g.fill(sd);
+    paintExtras(g, (e, n) => [e, -n], 1);
+    // the trees' soft shadows, thrown away from the course's sun
+    const az = ((S.light && S.light.az) != null ? S.light.az : 200) * D2R, sx = -Math.sin(az), sz = Math.cos(az);   // course space: north = -z
+    g.fillStyle = 'rgba(22,52,20,0.26)';
+    for (const t of R.trees2) { const r = Math.min(t[3], 8), o = t[2] * 0.45; g.beginPath(); g.ellipse(t[0] + sx * o, -t[1] + sz * o, r, r * 0.85, 0, 0, 6.2832); g.fill(); }
+    const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = Math.min(8, maxAniso); SCN.tex = tex; SCN.estateCanvas = cv;
+    // the mesh: the survey's ground (a little under the hole's own, which sits on it), a coarser grid
+    const cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
+    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
+      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
+      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
+    }
+    const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    SHARED.add(geo); SCN.geos.push(geo);
+    SCN.estate = { geo, n, cell, size };
+    const mat = matEstate; mat.map = tex; mat.needsUpdate = true;
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; holder.add(m);
+  }
+  // round 18: cart paths, ground paint and the roads, in whichever picture: P(e, n) -> canvas coordinates, k = metres per unit
+  function paintExtras(g, P, k) {
+    const S = SCN.S || {}, PS = S.pathStyle || {}, w = (PS.w || 2.4) * k, path = (L) => { g.beginPath(); for (const a of L) { let p = P(a[0], a[1]); g.moveTo(p[0], p[1]); for (let i = 2; i < a.length; i += 2) { p = P(a[i], a[i + 1]); g.lineTo(p[0], p[1]); } } };
+    for (const R of SCN.roads || []) { path([R.p]); g.lineCap = 'butt'; g.lineWidth = (R.w || 7) * k + 1.2 * k; g.strokeStyle = 'rgba(60,62,58,0.35)'; g.stroke(); g.lineWidth = (R.w || 7) * k; g.strokeStyle = css(hexN(R.colour, 0x5a5c5e)); g.stroke(); if (R.line) { g.lineWidth = 0.2 * k; g.strokeStyle = css(hexN(R.line)); g.setLineDash([3 * k, 3 * k]); g.stroke(); g.setLineDash([]); } }
+    for (const A of SCN.paint || []) { g.beginPath(); let p = P(A.p[0], A.p[1]); g.moveTo(p[0], p[1]); for (let i = 2; i < A.p.length; i += 2) { p = P(A.p[i], A.p[i + 1]); g.lineTo(p[0], p[1]); } g.closePath(); g.fillStyle = css(hexN(A.colour, 0xb8b2a4)); g.fill(); if (A.edge) { g.lineWidth = 0.4 * k; g.strokeStyle = css(hexN(A.edge)); g.stroke(); } }
+    if (SCN.paths && SCN.paths.length) { path(SCN.paths); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w + 0.5 * k; g.strokeStyle = css(hexN(PS.edge, 0x9c967f)); g.stroke(); g.lineWidth = w; g.strokeStyle = css(hexN(PS.colour, 0xcfc8b6)); g.stroke(); }
+  }
+  // the land out to the horizon: rings round the horizon file's centre from the survey's edge out to 20 km (past 4 km drawn nearer
+  // and lower, keeping each ridge's angle above the course), sea where the file says, coloured toward the haze with distance
+  function farLandBuild(holder, S, th, size, GR, co) {
+    const F = S.far, c = F ? F.c : [size / 2, size / 2], ground = GR.ground, eye = ground(c[0], c[1]) + 25;
+    const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
+    const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water);
+    const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6;
+    const pos = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
+    for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
+      const b = k / NA * 6.2832, d = RR[j], e = c[0] + Math.sin(b) * d, n = c[1] + Math.cos(b) * d;
+      let y, isSea = false;
+      if (GR.inSurvey(e, n, 3)) { y = ground(e, n) - 1.5; ins.push(1); }
+      else { ins.push(0); y = ground(e, n); isSea = (d >= 250 && GR.seaAtFar(e, n)) || (co && co.h != null && y < co.h); if (isSea) y = seaY - 1; }
+      FH[j * NA + k] = y;
+      let dd = d, yy = y;
+      if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
+      pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd));
+      if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)); }
+      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, 0.85)); col.push(cc.r, cc.g, cc.b);
+    }
+    // no triangle wholly inside the survey (a long one would cut through the course's valleys)
+    const idx = [], tri = (a, b2, c) => { if (!(ins[a] && ins[b2] && ins[c])) idx.push(a, b2, c); };
+    for (let j = 0; j < RR.length - 1; j++) for (let k = 0; k < NA; k++) { const a = j * NA + k, b2 = j * NA + (k + 1) % NA; tri(a, a + NA, b2); tri(b2, a + NA, b2 + NA); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    // the mesh's own height at a point (so the trees past the course stand on what is drawn, not on the finer ground under it)
+    SCN.farMeshH = (e, n) => {
+      const de = e - c[0], dn = n - c[1], d = Math.hypot(de, dn); if (d >= 4000) return ground(e, n);
+      let j = 0; while (j < RR.length - 2 && RR[j + 1] < d) j++;
+      const t = (d - RR[j]) / (RR[j + 1] - RR[j]), a = (((Math.atan2(de, dn)) / 6.2832 + 1) % 1) * NA, k0 = Math.floor(a) % NA, k1 = (k0 + 1) % NA, u = a - Math.floor(a);
+      const h0 = lerp(FH[j * NA + k0], FH[j * NA + k1], u), h1 = lerp(FH[(j + 1) * NA + k0], FH[(j + 1) * NA + k1], u); return lerp(h0, h1, t);
+    };
+    SHARED.add(geo); SCN.geos.push(geo); const m = new THREE.Mesh(geo, matFarLand); m.frustumCulled = false; m.renderOrder = -5; holder.add(m);
+  }
+  // round 18: the hole's part of the course scenery: the course meshes placed in the hole's frame, the far trees (every surveyed tree
+  // outside this hole's own box, drawn simply), the skyline's tree line on flat wooded courses
+  const FAR_TPL = { blob: new THREE.IcosahedronGeometry(1, 0), cone: new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), stick: new THREE.CylinderGeometry(0.6, 1, 1, 5, 1, true).translate(0, 0.5, 0) };
+  for (const k in FAR_TPL) SHARED.add(FAR_TPL[k]);
+  function sceneryHole(hole, group, th) {
+    const C = sceneryCourse(hole); if (!C) return false;
+    courseXform(hole, C.holder); group.add(C.holder);
+    // the course picture's mesh without the cells under this hole's own ground (drawn there by the hole's sharper terrain)
+    if (C.estate) {
+      const Es = C.estate, n = Es.n, cell = Es.cell, bq = hole.bounds, qq = { x: 0, z: 0 }, idx = [];
+      const inside = (e, nn) => { map2hole(hole, e, nn, qq); return qq.x > bq.minX + 6 && qq.x < bq.maxX - 6 && qq.z > bq.minZ + 6 && qq.z < bq.maxZ - 6; };
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const e0 = i * cell, n0 = j * cell, e1 = Math.min(Es.size, e0 + cell), n1 = Math.min(Es.size, n0 + cell);
+        if (inside(e0, n0) && inside(e1, n0) && inside(e0, n1) && inside(e1, n1)) continue;
+        const a = j * (n + 1) + i, b2 = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b2, c, b2, d, c);
+      }
+      Es.geo.setIndex(idx); Es.geo.index.needsUpdate = true;
+    }
+    // far trees
+    const b = hole.bounds, S = C.S, R = C.R, q = { x: 0, z: 0 }, rMax = C.light ? 650 : 1400, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+    const L = { blob: [], cone: [], stick: [] }, cand = [];
+    for (let i = 0; i < R.trees2.length; i++) {
+      const [e, n, h, r] = R.trees2[i]; map2hole(hole, e, n, q);
+      if (q.x > b.minX + 4 && q.x < b.maxX - 4 && q.z > b.minZ + 4 && q.z < b.maxZ - 4) continue;   // drawn in full by the hole
+      const dd = Math.hypot(q.x - cx, q.z - cz) - Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2; if (dd > rMax) continue;
+      if (h > 40 || Math.abs(C.ground(e + 3, n) - C.ground(e - 3, n)) + Math.abs(C.ground(e, n + 3) - C.ground(e, n - 3)) > 9) continue;   // the survey's false "trees" on cliff faces
+      cand.push([dd, i, q.x, q.z]);
+    }
+    // the nearest few hundred to a couple of thousand only (Scenery: Light keeps fewer); past them the land's colour carries the woods
+    cand.sort((a, c) => a[0] - c[0]); cand.length = Math.min(cand.length, C.light ? 400 : 1600);
+    for (const [dd, i, qx, qz] of cand) {
+      const [e, n, h, r] = R.trees2[i]; q.x = qx; q.z = qz;
+      const kit = R.kit[i] || (h > 13 || h > r * 4 ? 'pine-cone' : 'oak-round'), t = kitShapeFar(kit, h, r), Q = (S.trees && R.rule[i] >= 0 && S.trees[R.rule[i]]) || {};
+      const fol = Q.foliage && Q.foliage.length ? hexN(Q.foliage[i % Q.foliage.length]) : (t.cone ? th.pine[i % th.pine.length] : th.leaves[i % th.leaves.length]);
+      const y = C.ground(e, n) - 0.3;
+      if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
+      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? hexN(Q.bloom) : fol]); if (t.trunk > 0.5) L.stick.push([q.x, y, q.z, t.tr, t.trunk, hexN(Q.trunk, th.trunk)]); }
+    }
+    for (const k of ['blob', 'cone', 'stick']) {
+      const A = L[k]; if (!A.length) continue;
+      const m = new THREE.InstancedMesh(FAR_TPL[k], k === 'stick' ? matBackTree : matFarTree, A.length); m.frustumCulled = false;
+      A.forEach((p, i) => { _obj.position.set(p[0], p[1], p[2]); _obj.rotation.set(0, (i * 2.399) % 6.283, 0); _obj.scale.set(p[3], p[4], p[3]); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix); tmpC.setHex(p[5]).multiplyScalar(0.92 + ((i * 7) % 13) / 60); m.setColorAt(i, tmpC); });
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; group.add(m);
+    }
+    G.farTrees = L.blob.length + L.cone.length;
+    return true;
+  }
+  const matFarTree = new THREE.MeshLambertMaterial({ color: 0xffffff }); matFarTree.flatShading = true;
+  matFarTree.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.3, 0.29, 0.18);\n#include <fog_fragment>'); };
+  matFarTree.customProgramCacheKey = () => 'fartree18';
+  function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
+    if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
+    if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
+    const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'torrey-pine': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
+    const cr = low ? Math.min(r, Math.max(1, Math.min(h, 4.5) * 0.9)) : palm ? Math.min(r, 3.2, h * 0.28) : kit === 'pine-tall' ? Math.min(r, h * 0.24, 5) : flat ? Math.min(r * 1.05, h * 0.75, 11) : Math.min(r, h * 0.6, 12);
+    const ey = low ? 0.6 : palm ? 0.5 : flat ? 0.55 : kit === 'pine-tall' ? 0.75 : kit === 'eucalyptus' ? 0.95 : kit === 'monterey-pine' ? 0.8 : clamp(h * 0.35 / Math.max(0.5, cr), 0.7, 1.45);
+    return { cr, ey, cy: low ? cr * ey : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };
+  }
+  // round 18: the cart paths inside a hole's ground as runs of points (hole frame) for the gallery's walkers, where they are rough
+  function cartPathRuns(hole, ok) {
+    const S = sceneryOf(hole); if (!S || !S.paths || !S.paths.length || !hole.real || !hole.real.frame) return [];
+    const runs = [], q = { x: 0, z: 0 };
+    for (const P of S.paths) {
+      let run = [];
+      const flush = () => { if (run.length >= 7) runs.push(run); run = []; };
+      for (let i = 0; i + 3 < P.length; i += 2) {
+        const L = Math.hypot(P[i + 2] - P[i], P[i + 3] - P[i + 1]), k = Math.max(1, Math.round(L / 4));
+        for (let j = 0; j < k; j++) { map2hole(hole, lerp(P[i], P[i + 2], j / k), lerp(P[i + 1], P[i + 3], j / k), q); if (ok(q.x, q.z)) run.push([q.x, q.z]); else flush(); }
+      }
+      flush();
+    }
+    return runs;
+  }
+  /* ---- round 18: Canada geese (Franklin Bridge; scenery `geese`). They graze and wander on the grass by the water, and when a ball
+     comes down near them they run a few steps, honk and fly off away from it ---- */
+  const GOOSE = (() => {
+    const B = new GB(), body = new THREE.Color(0x7d6d5a), breast = new THREE.Color(0xc9bfae), black = new THREE.Color(0x1d1d1c), white = new THREE.Color(0xf1efe8);
+    // the goose faces +z (forward), 1 unit = 1 m: an egg of a body, a long black neck, black head with the white chin strap, black tail
+    const egg = (cx, cy, cz, rx, ry, rz, top, bot) => { for (let i = 0; i < ICO.length; i += 9) { const vs = [0, 3, 6].map((o) => [cx + ICO[i + o] * rx, cy + ICO[i + o + 1] * ry, cz + ICO[i + o + 2] * rz]); const y = (ICO[i + 1] + ICO[i + 4] + ICO[i + 7]) / 3; B.tri(vs[0], vs[1], vs[2], y > -0.1 ? top : bot); } };
+    egg(0, 0.32, 0, 0.2, 0.17, 0.42, body, breast);
+    egg(0, 0.36, -0.42, 0.12, 0.08, 0.14, black, white);
+    const neck = [[0, 0.42, 0.3], [0, 0.62, 0.38], [0, 0.8, 0.4]]; for (let i = 0; i < 2; i++) { const a = neck[i], b = neck[i + 1]; B.cyl(a[0], a[1], a[2], 0.055, 0.05, b[1] - a[1], 5, black); }
+    egg(0, 0.84, 0.46, 0.06, 0.06, 0.1, black, black); egg(0.045, 0.82, 0.44, 0.02, 0.035, 0.05, white, white); egg(-0.045, 0.82, 0.44, 0.02, 0.035, 0.05, white, white);
+    B.tri([0, 0.83, 0.55], [0.025, 0.83, 0.62], [-0.025, 0.83, 0.62], black);
+    for (const x of [-0.07, 0.07]) B.cyl(x, 0, 0.02, 0.018, 0.018, 0.2, 4, black);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); geo.computeVertexNormals(); SHARED.add(geo);
+    const W = new GB(), wc = new THREE.Color(0x6a5c4c), tip = new THREE.Color(0x2a2724);   // a wing: +x from the shoulder
+    W.quad([0, 0, 0.15], [0.55, 0, 0.1], [0.55, 0, -0.18], [0, 0, -0.2], wc); W.quad([0.55, 0, 0.1], [0.85, 0, -0.02], [0.82, 0, -0.2], [0.55, 0, -0.18], tip);
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); wg.setAttribute('color', new THREE.Float32BufferAttribute(W.c, 3)); wg.computeVertexNormals(); SHARED.add(wg);
+    return { geo, wg };
+  })();
+  const matGoose = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const GS = { list: [], body: null, wl: null, wr: null };
+  function buildGeese(hole, group) {
+    GS.list = []; GS.body = GS.wl = GS.wr = null;
+    const S = sceneryOf(hole), C = SCN.ready ? SCN : null; if (!S || !S.geese || !C) return;
+    const rnd = E.mulberry32(hole.cfg.seed ^ 0x600e), q = { x: 0, z: 0 }, b = hole.bounds;
+    for (const F of S.geese) {
+      map2hole(hole, F.e, F.n, q); if (q.x < b.minX - 250 || q.x > b.maxX + 250 || q.z < b.minZ - 250 || q.z > b.maxZ + 250) continue;
+      const inB = (x, z) => x > b.minX + 2 && x < b.maxX - 2 && z > b.minZ + 2 && z < b.maxZ - 2;
+      for (let k = 0, tries = 0; k < (F.count || 8) && tries < 200; tries++) {
+        const a = rnd() * 6.283, r = Math.sqrt(rnd()) * (F.r || 12), x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r;
+        if (inB(x, z)) { const sf = hole.surface(x, z); if (sf === S_.WATER || sf === S_.GREEN || sf === S_.SAND || sf === S_.TEE) continue; if (Math.hypot(x - G.ball.x, z - G.ball.z) < 30) continue; }
+        GS.list.push({ x, z, cx: q.x, cz: q.z, h: rnd() * 6.283, mode: 'graze', t: rnd() * 4, wait: rnd() * 3, sp: 0, y: 0, vy: 0, alt: 0, flap: rnd() * 6, fx: 0, fz: 0, gone: false, inB: inB(x, z), flock: F });
+        k++;
+      }
+    }
+    if (!GS.list.length) return;
+    const N = GS.list.length;
+    GS.body = new THREE.InstancedMesh(GOOSE.geo, matGoose, N); GS.wl = new THREE.InstancedMesh(GOOSE.wg, matGoose, N); GS.wr = new THREE.InstancedMesh(GOOSE.wg, matGoose, N);
+    for (const m of [GS.body, GS.wl, GS.wr]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(m); }
+    GS.hole = hole; stepGeese(0);
+  }
+  const S_ = E.S, _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gE = new THREE.Euler(), _gUp = new V3(0, 1, 0);
+  function geeseGround(g) { return g.inB ? GS.hole.height(g.x, g.z) : SCN.ground ? (() => { const F = GS.hole.real.frame, e = F.oE - g.x * F.fN + g.z * F.fE, n = F.oN + g.x * F.fE + g.z * F.fN; return SCN.ground(e, n); })() : 0; }
+  function geeseAlarm(x, z, r) {
+    let any = false;
+    for (const g of GS.list) if (g.mode !== 'fly' && g.mode !== 'run' && Math.hypot(g.x - x, g.z - z) < (r || 22)) {
+      for (const o of GS.list) if (o.flock === g.flock && o.mode !== 'fly' && o.mode !== 'run') { const dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1; o.fx = dx / l; o.fz = dz / l; o.mode = 'run'; o.t = -Math.random() * 0.5; o.h = Math.atan2(o.fx, o.fz); any = true; }
+    }
+    if (any) Snd.play('honk', 1);
+  }
+  function stepGeese(dt) {
+    if (!GS.body) return;
+    const L = GS.list;
+    if (G.mode === 'flight' && G.ball.y - (G.hole.height(G.ball.x, G.ball.z) || 0) < 4) geeseAlarm(G.ball.x, G.ball.z, 16);
+    for (let i = 0; i < L.length; i++) {
+      const g = L[i]; g.t += dt;
+      if (g.mode === 'graze' || g.mode === 'walk') {
+        g.wait -= dt;
+        if (g.wait <= 0) { if (g.mode === 'graze' && Math.random() < 0.6) { g.mode = 'walk'; g.h += (Math.random() - 0.5) * 1.6; g.wait = 1.5 + Math.random() * 3; } else { g.mode = 'graze'; g.wait = 2 + Math.random() * 5; } }
+        if (g.mode === 'walk') { const nx = g.x + Math.sin(g.h) * 0.35 * dt, nz = g.z + Math.cos(g.h) * 0.35 * dt; const sf = g.inB ? GS.hole.surface(nx, nz) : 0; if (sf === S_.WATER || sf === S_.GREEN || sf === S_.SAND || Math.hypot(nx - g.cx, nz - g.cz) > (g.flock.r || 12) * 1.6) { g.h += 2.5; } else { g.x = nx; g.z = nz; } }
+      } else if (g.mode === 'run') {
+        if (g.t > 0) { g.sp = Math.min(6, g.sp + 9 * dt); g.x += g.fx * g.sp * dt; g.z += g.fz * g.sp * dt; if (g.t > 0.55) { g.mode = 'fly'; g.t = 0; } }
+      } else if (g.mode === 'fly' && !g.gone) {
+        g.sp = Math.min(12, g.sp + 4 * dt); g.alt += (1.5 + Math.min(3.5, g.t * 2)) * dt; g.x += g.fx * g.sp * dt; g.z += g.fz * g.sp * dt; g.flap += dt * 22;
+        if (g.t > 12) g.gone = true;
+      }
+      const y = (g.gone ? -500 : geeseGround(g) + g.alt), graze = g.mode === 'graze' ? 0.45 + 0.1 * Math.sin(g.t * 2.3 + i) : 0, pitch = g.mode === 'fly' ? -0.18 : graze;
+      _gE.set(pitch, g.h, 0, 'YXZ'); _gq.setFromEuler(_gE);
+      _obj.position.set(g.x, y, g.z); _obj.quaternion.copy(_gq); _obj.scale.set(1, 1, 1); _obj.updateMatrix(); GS.body.setMatrixAt(i, _obj.matrix);
+      const flap = g.mode === 'fly' ? Math.sin(g.flap) * 0.85 : g.mode === 'run' ? Math.sin(g.t * 26) * 0.6 + 0.4 : -1.35;
+      for (const [m, sd] of [[GS.wr, 1], [GS.wl, -1]]) {
+        _gE.set(pitch, g.h, 0, 'YXZ'); _gq.setFromEuler(_gE); _gq2.setFromAxisAngle(new V3(0, 0, 1), sd > 0 ? flap : Math.PI - flap);
+        _obj.position.set(g.x, y + 0.42, g.z).add(new V3(sd * 0.1, 0, 0).applyQuaternion(_gq)); _obj.quaternion.copy(_gq).multiply(_gq2); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix);
+      }
+    }
+    GS.body.instanceMatrix.needsUpdate = true; GS.wl.instanceMatrix.needsUpdate = true; GS.wr.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ---- round 18: the course flyover (scenery `intro`): before the first hole, at most 20 s, one smooth move through the file's
+     waypoints (a Hermite curve, its speed carried through every point, from rest and back to rest), then on into hole 1's own intro.
+     Hold a finger down to go 3x faster, as in a shot; Skip ends it ---- */
+  const FLY = { on: false, t: 0, T: 0, P: null, caps: null, hold: false, title: null };
+  function flyBuild(hole) {
+    const S = sceneryOf(hole), I = S && S.intro, C = SCN.ready ? SCN : null;
+    if (!I || !I.path || I.path.length < 2 || !C) return null;
+    const q = { x: 0, z: 0 }, pts = [];
+    // keep the camera well clear of roofs: at least 22 m over any building within 45 m of a waypoint
+    const tops = (S.structures || []).filter((s) => s.kind === 'building' || s.kind === 'footprint' || s.kind === 'tower' || s.kind === 'grandstand').map((s) => { let e = s.e, n = s.n; if (s.p) { e = 0; n = 0; const k = s.p.length / 2; for (let i = 0; i < k; i++) { e += s.p[2 * i] / k; n += s.p[2 * i + 1] / k; } } return [e, n, C.ground(e, n) + (s.h || 6) + (s.roofH || 3) + (s.name ? 55 : 22), s.name ? 70 : 45]; });
+    for (const t of C.R.trees2) if (t[2] > 9) tops.push([t[0], t[1], C.ground(t[0], t[1]) + t[2] + 10, 18]);   // and 10 m over any tree top within 18 m
+    const clear = (e, n, y) => { for (const t of tops) if (Math.abs(t[0] - e) < t[3] && Math.abs(t[1] - n) < t[3] && y < t[2]) y = t[2]; return y; };
+    for (const w of I.path) { map2hole(hole, w.p[0], w.p[1], q); const px = q.x, pz = q.z, py = clear(w.p[0], w.p[1], C.ground(w.p[0], w.p[1]) + (w.p[2] || 60)); map2hole(hole, w.look[0], w.look[1], q); pts.push({ t: w.t, p: new V3(px, py, pz), l: new V3(q.x, C.ground(w.look[0], w.look[1]) + (w.look[2] || 0), q.z), cap: w.caption || null }); }
+    // the hand-over: where hole 1's intro starts (high behind the green, looking at the pin)
+    const b = G.ball, pin = hole.pin, end = new V3(pin.x + (pin.x - b.x) / Math.max(1, hole.len) * 22, pin.y + 16, pin.z + (pin.z - b.z) / Math.max(1, hole.len) * 22);
+    const last = pts[pts.length - 1], glide = clamp(last.p.distanceTo(end) / 32, 2.2, 6);
+    pts.push({ t: last.t + glide, p: end, l: new V3(pin.x, pin.y, pin.z), cap: null });
+    // 20 s at most: squeeze the times if the file's path and the glide run longer
+    const T = pts[pts.length - 1].t, k = T > 20 ? 20 / T : 1; for (const p of pts) p.t *= k;
+    // keep the whole curve (not just its points) clear of roofs and tree tops: sample it, lift the points either side of a low spot
+    const tH = tops.map((t) => { map2hole(hole, t[0], t[1], q); return [q.x, q.z, t[2], t[3]]; });
+    const tangents = () => { for (let i = 0; i < pts.length; i++) { if (i === 0 || i === pts.length - 1) { pts[i].mp = new V3(); pts[i].ml = new V3(); continue; } const a = pts[i - 1], c = pts[i + 1], dt = c.t - a.t; pts[i].mp = c.p.clone().sub(a.p).multiplyScalar(1 / dt); pts[i].ml = c.l.clone().sub(a.l).multiplyScalar(1 / dt); } };
+    const P0 = FLY.P; FLY.P = { pts }; const sp = new V3(), sl = new V3();
+    for (let it = 0; it < 5; it++) {
+      tangents(); const lift = new Float32Array(pts.length); let any = false;
+      for (let t = 0; t < pts[pts.length - 1].t - 1.5; t += 0.1) {
+        flyAt(t, sp, sl); let need = -1e9; for (const T of tH) if (Math.abs(T[0] - sp.x) < T[3] && Math.abs(T[1] - sp.z) < T[3]) need = Math.max(need, T[2]);
+        if (sp.y < need) { let i = 0; while (i < pts.length - 2 && pts[i + 1].t <= t) i++; const d = need - sp.y + 1; lift[i] = Math.max(lift[i], d); if (i + 1 < pts.length - 1) lift[i + 1] = Math.max(lift[i + 1], d); any = true; }
+      }
+      if (!any) break; for (let i = 0; i < pts.length - 1; i++) pts[i].p.y += lift[i];
+    }
+    FLY.P = P0;
+    // tangents (speed through each point), zero at both ends
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0 || i === pts.length - 1) { pts[i].mp = new V3(); pts[i].ml = new V3(); continue; }
+      const a = pts[i - 1], c = pts[i + 1], dt = c.t - a.t;
+      pts[i].mp = c.p.clone().sub(a.p).multiplyScalar(1 / dt); pts[i].ml = c.l.clone().sub(a.l).multiplyScalar(1 / dt);
+    }
+    return { pts, T: pts[pts.length - 1].t, title: I.title || E.COURSES[hole.course].name, sub: I.sub || '' };
+  }
+  function flyAt(t, outP, outL) {
+    const P = FLY.P.pts; let i = 0; while (i < P.length - 2 && P[i + 1].t <= t) i++;
+    const a = P[i], c = P[i + 1], h = c.t - a.t, u = clamp((t - a.t) / h, 0, 1), u2 = u * u, u3 = u2 * u;
+    const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+    outP.set(0, 0, 0).addScaledVector(a.p, h00).addScaledVector(a.mp, h10 * h).addScaledVector(c.p, h01).addScaledVector(c.mp, h11 * h);
+    outL.set(0, 0, 0).addScaledVector(a.l, h00).addScaledVector(a.ml, h10 * h).addScaledVector(c.l, h01).addScaledVector(c.ml, h11 * h);
+    return a.cap && t - a.t < 2.8 ? a.cap : null;
+  }
+  function flyStart(hole) {
+    FLY.P = flyBuild(hole); if (!FLY.P) return false;
+    FLY.on = true; FLY.t = 0; FLY.hold = false; FLY.capShown = null; G.mode = 'flyover';
+    flyCaption(FLY.P.title, FLY.P.sub, true); $('btnSkip').hidden = false;
+    return true;
+  }
+  function flyCaption(t, s, big) {
+    const el = $('flyCap'); if (!el) return;
+    if (!t) { el.classList.remove('on'); return; }
+    $('flyT').textContent = t; $('flyS').textContent = s || ''; el.classList.toggle('big', !!big); el.classList.add('on');
+  }
+  function flyStep(dt) {
+    FLY.t += dt * (FLY.hold ? 3 : 1);
+    const cap = flyAt(Math.min(FLY.t, FLY.P.T), cam.tPos, cam.tLook);
+    camHardSet(); cam.tFov = ADDR.fov0; cam.k = 12;
+    const want = FLY.t < 3.6 ? 'title' : cap;
+    if (want !== FLY.capShown) { FLY.capShown = want; if (want === 'title') flyCaption(FLY.P.title, FLY.P.sub, true); else flyCaption(want, '', false); }
+    if (FLY.t >= FLY.P.T) flyEnd();
+  }
+  function flyEnd() {
+    if (!FLY.on) return;
+    FLY.on = false; flyCaption(null); $('btnSkip').hidden = true;
+    G.mode = 'intro'; G.timer = 0; G.fromFly = true;
+    const h = G.hole; showBanner('HOLE ' + (G.holeIdx + 1), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
   }
 
   function buildPin(hole, th, group) {
@@ -4737,20 +5790,46 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 13.1: a real course's flag: { bg, ink, name } for this hole. `byHole` (the Old Course) gives other colours to some holes
   function courseFlag(hole, th) {
     const F = th.flag || {}, n = hole.cfg.index + 1, o = (F.byHole && F.byHole(n)) || {};
-    return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: (F.name || E.COURSES[hole.course].name).toUpperCase() };
+    return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: F.script ? (F.name || E.COURSES[hole.course].name) : (F.name || E.COURSES[hole.course].name).toUpperCase(), emblem: F.emblem || null, pattern: F.pattern || null, bg2: F.bg2, fly: F.fly != null ? F.fly : null, script: !!F.script };
   }
   function flagTextureCourse(F, num) {
     const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
     const g = c.getContext('2d'), pad = 34;
     g.fillStyle = css(F.bg); g.fillRect(0, 0, W, Hc);
+    // round 18: a checkerboard (Cypress Point), a band of colour at the fly end (Royal Melbourne)
+    if (F.pattern === 'checker') { const nx = 5, ny = 4; g.fillStyle = css(F.bg2 != null ? F.bg2 : 0xffffff); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2) g.fillRect(i * W / nx, j * Hc / ny, W / nx + 1, Hc / ny + 1); }
+    const flyW = F.fly != null ? W * 0.2 : 0; if (flyW) { g.fillStyle = css(F.fly); g.fillRect(W - flyW, 0, flyW, Hc); }
+    const cx = (W - flyW) / 2, outline = F.pattern === 'checker';
+    const txt = (str, x, y) => { if (outline) { g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = css(F.bg2 != null ? F.bg2 : 0xffffff); g.strokeText(str, x, y); } g.fillText(str, x, y); };
     g.fillStyle = css(F.ink); g.textAlign = 'center';
     // the hole number, big, in the brand's display face
     g.textBaseline = 'alphabetic'; g.font = 'italic 900 ' + Math.round(Hc * 0.6) + 'px Fraunces, Georgia, serif';
-    g.fillText(String(num), W / 2, Hc * 0.8);
-    // the course's name across the top, sized to fit
-    let fs = 46; g.font = '800 ' + fs + 'px Archivo, system-ui, sans-serif';
-    while (fs > 18 && g.measureText(F.name).width > W - pad * 2) { fs -= 2; g.font = '800 ' + fs + 'px Archivo, system-ui, sans-serif'; }
-    g.textBaseline = 'top'; g.fillText(F.name, W / 2, 16);
+    txt(String(num), cx + (F.emblem === 'acorn' ? W * 0.1 : 0), Hc * 0.8);
+    // the course's name across the top, sized to fit (in script for a club whose flag writes it that way)
+    const face = F.script ? ((w) => '700 ' + w + 'px "Dancing Script", "Snell Roundhand", cursive') : ((w) => '800 ' + w + 'px Archivo, system-ui, sans-serif');
+    let fs = F.script ? 64 : 46; g.font = face(fs);
+    while (fs > 18 && g.measureText(F.name).width > W - flyW - pad * 2) { fs -= 2; g.font = face(fs); }
+    g.textBaseline = 'top'; txt(F.name, cx, F.script ? 6 : 16);
+    // round 18: Grey Oaks: a simple acorn of our own under the name, beside the number
+    if (F.emblem === 'acorn') {
+      const ax = W * 0.12, ay = Hc * 0.68, r = Hc * 0.11;
+      g.fillStyle = '#9a6332'; g.beginPath(); g.ellipse(ax, ay + r * 0.35, r * 0.78, r, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c48a4e'; g.beginPath(); g.ellipse(ax - r * 0.25, ay + r * 0.2, r * 0.18, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#5b3a1e'; g.beginPath(); g.ellipse(ax, ay - r * 0.45, r * 0.95, r * 0.5, 0, Math.PI, Math.PI * 2); g.lineTo(ax + r * 0.95, ay - r * 0.35); g.lineTo(ax - r * 0.95, ay - r * 0.35); g.closePath(); g.fill();
+      g.strokeStyle = '#5b3a1e'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(ax, ay - r * 0.9); g.quadraticCurveTo(ax + r * 0.15, ay - r * 1.3, ax + r * 0.4, ay - r * 1.4); g.stroke();
+      // the little red and gold flag beside the acorn (Taylor: "has a red gold flag on it too")
+      const px = ax + r * 1.25, top = ay - r * 1.5, bot = ay + r * 1.3, fw = r * 1.1, fh = r * 0.8;
+      g.strokeStyle = '#3a3a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, top); g.lineTo(px, bot); g.stroke();
+      g.fillStyle = '#c8202e'; g.fillRect(px, top, fw, fh / 2); g.fillStyle = '#d9a520'; g.fillRect(px, top + fh / 2, fw, fh / 2);
+    }
+    // round 18: Franklin Bridge's flag: a simple red bridge of our own under the name (a humped deck, rails and posts), the number beside it
+    if (F.emblem === 'bridge') {
+      const bx = W * 0.2, by = Hc * 0.74, bw = W * 0.24, rise = Hc * 0.12; g.strokeStyle = '#c0322b'; g.fillStyle = '#c0322b'; g.lineCap = 'round';
+      g.lineWidth = 9; g.beginPath(); g.moveTo(bx - bw / 2, by); g.quadraticCurveTo(bx, by - rise * 2, bx + bw / 2, by); g.stroke();
+      g.lineWidth = 5; g.beginPath(); g.moveTo(bx - bw / 2, by - rise * 0.75); g.quadraticCurveTo(bx, by - rise * 2.7, bx + bw / 2, by - rise * 0.75); g.stroke();
+      for (let k = 0; k <= 4; k++) { const u = k / 4, x = bx - bw / 2 + bw * u, y0 = by - rise * 2 * 2 * u * (1 - u), y1 = by - rise * 0.75 - rise * 1.95 * 2 * u * (1 - u) * 1.0; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); }
+      g.lineWidth = 3; g.strokeStyle = 'rgba(70,110,140,0.55)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(bx - bw * 0.42, by + 10 + k * 8); g.quadraticCurveTo(bx, by + 6 + k * 8, bx + bw * 0.42, by + 10 + k * 8); g.stroke(); }
+    }
     const t = new THREE.CanvasTexture(c); t.anisotropy = maxAniso; return t;
   }
   function flagTexture(bg) {
@@ -5132,12 +6211,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   function buildWorld(hole) {
     clearWorld();
-    const th = THEMES[hole.courseKey];
+    const th = themeFor(hole);   // round 18: the scenery file's palette over THEMES[key]
     world.th = th;
     applyTheme(th);
+    if (hole.real) sceneryCourse(hole);   // round 18: the course's own meshes and lists, once per course (before the ground is painted)
     const sr = E.mulberry32(hole.cfg.seed ^ 0x51f3);
-    const az = sr() * Math.PI * 2, el = (27 + sr() * 18) * D2R;
-    const sun = new V3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+    let az = sr() * Math.PI * 2, el = (27 + sr() * 18) * D2R;
+    let sun = new V3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+    // round 18: the course's own sun: its bearing in the map (scenery light.az) turned into the hole's frame, its height in light.elev
+    const SL = sceneryOf(hole) && sceneryOf(hole).light;
+    if (SL && SL.az != null && hole.real.frame) {
+      const F = hole.real.frame, ev = SL.elev || [27, 45]; el = lerp(ev[0], ev[1], sr()) * D2R;
+      const be = Math.sin(SL.az * D2R), bn = Math.cos(SL.az * D2R); sun = new V3(Math.cos(el) * (-be * F.fN + bn * F.fE), Math.sin(el), Math.cos(el) * (be * F.fE + bn * F.fN));
+    }
     sunL.position.copy(sun); skyMat.uniforms.sunDir.value.copy(sun); matWater.uniforms.sunDir.value.copy(sun);
     const g = new THREE.Group();
     const plants = makePlants(hole, th);
@@ -5159,6 +6245,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     buildDots(hole, g);
     scene.fog.near = 380; scene.fog.far = Math.max(hole.len * 0.55 + 650, 950) + 700;
     if (world.th && world.th.coast && world.th.coast.lines) { scene.fog.near = 600; scene.fog.far = 4600; }   // round 11: clear sea air, so the ocean below the cliffs reaches the horizon
+    if (SL && SL.fogFar) { scene.fog.near = Math.max(scene.fog.near, SL.fogNear || 380); scene.fog.far = Math.max(scene.fog.far, SL.fogFar); }   // round 18
+    buildGeese(hole, g);   // round 18
     scene.add(g);
     world.group = g;
     lieMesh.visible = false; G.lieRough = false; craterMesh.visible = false; G.lieSand = 0; parts.length = 0; partMesh.count = 0;
@@ -6141,6 +7229,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         case 'fanfare': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t + i * 0.08, f, 0, 0.55, 0.13, 'triangle')); break;
         case 'sad': [392, 330, 262].forEach((f, i) => tone(t + i * 0.14, f, 0, 0.3, 0.09, 'sine')); break;
         case 'tick': tone(t, 1900, 0, 0.025, 0.04, 'sine'); break;
+        case 'honk': for (let k = 0; k < 4; k++) {   // round 18: Canada geese taking off: short nasal honks
+          const tt = t + k * 0.21 + Math.random() * 0.06, f = 330 + Math.random() * 70, o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, tt); o.frequency.exponentialRampToValueAtTime(f * 0.8, tt + 0.15);
+          bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 2.2; o.connect(bp); bp.connect(g); g.connect(master); env(g, tt, 0.012, 0.055 * amt, 0.16); o.start(tt); o.stop(tt + 0.25);
+        } break;
       }
     }
     function landInto(c, out, t, surf, amt) {
@@ -6504,8 +7597,28 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       document.head.appendChild(sc);
     }));
   }
+  // round 18: a real course's scenery file (scenery/<key>.js), loaded with the course the first time it's played. Without it (offline,
+  // or it failed) the course plays as before
+  const sceneryLoads = {};
+  function loadScenery(key) {
+    if ((window.CourseScenery && window.CourseScenery[key]) || !window.SCENERY_FILES || !window.SCENERY_FILES[key]) return Promise.resolve(true);
+    if (sceneryLoads[key]) return sceneryLoads[key];
+    return (sceneryLoads[key] = new Promise((res) => {
+      const sc = document.createElement('script'); sc.src = window.SCENERY_FILES[key]; sc.async = true; let done = false;
+      const fin = (ok) => { if (done) return; done = true; if (!ok) sc.remove(); res(ok); };
+      sc.onload = () => fin(true); sc.onerror = () => fin(false); setTimeout(() => fin(false), 12000);
+      document.head.appendChild(sc);
+    }));
+  }
   function startRound(def, scores) {
     Snd.init();
+    { const C = E.COURSES[def.course];
+      if (C && C.real && window.SCENERY_FILES && window.SCENERY_FILES[C.key] && !(window.CourseScenery && window.CourseScenery[C.key]) && !sceneryLoads[C.key + ':done']) {
+        if (G.loadingCourse) return;
+        G.loadingCourse = true; const ld = $('loading'); ld.textContent = 'LOADING ' + C.name.toUpperCase() + '…'; ld.hidden = false;
+        Promise.all([loadScenery(C.key), C.file ? loadCourse(def.course) : Promise.resolve(true)]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
+        return;
+      } }
     if (E.isReal(def.course) && !E.realReady(def.course)) {
       const C = E.COURSES[def.course];
       if (!C.file) { alert(C.name + ' has not finished downloading. Open the game once while online, then try again.'); return; }   // round 8: Augusta's data file didn't arrive
@@ -6518,6 +7631,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return;
     }
     G.def = def;
+    G.flyPending = !(scores && scores.length) && save.settings.flyover !== false;   // round 18: the course flyover before a new round's first hole
     G.round = E.makeRound(def.seed, def.tier, def.course);
     G.scores = scores ? scores.slice() : [];
     // round 14: a resumed round plays the clubs it started with; a new one takes a snapshot of the bag
@@ -6549,7 +7663,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     cam.pos.set(h.pin.x, h.pin.y + 30, h.pin.z + 40); cam.look.set(h.pin.x, h.pin.y, h.pin.z); cam.vel.set(0, 0, 0); cam.lvel.set(0, 0, 0); G.camOrbit = null;
     showHUD(true);
     Snd.setWind(h.wind.speed); Snd.warm();
-    showBanner('HOLE ' + (i + 1), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
+    G.fromFly = false;
+    if (G.flyPending && i === 0 && flyStart(h)) G.flyPending = false;   // round 18: the banner waits for the flyover's end
+    else { G.flyPending = false; showBanner('HOLE ' + (i + 1), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600); }
     crowdHoleStart();   // round 17
     updateHUD(true);
   }
@@ -6705,7 +7821,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         // round 16.2: sand: spray, cloud and crater; the ball will sit down in it (sandLie), deeper the harder it came in
         if (e.surf === S.SAND) { const a = clamp(e.impact / FEEL.sandLie.full, 0, 1); if (!G.shot.sandHit) { spawnSand(b.x, b.z, b.vx, b.vz, a); addCrater(b.x, b.z, b.vx, b.vz, a); } G.shot.sandHit = Math.max(G.shot.sandHit || 0, e.impact); }
       }
-      else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; }
+      else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; geeseAlarm(G.ball.x, G.ball.z, 26); }
       else if (e.type === 'tree') {   // one sound per hit, at most one per treeGap s
         const SD = FEEL.sound;
         if (!G.shot.tree && !G.shot.putt) showToast(callout('tree'), '', 1500, 'low');   // round 15: the result wins over the swing line
@@ -8001,7 +9117,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     // the gallery path: one side of the hole, 6 m behind the rope line; walkers use it (painted into the ground in makeCrowd)
     const path = [];
-    if (!local && N >= 24) {
+    // round 18: the walkers use the course's real cart paths where they run through this hole's rough (scenery `paths`)
+    const cartRuns = !local && N >= 24 ? cartPathRuns(hole, (x, z) => { hole.centerInfo(x, z, ci); return ci.d < hole.obDist - 3 && ci.s > -10 && ci.s < L + 10 && hole.surface(x, z) === S.ROUGH; }) : [];
+    out.cart = cartRuns.reduce((a, r) => a + r.length, 0) >= 15;
+    if (out.cart) path.push(...cartRuns);
+    if (!local && N >= 24 && !out.cart) {
       let best = null;
       for (const side of [-1, 1]) {
         const P = [];
@@ -8011,6 +9131,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // runs of good points, at least 24 m long
       let run = [];
       for (const q of best.P.concat([{ ok: false }])) { if (q.ok) run.push([q.x, q.z]); else { if (run.length >= 7) path.push(run); run = []; } }
+    }
+    if (!local && N >= 24) {
       // walkers: about 8% of the gallery (at most 40), some on the path
       const nW = nWalk;
       for (let k = 0, t = 0; k < nW && path.length && t < nW * 6; t++) {
@@ -8092,7 +9214,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); _ps.set(p.h, p.h, p.h); p.m = new THREE.Matrix4().compose(_pv.set(p.x, p.y, p.z), _pq, _ps);
       if (!p.walk) shadows.push({ x: p.x, z: p.z, h: (p.style === STYLE.seated ? 0.6 : 0.95) * p.h, r: 0.24 * p.w, e: 0.55, t: 0 });
     }
-    CR.list = L; CR.n = L.length; CR.paths = L.path; CR.walk = [];
+    CR.list = L; CR.n = L.length; CR.paths = L.path; CR.pathsCart = !!L.cart; CR.walk = [];
     L.forEach((p, i) => { if (p.walk) CR.walk.push(i); });
     if (L.chairs.length) {
       const ch = new THREE.InstancedMesh(GEO.chair, matInst, L.chairs.length); ch.frustumCulled = false;
@@ -8614,6 +9736,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (G.paused) { updateCamera(dt); return; }
     swayAmt.value = 0.35 + h.wind.speed * 0.12;
     updateClouds(dt);
+    stepGeese(dt);   // round 18
     const sdt = dt; G.sdt = sdt;   // round 8: no slow motion, the shot always runs in real time
     stepAfter();
     // the club steps before the mode logic so a contact this frame starts the ball flying this frame
@@ -8630,6 +9753,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         cam.tLook.set(cx, h.height(cx, cz), cz); cam.k = 1.5;
         break;
       }
+      case 'flyover': flyStep(dt); break;   // round 18
       case 'intro': {
         G.timer += dt;
         const t = clamp(G.timer / 3.6, 0, 1), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -8640,7 +9764,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         cam.tPos.copy(startP).lerp(endP, e); cam.tPos.y += Math.sin(Math.PI * e) * (25 + h.len * 0.08);
         cam.tLook.set(lerp(pin.x, b.x + dx * ADDR.ahead, e), lerp(pin.y, b.y - A.down, e), lerp(pin.z, b.z + dz * ADDR.ahead, e));
         cam.tFov = lerp(ADDR.fov0, A.fov, e);
-        if (G.timer < 0.05) camHardSet();
+        if (G.timer < 0.05 && !G.fromFly) camHardSet();   // round 18: from the flyover the camera is already there
         cam.k = 12;
         if (t >= 1) { G.mode = 'aim'; updateHUD(true); }
         break;
@@ -8737,6 +9861,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     Snd.init();
     if (G.paused || e.button > 0) return;
     if (G.crowdCam) { Bub.skip(); return; }   // round 17.2: a tap skips the crowd cam
+    if (G.mode === 'flyover') { FLY.hold = true; return; }   // round 18: hold to go faster
     if (G.mode === 'intro') { G.timer = 3.6; return; }
     if (G.mode === 'impact') return;
     if (G.mode === 'flight') { G.ff = true; return; }
@@ -8928,6 +10053,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function cancelSwing() { G.swing = null; if (G.mode === 'swing') G.mode = 'aim'; }
   function onUp(e) {
     if (G.ff) G.ff = false;
+    FLY.hold = false;
     if (G.vptr && G.vptr.has(e.pointerId)) { viewUp(e.pointerId); return; }
     if (G.press && e.pointerId === G.press.id) { const p = G.press; G.press = null; G.gesture = { kind: 'tap', x0: p.x0, y0: p.y0 }; return; }   // a tap does nothing in aim
     if (G.aimDrag && e.pointerId === G.aimDrag.id) { endAimDrag(performance.now()); return; }
@@ -8945,8 +10071,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (G.press && e.pointerId === G.press.id) G.press = null;
     if (G.aimDrag && e.pointerId === G.aimDrag.id) G.aimDrag = null;
     if (G.vptr && G.vptr.has(e.pointerId)) viewUp(e.pointerId);
-    G.ff = false;
+    G.ff = false; FLY.hold = false;
   });
+  $('btnSkip').addEventListener('click', (e) => { e.stopPropagation(); flyEnd(); });   // round 18
+  $('btnSkip').addEventListener('pointerdown', (e) => e.stopPropagation());
   touch.addEventListener('wheel', (e) => {
     if (G.mode !== 'aim' || G.paused) return;
     e.preventDefault();
@@ -8963,8 +10091,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     else if (e.key === 'ArrowDown' && G.mode === 'aim' && !G.look) { changeClub(1); e.preventDefault(); }
     else if ((e.key === 'm' || e.key === 'M') && G.mode === 'aim' && !G.look) toggleMap();
     else if ((e.key === 'l' || e.key === 'L') && G.mode === 'aim') toggleLook();
-    else if (e.key === ' ') { if (G.mode === 'flight') G.ff = true; else if (G.mode === 'intro') G.timer = 3.6; e.preventDefault(); }
-    else if (e.key === 'Escape') { if (G.paused) resume(); else if (['aim', 'flight', 'settle', 'intro'].includes(G.mode)) pause(); }
+    else if (e.key === ' ') { if (G.mode === 'flight') G.ff = true; else if (G.mode === 'intro') G.timer = 3.6; else if (G.mode === 'flyover') flyEnd(); e.preventDefault(); }
+    else if (e.key === 'Escape') { if (G.paused) resume(); else if (['aim', 'flight', 'settle', 'intro', 'flyover'].includes(G.mode)) pause(); }
   });
   window.addEventListener('keyup', (e) => {
     if (e.key === 'ArrowLeft') G.keys.left = false;
@@ -10170,6 +11298,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (k === 'guide') save.settings.guide = !save.settings.guide;
     if (k === 'perf') { save.settings.perf = !save.settings.perf; setPerf(save.settings.perf); }
     if (k === 'crowd') { const o = ['full', 'light', 'off'], c = o.indexOf(save.settings.crowd); save.settings.crowd = o[(c + 1 + o.length) % o.length]; if (G.hole && world.group) { if (CR.far || save.settings.crowd !== 'off') crowdRebuild(); } }   // round 17
+    if (k === 'scenery') { save.settings.scenery = save.settings.scenery === 'light' ? 'full' : 'light'; if (G.hole && world.group && G.hole.real) { sceneryDispose(); buildWorld(G.hole); paintNear(G.ball.x, G.ball.z); } }   // round 18
+    if (k === 'flyover') save.settings.flyover = save.settings.flyover === false;
     if (k === 'chatter') { const o = ['cam', 'bubbles', 'off'], c = Bub.mode(); save.settings.chatter = o[(o.indexOf(c) + 1) % 3]; if (save.settings.chatter === 'off') Bub.camEnd(); }   // round 17.2: Crowd cam / Bubbles / Off
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
@@ -10183,6 +11313,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('pPerf').addEventListener('click', () => toggleSetting('perf'));
   $('pCrowd').addEventListener('click', () => toggleSetting('crowd'));   // round 17
   $('pChat').addEventListener('click', () => toggleSetting('chatter'));
+  $('pScen').addEventListener('click', () => toggleSetting('scenery'));   // round 18
+  $('pFly').addEventListener('click', () => toggleSetting('flyover'));
 
   // pause
   let quitArm = false;
@@ -10192,6 +11324,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('pPerfV').textContent = save.settings.perf ? 'On' : 'Off';
     $('pCrowdV').textContent = { full: 'Full', light: 'Light', off: 'Off' }[save.settings.crowd] || 'Full';   // round 17
     $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
+    $('pScenV').textContent = save.settings.scenery === 'light' ? 'Light' : 'Full'; $('pFlyV').textContent = save.settings.flyover === false ? 'Off' : 'On';   // round 18
     sizeInfoDirty();
   }
   function pause() {
@@ -10286,6 +11419,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // round 6: the gesture decision, look mode, camera preset, putt curve, flight strip and label
     gesture: () => G.gesture, pressDecide, look: () => (G.look ? { phase: G.look.phase, t: G.look.t, px: G.look.px, pz: G.look.pz, zoom: G.look.zoom } : null), lookLast: () => G.lookLast || null,
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
+    scn: () => SCN, fly: FLY, geese: GS, sceneryCourse, flyStart, flyEnd, geeseAlarm, themeFor, map2hole,   // round 18
     crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state() }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },
     // round 7: the pull -> power curve, the carry the card and ring show, the live ring (state and the points drawn), the putter's set-back
