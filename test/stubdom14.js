@@ -23,7 +23,7 @@ function boot(opts = {}) {
   if (opts.storage) Object.assign(store, opts.storage);
   class ClassList { constructor() { this.s = new Set(); } add(...c) { c.forEach((x) => this.s.add(x)); } remove(...c) { c.forEach((x) => this.s.delete(x)); } contains(c) { return this.s.has(c); } toggle(c, f) { const on = f == null ? !this.s.has(c) : !!f; if (on) this.s.add(c); else this.s.delete(c); return on; } }
   class El {
-    constructor(tag, id) { this.tagName = (tag || 'div').toUpperCase(); this.id = id || ''; this.children = []; this.style = {}; this.classList = new ClassList(); this.dataset = {}; this.attrs = {}; this.listeners = {}; this._html = ''; this._text = ''; this.hidden = false; this.disabled = false; this.parentNode = null; this.width = 300; this.height = 150; this.value = ''; }
+    constructor(tag, id) { this.tagName = (tag || 'div').toUpperCase(); this.id = id || ''; this.children = []; this.style = { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } }; this.classList = new ClassList(); this.dataset = {}; this.attrs = {}; this.listeners = {}; this._html = ''; this._text = ''; this.hidden = false; this.disabled = false; this.parentNode = null; this.width = 300; this.height = 150; this.value = ''; }
     set className(v) { this.classList = new ClassList(); String(v).split(/\s+/).filter(Boolean).forEach((c) => this.classList.add(c)); }
     get className() { return [...this.classList.s].join(' '); }
     set innerHTML(v) { this._html = String(v); this.children = []; }

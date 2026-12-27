@@ -7758,8 +7758,8 @@
     const eq = save.eq, cur = sel.shaft, list = B.shopShafts(h, slot, cur), stock = (id) => h.shafts.indexOf(id) >= 0;
     const pick = (id) => { if (owned) owned.pick(id, null); else { sel.shaft = id; sel.flex = null; rr(); } };
     x.appendChild(secH('Shaft', h.kind === 'putter' ? '' : 'higher flight is easier to get up; lower flight spins less'));
-    x.appendChild(chipRow(list.map((o) => { const s2 = B.SHAFT[o.id], nm = s2.maker === 'Stock' ? s2.model : s2.maker + ' ' + s2.model;
-      return [(h.kind === 'putter' ? '' : (o.why === 'stock' && !stock(o.id) ? 'Upgrade' : SHAFT_WHY[o.why]) + ' · ') + nm + (stock(o.id) ? '' : ' +' + money(B.shaftPrice(h, o.id))), o.id === cur, () => pick(o.id)]; }), true));
+    x.appendChild(chipRow(list.map((o) => { const s2 = B.SHAFT[o.id], nm = s2.maker === 'Stock' || s2.model.indexOf(s2.maker) === 0 ? s2.model : s2.maker + ' ' + s2.model;
+      return [(h.kind === 'putter' ? '' : (o.why === 'stock' && !stock(o.id) ? 'Upgrade' : SHAFT_WHY[o.why]) + ' · ') + nm + (stock(o.id) || (owned && o.id === owned.c.shaft) ? '' : ' +' + money(B.shaftPrice(h, o.id))), o.id === cur, () => pick(o.id)]; }), true));
     if (h.kind === 'putter') return;
     const sh = B.SHAFT[cur], fl = owned ? owned.flex : sel.flex;
     x.appendChild(secH('Flex', 'how stiff the shaft is'));
