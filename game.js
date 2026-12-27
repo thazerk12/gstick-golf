@@ -1009,7 +1009,7 @@
     each(R.tees, (q, P) => { const own = P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3; stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
     g.restore();
     // round 18: the cart paths, roads and ground paint (map frame), drawn in the hole's frame
-    if (hole.real.frame && sceneryOf(hole) && SCN.ready && SCN.key === hole.courseKey) { const q = { x: 0, z: 0 }; paintExtras(g, (e, n) => { map2hole(hole, e, n, q); return [q.x, q.z]; }, 1); }
+    if (hole.real.frame && sceneryOf(hole) && SCN.ready && SCN.key === hole.courseKey) { const q = { x: 0, z: 0 }; paintExtras(g, (e, n) => { map2hole(hole, e, n, q); return [q.x, q.z]; }, 1, hole.bounds); }
     // bunkers: grass lip, sand, lip shadow on the sun side
     each(R.sand, (q) => {
       stroke(q, 1.4, 'rgba(40,60,22,0.4)');
@@ -1203,8 +1203,11 @@
     const farY = minH - 10;
     const th = new Float32Array(NV); for (let k = 0; k < NV; k++) th[k] = pos[k * 3 + 1];
     HG.t = { x0: b.minX, z0: b.minZ, cell, nx, nz, h: th };
-    for (let i = 0; i <= nx; i++) { pos[i * 3 + 1] = farY; pos[(nz * (nx + 1) + i) * 3 + 1] = farY; }
-    for (let j = 0; j <= nz; j++) { pos[j * (nx + 1) * 3 + 1] = farY; pos[(j * (nx + 1) + nx) * 3 + 1] = farY; }
+    // the edge drops away (a skirt); round 20: with a course picture round the hole (round 18's estate, 0.8 m under this ground) it
+    // only dips under that, so from above the hole's box no longer shows as a dark straight line
+    const est = !!(sceneryOf(hole) && sceneryOf(hole).geo), eY = (k) => (est ? pos[k * 3 + 1] - 1.0 : farY);
+    for (let i = 0; i <= nx; i++) { pos[i * 3 + 1] = eY(i); const k = nz * (nx + 1) + i; pos[k * 3 + 1] = eY(k); }
+    for (let j = 0; j <= nz; j++) { let k = j * (nx + 1); pos[k * 3 + 1] = eY(k); k += nx; pos[k * 3 + 1] = eY(k); }
     const idx = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       if (hole.footQ(b.minX + (i + 0.5) * cell, b.minZ + (j + 0.5) * cell) < 1.25) continue;
@@ -1476,26 +1479,42 @@
   };
   SHARED.add(BACK_TPL.blob); SHARED.add(BACK_TPL.cone);
   const matBackTree = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  // round 20: the trees past the course hazed like the far land behind them (farLandBuild hazes from fogNear to 1.6 fogFar, at most
+  // 85%; these from 0.6 fogNear, 90% by fogFar, so they melt into it), not the scene's fog, which turned the far ones pale grey-white spikes
+  const FAR_FOG = '#ifdef USE_FOG\n  float fogFactor = clamp((fogDepth - fogNear * 0.6) / (fogFar - fogNear * 0.6), 0.0, 0.9);\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);\n#endif';
+  matBackTree.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FAR_FOG); };
+  matBackTree.customProgramCacheKey = () => 'backtree20';
   function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18) {
     const SB = S18 && SCN.S && SCN.S.backTrees, BT0 = th.backTrees || { n: 900, pine: 0.3, h: [10, 18], clump: -0.2 };
     // round 18: the scenery file's trees past the course (its kits' shares: the cone-shaped ones as cones), only outside the survey
     const BT = SB ? { n: Math.round((SB.n || BT0.n) * (sceneryLight() ? 0.5 : 1)), h: SB.h || BT0.h, clump: SB.clump != null ? SB.clump : BT0.clump, pine: (SB.kits || []).reduce((a, k) => a + (/cedar|pine-cone|pine-tall/.test(k.kit) ? k.share || 0 : 0), 0) } : BT0;
     const fol = SB && SB.kits ? [].concat(...SB.kits.map((k) => (k.foliage || []).map((c) => hexN(c)))) : null;
-    const b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = S18 ? 2400 : Math.min(R * 0.85, 1250), F = hole.real.frame;
+    const b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = S18 ? 1900 : Math.min(R * 0.85, 1250), F = hole.real.frame;
     const inHole = S18 ? (x, z) => SCN.GR.inSurvey(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN, -12) : (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
-    const P = { blob: [], cone: [] };
+    const P = { blob: [], cone: [], stick: [] };
     for (let tries = 0, n = 0; tries < BT.n * 6 && n < BT.n; tries++) {
       const a = rnd() * 6.2832, r = Math.sqrt(lerp(0.0, 1, rnd())) * r1, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (inHole(x, z) || nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump) continue;
       if (seaAt && seaAt(x, z)) continue;
       if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && landAt(x, z) < (th.coast.y || 0) + 4)) continue; }
+      if (SB && SB.kits && SB.kits.length) {   // round 20: each tree its own kit and colours; tall pines as a crown on a trunk, not a spike
+        let u = rnd(), K = SB.kits[0]; for (const q of SB.kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
+        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = landAt(x, z) - 0.8;
+        let c = cs[(rnd() * cs.length) | 0]; if (K.bloom && rnd() < 0.5) c = farBloom(c, hexN(K.bloom));
+        const sh = 0.85 + rnd() * 0.25, rot = rnd() * 6.28;
+        if (/cedar|pine-cone|cypress-column/.test(kit)) P.cone.push([x, y0, z, hgt * 0.5, hgt, rot, c, sh]);
+        else if ((kit === 'pine-tall' || /palm/.test(kit)) && r < 750) { const cw = hgt * (kit === 'pine-tall' ? 0.4 : 0.3), ch = hgt * (kit === 'pine-tall' ? 0.5 : 0.3); P.blob.push([x, y0 + hgt - ch, z, cw, ch, rot, c, sh]); P.stick.push([x, y0, z, 0.45, hgt - ch * 0.6, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }
+        else if (kit === 'pine-tall' || /palm/.test(kit)) P.blob.push([x, y0 + hgt * 0.15, z, hgt * 0.42, hgt * 0.85, rot, c, sh]);   // far off: the crowns and the trunks' shade as one
+        else P.blob.push([x, y0, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);
+        n++; continue;
+      }
       const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
       const cols = fol && fol.length ? fol : pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
       P[pine ? 'cone' : 'blob'].push([x, landAt(x, z) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
     }
-    for (const k of ['blob', 'cone']) {
+    for (const k of ['blob', 'cone', 'stick']) {
       const L = P[k]; if (!L.length) continue;
-      const m = new THREE.InstancedMesh(BACK_TPL[k], matBackTree, L.length); m.frustumCulled = false;
+      const m = new THREE.InstancedMesh(k === 'stick' ? FAR_TPL.stick : BACK_TPL[k], matBackTree, L.length); m.frustumCulled = false;
       L.forEach((q, i) => {
         _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, q[5], 0); _obj.scale.set(q[3], q[4], q[3]); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix);
         tmpC.setHex(q[6]).multiplyScalar(q[7]); m.setColorAt(i, tmpC);
@@ -2113,6 +2132,7 @@
     SCN.paint = (S.paint || []).filter((p) => p && p.p && p.p.length >= 6);
     SCN.roads = (S.structures || []).filter((s) => s.kind === 'road' && s.p && s.p.length >= 4);
     // the course's ground picture and mesh, and the land past it
+    SCN.fill = surroundBuild(R, S, th, size, GR, co, light, ground);   // round 20
     estateBuild(holder, R, S, th, size, ground, light);
     farLandBuild(holder, S, th, size, GR, co);
     SCN.holder = holder; SCN.ready = true; SCN.ms = performance.now() - t0;
@@ -2121,11 +2141,102 @@
   // a map-frame outline (dm or m) as a canvas path in course space (x = e, y = -n)
   function mapPath(list, k) { const q = new Path2D(); for (const a of list) { q.moveTo(a[0] * k, -a[1] * k); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i] * k, -a[i + 1] * k); q.closePath(); } return q; }
   function linePath(list) { const q = new Path2D(); for (const a of list) { q.moveTo(a[0], -a[1]); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i], -a[i + 1]); } return q; }
+  /* ---- round 20: the land round the course, inside the survey but past the course's own woods. Round 18 painted all of it in the
+     native colour (Augusta's pine straw: a flat olive-brown field in front of the clubhouse in the opening flyover) and the survey
+     has no trees there. Now: the native band only hugs the holes, the land past it is the far land's own colours (so it runs on
+     into it at the survey's edge), and woods and single trees are filled in where nothing else stands (not on roads, buildings,
+     house rows, water, sea, cart paths or where the survey has its own trees), as canopy in the course picture and the nearest of
+     them as far trees. Per course (scenery research, scenery/*.md): how much of that land is woods, and how much is native
+     ground (chaparral, heath, links) rather than lawn ---- */
+  const SURROUND = {
+    augusta: { woods: 0.6, straw: true },          // a wall of tall pines all round; lawns, parking and Washington Road
+    'sage-valley': { woods: 0.78, straw: true },   // pine forest
+    'sawgrass-stadium': { woods: 0.62, straw: true },   // pine and oak woods, tile-roof neighbourhoods
+    // straw: the native band is pine straw, so only under the survey's own trees
+    'grey-oaks-palm': { woods: 0.45 },             // neighbourhoods under pines, oaks and palms
+    'franklin-bridge': { woods: 0.4 },             // farmland and the river's tree wall
+    'legends-north': { woods: 0.38 }, 'legends-south': { woods: 0.38 }, 'little-course': { woods: 0.35 },   // suburban Middle Tennessee
+    'pebble-beach': { woods: 0.7 }, 'cypress-point': { woods: 0.72, native: 0.15 },   // Del Monte Forest; dunes by the sea
+    'royal-melbourne-west': { woods: 0.5, native: 0.2 }, 'royal-melbourne-composite': { woods: 0.5, native: 0.2 },   // a leafy suburb, heath
+    'torrey-north': { woods: 0.16, native: 0.7 }, 'torrey-south': { woods: 0.16, native: 0.7 },   // coastal scrub and the mesa
+    santaluz: { woods: 0.12, native: 0.75 },        // chaparral hills, tile-roof houses
+    'old-course': { woods: 0.04, native: 0.4 },     // links land and the town
+  };
+  function surroundBuild(R, S, th, size, GR, co, light, ground) {
+    const D = R.d, SU = Object.assign({ woods: 0.45, native: 0 }, SURROUND[SCN.key] || {}), M = Math.ceil(size / 4), k = M / size;
+    // what is already there: the holes and their band (native `to`, or 60 m), the survey's trees, water, roads, buildings, houses,
+    // the town, cart paths
+    const mc = document.createElement('canvas'); mc.width = mc.height = M; const g = mc.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, M, M); g.setTransform(k, 0, 0, k, 0, size * k); g.lineJoin = g.lineCap = 'round';
+    g.strokeStyle = g.fillStyle = '#fff';
+    const to = S.native && S.native.colour ? (S.native.to || 85) : 60, feat = mapPath(D.fair.concat(D.greens, D.tees), 0.1);
+    g.lineWidth = 2 * (to + 8); g.stroke(feat); g.fill(feat);
+    for (const t of R.trees2) { g.beginPath(); g.arc(t[0], -t[1], 22, 0, 6.2832); g.fill(); }
+    const wat = mapPath(D.water.map((w) => w.p), 0.1); g.lineWidth = 14; g.stroke(wat); g.fill(wat);
+    g.lineWidth = 7; if (S.paths) g.stroke(linePath(S.paths.filter((p) => p && p.length >= 4)));
+    for (const s of S.structures || []) {
+      if (!s.p && s.e == null) continue;
+      if (s.kind === 'road') { g.lineWidth = (s.w || 7) + 9; g.stroke(linePath([s.p])); continue; }
+      if (s.kind === 'houses' || s.kind === 'town') { const q = linePath([s.p]); g.lineWidth = s.kind === 'town' ? (s.depth || 20) * 2 + 20 : 34; g.stroke(q); if (s.area) { g.fill(mapPath([s.p], 1)); } continue; }
+      if (s.p && s.p.length >= 6) { const q = mapPath([s.p], 1); g.lineWidth = 20; g.stroke(q); g.fill(q); continue; }
+      if (s.e != null) { g.beginPath(); g.arc(s.e, -s.n, Math.max(10, (s.w || 8) / 2 + 10, (s.r || 0) + 8), 0, 6.2832); g.fill(); }
+    }
+    const mask = g.getImageData(0, 0, M, M).data, free = (e, n) => { const i = Math.floor(e * k), j = Math.floor((size - n) * k); return i >= 0 && j >= 0 && i < M && j < M && mask[(j * M + i) * 4] < 128; };
+    // the woods: a noise field, its threshold set so `woods` of the land is wooded
+    const nz = E.makeNoise(E.mulberry32((E.hashStr(SCN.key) ^ 0x2020) >>> 0)), wf = (e, n) => nz(e * 0.0045 + 31, n * 0.0045 - 17) * 0.75 + nz(e * 0.013 - 5, n * 0.013 + 9) * 0.25;
+    const qs = []; for (let i = 0; i < 1500; i++) qs.push(wf(i * 37.7 % size, i * 91.3 % size)); qs.sort((a, c) => a - c);
+    const thr = qs[clamp(Math.round((1 - SU.woods) * qs.length), 0, qs.length - 1)];
+    const BT = S.backTrees || {}, kits = (BT.kits && BT.kits.length ? BT.kits : [{ kit: 'oak-round', share: 1, foliage: [] }]), HH = BT.h || [12, 24];
+    // the mapped woods (OpenStreetMap) are woods wherever nothing else stands
+    const wc = document.createElement('canvas'); wc.width = wc.height = M; const wg = wc.getContext('2d'); wg.fillStyle = '#000'; wg.fillRect(0, 0, M, M);
+    wg.setTransform(k, 0, 0, k, 0, size * k); wg.fillStyle = '#fff'; wg.fill(mapPath(D.woods, 0.1)); const wm = wg.getImageData(0, 0, M, M).data;
+    const inWoods = (e, n) => { const i = Math.floor(e * k), j = Math.floor((size - n) * k); return i >= 0 && j >= 0 && i < M && j < M && wm[(j * M + i) * 4] > 128; };
+    const rnd = E.mulberry32((E.hashStr(SCN.key) ^ 0x7ee5) >>> 0), trees = [], sp = 13;
+    for (let n = sp / 2; n < size; n += sp) for (let e = sp / 2; e < size; e += sp) {
+      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = wf(x, y) > thr || inWoods(x, y), r0 = rnd();
+      if (r0 > (inW ? 0.85 : 0.05) || !free(x, y) || GR.seaAtFar(x, y) || (co && co.h != null && ground(x, y) < co.h + 1)) continue;
+      let u = rnd(), K = kits[0]; for (const q of kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
+      const h = lerp(HH[0], HH[1], rnd()) * (inW ? 1 : 0.85), kit = K.kit || 'oak-round', fol = K.foliage && K.foliage.length ? K.foliage : (/pine|cedar/.test(kit) ? th.pine : th.leaves);
+      const r = kit === 'pine-tall' ? clamp(h * 0.2, 2.5, 5.5) : /cedar|cypress-column/.test(kit) ? clamp(h * 0.16, 1.5, 3) : /palm/.test(kit) ? 3 : kit === 'gorse' || kit === 'shrub' ? clamp(h * 0.9, 1, 3) : clamp(h * 0.34, 3.5, 8);
+      trees.push([x, y, h, r, kit, hexN(fol[(rnd() * fol.length) | 0]), K.bloom ? hexN(K.bloom) : null]);
+    }
+    // Augusta's Magnolia Lane: the double row of magnolias from Washington Road to the clubhouse (61 trees, about 330 yards)
+    for (const s of S.structures || []) if (s.kind === 'road' && /Magnolia Lane/.test(s.name || '') && s.p && s.p.length >= 4) {
+      const P = s.p, off = (s.w || 6) / 2 + 5;
+      for (let i = 0; i + 3 < P.length; i += 2) { const L = Math.hypot(P[i + 2] - P[i], P[i + 3] - P[i + 1]), ux = (P[i + 2] - P[i]) / L, uy = (P[i + 3] - P[i + 1]) / L, m = Math.floor(L / 11);
+        for (let j = 0; j <= m; j++) for (const sd of [-1, 1]) { const e = P[i] + ux * j * 11 - uy * off * sd, n = P[i + 1] + uy * j * 11 + ux * off * sd; if (GR.inSurvey(e, n, 2)) trees.push([e, n, lerp(9, 12, rnd()), 4.5, 'magnolia', hexN(['#3f7a3f', '#356c38'][j & 1]), null]); } }
+    }
+    return { trees, SU };
+  }
+  // the land's colour at a point past the course: the far land's formula (farLandBuild) without its haze, toward the native colour
+  // where the course's surroundings are native ground
+  // the woods' colour seen from afar (the back trees' leaves, darkened), and how far the land round the course leans to it
+  function woodsTint(S, th) {
+    const c = new THREE.Color(0, 0, 0), BT = S.backTrees || {}; let n = 0;
+    for (const K of BT.kits || []) for (const f of K.foliage || []) { c.add(new THREE.Color(hexN(f)).multiplyScalar(K.share || 0.1)); n += K.share || 0.1; }
+    if (!n) c.setHex(th.far || th.rough); else c.multiplyScalar(1 / n);
+    return { c: c.multiplyScalar(0.8), k: ((SCN.fill && SCN.fill.SU) || { woods: 0.45 }).woods * 0.4 };
+  }
+  function surroundField(S, th, size) {
+    const M = 192, cv = document.createElement('canvas'); cv.width = cv.height = M; const g = cv.getContext('2d'), id = g.createImageData(M, M);
+    const cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92);
+    const SU = (SCN.fill && SCN.fill.SU) || { native: 0 }, cN = S.native && S.native.colour ? new THREE.Color(nativeC(S, th)) : null, cc = new THREE.Color();
+    const nz = E.makeNoise(E.mulberry32(77)), nz2 = E.makeNoise(E.mulberry32(78)), WT = woodsTint(S, th);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+      const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5);
+      cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5));
+      cc.lerp(WT.c, WT.k);
+      if (cN && SU.native) cc.lerp(cN, clamp(SU.native * (0.75 + 0.5 * nz2(e * 0.004 + 1, n * 0.004 + 2)), 0, 1));
+      const o = (j * M + i) * 4; id.data[o] = cc.r * 255; id.data[o + 1] = cc.g * 255; id.data[o + 2] = cc.b * 255; id.data[o + 3] = 255;
+    }
+    g.putImageData(id, 0, 0); return cv;
+  }
   function estateBuild(holder, R, S, th, size, ground, light) {
     const D = R.d, px = light ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
     const g = cv.getContext('2d'), k = px / size; g.setTransform(k, 0, 0, k, 0, size * k);   // course space (x, z) -> pixels
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.fillStyle = css(th.rough); g.fillRect(0, -size, size, size);
+    g.imageSmoothingEnabled = true; g.drawImage(surroundField(S, th, size), 0, -size, size, size);   // round 20: the land round the course
     // the sea and low ground on the coasts painted from the survey's heights (the ocean is the survey's own low ground there)
     const co = th.coast;
     if (co && co.h != null) {   // a soft-edged mask from the heights, scaled up smoothly
@@ -2134,11 +2245,17 @@
       mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size);
     }
     // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
+    // round 20: only in a band round the holes (as each hole paints it), fading out, not over the whole survey
+    const feat = mapPath(D.fair.concat(D.greens, D.tees), 0.1);
     if (S.native && S.native.colour) {
-      g.fillStyle = css(nativeC(S, th)); g.fillRect(0, -size, size, size);
+      const to = S.native.to || 85, SU = (SCN.fill && SCN.fill.SU) || {}, NC = 320, nk = NC / size, nc = document.createElement('canvas'); nc.width = nc.height = NC;
+      const ng = nc.getContext('2d'); ng.setTransform(nk, 0, 0, nk, 0, size * nk); ng.lineJoin = ng.lineCap = 'round'; ng.strokeStyle = css(nativeC(S, th));
+      for (const [w, a] of [[to + 20, 0.4], [to, 1]]) { ng.globalAlpha = a; ng.lineWidth = 2 * w; ng.stroke(feat); }
+      if (SU.straw) { const mc = document.createElement('canvas'); mc.width = mc.height = NC; const mg = mc.getContext('2d'); mg.setTransform(nk, 0, 0, nk, 0, size * nk); mg.fillStyle = '#fff'; for (const t of R.trees2) { mg.beginPath(); mg.arc(t[0], -t[1], 24, 0, 6.2832); mg.fill(); } ng.setTransform(1, 0, 0, 1, 0, 0); ng.globalAlpha = 1; ng.globalCompositeOperation = 'destination-in'; ng.drawImage(mc, 0, 0); }
+      g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.drawImage(nc, 0, -size, size, size);
       const bw = Math.max(16, (S.native.from || 40) * 1.4); g.strokeStyle = css(th.rough); g.lineWidth = bw;
       g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
-    }
+    } else { g.strokeStyle = css(th.rough); for (const [w, a] of [[80, 0.35], [60, 1]]) { g.globalAlpha = a; g.lineWidth = 2 * w; g.stroke(feat); } g.globalAlpha = 1; }
     g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
     const water = mapPath(D.water.map((w) => w.p), 0.1);
     g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
@@ -2152,7 +2269,13 @@
     // the trees' soft shadows, thrown away from the course's sun
     const az = ((S.light && S.light.az) != null ? S.light.az : 200) * D2R, sx = -Math.sin(az), sz = Math.cos(az);   // course space: north = -z
     g.fillStyle = 'rgba(22,52,20,0.26)';
-    for (const t of R.trees2) { const r = Math.min(t[3], 8), o = t[2] * 0.45; g.beginPath(); g.ellipse(t[0] + sx * o, -t[1] + sz * o, r, r * 0.85, 0, 0, 6.2832); g.fill(); }
+    const FT = (SCN.fill && SCN.fill.trees) || [];
+    for (const L of [R.trees2, FT]) for (const t of L) { const r = Math.min(t[3], 8), o = t[2] * 0.45; g.beginPath(); g.ellipse(t[0] + sx * o, -t[1] + sz * o, r, r * 0.85, 0, 0, 6.2832); g.fill(); }
+    // round 20: under the filled-in woods the ground is the woods' own (shaded, a little of the crowns' colour), so from afar, where
+    // only the nearest of them stand as trees, the woods still read as woods
+    g.globalAlpha = 0.55;
+    for (const t of FT) { const ed = Math.min(t[0], t[1], size - t[0], size - t[1]); g.globalAlpha = 0.55 * clamp(ed / 160, 0, 1); g.fillStyle = css(new THREE.Color(t[5]).lerp(new THREE.Color(th.deep || th.rough), 0.5).multiplyScalar(0.72).getHex()); g.beginPath(); g.arc(t[0], -t[1], t[3] * 1.25, 0, 6.2832); g.fill(); }   // faded out toward the survey's edge, where the far land takes over
+    g.globalAlpha = 1;
     const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = Math.min(8, maxAniso); SCN.tex = tex; SCN.estateCanvas = cv;
     // the mesh: the survey's ground (a little under the hole's own, which sits on it), a coarser grid
     const cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
@@ -2169,11 +2292,29 @@
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; holder.add(m);
     SCN.estate = { geo, n, cell, size, mesh: m };
   }
+  // round 20: a flower bed (Augusta's azaleas, the yellow bed at Founders Circle) painted as shrubs in flower, a dark green bed
+  // with the bloom in clumps, not one flat saturated shape (round 18's hot-pink ovals)
+  function floralC(hex) { const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl); const hd = hsl.h * 360; return hsl.s > 0.45 && hsl.l > 0.3 && hsl.l < 0.85 && (hd >= 280 || hd <= 62); }
+  function bedPaint(g, A, P, k, col, bb) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < A.p.length; i += 2) { const p = P(A.p[i], A.p[i + 1]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    if (bb && (x1 < bb.minX || x0 > bb.maxX || y1 < bb.minZ || y0 > bb.maxZ)) return;   // off this hole's picture
+    g.save(); g.clip();
+    g.fillStyle = '#3c6b34'; g.fill();
+    const rnd = E.mulberry32(((A.p[0] * 131 + A.p[1] * 7) | 0) >>> 0), c0 = new THREE.Color(col), cs = [c0.clone().lerp(new THREE.Color(0x4a7a3a), 0.12), c0.clone().multiplyScalar(0.82), c0.clone().lerp(new THREE.Color(0xffffff), 0.18)], st = 0.85 * k;
+    const n = Math.min(4000, Math.ceil((x1 - x0) * (y1 - y0) / (st * st)));
+    for (let i = 0; i < n; i++) { g.fillStyle = css(cs[i % 3].getHex()); const x = lerp(x0, x1, rnd()), y = lerp(y0, y1, rnd()), r = st * (0.45 + rnd() * 0.5); g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); }
+    g.restore();
+  }
   // round 18: cart paths, ground paint and the roads, in whichever picture: P(e, n) -> canvas coordinates, k = metres per unit
-  function paintExtras(g, P, k) {
+  function paintExtras(g, P, k, bb) {
     const S = SCN.S || {}, PS = S.pathStyle || {}, w = (PS.w || 2.4) * k, path = (L) => { g.beginPath(); for (const a of L) { let p = P(a[0], a[1]); g.moveTo(p[0], p[1]); for (let i = 2; i < a.length; i += 2) { p = P(a[i], a[i + 1]); g.lineTo(p[0], p[1]); } } };
     for (const R of SCN.roads || []) { path([R.p]); g.lineCap = 'butt'; g.lineWidth = (R.w || 7) * k + 1.2 * k; g.strokeStyle = 'rgba(60,62,58,0.35)'; g.stroke(); g.lineWidth = (R.w || 7) * k; g.strokeStyle = css(hexN(R.colour, 0x5a5c5e)); g.stroke(); if (R.line) { g.lineWidth = 0.2 * k; g.strokeStyle = css(hexN(R.line)); g.setLineDash([3 * k, 3 * k]); g.stroke(); g.setLineDash([]); } }
-    for (const A of SCN.paint || []) { g.beginPath(); let p = P(A.p[0], A.p[1]); g.moveTo(p[0], p[1]); for (let i = 2; i < A.p.length; i += 2) { p = P(A.p[i], A.p[i + 1]); g.lineTo(p[0], p[1]); } g.closePath(); g.fillStyle = css(hexN(A.colour, 0xb8b2a4)); g.fill(); if (A.edge) { g.lineWidth = 0.4 * k; g.strokeStyle = css(hexN(A.edge)); g.stroke(); } }
+    for (const A of SCN.paint || []) {
+      g.beginPath(); let p = P(A.p[0], A.p[1]); g.moveTo(p[0], p[1]); for (let i = 2; i < A.p.length; i += 2) { p = P(A.p[i], A.p[i + 1]); g.lineTo(p[0], p[1]); } g.closePath();
+      const col = hexN(A.colour, 0xb8b2a4);
+      if (floralC(col)) { bedPaint(g, A, P, k, col, bb); continue; }   // round 20
+      g.fillStyle = css(col); g.fill(); if (A.edge) { g.lineWidth = 0.4 * k; g.strokeStyle = css(hexN(A.edge)); g.stroke(); }
+    }
     if (SCN.paths && SCN.paths.length) { path(SCN.paths); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w + 0.5 * k; g.strokeStyle = css(hexN(PS.edge, 0x9c967f)); g.stroke(); g.lineWidth = w; g.strokeStyle = css(hexN(PS.colour, 0xcfc8b6)); g.stroke(); }
   }
   // the land out to the horizon: rings round the horizon file's centre from the survey's edge out to 20 km (past 4 km drawn nearer
@@ -2182,7 +2323,7 @@
     const F = S.far, c = F ? F.c : [size / 2, size / 2], ground = GR.ground, eye = ground(c[0], c[1]) + 25;
     const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
     const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water);
-    const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6;
+    const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6, WT = woodsTint(S, th);
     const pos = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
     for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
       const b = k / NA * 6.2832, d = RR[j], e = c[0] + Math.sin(b) * d, n = c[1] + Math.cos(b) * d;
@@ -2193,7 +2334,7 @@
       let dd = d, yy = y;
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
       pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd));
-      if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)); }
+      if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)).lerp(WT.c, WT.k); }   // round 20: toward the woods
       cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, 0.85)); col.push(cc.r, cc.g, cc.b);
     }
     // no triangle wholly inside the survey (a long one would cut through the course's valleys)
@@ -2249,7 +2390,16 @@
       const fol = Q.foliage && Q.foliage.length ? hexN(Q.foliage[i % Q.foliage.length]) : (t.cone ? th.pine[i % th.pine.length] : th.leaves[i % th.leaves.length]);
       const y = C.ground(e, n) - 0.3;
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
-      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? hexN(Q.bloom) : fol]); if (t.trunk > 0.5) L.stick.push([q.x, y, q.z, t.tr, t.trunk, hexN(Q.trunk, th.trunk)]); }
+      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); if (t.trunk > 0.5) L.stick.push([q.x, y, q.z, t.tr, t.trunk, hexN(Q.trunk, th.trunk)]); }
+    }
+    // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
+    const FT = (C.fill && C.fill.trees) || [], fc = [];
+    for (let i = 0; i < FT.length; i++) { map2hole(hole, FT[i][0], FT[i][1], q); const dd = Math.hypot(q.x - cx, q.z - cz) - Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2; if (dd < rMax) fc.push([dd, i, q.x, q.z]); }
+    fc.sort((a, c) => a[0] - c[0]); fc.length = Math.min(fc.length, C.light ? 600 : 3200);
+    for (const [dd, i, qx, qz] of fc) {
+      const [e, n, h, r, kit, fol, bloom] = FT[i], t = kitShapeFar(kit, h, r), y = C.ground(e, n) - 0.3;
+      if (t.cone) L.cone.push([qx, y + t.base, qz, t.cr, t.ch, fol]);
+      else { L.blob.push([qx, y + t.cy, qz, t.cr, t.cr * t.ey, bloom != null && (i % 3 === 0) ? farBloom(fol, bloom) : fol]); if (t.trunk > 0.5) L.stick.push([qx, y, qz, t.tr, t.trunk, th.trunk]); }
     }
     for (const k of ['blob', 'cone', 'stick']) {
       const A = L[k]; if (!A.length) continue;
@@ -2261,8 +2411,11 @@
     return true;
   }
   const matFarTree = new THREE.MeshLambertMaterial({ color: 0xffffff }); matFarTree.flatShading = true;
-  matFarTree.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.3, 0.29, 0.18);\n#include <fog_fragment>'); };
-  matFarTree.customProgramCacheKey = () => 'fartree18';
+  matFarTree.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.3, 0.29, 0.18);\n' + FAR_FOG); };   // round 20: FAR_FOG
+  matFarTree.customProgramCacheKey = () => 'fartree20';
+  // round 20: a flowering tree seen from afar: its leaves toned toward the bloom, not a blob of the bloom colour alone (Augusta's
+  // pink and magenta dogwoods and redbuds read as flat hot-pink ovals)
+  const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.55).getHex();
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
@@ -2363,53 +2516,168 @@
     GS.body.instanceMatrix.needsUpdate = true; GS.wl.instanceMatrix.needsUpdate = true; GS.wr.instanceMatrix.needsUpdate = true;
   }
 
-  /* ---- round 18: the course flyover (scenery `intro`): before the first hole, at most 20 s, one smooth move through the file's
-     waypoints (a Hermite curve, its speed carried through every point, from rest and back to rest), then on into hole 1's own intro.
-     Hold a finger down to go 3x faster, as in a shot; Skip ends it ---- */
+  /* ---- round 20: the hole intro and the course flyover, rebuilt as calm moves (round 18's swung the look 180 deg over the pin,
+     spun overhead and ran up to 300 m/s; Taylor: "disorienting... doesn't look very streamlined").
+     Hole intro, the same on every hole: the camera starts at rest high behind the tee looking down the hole, glides forward at
+     one height over the line of play (eased in and out; it turns only as much as the hole bends), stops short of the green
+     looking at the pin, dips to the haze for a moment and lands on the ball's address. Tap skips (straight to the address).
+     Course flyover (a new round's first hole, the scenery file's `intro`): the same kind of move through the file's landmarks:
+     one cruising height, one speed, the look turning at most INTRO.flyTurn deg/s and never away from the way it flies; it ends
+     at rest exactly where hole 1's intro starts. Hold = 3x, Skip ends it, as round 18 ---- */
+  const INTRO = { dip: 0.16, land: 0.5, landBack: 6, landUp: 2.2, ramp: 0.7, stop: 0.8, flyTurn: 18, flyPitchTurn: 8, flyV: 36, flyVMax: 50, flyMax: 16 };
+  const D2D = 180 / Math.PI;
+  // a smoothed copy: max over +-r (so the result never dips under the input), then the mean over +-r
+  function liftSmooth(a, r) {
+    const n = a.length, m = new Float32Array(n), o = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let v = -1e9; for (let k = Math.max(0, i - r); k <= Math.min(n - 1, i + r); k++) v = Math.max(v, a[k]); m[i] = v; }
+    for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let k = i - r; k <= i + r; k++) { v += m[clamp(k, 0, n - 1)]; c++; } o[i] = v / c; }
+    return o;
+  }
+  function boxSmooth(a, r) { const n = a.length, o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let k = i - r; k <= i + r; k++) { v += a[clamp(k, 0, n - 1)]; c++; } o[i] = v / c; } return o; }
+  // distance fraction at time t of a move of length T: eased in over `ra` s and out over `rb` s (sine ramps), constant speed between
+  function trapU(t, T, ra, rb) {
+    const v = 1 / (T - (ra + rb) / 2); t = clamp(t, 0, T);
+    if (t < ra) return v / 2 * (t - ra / Math.PI * Math.sin(Math.PI * t / ra));
+    const tb = T - t; if (tb < rb) return 1 - v / 2 * (tb - rb / Math.PI * Math.sin(Math.PI * tb / rb));
+    return v * (ra / 2 + t - ra);
+  }
+  function introPlan(h) {
+    const b = G.ball, A = addrFor(G.club), ax = Math.sin(G.aim), az = Math.cos(G.aim), P = h.pts, Ls = Math.max(30, P[P.length - 1].s), pin = h.pin;
+    const lineAt = (s, o) => {   // the line of play at s (straight on behind the tee)
+      if (s <= 0) { const a = P[0], c = P[1], l = Math.hypot(c.x - a.x, c.z - a.z) || 1; o.x = a.x + (c.x - a.x) / l * s; o.z = a.z + (c.z - a.z) / l * s; return o; }
+      let i = 0; while (i < P.length - 2 && P[i + 1].s < s) i++;
+      const a = P[i], c = P[i + 1], t = clamp((s - a.s) / Math.max(1e-6, c.s - a.s), 0, 1); o.x = lerp(a.x, c.x, t); o.z = lerp(a.z, c.z, t); return o;
+    };
+    // height over the (smoothed) ground, start behind the tee, stop short of the pin, how far ahead the look leads
+    const H = clamp(14 + Ls * 0.075, 22, 50), s0 = -clamp(Ls * 0.07, 18, 32), s1 = Math.max(Ls * 0.45, Ls - clamp(H * 1.6, 40, 80)), La = clamp(Ls * 0.42, 55, 190);
+    const N = Math.max(30, Math.ceil((s1 - s0) / 3)), q = { x: 0, z: 0 }, X = new Float32Array(N + 1), Z = new Float32Array(N + 1), Gd = new Float32Array(N + 1), Yw = new Float32Array(N + 1), Pt = new Float32Array(N + 1);
+    for (let i = 0; i <= N; i++) {
+      const s = lerp(s0, s1, i / N); let x = 0, z = 0;
+      for (let k = -4; k <= 4; k++) { lineAt(Math.min(Ls, s + k * 6), q); x += q.x / 9; z += q.z / 9; }   // the line smoothed over +-24 m
+      const w = 1 - E.smoothstep(0, 70, s); x = lerp(x, b.x + ax * s, w); z = lerp(z, b.z + az * s, w);   // on the aim line off the tee
+      X[i] = x; Z[i] = z;
+      let g = h.height(x, z);   // the ground, and the tops of the hole's trees near the track (6 m clear)
+      for (const t of h.trees) { const dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < 196) { const top = (t.y != null ? t.y : h.height(t.x, t.z)) + (t.h != null ? t.h : (t.cy || 0) + (t.cr || 0)); if (top > g + H - 6) g = top + 6 - H; } }
+      Gd[i] = g;
+    }
+    const Y = liftSmooth(Gd, 24); for (let i = 0; i <= N; i++) Y[i] += H;
+    for (let i = 0; i <= N; i++) {   // the look: a point La ahead on the line, sliding onto the pin as the green nears
+      const s = lerp(s0, s1, i / N); lineAt(Math.min(Ls, s + La), q); const wp = E.smoothstep(Ls - La * 0.6, Ls, s + La);
+      const lx = lerp(q.x, pin.x, wp), lz = lerp(q.z, pin.z, wp), ly = lerp(h.height(q.x, q.z), pin.y, wp);
+      Yw[i] = Math.atan2(lx - X[i], lz - Z[i]); Pt[i] = Math.atan2(ly - Y[i], Math.hypot(lx - X[i], lz - Z[i]));
+      if (i > 0) Yw[i] = Yw[i - 1] + ((Yw[i] - Yw[i - 1] + 3 * Math.PI) % (2 * Math.PI) - Math.PI);   // unwrapped
+    }
+    const Tg = clamp(2.0 + Ls / 360, 2.4, 3.3);
+    return { h, N, X, Y, Z, yaw: boxSmooth(boxSmooth(Yw, 12), 12), pitch: boxSmooth(boxSmooth(Pt, 8), 8), Tg, T: Tg + INTRO.land,
+      endP: new V3(b.x - ax * A.back, b.y + A.up, b.z - az * A.back), endL: new V3(b.x + ax * ADDR.ahead, b.y - A.down, b.z + az * ADDR.ahead), fov: A.fov, ax, az };
+  }
+  // the camera on a sampled track at index position f (0..N): position, and a look point 60 m along its heading
+  function trackAt(I, f, outP, outL) {
+    f = clamp(f, 0, I.N); const i = Math.min(I.N - 1, Math.floor(f)), u = f - i, yw = lerp(I.yaw[i], I.yaw[i + 1], u), pt = lerp(I.pitch[i], I.pitch[i + 1], u);
+    outP.set(lerp(I.X[i], I.X[i + 1], u), lerp(I.Y[i], I.Y[i + 1], u), lerp(I.Z[i], I.Z[i + 1], u));
+    outL.set(outP.x + Math.sin(yw) * Math.cos(pt) * 60, outP.y + Math.sin(pt) * 60, outP.z + Math.cos(yw) * Math.cos(pt) * 60);
+  }
+  // the dip to the haze between the glide and the landing (a plain layer over the 3D view, under the HUD)
+  let fadeEl = null;
+  function introFade(a, th) {
+    if (!fadeEl) { const fx = $('fx'); if (!fx || !fx.parentNode) return; fadeEl = document.createElement('div'); fadeEl.id = 'introFade';
+      fadeEl.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0'; fx.parentNode.insertBefore(fadeEl, fx.nextSibling); }
+    if (th) fadeEl.style.background = css(th.fog || 0xd6e9ef);
+    const v = a > 0.001 ? a.toFixed(3) : '0'; if (fadeEl._a !== v) { fadeEl._a = v; fadeEl.style.opacity = v; }
+  }
+  function introStep(dt) {
+    const h = G.hole;
+    if (!G.introP || G.introP.h !== h) G.introP = introPlan(h);
+    const I = G.introP; G.timer += dt;
+    if (G.timer >= I.T) {   // the end (or a tap: straight to the address)
+      cam.tPos.copy(I.endP); cam.tLook.copy(I.endL); cam.tFov = I.fov; camHardSet(); introFade(0);
+      G.mode = 'aim'; G.introP = null; updateHUD(true); return;
+    }
+    if (G.timer < I.Tg) {   // the glide
+      trackAt(I, trapU(G.timer, I.Tg, INTRO.ramp, INTRO.stop) * I.N, cam.tPos, cam.tLook); cam.tFov = ADDR.fov0;
+      introFade(E.smoothstep(I.Tg - INTRO.dip, I.Tg, G.timer), themeFor(h));
+    } else {   // the landing: from a little back and up onto the address, as the haze clears
+      const u = clamp((G.timer - I.Tg) / INTRO.land, 0, 1), e = 1 - Math.pow(1 - u, 3), k = (1 - e);
+      cam.tPos.set(I.endP.x - I.ax * INTRO.landBack * k, I.endP.y + INTRO.landUp * k, I.endP.z - I.az * INTRO.landBack * k); cam.tLook.copy(I.endL); cam.tFov = I.fov;
+      introFade(1 - E.smoothstep(0, 0.45, u));
+    }
+    camHardSet(); cam.k = 12;
+  }
+
   const FLY = { on: false, t: 0, T: 0, P: null, caps: null, hold: false, title: null };
   function flyBuild(hole) {
-    const S = sceneryOf(hole), I = S && S.intro, C = SCN.ready ? SCN : null;
-    if (!I || !I.path || I.path.length < 2 || !C) return null;
-    const q = { x: 0, z: 0 }, pts = [];
-    // keep the camera well clear of roofs: at least 22 m over any building within 45 m of a waypoint
-    const tops = (S.structures || []).filter((s) => s.kind === 'building' || s.kind === 'footprint' || s.kind === 'tower' || s.kind === 'grandstand').map((s) => { let e = s.e, n = s.n; if (s.p) { e = 0; n = 0; const k = s.p.length / 2; for (let i = 0; i < k; i++) { e += s.p[2 * i] / k; n += s.p[2 * i + 1] / k; } } return [e, n, C.ground(e, n) + (s.h || 6) + (s.roofH || 3) + (s.name ? 55 : 22), s.name ? 70 : 45]; });
-    for (const t of C.R.trees2) if (t[2] > 9) tops.push([t[0], t[1], C.ground(t[0], t[1]) + t[2] + 10, 18]);   // and 10 m over any tree top within 18 m
-    const clear = (e, n, y) => { for (const t of tops) if (Math.abs(t[0] - e) < t[3] && Math.abs(t[1] - n) < t[3] && y < t[2]) y = t[2]; return y; };
-    for (const w of I.path) { map2hole(hole, w.p[0], w.p[1], q); const px = q.x, pz = q.z, py = clear(w.p[0], w.p[1], C.ground(w.p[0], w.p[1]) + (w.p[2] || 60)); map2hole(hole, w.look[0], w.look[1], q); pts.push({ t: w.t, p: new V3(px, py, pz), l: new V3(q.x, C.ground(w.look[0], w.look[1]) + (w.look[2] || 0), q.z), cap: w.caption || null }); }
-    // the hand-over: where hole 1's intro starts (high behind the green, looking at the pin)
-    const b = G.ball, pin = hole.pin, end = new V3(pin.x + (pin.x - b.x) / Math.max(1, hole.len) * 22, pin.y + 16, pin.z + (pin.z - b.z) / Math.max(1, hole.len) * 22);
-    const last = pts[pts.length - 1], glide = clamp(last.p.distanceTo(end) / 32, 2.2, 6);
-    pts.push({ t: last.t + glide, p: end, l: new V3(pin.x, pin.y, pin.z), cap: null });
-    // 20 s at most: squeeze the times if the file's path and the glide run longer
-    const T = pts[pts.length - 1].t, k = T > 20 ? 20 / T : 1; for (const p of pts) p.t *= k;
-    // keep the whole curve (not just its points) clear of roofs and tree tops: sample it, lift the points either side of a low spot
+    const S = sceneryOf(hole), I0 = S && S.intro, C = SCN.ready ? SCN : null;
+    if (!I0 || !I0.path || I0.path.length < 1 || !C) return null;
+    const q = { x: 0, z: 0 }, wps = [];
+    // keep the camera well clear of roofs: 18 m over any building within 40 m of the track (30 m over named ones within 60 m),
+    // and 10 m over any tree top within 18 m
+    const tops = (S.structures || []).filter((s) => s.kind === 'building' || s.kind === 'footprint' || s.kind === 'tower' || s.kind === 'grandstand').map((s) => { let e = s.e, n = s.n; if (s.p) { e = 0; n = 0; const k = s.p.length / 2; for (let i = 0; i < k; i++) { e += s.p[2 * i] / k; n += s.p[2 * i + 1] / k; } } return [e, n, C.ground(e, n) + (s.h || 6) + (s.roofH || 3) + (s.name ? 30 : 18), s.name ? 60 : 40]; });
+    for (const t of C.R.trees2) if (t[2] > 9) tops.push([t[0], t[1], C.ground(t[0], t[1]) + t[2] + 10, 18]);
     const tH = tops.map((t) => { map2hole(hole, t[0], t[1], q); return [q.x, q.z, t[2], t[3]]; });
-    const tangents = () => { for (let i = 0; i < pts.length; i++) { if (i === 0 || i === pts.length - 1) { pts[i].mp = new V3(); pts[i].ml = new V3(); continue; } const a = pts[i - 1], c = pts[i + 1], dt = c.t - a.t; pts[i].mp = c.p.clone().sub(a.p).multiplyScalar(1 / dt); pts[i].ml = c.l.clone().sub(a.l).multiplyScalar(1 / dt); } };
-    const P0 = FLY.P; FLY.P = { pts }; const sp = new V3(), sl = new V3();
-    for (let it = 0; it < 5; it++) {
-      tangents(); const lift = new Float32Array(pts.length); let any = false;
-      for (let t = 0; t < pts[pts.length - 1].t - 1.5; t += 0.1) {
-        flyAt(t, sp, sl); let need = -1e9; for (const T of tH) if (Math.abs(T[0] - sp.x) < T[3] && Math.abs(T[1] - sp.z) < T[3]) need = Math.max(need, T[2]);
-        if (sp.y < need) { let i = 0; while (i < pts.length - 2 && pts[i + 1].t <= t) i++; const d = need - sp.y + 1; lift[i] = Math.max(lift[i], d); if (i + 1 < pts.length - 1) lift[i + 1] = Math.max(lift[i + 1], d); any = true; }
+    // where it ends: hole 1's intro start, at rest
+    const IP = introPlan(hole), eP = new V3(), eL = new V3(); trackAt(IP, 0, eP, eL);
+    const eYaw = IP.yaw[0], ePitch = IP.pitch[0], eDir = new V3(Math.sin(eYaw), 0, Math.cos(eYaw));
+    for (const w of I0.path) { map2hole(hole, w.p[0], w.p[1], q); const px = q.x, pz = q.z; map2hole(hole, w.look[0], w.look[1], q); wps.push({ x: px, z: pz, agl: w.p[2] || 60, lx: q.x, lz: q.z, ly: C.ground(w.look[0], w.look[1]) + (w.look[2] || 0), cap: w.caption || null }); }
+    // a last landmark ahead of the end (over hole 1's own fairway) would make the camera back into place: leave it out
+    while (wps.length > 1) { const w = wps[wps.length - 1], dx = w.x - eP.x, dz = w.z - eP.z, f = dx * eDir.x + dz * eDir.z; if (f > 25 && Math.abs(dx * eDir.z - dz * eDir.x) < 160) wps.pop(); else break; }
+    // the track: a centripetal Catmull-Rom curve through the landmarks and the end (arriving along the end's heading), sampled every 2 m
+    const K = wps.map((w) => [w.x, w.z]); K.push([eP.x, eP.z]);
+    const ctl = [[2 * K[0][0] - K[1][0], 2 * K[0][1] - K[1][1]], ...K, [eP.x + eDir.x * 40, eP.z + eDir.z * 40]];
+    const tr = [];
+    for (let i = 1; i < ctl.length - 2; i++) {
+      const p0 = ctl[i - 1], p1 = ctl[i], p2 = ctl[i + 1], p3 = ctl[i + 2], kk = (a, c) => Math.max(1e-3, Math.sqrt(Math.hypot(c[0] - a[0], c[1] - a[1])));
+      const t0 = 0, t1 = t0 + kk(p0, p1), t2 = t1 + kk(p1, p2), t3 = t2 + kk(p2, p3), n = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
+      for (let j = (i === 1 ? 0 : 1); j <= n; j++) {
+        const t = lerp(t1, t2, j / n), L = (a, c, ta, tb) => [((tb - t) * a[0] + (t - ta) * c[0]) / (tb - ta), ((tb - t) * a[1] + (t - ta) * c[1]) / (tb - ta)];
+        const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3), B1 = L(A1, A2, t0, t2), B2 = L(A2, A3, t1, t3), Cc = L(B1, B2, t1, t2);
+        tr.push({ x: Cc[0], z: Cc[1], k: i - 1 + j / n });   // k: the landmark index it is at (fraction between)
       }
-      if (!any) break; for (let i = 0; i < pts.length - 1; i++) pts[i].p.y += lift[i];
     }
-    FLY.P = P0;
-    // tangents (speed through each point), zero at both ends
-    for (let i = 0; i < pts.length; i++) {
-      if (i === 0 || i === pts.length - 1) { pts[i].mp = new V3(); pts[i].ml = new V3(); continue; }
-      const a = pts[i - 1], c = pts[i + 1], dt = c.t - a.t;
-      pts[i].mp = c.p.clone().sub(a.p).multiplyScalar(1 / dt); pts[i].ml = c.l.clone().sub(a.l).multiplyScalar(1 / dt);
+    let len = 0; tr[0].s = 0; for (let i = 1; i < tr.length; i++) { len += Math.hypot(tr[i].x - tr[i - 1].x, tr[i].z - tr[i - 1].z); tr[i].s = len; }
+    // the time: one speed, eased in and out; no longer than INTRO.flyMax s (faster then, up to flyVMax m/s)
+    const ra = 1.6, rb = 2.2; let T = len / INTRO.flyV + (ra + rb) / 2; if (T > INTRO.flyMax) T = Math.max(INTRO.flyMax, len / INTRO.flyVMax + (ra + rb) / 2); T = Math.max(T, 7);
+    const DT = 1 / 30, NS = Math.ceil(T / DT), X = new Float32Array(NS + 1), Z = new Float32Array(NS + 1), Gr = new Float32Array(NS + 1), Kk = new Float32Array(NS + 1);
+    let j = 0;
+    for (let i = 0; i <= NS; i++) {
+      const s = trapU(i * DT, T, ra, rb) * len; while (j < tr.length - 2 && tr[j + 1].s < s) j++;
+      const a = tr[j], c = tr[j + 1], u = clamp((s - a.s) / Math.max(1e-6, c.s - a.s), 0, 1); X[i] = lerp(a.x, c.x, u); Z[i] = lerp(a.z, c.z, u); Kk[i] = lerp(a.k, c.k, u);
     }
-    return { pts, T: pts[pts.length - 1].t, title: I.title || E.COURSES[hole.course].name, sub: I.sub || '' };
+    // one cruising height over the ground (the file's middle height, 50-80 m), clear of roofs and trees, smoothed over ~8 s of flight;
+    // the last part eases down to the intro's start height
+    const ags = wps.map((w) => w.agl).sort((a, c) => a - c), Hc = clamp(ags[ags.length >> 1], 50, 80);
+    const Cl = new Float32Array(NS + 1);   // the height the roofs and tree tops ask for
+    for (let i = 0; i <= NS; i++) { Gr[i] = hole.height(X[i], Z[i]) + Hc; let y = -1e9; for (const t of tH) if (Math.abs(t[0] - X[i]) < t[3] && Math.abs(t[1] - Z[i]) < t[3]) y = Math.max(y, t[2]); Cl[i] = y; }
+    const Yc = liftSmooth(Gr, Math.round(4 / DT)), D0 = new Float32Array(NS + 1), nEnd = Math.round(Math.min(T * 0.5, 6) / DT);
+    for (let i = 0; i <= NS; i++) D0[i] = lerp(Yc[i], eP.y, E.smoothstep(NS - nEnd, NS, i));
+    const need = new Float32Array(NS + 1); for (let i = 0; i <= NS; i++) need[i] = Math.max(0, Cl[i] - D0[i]);
+    const lift = liftSmooth(need, Math.round(1.5 / DT)), Ys = new Float32Array(NS + 1), nL = Math.round(2 / DT);
+    for (let i = 0; i <= NS; i++) Ys[i] = D0[i] + lift[i] * (1 - E.smoothstep(NS - nL, NS, i));   // the intro's start is clear by its own rule
+    Ys[NS] = eP.y;
+    // the look: toward each landmark's own look point (blended between them), never more than 70 deg off the way it flies and
+    // 6-36 deg down; smoothed over ~2 s, turning at most flyTurn deg/s, ending on the intro's heading
+    const yawD = new Float32Array(NS + 1), pitD = new Float32Array(NS + 1), nW = wps.length;
+    for (let i = 0; i <= NS; i++) {
+      const kf = Math.min(Kk[i], nW), k0 = Math.floor(kf), u = E.smoothstep(0.25, 1, kf - k0), A = wps[Math.min(k0, nW - 1)], Bw = k0 + 1 < nW ? wps[k0 + 1] : null;
+      let lx = A.lx, ly = A.ly, lz = A.lz; if (Bw) { lx = lerp(A.lx, Bw.lx, u); ly = lerp(A.ly, Bw.ly, u); lz = lerp(A.lz, Bw.lz, u); } else if (k0 >= nW - 1) { lx = lerp(A.lx, eL.x, u); ly = lerp(A.ly, eL.y, u); lz = lerp(A.lz, eL.z, u); }
+      const i2 = Math.min(NS, i + 3), i1 = Math.max(0, i2 - 6), mv = Math.atan2(X[i2] - X[i1], Z[i2] - Z[i1]);
+      let yw = Math.atan2(lx - X[i], lz - Z[i]); const off = ((yw - mv + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; if (Math.abs(off) > 70 / D2D) yw = mv + Math.sign(off) * 70 / D2D;
+      yawD[i] = i ? yawD[i - 1] + ((yw - yawD[i - 1] + 3 * Math.PI) % (2 * Math.PI) - Math.PI) : yw;
+      pitD[i] = clamp(Math.atan2(ly - Ys[i], Math.hypot(lx - X[i], lz - Z[i])), -36 / D2D, -6 / D2D);
+    }
+    // the end heading, unwrapped next to the last sample
+    const eY = yawD[NS] + ((eYaw - yawD[NS] + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+    const nB = Math.round(Math.min(3, T * 0.3) / DT); for (let i = NS - nB; i <= NS; i++) { const w = E.smoothstep(NS - nB, NS, i); yawD[i] = lerp(yawD[i], eY, w); pitD[i] = lerp(pitD[i], ePitch, w); }
+    let Yw = boxSmooth(boxSmooth(yawD, 30), 30), Pt = boxSmooth(boxSmooth(pitD, 24), 24);
+    const lim = (a, rate, a0, a1) => { const m = rate / D2D * DT; a[0] = a0; for (let i = 1; i < a.length; i++) a[i] = clamp(a[i], a[i - 1] - m, a[i - 1] + m); a[a.length - 1] = a1; for (let i = a.length - 2; i >= 0; i--) a[i] = clamp(a[i], a[i + 1] - m, a[i + 1] + m); };
+    lim(Yw, INTRO.flyTurn, Yw[0], eY); lim(Pt, INTRO.flyPitchTurn, Pt[0], ePitch);
+    // captions: each landmark's when the camera comes level with it
+    const caps = wps.map((w, i) => ({ cap: w.cap, t: (() => { for (let n = 0; n <= NS; n++) if (Kk[n] >= i) return n * DT; return 0; })() })).filter((c) => c.cap);
+    return { N: NS, X, Y: Ys, Z, yaw: Yw, pitch: Pt, DT, T: NS * DT, caps, title: I0.title || E.COURSES[hole.course].name, sub: I0.sub || '', len, intro: IP };
   }
   function flyAt(t, outP, outL) {
-    const P = FLY.P.pts; let i = 0; while (i < P.length - 2 && P[i + 1].t <= t) i++;
-    const a = P[i], c = P[i + 1], h = c.t - a.t, u = clamp((t - a.t) / h, 0, 1), u2 = u * u, u3 = u2 * u;
-    const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
-    outP.set(0, 0, 0).addScaledVector(a.p, h00).addScaledVector(a.mp, h10 * h).addScaledVector(c.p, h01).addScaledVector(c.mp, h11 * h);
-    outL.set(0, 0, 0).addScaledVector(a.l, h00).addScaledVector(a.ml, h10 * h).addScaledVector(c.l, h01).addScaledVector(c.ml, h11 * h);
-    return a.cap && t - a.t < 2.8 ? a.cap : null;
+    const P = FLY.P; trackAt(P, t / P.DT, outP, outL);
+    let cap = null; for (const c of P.caps) if (t >= c.t && t - c.t < 2.8) cap = c.cap;
+    return cap;
   }
   function flyStart(hole) {
     FLY.P = flyBuild(hole); if (!FLY.P) return false;
@@ -2433,7 +2701,7 @@
   function flyEnd() {
     if (!FLY.on) return;
     FLY.on = false; flyCaption(null); $('btnSkip').hidden = true;
-    G.mode = 'intro'; G.timer = 0; G.fromFly = true;
+    G.mode = 'intro'; G.timer = 0; G.fromFly = true; G.introP = FLY.P && FLY.P.intro && FLY.P.intro.h === G.hole ? FLY.P.intro : null;
     const h = G.hole; showBanner('HOLE ' + (G.holeIdx + 1), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
   }
 
@@ -4367,7 +4635,7 @@
     lieDecal(null);
     G.previewDirty = true;
     tracer.begin(); tracer.end();
-    G.mode = 'intro'; G.timer = 0;
+    G.mode = 'intro'; G.timer = 0; G.introP = null; introFade(0);
     const h = G.hole;
     cam.pos.set(h.pin.x, h.pin.y + 30, h.pin.z + 40); cam.look.set(h.pin.x, h.pin.y, h.pin.z); cam.vel.set(0, 0, 0); cam.lvel.set(0, 0, 0); G.camOrbit = null;
     showHUD(true);
@@ -6463,6 +6731,7 @@
     // ambient birds
 
     cam.tFov = ADDR.fov0;   // the address and intro cameras set their own fov below
+    if (G.mode !== 'intro' && fadeEl && fadeEl._a !== '0') introFade(0);   // round 20: the intro's dip never stays
     switch (G.mode) {
       case 'menu': {
         G.menuAng += dt * 0.045;
@@ -6473,21 +6742,7 @@
         break;
       }
       case 'flyover': flyStep(dt); break;   // round 18
-      case 'intro': {
-        G.timer += dt;
-        const t = clamp(G.timer / 3.6, 0, 1), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        const b = G.ball, pin = h.pin;
-        const dx = Math.sin(G.aim), dz = Math.cos(G.aim);
-        const startP = _v.set(pin.x + (pin.x - b.x) / Math.max(1, h.len) * 22, pin.y + 16, pin.z + (pin.z - b.z) / Math.max(1, h.len) * 22);
-        const A = addrFor(G.club), endP = _w.set(b.x - dx * A.back, b.y + A.up, b.z - dz * A.back);
-        cam.tPos.copy(startP).lerp(endP, e); cam.tPos.y += Math.sin(Math.PI * e) * (25 + h.len * 0.08);
-        cam.tLook.set(lerp(pin.x, b.x + dx * ADDR.ahead, e), lerp(pin.y, b.y - A.down, e), lerp(pin.z, b.z + dz * ADDR.ahead, e));
-        cam.tFov = lerp(ADDR.fov0, A.fov, e);
-        if (G.timer < 0.05 && !G.fromFly) camHardSet();   // round 18: from the flyover the camera is already there
-        cam.k = 12;
-        if (t >= 1) { G.mode = 'aim'; updateHUD(true); }
-        break;
-      }
+      case 'intro': introStep(dt); break;   // round 20: one calm move (introPlan)
       case 'impact': stepCamYaw(dt); addressCam(); break;
       case 'aim': case 'swing': {
         const k = G.keys;
@@ -6581,7 +6836,7 @@
     if (G.paused || e.button > 0) return;
     if (G.crowdCam) { Bub.skip(); return; }   // round 17.2: a tap skips the crowd cam
     if (G.mode === 'flyover') { FLY.hold = true; return; }   // round 18: hold to go faster
-    if (G.mode === 'intro') { G.timer = 3.6; return; }
+    if (G.mode === 'intro') { G.timer = 99; return; }   // round 20: straight to the address
     if (G.mode === 'impact') return;
     if (G.mode === 'flight') { G.ff = true; return; }
     if (G.mode === 'settle') { G.timer = Math.min(G.timer, 0.15); return; }
@@ -6810,7 +7065,7 @@
     else if (e.key === 'ArrowDown' && G.mode === 'aim' && !G.look) { changeClub(1); e.preventDefault(); }
     else if ((e.key === 'm' || e.key === 'M') && G.mode === 'aim' && !G.look) toggleMap();
     else if ((e.key === 'l' || e.key === 'L') && G.mode === 'aim') toggleLook();
-    else if (e.key === ' ') { if (G.mode === 'flight') G.ff = true; else if (G.mode === 'intro') G.timer = 3.6; else if (G.mode === 'flyover') flyEnd(); e.preventDefault(); }
+    else if (e.key === ' ') { if (G.mode === 'flight') G.ff = true; else if (G.mode === 'intro') G.timer = 99; else if (G.mode === 'flyover') flyEnd(); e.preventDefault(); }
     else if (e.key === 'Escape') { if (G.paused) resume(); else if (['aim', 'flight', 'settle', 'intro', 'flyover'].includes(G.mode)) pause(); }
   });
   window.addEventListener('keyup', (e) => {
