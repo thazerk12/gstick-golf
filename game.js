@@ -468,7 +468,9 @@
     return { rgb, grain, mottle };
   })();
   const detailTex = new THREE.CanvasTexture(NOISE.rgb);
-  detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping; detailTex.anisotropy = maxAniso;
+  // round 19: no anisotropic filtering on this soft noise (cloud shadows, sky; the water has its own copy): the picture changes by
+  // at most 1 of 255 in a colour channel, and 16x filtering cost a sixth of the frame in the test renderer
+  detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping; detailTex.anisotropy = 1;
   const shaderTime = { value: 0 }, swayAmt = { value: 0.5 };
 
   // close-up grass grain on the ground so it does not go blurry near the camera
@@ -481,7 +483,9 @@
     if (!world.near || Math.hypot(x - NEAR.x, z - NEAR.z) < 3) return;
     pBeg('paintNear'); NEAR.x = x; NEAR.z = z; world.near(NEAR);
     if (!NEAR.map.value) { const t = new THREE.CanvasTexture(NEAR.cv); t.flipY = false; t.anisotropy = Math.min(4, maxAniso); NEAR.map.value = t; }
-    NEAR.map.value.needsUpdate = true; NEAR.rect.value.set(x - NEAR.half, z - NEAR.half, 1 / (2 * NEAR.half), 1); pEnd('paintNear');
+    NEAR.map.value.needsUpdate = true; NEAR.rect.value.set(x - NEAR.half, z - NEAR.half, 1 / (2 * NEAR.half), 1);
+    if (renderer.initTexture) renderer.initTexture(NEAR.map.value);   // round 19: up now (the same frame, or before the flyover), not when first in view
+    pEnd('paintNear');
   }
   function addDetail(mat, amt, tint) {
     mat.onBeforeCompile = (sh) => {
@@ -490,8 +494,9 @@
       sh.vertexShader = 'varying vec3 vWPos;\n' + (tint ? 'attribute float tintW;\nvarying float vTintW;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (tint ? '\n  vTintW = tintW;' : ''));
       sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform sampler2D nearMap;\nuniform vec4 uNear;\nuniform float uTime;\nvarying vec3 vWPos;\n' + (tint ? 'uniform float uPinY;\nuniform float uTintA;\nuniform float uTintH;\nuniform float uRelief;\nvarying float vTintW;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
         '#include <map_fragment>',
-        '  vec2 nu = (vWPos.xz - uNear.xy) * uNear.z; vec3 nc = texture2D(nearMap, nu).rgb; vec2 ne = min(nu, 1.0 - nu);',
-        '  diffuseColor.rgb = mix(diffuseColor.rgb, nc, uNear.w * smoothstep(0.0, 0.12, min(ne.x, ne.y)));',
+        // round 19: the sharp picture by the ball is read only inside its square (outside, its weight was 0: same picture)
+        '  vec2 nu = (vWPos.xz - uNear.xy) * uNear.z; vec2 ne = min(nu, 1.0 - nu);',
+        '  if (min(ne.x, ne.y) > 0.0) { vec3 nc = texture2D(nearMap, nu).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, nc, uNear.w * smoothstep(0.0, 0.12, min(ne.x, ne.y))); }',
         // round 9: clean, matte turf: no grain, only soft cloud shadows drifting over the course
         '  float cs = texture2D(detailMap, vWPos.xz * 0.0011 + vec2(uTime * 0.0012, uTime * 0.0007)).g;',
         '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.88, 0.90, 0.94), smoothstep(0.56, 0.82, cs));',
@@ -504,6 +509,7 @@
   }
   // gentle wind sway for foliage (template space, so it scales with each instance)
   function addSway(mat, base, amp) {
+    mat.userData.sway = [base, amp];   // round 19: cullInst pads each tree's sphere by the most this can move it
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = shaderTime; sh.uniforms.uSway = swayAmt;
       sh.vertexShader = 'uniform float uTime;\nuniform float uSway;\n' + sh.vertexShader.replace('#include <begin_vertex>', [
@@ -588,7 +594,9 @@
     ].join('\n'),
     fog: true,
   });
-  matWater.uniforms.noiseMap.value = detailTex; skyMat.uniforms.noiseMap.value = detailTex;
+  // round 19: the water keeps its 16x filtering (its glints read the noise at a grazing angle), on its own copy of the noise
+  { const wt = new THREE.CanvasTexture(NOISE.rgb); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = maxAniso; matWater.uniforms.noiseMap.value = wt; }
+  skyMat.uniforms.noiseMap.value = detailTex;
   matWater.uniforms.time = shaderTime;
 
   /* ---- low-poly templates (built once) ---- */
@@ -775,6 +783,128 @@
     return { list: P, shadows: SH };
   }
 
+  /* ---- round 19: frustum culling for the big static layers ----
+     three.js culls a whole mesh by one bounding sphere, and instanced meshes not at all (they had frustumCulled off), so every
+     frame drew every tree of the hole, the far and back trees all round the course, the whole hole's ground and the whole course
+     mesh, also behind the camera: at a tee only 25-35% of the triangles drawn were in view, at a putt about 12%. Two ways round
+     it, both drawing exactly the same picture:
+     - cullInst(m): each frame the camera moved, the instances whose bounding sphere is in view are packed to the front of the
+       instance buffers and only they are drawn (one draw call as before). For layers whose instances never change after the build.
+     - cullTiles(geo, mat, tiles): a big static mesh drawn as square tiles that share its buffers (one index, sorted by tile, and
+       a draw range each), each with its own bounding sphere, so three skips the tiles out of view.
+     CULL.on = false (tests) builds and draws as round 18 did. */
+  const CULL = { on: true, list: [], cam: new Float32Array(32), fr: new THREE.Frustum(), pm: new THREE.Matrix4(), moved: true, inst: 0, drawn: 0 };
+  function cullInst(m, pad) {
+    if (!CULL.on || !m.count) return m;
+    const geo = m.geometry; if (!geo.boundingSphere) geo.computeBoundingSphere();
+    const n = m.count, src = m.instanceMatrix.array.slice(0, n * 16), col = m.instanceColor ? m.instanceColor.array.slice(0, n * 3) : null;
+    // the wind's sway (addSway) moves a vertex at template height y by up to 1.35 x uSway x (y + base) x amp, uSway up to ~2.5
+    const sw = m.material.userData.sway, bs = geo.boundingSphere, swPad = sw ? 1.35 * 2.5 * (bs.center.y + bs.radius + sw[0]) * sw[1] * 1.6 : 0;
+    CULL.list.push({ m, n, src, col, pad: pad || 0, swPad, c: null, r: null, vis: new Uint8Array(n).fill(1) });
+    m.frustumCulled = false; CULL.moved = true;
+    return m;
+  }
+  // the sphere of each instance in world space: the template's sphere through the instance and the mesh's world matrix
+  const _cv = new THREE.Vector3(), _cm = new THREE.Matrix4();
+  function cullPrep(e) {
+    const m = e.m, bs = m.geometry.boundingSphere, n = e.n, A = e.src; m.updateWorldMatrix(true, false);
+    e.c = new Float32Array(n * 3); e.r = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      _cm.fromArray(A, i * 16).premultiply(m.matrixWorld);
+      _cv.copy(bs.center).applyMatrix4(_cm); e.c[i * 3] = _cv.x; e.c[i * 3 + 1] = _cv.y; e.c[i * 3 + 2] = _cv.z;
+      e.r[i] = (bs.radius * 1.02 + e.swPad) * _cm.getMaxScaleOnAxis() + e.pad;
+    }
+  }
+  function cullFrame() {
+    if (!CULL.on) return;
+    camera.updateMatrixWorld();
+    const K = CULL.cam, a = camera.matrixWorld.elements, b = camera.projectionMatrix.elements;
+    let same = !CULL.moved; CULL.moved = false;
+    for (let i = 0; i < 16; i++) { if (K[i] !== a[i] || K[16 + i] !== b[i]) same = false; K[i] = a[i]; K[16 + i] = b[i]; }
+    cullNear();
+    cullPack(same);
+  }
+  // round 17's near patrons (up to 64 by the camera): one sphere round them, every frame (walkers move them)
+  function cullNear() {
+    const nr = CR.near;
+    if (nr && nr.count) {
+      const A = nr.instanceMatrix.array; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < nr.count; i++) { const x = A[i * 16 + 12], y = A[i * 16 + 13], z = A[i * 16 + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const g = nr.geometry, sp = g.boundingSphere || (g.boundingSphere = new THREE.Sphere());
+      sp.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); sp.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 3;
+      nr.frustumCulled = true;
+    }
+  }
+  // the instanced layers, packed when the camera moved (split from cullFrame: smaller functions stay optimized, no garbage)
+  function cullPack(same) {
+    if (same) return;
+    CULL.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); CULL.fr.setFromProjectionMatrix(CULL.pm);
+    const P = CULL.fr.planes; let tot = 0, drawn = 0;
+    for (let j = 0; j < 6; j++) CROWD_U.uPl.value[j].set(P[j].normal.x, P[j].normal.y, P[j].normal.z, P[j].constant);   // the patrons' own test (patronShader)
+    CROWD_U.uPlOn.value = 1;
+    for (let li = 0; li < CULL.list.length; li++) {
+      const e = CULL.list[li]; if (!e.c) cullPrep(e);
+      const m = e.m, C = e.c, R = e.r, S = e.src, D = m.instanceMatrix.array, SC = e.col, DC = SC ? m.instanceColor.array : null;
+      // which are in view; nothing to pack or send when that set is the one already drawn
+      const V = e.vis; let k = 0, ch = false;
+      for (let i = 0; i < e.n; i++) {
+        const x = C[i * 3], y = C[i * 3 + 1], z = C[i * 3 + 2], r = -R[i]; let inV = 1;
+        for (let j = 0; j < 6; j++) { const q = P[j], nn = q.normal; if (nn.x * x + nn.y * y + nn.z * z + q.constant < r) { inV = 0; break; } }
+        if (V[i] !== inV) { V[i] = inV; ch = true; }
+        k += inV;
+      }
+      tot += e.n; drawn += k;
+      if (!ch) continue;
+      k = 0;
+      for (let i = 0; i < e.n; i++) {
+        if (!V[i]) continue;
+        for (let t = 0; t < 16; t++) D[k * 16 + t] = S[i * 16 + t];
+        if (SC) { DC[k * 3] = SC[i * 3]; DC[k * 3 + 1] = SC[i * 3 + 1]; DC[k * 3 + 2] = SC[i * 3 + 2]; }
+        k++;
+      }
+      // the packed part only goes up (r128: updateRange, reset after the upload)
+      {
+        const im = m.instanceMatrix; im.updateRange.offset = 0; im.updateRange.count = k * 16; im.needsUpdate = true;
+        if (SC) { const ic = m.instanceColor; ic.updateRange.offset = 0; ic.updateRange.count = k * 3; ic.needsUpdate = true; }
+      }
+      m.count = k; m.layers.mask = k > 0 ? 1 : 0;   // none in view: skipped by three (layers, so `visible` stays the game's and tests')
+    }
+    CULL.inst = tot; CULL.drawn = drawn;
+  }
+  // a big static indexed mesh as square tiles of `tile` metres over `box` (x / z): each triangle goes to the tile of its centre, the
+  // index is re-sorted by tile, and each tile is a mesh with a draw range in it, sharing every buffer (and its bounding sphere from
+  // its own triangles). Returns the tile meshes, to add in the place of one mesh
+  function cullTiles(geo, mat, tile, box) {
+    const ix = geo.index.array, P = geo.attributes.position.array, nt = ix.length / 3;
+    const tx = Math.max(1, Math.ceil((box.maxX - box.minX) / tile)), tz = Math.max(1, Math.ceil((box.maxZ - box.minZ) / tile));
+    const tOf = new Int32Array(nt), cnt = new Int32Array(tx * tz);
+    for (let t = 0; t < nt; t++) {
+      const a = ix[t * 3], b2 = ix[t * 3 + 1], c = ix[t * 3 + 2];
+      const x = (P[a * 3] + P[b2 * 3] + P[c * 3]) / 3, z = (P[a * 3 + 2] + P[b2 * 3 + 2] + P[c * 3 + 2]) / 3;
+      const i = clamp(Math.floor((x - box.minX) / tile), 0, tx - 1), j = clamp(Math.floor((z - box.minZ) / tile), 0, tz - 1);
+      tOf[t] = j * tx + i; cnt[j * tx + i]++;
+    }
+    const start = new Int32Array(tx * tz + 1); for (let k = 0; k < tx * tz; k++) start[k + 1] = start[k] + cnt[k];
+    const out = new (ix instanceof Uint32Array || P.length / 3 > 65535 ? Uint32Array : Uint16Array)(ix.length), fill = start.slice(0, tx * tz);
+    const lo = [], hi = [];
+    for (let k = 0; k < tx * tz; k++) { lo.push(new THREE.Vector3(1e9, 1e9, 1e9)); hi.push(new THREE.Vector3(-1e9, -1e9, -1e9)); }
+    for (let t = 0; t < nt; t++) {
+      const k = tOf[t], o = fill[k]++ * 3;
+      for (let q = 0; q < 3; q++) { const v = ix[t * 3 + q]; out[o + q] = v; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], L = lo[k], H = hi[k]; if (x < L.x) L.x = x; if (y < L.y) L.y = y; if (z < L.z) L.z = z; if (x > H.x) H.x = x; if (y > H.y) H.y = y; if (z > H.z) H.z = z; }
+    }
+    geo.setIndex(new THREE.BufferAttribute(out, 1));
+    const meshes = [];
+    for (let k = 0; k < tx * tz; k++) {
+      if (!cnt[k]) continue;
+      const g = new THREE.BufferGeometry();
+      for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
+      g.setIndex(geo.index); g.setDrawRange(start[k] * 3, cnt[k] * 3);
+      const bb = new THREE.Box3(lo[k], hi[k]); g.boundingBox = bb; g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = true; meshes.push(m);
+    }
+    return meshes;
+  }
+
   const _vq = new THREE.Quaternion(), _vUp = new THREE.Vector3(0, 1, 0), _vD = new THREE.Vector3();
   function buildVegetation(P, group) {
     const by = {};
@@ -803,7 +933,7 @@
         m.setColorAt(i, tmpC);
       });
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      group.add(m);
+      group.add(cullInst(m));   // round 19
     }
   }
 
@@ -1088,6 +1218,8 @@
     geo.computeVertexNormals();
     if (!matTerrain.map) matTerrain.needsUpdate = true;
     matTerrain.map = tex;
+    // round 19: drawn as about 12 tiles, so the ground out of view is skipped (cullTiles)
+    if (CULL.on) { const ms = cullTiles(geo, matTerrain, Math.max(60, Math.sqrt(W * D / 12)), b); for (const m of ms) group.add(m); return { mesh: ms[0], farY, minH }; }
     const mesh = new THREE.Mesh(geo, matTerrain);
     group.add(mesh);
     return { mesh, farY, minH };
@@ -1369,7 +1501,7 @@
         tmpC.setHex(q[6]).multiplyScalar(q[7]); m.setColorAt(i, tmpC);
       });
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      group.add(m);
+      group.add(cullInst(m));   // round 19
     }
   }
 
@@ -1463,6 +1595,16 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals(); SHARED.add(g); SCN.geos.push(g);
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+  };
+  // round 19: the same, as tiles of about `tile` metres (cullTiles; the soup gets an index in order), for the opaque structures
+  GB.prototype.tiles = function (mat, tile) {
+    const m = this.mesh(mat); if (!m || !CULL.on) return m ? [m] : [];
+    const g = m.geometry, P = g.attributes.position.array, nv = P.length / 3, box = { minX: 1e9, maxX: -1e9, minZ: 1e9, maxZ: -1e9 };
+    for (let i = 0; i < nv; i++) { const x = P[i * 3], z = P[i * 3 + 2]; if (x < box.minX) box.minX = x; if (x > box.maxX) box.maxX = x; if (z < box.minZ) box.minZ = z; if (z > box.maxZ) box.maxZ = z; }
+    const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(nv); for (let i = 0; i < nv; i++) ix[i] = i;
+    g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); }   // kept with the course, like g
+    return ms;
   };
   // a local frame for a structure: origin (e, n) in the map, rot deg clockwise from north (front = +v), heights from the ground
   function frameAt(e, n, rotDeg, y) {
@@ -1964,7 +2106,7 @@
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
     }
     for (const c of S.carts || []) cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15);
-    for (const m of [B.mesh(matStruct), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);
+    for (const m of [...B.tiles(matStruct, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles
     SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9;
     // the paths and paint, kept for each hole's own ground picture
     SCN.paths = (S.paths || []).filter((p) => p && p.length >= 4);
@@ -2023,9 +2165,9 @@
     const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     SHARED.add(geo); SCN.geos.push(geo);
-    SCN.estate = { geo, n, cell, size };
     const mat = matEstate; mat.map = tex; mat.needsUpdate = true;
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; holder.add(m);
+    SCN.estate = { geo, n, cell, size, mesh: m };
   }
   // round 18: cart paths, ground paint and the roads, in whichever picture: P(e, n) -> canvas coordinates, k = metres per unit
   function paintExtras(g, P, k) {
@@ -2084,6 +2226,10 @@
         const a = j * (n + 1) + i, b2 = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b2, c, b2, d, c);
       }
       Es.geo.setIndex(idx); Es.geo.index.needsUpdate = true;
+      // round 19: in tiles (cullTiles), so the course mesh behind and beside the camera is skipped
+      if (Es.tiles) for (const m of Es.tiles) C.holder.remove(m);
+      Es.tiles = null; if (Es.mesh) Es.mesh.visible = true;
+      if (CULL.on && Es.mesh && idx.length) { Es.tiles = cullTiles(Es.geo, matEstate, Math.max(250, Es.size / 6), { minX: 0, maxX: Es.size, minZ: -Es.size, maxZ: 0 }); for (const m of Es.tiles) C.holder.add(m); Es.mesh.visible = false; }
     }
     // far trees
     const b = hole.bounds, S = C.S, R = C.R, q = { x: 0, z: 0 }, rMax = C.light ? 650 : 1400, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
@@ -2109,7 +2255,7 @@
       const A = L[k]; if (!A.length) continue;
       const m = new THREE.InstancedMesh(FAR_TPL[k], k === 'stick' ? matBackTree : matFarTree, A.length); m.frustumCulled = false;
       A.forEach((p, i) => { _obj.position.set(p[0], p[1], p[2]); _obj.rotation.set(0, (i * 2.399) % 6.283, 0); _obj.scale.set(p[3], p[4], p[3]); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix); tmpC.setHex(p[5]).multiplyScalar(0.92 + ((i * 7) % 13) / 60); m.setColorAt(i, tmpC); });
-      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; group.add(m);
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; group.add(cullInst(m));   // round 19
     }
     G.farTrees = L.blob.length + L.cone.length;
     return true;
@@ -2765,7 +2911,7 @@
 
   function clearWorld() {
     if (!world.group) return;
-    scene.remove(world.group);
+    scene.remove(world.group); CULL.list.length = 0;   // round 19
     world.group.traverse((o) => {
       if (o.geometry && !SHARED.has(o.geometry)) o.geometry.dispose();
       if (o.isInstancedMesh && o.dispose) o.dispose();
@@ -2820,6 +2966,9 @@
     for (const k in clubModels) if (!clubModels[k].grp.parent) { planeG.add(clubModels[k].grp); extra.push(clubModels[k].grp); }
     renderer.compile(scene, camera);
     for (const x of extra) planeG.remove(x);
+    // round 19: send the hole's course picture (4096 px) and the course's (2048 px) to the GPU now, while the hole loads. They went
+    // up the first frame the ground was in view, which in the flyover is a second or two in: a 70 MB upload mid-flight
+    for (const t of [world.tex, SCN.tex]) if (t && renderer.initTexture) renderer.initTexture(t);
   }
 
   /* =================== club =================== */
@@ -2887,7 +3036,10 @@
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
-    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
+    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2, tiltSoft: 0.04 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
+    // round 19: the tilt starts tiltSoft rad before the ball reaches that line and blends in (need = (x + s)^2 / 4s for |x| < s), so the
+    // camera's turn builds up over a few frames instead of jumping from 0 to the ball's own climb rate (a sand wedge: 6 -> 41 deg/s in
+    // one frame). The ball is never higher than before (the blend is always >= the old need)
     // shaft bend (drawing only): bend'' = -w^2 (bend + c*alpha*g) - 2 z w bend', alpha = angular accel of a+b; g drops to 0
     // over releaseWidth s once the club is releaseLead s from the ball (round 5: timed by the downswing's own clock), stays 0 for
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
@@ -4164,13 +4316,16 @@
   // round 18: a real course's scenery file (scenery/<key>.js), loaded with the course the first time it's played. Without it (offline,
   // or it failed) the course plays as before
   const sceneryLoads = {};
-  function loadScenery(key) {
+  // round 19: the 12 s give-up starts once the course's own file is in (`after`): both download together, and on a slow phone
+  // connection the 2 MB course file used to run the scenery's clock out, so hole 1 was drawn without it (the old made-up hills)
+  // and the holes after it with it
+  function loadScenery(key, after) {
     if ((window.CourseScenery && window.CourseScenery[key]) || !window.SCENERY_FILES || !window.SCENERY_FILES[key]) return Promise.resolve(true);
     if (sceneryLoads[key]) return sceneryLoads[key];
     return (sceneryLoads[key] = new Promise((res) => {
       const sc = document.createElement('script'); sc.src = window.SCENERY_FILES[key]; sc.async = true; let done = false;
       const fin = (ok) => { if (done) return; done = true; if (!ok) sc.remove(); res(ok); };
-      sc.onload = () => fin(true); sc.onerror = () => fin(false); setTimeout(() => fin(false), 12000);
+      sc.onload = () => fin(true); sc.onerror = () => fin(false); (after || Promise.resolve()).then(() => setTimeout(() => fin(false), 12000));
       document.head.appendChild(sc);
     }));
   }
@@ -4180,7 +4335,8 @@
       if (C && C.real && window.SCENERY_FILES && window.SCENERY_FILES[C.key] && !(window.CourseScenery && window.CourseScenery[C.key]) && !sceneryLoads[C.key + ':done']) {
         if (G.loadingCourse) return;
         G.loadingCourse = true; const ld = $('loading'); ld.textContent = 'LOADING ' + C.name.toUpperCase() + '…'; ld.hidden = false;
-        Promise.all([loadScenery(C.key), C.file ? loadCourse(def.course) : Promise.resolve(true)]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
+        const courseP = C.file ? loadCourse(def.course) : Promise.resolve(true);
+        Promise.all([loadScenery(C.key, courseP), courseP]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
         return;
       } }
     if (E.isReal(def.course) && !E.realReady(def.course)) {
@@ -4427,6 +4583,9 @@
       G.mode = 'settle'; G.timer = 1.7; return;
     }
     G.pending = null;
+    // round 19: a ball that stopped inside a building (the engine has no walls) gets a free drop just outside it, no nearer the hole
+    { const rs = E.reliefSpot && E.reliefSpot(h, b.x, b.z);
+      if (rs) { G.pending = { x: rs.x, z: rs.z }; lieDecal(null); showToast('FREE DROP', 'Clear of the building · no penalty', 1700); crowdShotEnd(lie); Bub.shotEnd(lie); G.mode = 'settle'; G.timer = 1.4; return; } }
     lieDecal(b.x, b.z);
     const total = Math.hypot(b.x - shot.sx, b.z - shot.sz);
     if (shot.putt) {
@@ -5242,7 +5401,7 @@
       }
       cam.tPos.addScaledVector(F.vT, -2 / om); cam.tLook.addScaledVector(F.vL, -2 / om);
       if (F.t < Fo.hold) { cam.tPos.copy(F.pos); cam.tLook.copy(F.look); cam.tFov = F.fov; G.camGlide = 'on'; return; }
-      const e = E.smoothstep(Fo.hold, Fo.hold + Fo.ramp, F.t), eL = E.smoothstep(Fo.look[0], Fo.look[1], F.t), eF = E.smoothstep(Fo.fov[0], Fo.fov[1], F.t);
+      const e = E.smoothstep(Fo.hold, Fo.hold + Fo.ramp, F.t), eL = E.smoothstep(Math.max(Fo.look[0], Fo.hold), Fo.look[1], F.t), eF = E.smoothstep(Math.max(Fo.fov[0], Fo.hold), Fo.fov[1], F.t);   // round 19: from the hold's end (the look stepped 2.7% of its turn on the first frame after the hold)
       if (e >= 1 && eL >= 1 && eF >= 1) { G.camFrom = null; G.camGlide = null; return; }   // the spring steps on from last frame's speed (cam.vel)
       // how far behind the ball, along its line: the address spot's distance (so at e = 0 the camera stays put) blended to the flight
       // camera's; the address spot's sideways offset from that line fades out with it
@@ -5296,7 +5455,7 @@
       camera.updateMatrixWorld(); _ft.set(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z).project(camera);
       // round 6: room for the distance label that rides above the ball, too
       const top = 1 - 2 * (hudTopBottom() + FEEL.cam.flightTopPad + FEEL.label.gap + FEEL.label.h) / VH, t = Math.tan(camera.fov * D2R / 2);
-      if (_ft.z < 1 && _ft.y > top) need = Math.atan(_ft.y * t) - Math.atan(top * t);
+      if (_ft.z < 1) { const x = Math.atan(_ft.y * t) - Math.atan(top * t), m = FEEL.cam.tiltSoft || 0; need = x >= m ? x : x > -m ? (x + m) * (x + m) / (4 * m) : 0; }
     }
     const cur = G.camTilt || 0;
     // round 16.1: after the hold and glide the tilt eases up at most tiltRise rad/s instead of jumping (it was always small before)
@@ -5444,6 +5603,8 @@
     uRA: { value: new THREE.Vector4(-1, 0, 0, 0) }, uRAk: { value: new THREE.Vector4(12, 40, 0.25, 0) },
     uRB: { value: new THREE.Vector4(-1, 0, 0, 0) }, uRBk: { value: new THREE.Vector4(12, 40, 0.25, 0) },
     uHush: { value: 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, 0) }, uAim: { value: new THREE.Vector4(0, 0, 40, 0) },
+    // round 19: the camera's six frustum planes (world space, from cullFrame); a patron wholly outside them skips the pose
+    uPl: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uPlOn: { value: 0 },
   };
   function patronShader(mat, nearMesh) {
     const uNear = { value: new THREE.Vector4(0, 0, 0, nearMesh ? 0 : 1) };
@@ -5453,6 +5614,7 @@
     const GL = [
       'attribute vec4 aRig; attribute vec3 iCol0; attribute vec3 iCol1; attribute vec3 iCol2; attribute vec3 iCol3; attribute vec4 iMisc; attribute vec4 iMisc2; attribute vec3 iAct;',
       'uniform float uTime; uniform vec4 uRA; uniform vec4 uRAk; uniform vec4 uRB; uniform vec4 uRBk; uniform float uHush; uniform vec4 uBall; uniform vec4 uNear; uniform vec4 uAim;',
+      'uniform vec4 uPl[6]; uniform float uPlOn;',
       'varying vec3 vPC;',
       'float pSd; float pWA; float pLA; float pWB; float pLB; float pWP; float pLP; float pHu; int pCA; int pCB; int pCP; vec3 pTrack; float pSt; float pWk;',
       'vec3 pivotOf(int b) {', piv, '  return vec3(0.0); }',
@@ -5511,6 +5673,10 @@
       'vec3 shoeCol(float i) { if (i < 0.5) return vec3(0.94, 0.93, 0.9); if (i < 1.5) return vec3(0.16, 0.15, 0.14); if (i < 2.5) return vec3(0.45, 0.32, 0.2); return vec3(0.35, 0.38, 0.42); }',
     ].join('\n');
     const POSE = [
+      // round 19: a patron wholly out of view (a sphere 1.7 x their height + 0.4 m round their middle, which holds every pose)
+      // goes off screen before the pose is worked out: the same picture, without the rig's work for people the camera can't see
+      '  if (uPlOn > 0.5) { vec3 pC = (modelMatrix * instanceMatrix * vec4(0.0, 0.9, 0.0, 1.0)).xyz; float pR = 1.7 * length(instanceMatrix[1].xyz) + 0.4;',
+      '    for (int i = 0; i < 6; i++) if (dot(uPl[i].xyz, pC) + uPl[i].w < -pR) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } }',
       '  pSd = iMisc.x; float pWd = iMisc.y; float hat = iMisc.w;',
       '  vec3 pP = position; vec3 pN = normal;',
       '  int bone = int(aRig.x + 0.5); float slot = aRig.y; float hk = aRig.z;',
@@ -6286,7 +6452,7 @@
   }
   function runFrame(dt, draw) {
     try { update(dt); } catch (e) { console.error(e); }
-    if (draw && !menuCovers()) { sky.position.copy(camera.position); pBeg('render'); renderer.render(scene, camera); pEnd('render'); }
+    if (draw && !menuCovers()) { sky.position.copy(camera.position); pBeg('render'); cullFrame(); renderer.render(scene, camera); pEnd('render'); }
     pBeg('drawFX'); drawFX(dt); pEnd('drawFX');
   }
   // headless tests drive frames by hand with a fixed dt
@@ -6944,7 +7110,8 @@
   // round 5: power in the lie card while swinging (every frame; DOM writes only when a value changes); back to the lie at contact
   function updatePowerCard() {
     const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot));
-    hudSet('lieChip', 'class', 'card info' + (on ? ' power' : ''));
+    // round 19: a putt's readout ("20 ft" over "roll · plays 11 ft") stacks in two lines; on one line it ran under the hole card
+    hudSet('lieChip', 'class', 'card info' + (on ? ' power' : '') + (on && E.CLUBS[G.club] && E.CLUBS[G.club].putter ? ' putt' : ''));
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];
@@ -7973,6 +8140,8 @@
     m.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     return url;
   }
+  // round 19: material names, for the perf rig's per-layer costs (names change nothing drawn)
+  { const M = { matBall, matShadow, matRing, matFlag, matPole, matFerrule, matTrace, matBeam, matTerrain, matGreen, matBack, matPeak, matFar, matInst, matLeaf, matPine, matShrub, matPalm, matWood, matGrid, matCupWall, matCupBottom, matCupMask, matDivot, matWater, matBackTree, matStruct, matNet, matRoad, matEstate, matFarLand, matFarTree, matGoose, matCloud, matDivotV, matCrater, matMark, matScuff, matLie, matClub, matPatronFar, matPatronNear, matRope, skyMat }; for (const k in M) if (M[k] && !M[k].name) M[k].name = k; }
   window.__tempo = { puttPlays, ballBlur, updateHUD, clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
     state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
@@ -7983,6 +8152,7 @@
     // round 6: the gesture decision, look mode, camera preset, putt curve, flight strip and label
     gesture: () => G.gesture, pressDecide, look: () => (G.look ? { phase: G.look.phase, t: G.look.t, px: G.look.px, pz: G.look.pz, zoom: G.look.zoom } : null), lookLast: () => G.lookLast || null,
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
+    CULL, cullFrame,   // round 19
     scn: () => SCN, fly: FLY, geese: GS, sceneryCourse, flyStart, flyEnd, geeseAlarm, themeFor, map2hole,   // round 18
     crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state() }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },

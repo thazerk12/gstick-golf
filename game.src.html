@@ -86,6 +86,9 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .card.info .pw b.over { color: var(--warn); }
 .card.info .pw span { font-size: 13px; font-weight: 700; }
 #lieChip.power .tx, #lieChip.power .pen { display: none; }
+#lieChip.putt .pw { flex-direction: column; align-items: flex-start; gap: 1px; }   /* round 19: the putt readout in two lines, inside its card */
+#lieChip.putt .pw b { font-size: 23px; }
+#lieChip.putt .pw span { font-size: 11.5px; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .holecard { display: flex; align-items: stretch; overflow: hidden; border-left: 0; height: 64px; }
 .holecard .hb { background: var(--green); color: var(--cream); display: flex; align-items: center; gap: 8px; padding: 0 10px; }
 .holecard .hn { display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -471,9 +474,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rk-card.ballc .rk-pic img { height: 84%; margin-top: 4%; }
 .rk-own { position: absolute; left: 6px; top: 6px; background: var(--g1); color: var(--cr); border: 2px solid var(--ink); border-radius: 10px; font: 800 10px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 7px; }
-.rk-nm { font: 800 15px/1.15 var(--f-body); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-sub { font: 600 11px/1.3 var(--f-body); color: var(--sub); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-mini { padding: 5px 3px 0; }
+.rk-nm { font: 800 15px/1.15 var(--f-body); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
+.rk-sub { font: 600 11px/1.3 var(--f-body); color: var(--sub); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
+.rk-mini { padding: 5px 3px 0; align-self: stretch; }   /* round 19: a button lays its items out from the start (browser default), which left the stat bars 2 px wide */
 .rk-price { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 8px 3px 0; height: 26px; padding: 0 10px 0 3px; background: var(--gold); border: 2.2px solid var(--ink); border-radius: 13px; font: 800 12.5px var(--f-body); box-sizing: border-box; }
 .rk-price .rk-coin { width: 17px; height: 17px; border-width: 2px; }
 .rk-price .rk-coin::after { left: 2.5px; top: 2px; width: 5px; height: 8px; border-left-width: 2px; }
@@ -570,7 +573,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-fly.short b { position: absolute; left: calc(100% + 13px); padding: 0; color: var(--cr); }
 .rk-fly.pt { width: auto; max-width: 100%; }
 .rk-fly.pt::after, .rk-fly.add::after { display: none; }
-.rk-fly.add { max-width: none; background: transparent; border: 2.5px dashed var(--cr); box-shadow: none; color: var(--cr); }
+.rk-fly.add { max-width: none; min-width: max-content;   /* round 19: the dashed pill holds its whole "+ Add a 3 wood · about 150 yd" */  background: transparent; border: 2.5px dashed var(--cr); box-shadow: none; color: var(--cr); }
 .rk-locks { display: flex; flex-direction: column; gap: 12px; }
 .rk-lock { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 10px; background: var(--cr); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
 .rk-lock .rk-th { height: 54px; }
@@ -736,12 +739,12 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <rect y="-140" width="300" height="360" fill="#2b3557"/><rect y="-140" width="300" height="70" fill="#232b4a"/><rect y="46" width="300" height="200" fill="#6b4a6e"/><rect y="84" width="300" height="200" fill="#c8685a"/><rect y="112" width="300" height="200" fill="#eea65f"/>
 <circle class="cm-sun" cx="196" cy="128" r="22" fill="#f6d68a"/>
 <path class="cm-cloud" d="M30 56 h46 a6 6 0 0 1 0 12 h-58 a6 6 0 0 1 0 -12 z" fill="#c8685a"/><path class="cm-cloud b" d="M200 34 h36 a5 5 0 0 1 0 10 h-44 a5 5 0 0 1 0 -10 z" fill="#c8685a"/>
-<path d="M0 140 C[REDACTED-PAN] C140 116 170 134 214 130 C[REDACTED-PAN] L300 220 L0 220 Z" fill="#7b5a6e"/>
-<g fill="#13221a" opacity=".92"><path d="M-4 170 C-6 130 6 112 18 104 C22 92 34 92 38 104 C52 110 56 132 52 170 Z"/><path d="M36 170 C[REDACTED-PAN] C58 124 70 124 72 136 C82 140 84 156 80 170 Z"/><path d="M244 170 C240 140 250 122 262 116 C266 104 280 102 284 114 C298 120 304 142 302 170 Z"/><path d="M216 170 C214 152 222 144 232 142 C236 134 246 134 248 144 C256 148 258 160 256 170 Z"/></g>
+<path d="M0 140 C40 122 70 132 104 124 C140 116 170 134 214 130 C250 126 280 118 300 124 L300 220 L0 220 Z" fill="#7b5a6e"/>
+<g fill="#13221a" opacity=".92"><path d="M-4 170 C-6 130 6 112 18 104 C22 92 34 92 38 104 C52 110 56 132 52 170 Z"/><path d="M36 170 C34 146 44 136 54 134 C58 124 70 124 72 136 C82 140 84 156 80 170 Z"/><path d="M244 170 C240 140 250 122 262 116 C266 104 280 102 284 114 C298 120 304 142 302 170 Z"/><path d="M216 170 C214 152 222 144 232 142 C236 134 246 134 248 144 C256 148 258 160 256 170 Z"/></g>
 <path d="M0 162 C70 150 220 148 300 160 L300 220 L0 220 Z" fill="#2F5641"/><path d="M0 180 C80 170 210 168 300 178 L300 220 L0 220 Z" fill="#5d8638"/>
 <ellipse cx="150" cy="180" rx="78" ry="14" fill="#6f9a45" stroke="#13221a" stroke-width="2"/>
 <path d="M96 176 h20 M128 172 h30 M172 176 h26 M120 186 h40" stroke="#86b157" stroke-width="3" stroke-linecap="round"/>
-<path d="M58 196 C66 188 92 188 100 196 C90 202 66 202 58 196 Z" fill="#E4DAC0" stroke="#13221a" stroke-width="2"/><path d="M210 194 C220 188 240 188 248 194 C[REDACTED-PAN] Z" fill="#E4DAC0" stroke="#13221a" stroke-width="2"/>
+<path d="M58 196 C66 188 92 188 100 196 C90 202 66 202 58 196 Z" fill="#E4DAC0" stroke="#13221a" stroke-width="2"/><path d="M210 194 C220 188 240 188 248 194 C240 200 218 200 210 194 Z" fill="#E4DAC0" stroke="#13221a" stroke-width="2"/>
 <path d="M164 178 L164 132" stroke="#13221a" stroke-width="4" stroke-linecap="round"/><path d="M164 178 L164 132" stroke="#F3ECD8" stroke-width="2"/>
 <path class="cm-flag" d="M165 132 L188 137 L165 144 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/>
 <ellipse cx="164" cy="178.5" rx="3.5" ry="1.4" fill="#13221a"/>
@@ -781,7 +784,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 18.1</div>
+    <div id="verLabel">Round 19</div>
   </div>
 
   <!-- TOUR -->

@@ -3,7 +3,7 @@
 'use strict';
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const NC = require(process.env.NAPI_CANVAS || '/opt/node-tools/node_modules/@napi-rs/canvas');
-const W = 393, H = 852;
+const W = +(process.env.RIG_W || 393), H = +(process.env.RIG_H || 852);   // round 19: RIG_W / RIG_H for a shot log's screen (402 x 874 on Taylor's iPhone)
 { const P = Object.getPrototypeOf(NC.createCanvas(1, 1).getContext('2d'));
   for (const m of ['drawImage', 'createPattern']) { const o = P[m]; P[m] = function (img, ...a) { if (img && img._nc) img = img._nc; else if (img && !(img instanceof NC.Image) && !(img && img.getContext && img.width !== undefined && img.constructor && img.constructor.name === 'CanvasElement')) { if (m === 'createPattern') return null; return; } return o.call(this, img, ...a); }; } }
 function styleObj() { return new Proxy({ setProperty() {}, removeProperty() {}, getPropertyValue: () => '' }, { get: (o, k) => (k in o ? o[k] : ''), set: (o, k, v) => { o[k] = v; return true; } }); }
@@ -90,8 +90,12 @@ function boot(site, opts = {}) {
   if (opts.gl) for (const k of ['Float32Array', 'Float64Array', 'Uint8Array', 'Uint8ClampedArray', 'Uint16Array', 'Uint32Array', 'Int8Array', 'Int16Array', 'Int32Array', 'ArrayBuffer', 'DataView']) win[k] = globalThis[k];   // headless-gl only takes this realm's typed arrays
   win.window = win; win.self = win; win.globalThis = win; win.top = win; win.parent = win;
   const ctx = vm.createContext(win);
+  // round 19: opts.seed makes Math.random repeatable (pictures to compare before / after a change)
+  if (opts.seed != null) vm.runInContext('(() => { let a = ' + (opts.seed >>> 0) + '; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })()', ctx);
   const run = (f) => vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8'), ctx, { filename: f });
-  run('three.min.js');
+  // round 19: with opts.seed, three's object ids (generateUUID) draw from their own stream, so adding objects doesn't shift the game's
+  if (opts.seed != null) { let u = 7; win.__uuidRnd = () => (u = (u * 16807) % 2147483647) / 2147483647; vm.runInContext(fs.readFileSync(path.join(site, 'three.min.js'), 'utf8').split('4294967295*Math.random()').join('4294967295*__uuidRnd()'), ctx, { filename: 'three.min.js' }); }
+  else run('three.min.js');
   const T3 = win.THREE;
   // round 17: opts.gl (a headless-gl context, test/rig17) gives the game a real WebGL1 renderer: real shader compiles and pictures
   if (opts.gl) { const Real = T3.WebGLRenderer, gl = opts.gl; T3.WebGLRenderer = function (p) { const cv = canvasEl(); cv.width = opts.glW || W; cv.height = opts.glH || H; try { Object.defineProperty(gl, 'canvas', { value: cv, configurable: true }); } catch (e) { gl.canvas = cv; } const r = new Real(Object.assign({}, p, { canvas: cv, context: gl })); r.setPixelRatio = () => {}; const ss = r.setSize.bind(r); r.setSize = (w, h) => ss(opts.glW || w, opts.glH || h, false); r.setSize(W, H); return r; }; }
@@ -104,4 +108,12 @@ function boot(site, opts = {}) {
 }
 // the test kit's feel tester (test/kit/feel.js, PR #17), whose scripted thumb and analysis the rig reuses
 boot.KIT = process.env.KIT || path.join(__dirname, '../kit/feel.js');
+// round 19: the kit's page library and swing analysis, found by their function names (they were fixed line ranges, 96-198 and
+// 201-279, which broke whenever feel.js changed above them). kitLines(src) gives the same lines as the old src.slice(95, 198)
+boot.kitPart = (which) => {
+  const L = fs.readFileSync(boot.KIT, 'utf8').split('\n');
+  if (which === 'pageLib') { const a = L.findIndex((l) => /^function pageLib\(\) \{/.test(l)); let b = a; while (b < L.length && L[b] !== '}') b++; return L.slice(a, b + 1).join('\n'); }
+  const a = L.findIndex((l) => /^function analyseSwing\(/.test(l)), b = L.findIndex((l) => /^function analysePutt\(/.test(l));
+  return L.slice(a, b).join('\n');
+};
 module.exports = boot;

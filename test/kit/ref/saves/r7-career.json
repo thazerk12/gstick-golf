@@ -1,0 +1,6 @@
+{
+ "round": "Round 7",
+ "commit": "583930f",
+ "kind": "career",
+ "store": "{\"coins\":1234,\"upg\":{\"power\":2,\"control\":0,\"spin\":0},\"events\":{\"0\":{\"best\":22,\"stars\":3,\"passed\":true},\"3\":{\"best\":25,\"stars\":1,\"passed\":true}},\"daily\":{},\"stats\":{\"rounds\":0,\"hio\":0,\"eagles\":0,\"birdies\":0,\"longest\":0},\"settings\":{\"sound\":true,\"units\":\"m\",\"guide\":true,\"perf\":false,\"cam\":\"high\"},\"round\":{\"def\":{\"kind\":\"tour\",\"idx\":0,\"seed\":\"tour-0\",\"tier\":1,\"course\":0},\"scores\":[4]},\"seenHow\":true}"
+}

@@ -1,0 +1,1000 @@
+{
+ "_about": "Golf Dreams reference numbers for test/kit/feel.js. Every entry: value (null = needed), unit, tol (how far ours may be and still match), source ('round 9 clips' = read off the owner's Low Power Mode clips in round 9; 'needed' = not known yet). feel.js compares a key with our metric of the same name, and with key@60 / key@30 where ours depends on the frame rate. Fill the nulls with test/kit/feel-extract.py from the recordings in test/kit/RECORDINGS.md. Feel and play only: no Golf Dreams art, UI or sound goes into the game. Filled 2026-12-26 from two Golf Dreams screen recordings (recording-1, 81 s; recording-2, 42 s): 6 full swings (2 driver, 3 three-wood, 1 nine-iron) and 2 putts. The recordings have no sound (-91 dB), so every sound key stays null. See test/kit/out/feel-gd/SWING-DIFF.md. Round 19 (2026-12-27): flight, roll, putt pace, camera framing and shot-to-shot flow re-read frame by frame from the same two clips (test/kit/ref/golf-dreams-flow.md). Entries with `decision` are differences Taylor chose (round 16.1/16.2 camera): feel.js reports them as info with the Golf Dreams number beside, never as bugs. Golf Dreams has a fast-forward button (two arrows) in flight and on putts; where it showed, its times may be sped up, so those shots are left out or marked.",
+ "fps.app_low_power": {
+  "value": 50,
+  "unit": "fps",
+  "tol": 5,
+  "source": "round 9 clips",
+  "note": "Golf Dreams (installed app) in Low Power Mode; our page ran a steady 30 there (WebKit caps pages at 30 in that mode). Not measurable headless"
+ },
+ "fps.app_normal": {
+  "value": 60,
+  "unit": "fps",
+  "tol": 3,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "Low Power Mode off (assumed: 60 fps recorded, 99.4% of moving frames unique in recording-1, 99.6% in recording-2; a few 2-3 frame gaps, one 6-frame gap)"
+ },
+ "swing.driver.downswing_ms": {
+  "value": 200,
+  "unit": "ms",
+  "tol": 40,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "2 driver swings: 183 and 217 ms, from the first frame of the steady speed-up out of the top (hands lead the head here) to the frame the head passes the ball (+-1 frame). Replaces round 9's 250 read by eye off 50 fps Low Power Mode clips"
+ },
+ "swing.driver.visible_downswing_ms": {
+  "value": 112,
+  "unit": "ms",
+  "tol": 25,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "2 driver swings: 110 and 114 ms from the head covering 10% of its on-screen path (top to ball) to contact, as feel.js measures ours. Replaces round 9's 250"
+ },
+ "swing.driver.downswing_frames_gd": {
+  "value": 12,
+  "unit": "frames",
+  "tol": 2,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "11 and 13 frames at 60 fps, top to contact"
+ },
+ "swing.driver.visible_downswing_frames_gd": {
+  "value": 7,
+  "unit": "frames",
+  "tol": 2,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "6.6 and 6.8 frames at 60 fps for the visible part (10% of the path to contact). Round 9 said 12 at ~50 fps"
+ },
+ "swing.driver.streak": {
+  "value": true,
+  "unit": "bool",
+  "tol": 0,
+  "source": "recording-2 2026-12-26",
+  "note": "a thin yellow comet streak behind the head on the fast frames, down AND back (frames 226-228 and 261-266 of recording-2); a small spark at the ball"
+ },
+ "swing.driver.club_shadow": {
+  "value": true,
+  "unit": "bool",
+  "tol": 0,
+  "source": "recording-2 2026-12-26",
+  "note": "grey club shadow on the ground through the whole swing"
+ },
+ "swing.driver.back_lag_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 15,
+  "source": "needed",
+  "note": "needs the thumb in view: a second camera (RECORDINGS.md, clip H)"
+ },
+ "swing.driver.transition_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "thumb turns at the bottom -> club starts down; needs the thumb in view"
+ },
+ "swing.driver.top_hold_ms": {
+  "value": 150,
+  "unit": "ms",
+  "tol": 40,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "2 driver swings: 150 and 150 ms with the head under 15% of its backswing peak speed before the downswing; the head keeps drifting 1-3 px a frame (it never freezes). Depends on the thumb"
+ },
+ "swing.driver.cross_to_contact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 25,
+  "source": "needed",
+  "note": "thumb crosses its start point -> contact; needs the thumb in view"
+ },
+ "swing.driver.follow_ms": {
+  "value": 242,
+  "unit": "ms",
+  "tol": 60,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "2 driver swings: 233 and 250 ms, contact to the head first slowing under ~4 pt/frame at the finish. The head keeps near-constant speed (30-36 half-res px/frame, ~45 pt) for 6-7 frames after contact, stops hard, recoils ~40 pt and drifts back over ~0.5 s"
+ },
+ "swing.7iron.downswing_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed"
+ },
+ "swing.7iron.back_lag_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 15,
+  "source": "needed",
+  "note": "needs the thumb in view: a second camera (RECORDINGS.md, clip H)"
+ },
+ "swing.7iron.transition_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "thumb turns at the bottom -> club starts down; needs the thumb in view"
+ },
+ "swing.7iron.top_hold_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "club within 3% of its top; ours includes the thumb's 100 ms hold"
+ },
+ "swing.7iron.cross_to_contact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 25,
+  "source": "needed",
+  "note": "thumb crosses its start point -> contact; needs the thumb in view"
+ },
+ "swing.7iron.follow_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 100,
+  "source": "needed",
+  "note": "contact -> finish pose"
+ },
+ "swing.wedge.downswing_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed"
+ },
+ "swing.wedge.back_lag_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 15,
+  "source": "needed",
+  "note": "needs the thumb in view: a second camera (RECORDINGS.md, clip H)"
+ },
+ "swing.wedge.transition_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "thumb turns at the bottom -> club starts down; needs the thumb in view"
+ },
+ "swing.wedge.top_hold_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "club within 3% of its top; ours includes the thumb's 100 ms hold"
+ },
+ "swing.wedge.cross_to_contact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 25,
+  "source": "needed",
+  "note": "thumb crosses its start point -> contact; needs the thumb in view"
+ },
+ "swing.wedge.follow_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 100,
+  "source": "needed",
+  "note": "contact -> finish pose"
+ },
+ "swing.putter.downswing_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed"
+ },
+ "swing.putter.back_lag_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 15,
+  "source": "needed",
+  "note": "needs the thumb in view: a second camera (RECORDINGS.md, clip H)"
+ },
+ "swing.putter.transition_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "thumb turns at the bottom -> club starts down; needs the thumb in view"
+ },
+ "swing.putter.top_hold_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "club within 3% of its top; ours includes the thumb's 100 ms hold"
+ },
+ "swing.putter.cross_to_contact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 25,
+  "source": "needed",
+  "note": "thumb crosses its start point -> contact; needs the thumb in view"
+ },
+ "swing.putter.follow_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 100,
+  "source": "needed",
+  "note": "contact -> finish pose"
+ },
+ "swing.driver.quick_cross_to_contact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 25,
+  "source": "needed",
+  "note": "a very quick flick; needs the thumb in view"
+ },
+ "flight.driver.ball_mph": {
+  "value": null,
+  "unit": "mph",
+  "tol": 5,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.driver.launch_deg": {
+  "value": null,
+  "unit": "deg",
+  "tol": 2,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.driver.apex_ft": {
+  "value": null,
+  "unit": "ft",
+  "tol": 10,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.driver.apex_time_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed"
+ },
+ "flight.driver.hang_s": {
+  "value": 7.28,
+  "unit": "s",
+  "tol": 0.6,
+  "source": "recording-2 2026-12-26",
+  "note": "driver tee shot (105 mph swing speed readout), 264 yd carry: contact 4.417 s, tracer ends / first bounce frame 702 (11.70 s). Recording-1's driver (4.70 s for 273 yd) had the fast-forward button showing and is left out"
+ },
+ "flight.driver.apex_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.05,
+  "source": "needed"
+ },
+ "flight.driver.carry_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 8,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.driver.descent_deg": {
+  "value": null,
+  "unit": "deg",
+  "tol": 4,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.driver.rollout_fw_yd": {
+  "value": 19,
+  "unit": "yd",
+  "tol": 6,
+  "source": "recording-2 2026-12-26",
+  "note": "264 -> 283 yd on the live distance label, fairway. Three-woods 18 (229 -> 247), 26 (223 -> 249, through a green), 11 (238 -> 249)"
+ },
+ "flight.driver.rollout_green_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 2,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.driver.first_hop_green_ft": {
+  "value": null,
+  "unit": "ft",
+  "tol": 0.7,
+  "source": "needed"
+ },
+ "flight.7iron.ball_mph": {
+  "value": null,
+  "unit": "mph",
+  "tol": 5,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.7iron.launch_deg": {
+  "value": null,
+  "unit": "deg",
+  "tol": 2,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.7iron.apex_ft": {
+  "value": null,
+  "unit": "ft",
+  "tol": 10,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.7iron.apex_time_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed"
+ },
+ "flight.7iron.hang_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.4,
+  "source": "needed"
+ },
+ "flight.7iron.apex_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.05,
+  "source": "needed"
+ },
+ "flight.7iron.carry_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 8,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.7iron.descent_deg": {
+  "value": null,
+  "unit": "deg",
+  "tol": 4,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.7iron.rollout_fw_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 5,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.7iron.rollout_green_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 2,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.7iron.first_hop_green_ft": {
+  "value": null,
+  "unit": "ft",
+  "tol": 0.7,
+  "source": "needed"
+ },
+ "flight.wedge.ball_mph": {
+  "value": null,
+  "unit": "mph",
+  "tol": 5,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.wedge.launch_deg": {
+  "value": null,
+  "unit": "deg",
+  "tol": 2,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.wedge.apex_ft": {
+  "value": null,
+  "unit": "ft",
+  "tol": 10,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.wedge.apex_time_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed"
+ },
+ "flight.wedge.hang_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.4,
+  "source": "needed"
+ },
+ "flight.wedge.apex_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.05,
+  "source": "needed"
+ },
+ "flight.wedge.carry_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 8,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.wedge.descent_deg": {
+  "value": null,
+  "unit": "deg",
+  "tol": 4,
+  "source": "needed",
+  "note": "probably not readable off a recording unless Golf Dreams shows it; leave null if not"
+ },
+ "flight.wedge.rollout_fw_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 5,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.wedge.rollout_green_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 2,
+  "source": "needed",
+  "note": "read off Golf Dreams' own distance display into the annotation file"
+ },
+ "flight.wedge.first_hop_green_ft": {
+  "value": null,
+  "unit": "ft",
+  "tol": 0.7,
+  "source": "needed"
+ },
+ "flight.wedge_half.carry_yd": {
+  "value": null,
+  "unit": "yd",
+  "tol": 5,
+  "source": "needed"
+ },
+ "flight.wedge_half.hang_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed"
+ },
+ "camera.driver.move_ms": {
+  "value": 817,
+  "unit": "ms",
+  "tol": 30,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "2 driver swings: 817 and 817 ms. The camera is completely still from address through the finish, then a hard CUT (one frame) to a flight view behind the ball; no pan, zoom, lean or shake during the swing",
+  "decision": "Taylor's choice, round 16.2: the camera holds 0.2 s after contact, then one continuous 2.4 s move onto the ball (FEEL.contact.follow). Round 16's 0.8 s hold and cut matched Golf Dreams; he found the cut harsh (16.1 glide 0.45 s), then chose the continuous move"
+ },
+ "camera.driver.catch_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 150,
+  "source": "needed",
+  "note": "contact -> camera stops falling behind the ball"
+ },
+ "camera.driver.ball_on_screen_pct": {
+  "value": null,
+  "unit": "%",
+  "tol": 5,
+  "source": "needed",
+  "note": "share of flight frames with the ball in view"
+ },
+ "camera.driver.hold_after_rest_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "ball at rest (the distance label's last change) -> next view: 0.4-0.55 s (recording-2 driver), 0.3-0.4 (recording-2 3-wood), 0.1-0.3 (recording-1 3-wood), 0.15-0.25 (recording-1 driver); one 2.2 s (recording-1 par-3 tee shot onto the green). A hard cut straight to the next address, no camera flight back"
+ },
+ "camera.driver.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "the same cut: the next address view is settled on its first frame"
+ },
+ "camera.7iron.move_ms": {
+  "value": 817,
+  "unit": "ms",
+  "tol": 60,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "every full swing measured (driver, 3-wood, 9-iron): 800-833 ms, then a hard cut",
+  "decision": "Taylor's choice, round 16.2: the camera holds 0.2 s after contact, then one continuous 2.4 s move onto the ball (FEEL.contact.follow). Round 16's 0.8 s hold and cut matched Golf Dreams; he found the cut harsh (16.1 glide 0.45 s), then chose the continuous move"
+ },
+ "camera.7iron.catch_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 150,
+  "source": "needed",
+  "note": "contact -> camera stops falling behind the ball"
+ },
+ "camera.7iron.ball_on_screen_pct": {
+  "value": null,
+  "unit": "%",
+  "tol": 5,
+  "source": "needed",
+  "note": "share of flight frames with the ball in view"
+ },
+ "camera.7iron.hold_after_rest_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "as the driver: Golf Dreams cuts to the next address 0.1-0.5 s after the ball stops, whatever the club (9-iron: landing 71.62 s, next address 72.74 s)"
+ },
+ "camera.7iron.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "as the driver: Golf Dreams cuts to the next address 0.1-0.5 s after the ball stops, whatever the club (9-iron: landing 71.62 s, next address 72.74 s)"
+ },
+ "camera.wedge.move_ms": {
+  "value": 817,
+  "unit": "ms",
+  "tol": 60,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "every full swing measured (driver, 3-wood, 9-iron): 800-833 ms, then a hard cut",
+  "decision": "Taylor's choice, round 16.2: the camera holds 0.2 s after contact, then one continuous 2.4 s move onto the ball (FEEL.contact.follow). Round 16's 0.8 s hold and cut matched Golf Dreams; he found the cut harsh (16.1 glide 0.45 s), then chose the continuous move"
+ },
+ "camera.wedge.catch_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 150,
+  "source": "needed",
+  "note": "contact -> camera stops falling behind the ball"
+ },
+ "camera.wedge.ball_on_screen_pct": {
+  "value": null,
+  "unit": "%",
+  "tol": 5,
+  "source": "needed",
+  "note": "share of flight frames with the ball in view"
+ },
+ "camera.wedge.hold_after_rest_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "as the driver: Golf Dreams cuts to the next address 0.1-0.5 s after the ball stops, whatever the club (9-iron: landing 71.62 s, next address 72.74 s)"
+ },
+ "camera.wedge.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "as the driver: Golf Dreams cuts to the next address 0.1-0.5 s after the ball stops, whatever the club (9-iron: landing 71.62 s, next address 72.74 s)"
+ },
+ "camera.holed_to_card_ms": {
+  "value": 450,
+  "unit": "ms",
+  "tol": 200,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "ball drops -> score card: 0.45-0.5 s (recording-2, a 3 yd putt), 0.35-0.4 s (recording-1, 1 yd). No orbit of the cup"
+ },
+ "camera.hole_transition_ms": {
+  "value": 2750,
+  "unit": "ms",
+  "tol": 800,
+  "source": "recording-1 2026-12-26",
+  "note": "ball drops -> next tee address with Continue tapped at once: ~0.45 + 2.3 s"
+ },
+ "sound.driver.impact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "strike sound against the contact frame (ours: sound is asked for in the contact frame)"
+ },
+ "sound.7iron.impact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "strike sound against the contact frame (ours: sound is asked for in the contact frame)"
+ },
+ "sound.wedge.impact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "strike sound against the contact frame (ours: sound is asked for in the contact frame)"
+ },
+ "sound.putter.impact_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "strike sound against the contact frame (ours: sound is asked for in the contact frame)"
+ },
+ "sound.driver.whoosh_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "whoosh start against contact (negative = before)"
+ },
+ "sound.driver.land_after_bounce_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "landing sound against the first bounce frame"
+ },
+ "sound.7iron.whoosh_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "whoosh start against contact (negative = before)"
+ },
+ "sound.7iron.land_after_bounce_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "landing sound against the first bounce frame"
+ },
+ "sound.wedge.whoosh_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "whoosh start against contact (negative = before)"
+ },
+ "sound.wedge.land_after_bounce_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 20,
+  "source": "needed",
+  "note": "landing sound against the first bounce frame"
+ },
+ "sound.cup_after_drop_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 30,
+  "source": "needed",
+  "note": "cup sound against the first frame the ball drops"
+ },
+ "sound.score_after_holed_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 100,
+  "source": "needed",
+  "note": "score chime against the ball dropping"
+ },
+ "putt.5ft.roll_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed",
+  "note": "stroke to stop, on a green as flat as possible"
+ },
+ "putt.5ft.stroke_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "ours: thumb crosses -> contact; from a recording: takeaway start -> contact (needs the thumb for ours' meaning)"
+ },
+ "putt.5ft.half_dist_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.04,
+  "source": "needed",
+  "note": "share of the roll time used for the first half of the distance (constant deceleration: 0.29; a ball that dies slowly: lower)"
+ },
+ "putt.5ft.last10_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.25,
+  "source": "needed",
+  "note": "time for the last 10% of the distance"
+ },
+ "putt.5ft.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "the cut to the next address comes 0.2-0.4 s after the distance label stops (recording-2, 20 yd putt: label 18 yd from frame 2198, cut at 2219, the camera still creeping)"
+ },
+ "putt.10ft.roll_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed",
+  "note": "stroke to stop, on a green as flat as possible"
+ },
+ "putt.10ft.stroke_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "ours: thumb crosses -> contact; from a recording: takeaway start -> contact (needs the thumb for ours' meaning)"
+ },
+ "putt.10ft.half_dist_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.04,
+  "source": "needed",
+  "note": "share of the roll time used for the first half of the distance (constant deceleration: 0.29; a ball that dies slowly: lower)"
+ },
+ "putt.10ft.last10_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.25,
+  "source": "needed",
+  "note": "time for the last 10% of the distance"
+ },
+ "putt.10ft.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "the cut to the next address comes 0.2-0.4 s after the distance label stops (recording-2, 20 yd putt: label 18 yd from frame 2198, cut at 2219, the camera still creeping)"
+ },
+ "putt.20ft.roll_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed",
+  "note": "stroke to stop, on a green as flat as possible"
+ },
+ "putt.20ft.stroke_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "ours: thumb crosses -> contact; from a recording: takeaway start -> contact (needs the thumb for ours' meaning)"
+ },
+ "putt.20ft.half_dist_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.04,
+  "source": "needed",
+  "note": "share of the roll time used for the first half of the distance (constant deceleration: 0.29; a ball that dies slowly: lower)"
+ },
+ "putt.20ft.last10_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.25,
+  "source": "needed",
+  "note": "time for the last 10% of the distance"
+ },
+ "putt.20ft.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "the cut to the next address comes 0.2-0.4 s after the distance label stops (recording-2, 20 yd putt: label 18 yd from frame 2198, cut at 2219, the camera still creeping)"
+ },
+ "putt.40ft.roll_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.3,
+  "source": "needed",
+  "note": "stroke to stop, on a green as flat as possible"
+ },
+ "putt.40ft.stroke_ms": {
+  "value": null,
+  "unit": "ms",
+  "tol": 40,
+  "source": "needed",
+  "note": "ours: thumb crosses -> contact; from a recording: takeaway start -> contact (needs the thumb for ours' meaning)"
+ },
+ "putt.40ft.half_dist_frac": {
+  "value": null,
+  "unit": "",
+  "tol": 0.04,
+  "source": "needed",
+  "note": "share of the roll time used for the first half of the distance (constant deceleration: 0.29; a ball that dies slowly: lower)"
+ },
+ "putt.40ft.last10_s": {
+  "value": null,
+  "unit": "s",
+  "tol": 0.25,
+  "source": "needed",
+  "note": "time for the last 10% of the distance"
+ },
+ "putt.40ft.rest_to_address_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 250,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "the cut to the next address comes 0.2-0.4 s after the distance label stops (recording-2, 20 yd putt: label 18 yd from frame 2198, cut at 2219, the camera still creeping)"
+ },
+ "swing.3wood.downswing_ms": {
+  "value": 183,
+  "unit": "ms",
+  "tol": 40,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "3 swings: 167, 183, 200 ms (10-12 frames)"
+ },
+ "swing.3wood.visible_downswing_ms": {
+  "value": 100,
+  "unit": "ms",
+  "tol": 25,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "3 swings: 98, 99, 103 ms"
+ },
+ "swing.3wood.top_hold_ms": {
+  "value": 333,
+  "unit": "ms",
+  "tol": 60,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "3 swings: 383, 317, 300 ms (thumb-dependent)"
+ },
+ "swing.3wood.follow_ms": {
+  "value": 283,
+  "unit": "ms",
+  "tol": 60,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "3 swings: 300, 283, 267 ms"
+ },
+ "camera.3wood.move_ms": {
+  "value": 811,
+  "unit": "ms",
+  "tol": 30,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "3 swings: 833, 800, 800 ms; a hard cut",
+  "decision": "Taylor's choice, round 16.2: the camera holds 0.2 s after contact, then one continuous 2.4 s move onto the ball (FEEL.contact.follow). Round 16's 0.8 s hold and cut matched Golf Dreams; he found the cut harsh (16.1 glide 0.45 s), then chose the continuous move"
+ },
+ "swing.9iron.downswing_ms": {
+  "value": 200,
+  "unit": "ms",
+  "tol": 40,
+  "source": "recording-1 2026-12-26",
+  "note": "1 swing (65.8 s), 12 frames; tracked by the dark shaft, rougher"
+ },
+ "swing.9iron.follow_ms": {
+  "value": 150,
+  "unit": "ms",
+  "tol": 60,
+  "source": "recording-1 2026-12-26",
+  "note": "1 swing, contact to finish (~9 frames), then a small recoil"
+ },
+ "camera.9iron.move_ms": {
+  "value": 817,
+  "unit": "ms",
+  "tol": 30,
+  "source": "recording-1 2026-12-26",
+  "note": "1 swing; a hard cut",
+  "decision": "Taylor's choice, round 16.2: the camera holds 0.2 s after contact, then one continuous 2.4 s move onto the ball (FEEL.contact.follow). Round 16's 0.8 s hold and cut matched Golf Dreams; he found the cut harsh (16.1 glide 0.45 s), then chose the continuous move"
+ },
+ "swing.backswing_ms": {
+  "value": 690,
+  "unit": "ms",
+  "tol": 150,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "start to top for 6 full swings: driver 783, 817; 3-wood 517, 633, 600; 9-iron ~690. Slow ease-in (0.2-2 px/frame for 5-10 frames), peak near the end, ease-out over ~8-10 frames (~150 ms) into the top. Thumb-dependent: a thumb video is needed to split thumb from game"
+ },
+ "swing.putter.note": {
+  "value": null,
+  "unit": "",
+  "tol": 0,
+  "source": "recording-2 2026-12-26",
+  "note": "2 putts in recording-2 (34.5 s, 39.6 s): putter back 370-530 ms eased; held at the top 200-570 ms with a slow sink; the HUD hides and the camera starts moving the moment the stroke starts, so contact and roll times could not be read. Needs clips P5-P40"
+ },
+ "flight.driver.hang_per_100yd_s": {
+  "value": 2.76,
+  "unit": "s",
+  "tol": 0.25,
+  "source": "recording-2 2026-12-26",
+  "note": "7.28 s / 264 yd. Three-woods: 2.89 (6.88 s / 238 yd), 2.92 (6.69 / 229), 2.71 (6.05 / 223)"
+ },
+ "flight.driver.land_to_rest_s": {
+  "value": 2.2,
+  "unit": "s",
+  "tol": 0.5,
+  "source": "recording-2 2026-12-26",
+  "note": "first bounce (frame 702) -> the distance label's last change (frame 834): 2.2 s for 19 yd. Three-woods 2.1 s / 18 yd, 2.5 / 11, 4.3 / 26 (through a green)"
+ },
+ "flight.driver.roll_mean_mps": {
+  "value": 7.9,
+  "unit": "m/s",
+  "tol": 2.5,
+  "source": "recording-2 2026-12-26",
+  "note": "19 yd in 2.2 s. After the first bounce it keeps ~13 m/s for ~0.3 s, then slows at roughly 6 m/s2 (label: 267 yd at +0.23 s, 271 at +0.5, 279 at +1.3, 283 at +2.2)"
+ },
+ "flight.driver.land_vh_mps": {
+  "value": 12.8,
+  "unit": "m/s",
+  "tol": 3,
+  "source": "recording-2 2026-12-26",
+  "note": "horizontal speed in the last 0.5 s before landing, from the distance label (7 yd / 0.5 s); 29 m/s at 3 s after contact. Not measured by feel.js (ours: 22.5 m/s at landing, 7.9 after the first bounce, engine)"
+ },
+ "camera.driver.ball_y_25": {
+  "value": 0.49,
+  "unit": "share",
+  "tol": 0.08,
+  "source": "recording-2 2026-12-26",
+  "note": "ball on screen, share of the screen height from the top, at 25% of the hang (1.8 s after contact). Golf Dreams' chase camera, after its cut at 0.82 s, keeps the ball in the lower middle (0.41 right after the cut, sliding steadily down to 0.75 at landing), always within 0.48-0.56 of the width"
+ },
+ "camera.driver.ball_y_50": {
+  "value": 0.59,
+  "unit": "share",
+  "tol": 0.08,
+  "source": "recording-2 2026-12-26",
+  "note": "ball on screen, share of the screen height from the top, at 50% of the hang (3.6 s). Golf Dreams' chase camera, after its cut at 0.82 s, keeps the ball in the lower middle (0.41 right after the cut, sliding steadily down to 0.75 at landing), always within 0.48-0.56 of the width"
+ },
+ "camera.driver.ball_y_75": {
+  "value": 0.69,
+  "unit": "share",
+  "tol": 0.08,
+  "source": "recording-2 2026-12-26",
+  "note": "ball on screen, share of the screen height from the top, at 75% of the hang (5.5 s). Golf Dreams' chase camera, after its cut at 0.82 s, keeps the ball in the lower middle (0.41 right after the cut, sliding steadily down to 0.75 at landing), always within 0.48-0.56 of the width"
+ },
+ "camera.driver.ball_y_100": {
+  "value": 0.75,
+  "unit": "share",
+  "tol": 0.08,
+  "source": "recording-2 2026-12-26",
+  "note": "ball on screen, share of the screen height from the top, at 100% of the hang (landing). Golf Dreams' chase camera, after its cut at 0.82 s, keeps the ball in the lower middle (0.41 right after the cut, sliding steadily down to 0.75 at landing), always within 0.48-0.56 of the width"
+ },
+ "camera.driver.contact_to_address_ms": {
+  "value": 10070,
+  "unit": "ms",
+  "tol": 1500,
+  "source": "recording-2 2026-12-26",
+  "note": "driver: 0.82 s still, 6.5 s chase, 2.2 s roll, 0.5 s to the cut = 10.1 s from contact to the next address. Three-wood (recording-1, 54.8 s): 9.05 s"
+ },
+ "camera.next_hole_intro_ms": {
+  "value": 2300,
+  "unit": "ms",
+  "tol": 600,
+  "source": "recording-1 2026-12-26",
+  "note": "Continue tapped -> next tee address: a 2.3 s loading screen, then the tee address view at once (no fly-in after it in recording-1; recording-2 opens on ~1 s of a hole overview)"
+ },
+ "putt.5ft.stroke_to_address_ms": {
+  "value": 900,
+  "unit": "ms",
+  "tol": 300,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "Golf Dreams' putts are fast and short-lived: stroke -> next address 0.9 s (2 yd rolled), 2.1 s (4 yd), 2.5 s (16-18 yd, twice), 1.5 s (recording-1, 76.5 s). A 20 yd putt (recording-2, 34.5 s) rolled ~16.5 m in ~2.5 s: about 13 m/s off the putter slowing ~5 m/s2 (from the flag's growth on a camera riding with the ball, scaled by the distance label; scale +-30%). Ours roll at a real stimp 11 (0.5 m/s2)"
+ },
+ "putt.10ft.stroke_to_address_ms": {
+  "value": 1800,
+  "unit": "ms",
+  "tol": 500,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "[inferred: interpolated by distance rolled] Golf Dreams' putts are fast and short-lived: stroke -> next address 0.9 s (2 yd rolled), 2.1 s (4 yd), 2.5 s (16-18 yd, twice), 1.5 s (recording-1, 76.5 s). A 20 yd putt (recording-2, 34.5 s) rolled ~16.5 m in ~2.5 s: about 13 m/s off the putter slowing ~5 m/s2 (from the flag's growth on a camera riding with the ball, scaled by the distance label; scale +-30%). Ours roll at a real stimp 11 (0.5 m/s2)"
+ },
+ "putt.20ft.stroke_to_address_ms": {
+  "value": 2300,
+  "unit": "ms",
+  "tol": 500,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "[inferred: interpolated by distance rolled] Golf Dreams' putts are fast and short-lived: stroke -> next address 0.9 s (2 yd rolled), 2.1 s (4 yd), 2.5 s (16-18 yd, twice), 1.5 s (recording-1, 76.5 s). A 20 yd putt (recording-2, 34.5 s) rolled ~16.5 m in ~2.5 s: about 13 m/s off the putter slowing ~5 m/s2 (from the flag's growth on a camera riding with the ball, scaled by the distance label; scale +-30%). Ours roll at a real stimp 11 (0.5 m/s2)"
+ },
+ "putt.40ft.stroke_to_address_ms": {
+  "value": 2500,
+  "unit": "ms",
+  "tol": 500,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "[inferred: interpolated by distance rolled] Golf Dreams' putts are fast and short-lived: stroke -> next address 0.9 s (2 yd rolled), 2.1 s (4 yd), 2.5 s (16-18 yd, twice), 1.5 s (recording-1, 76.5 s). A 20 yd putt (recording-2, 34.5 s) rolled ~16.5 m in ~2.5 s: about 13 m/s off the putter slowing ~5 m/s2 (from the flag's growth on a camera riding with the ball, scaled by the distance label; scale +-30%). Ours roll at a real stimp 11 (0.5 m/s2)"
+ },
+ "putt.20ft.cam_travel_share": {
+  "value": 0.9,
+  "unit": "share",
+  "tol": 0.3,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "on longer putts the camera drops low behind the ball at the stroke and rides along with it toward the hole (the flag grows ~4x over a 20 yd putt); on 1-3 yd putts it stays put. Ours stays at the address spot and turns"
+ },
+ "putt.40ft.cam_travel_share": {
+  "value": 0.9,
+  "unit": "share",
+  "tol": 0.3,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "on longer putts the camera drops low behind the ball at the stroke and rides along with it toward the hole (the flag grows ~4x over a 20 yd putt); on 1-3 yd putts it stays put. Ours stays at the address spot and turns"
+ },
+ "gd.driver.carry_yd": {
+  "value": 264,
+  "unit": "yd",
+  "tol": null,
+  "source": "recording-2 2026-12-26",
+  "note": "for the record (game balance, not feel): 105 mph swing speed readout, 100% load. Three-woods 238, 229, 223 yd at 94-96 mph; 9-iron 128 yd at 70 mph, 94%"
+ },
+ "gd.fast_forward": {
+  "value": true,
+  "unit": "bool",
+  "tol": 0,
+  "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
+  "note": "a fast-forward button (two arrows) shows during some flights and putts (ours: hold on the screen or the FF button in flight, x4)"
+ }
+}
