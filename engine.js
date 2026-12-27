@@ -967,7 +967,10 @@
     const sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy + this.vz * this.vz);
     const rollC = rollRes(hole, surf, sp) * G;
     const gmag = Math.sqrt(gx * gx + gy * gy + gz * gz) * k57;
-    if (sp < 0.05 && gmag < rollC * 0.95) {
+    // round 19: stop wherever the slope can't beat the grass. It was gmag < 0.95 x rollC, which left a dead band (0.95-1.0) where a ball
+    // could neither stop nor roll: friction zeroed it each step, the slope nudged it again, and it crept a few cm for up to the 40 s
+    // time-out with the camera waiting (13 of 30,000 bot putts; 67 over 20 s)
+    if (sp < 0.05 && gmag < rollC) {
       this.vx = this.vy = this.vz = 0; this.state = 'rest';
       this.y = hole.height(this.x, this.z) + BALL_R;
       ev.push({ type: 'rest' }); return;
