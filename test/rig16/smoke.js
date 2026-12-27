@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm');const src=fs.readFileSync(require('./boot').KIT,'utf8').split('\n');
 const boot=require('./boot');(async()=>{const errs=[];const ce=console.error;console.error=(...a)=>{errs.push(a.map(String).join(' ').slice(0,200));};
 const g=boot(process.argv[2]);await new Promise(r=>setTimeout(r,300));const w=g.win;w.__sim=g.sim;
-vm.runInContext('('+src.slice(95,198).join('\n').replace(/^function pageLib\(\) \{/,'function () {')+')()',w);
+vm.runInContext('('+boot.kitPart('pageLib').replace(/^function pageLib\(\) \{/,'function () {')+')()',w);
 const F=w.__feel;F.begin();const T=w.__tempo;const res=[];
 // full hole: tee with the game's default club, then whatever club it picks, putt when on the green, until holed or 12 strokes
 const G=T.G;G.mode='aim';let strokes=0;

@@ -26,6 +26,7 @@ const PULLS = o.quick ? [1, 0.5] : [1, 0.75, 0.5];
 const FLICKS = o.quick ? [100, 180] : [100, 180, 300];                     // ms from the top to the start line (quadratic, accelerating)
 const STD = { pull: 1, up: 180, hold: 100 };                               // the swing compared with the reference
 const PUTTS_FT = [5, 10, 20, 40];
+const TURN_STEP_MAX = 15;                                                   // deg/s per 60 fps frame (change in the camera's turn rate): above this its turn visibly jerks (round 19)
 
 /* ===================== engine (Node): ball flight and putt roll on flat ground ===================== */
 function engineFlight() {
@@ -69,6 +70,8 @@ function engineFlight() {
     put(`flight.${name}.rollout_green_yd`, g.rollYd, 'yd', 'engine, after first landing, flat green, stimp 11');
     put(`flight.${name}.first_hop_green_ft`, g.firstHopFt, 'ft', 'engine, highest point after first landing on a green');
     put(`flight.${name}.land_to_rest_s`, f.tRest - f.hang, 's', 'engine, flat fairway');
+    put(`flight.${name}.hang_per_100yd_s`, f.hang / f.carryYd * 100, 's', 'engine: hang time per 100 yd of carry (compares flights of different lengths)');
+    put(`flight.${name}.roll_mean_mps`, (f.rollYd / 1.0936) / Math.max(1e-6, f.tRest - f.hang), 'm/s', 'engine, flat fairway: roll-out distance / time from landing to rest');
   }
   // half wedge (half power) as the recordings ask
   { const c = E.CLUBS[CLUBS.wedge], f = fly(c, 0.5, E.FLAT), g = fly(c, 0.5, FLATG);
@@ -102,6 +105,11 @@ function pageLib() {
   const timers = [];   // the game schedules a few sounds with setTimeout (real time, not the simulated clock): keep their delays
   const st = window.setTimeout; window.setTimeout = function (f, ms) { timers.push({ t: sim.t, ms: ms || 0, src: String(f).slice(0, 80) }); return st.apply(window, arguments); };
   let HZ = 60, TOUCH = 60;
+  // round 19: events carry the simulated time. The game takes a touch sample's time from e.timeStamp when it is within 100 ms of
+  // performance.now(); a dispatched event's timeStamp is the real clock, so a run could mix real times into the thumb samples.
+  // Known left: at 30 fps a few swing numbers still move by one frame between runs (follow_ms 229 or 262 ms, driver or 7-iron), most
+  // likely the game's real-time setTimeouts firing between swings; test/rig16/feel.js (no browser) is exact
+  { const d = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp'); Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get() { return sim.on ? sim.t : d.get.call(this); } }); }
   const ev = (type, x, y) => (type === 'pointerdown' ? document.getElementById('touch') : window).dispatchEvent(new PointerEvent(type, { pointerId: 5, clientX: x, clientY: y, button: 0, bubbles: true, isPrimary: true, pointerType: 'touch' }));
   const step = () => { sim.t += 1000 / HZ; T.tick(1 / HZ, false); };
   function begin() {
@@ -148,7 +156,7 @@ function pageLib() {
       const b = G.ball, row = { i, t: tf, hx, hy, ty: yAt(Math.min(tf, tP + hold + up * 1.6)), a: +CV.a.toFixed(3), b: +CV.b.toFixed(3), ph: CV.phase, m: G.mode, bt: +b.t.toFixed(5), bs: b.state, bn: b.bounces };
       if (q.follow || ci >= 0) {
         row.p = [+b.x.toFixed(3), +b.y.toFixed(3), +b.z.toFixed(3)]; row.c = [camera.position.x, camera.position.y, camera.position.z].map((v) => +v.toFixed(3));
-        row.l = [cam.look.x, cam.look.y, cam.look.z].map((v) => +v.toFixed(3)); row.fov = +camera.fov.toFixed(3); row.n = ndc(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z);
+        row.l = [cam.look.x, cam.look.y, cam.look.z].map((v) => +v.toFixed(3)); row.q = [camera.quaternion.x, camera.quaternion.y, camera.quaternion.z, camera.quaternion.w].map((v) => +v.toFixed(6)); row.fov = +camera.fov.toFixed(3); row.n = ndc(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z);
         row.land = !!(G.shot && G.shot !== shot0 && G.shot.landed); row.sink = !!G.sinkS; row.hole = G.holeIdx;
       }
       fr.push(row);
@@ -266,6 +274,23 @@ function analyseFollow(r) {
   const air = F.filter((f, j) => j >= c0 && (f.bs === 'air') && f.n), on = air.filter((f) => f.n[2] < 1 && Math.abs(f.n[0]) <= 1 && Math.abs(f.n[1]) <= 1);
   out.ballOnScreenPct = air.length ? +(100 * on.length / air.length).toFixed(1) : null;
   out.ballMaxUpNdc = air.length ? Math.max(...air.map((f) => f.n[1])) : null;
+  // round 19: where the ball sits on screen in flight (share of the screen height from the top) at 25/50/75/100% of the hang time,
+  // as read off the Golf Dreams clips (its chase camera keeps the ball in the lower middle, sliding from ~0.49 to ~0.75)
+  if (land >= 0) for (const pc of [25, 50, 75, 100]) { const tt = tC + (F[land].t - tC) * pc / 100, f = F.find((g, j) => j >= c0 && g.t >= tt - 1e-6); if (f && f.n) { out['ballY' + pc] = +((1 - f.n[1]) / 2).toFixed(3); out['ballX' + pc] = +((1 + f.n[0]) / 2).toFixed(3); } }
+  // round 19: the camera's turn rate per frame (deg/s, from its drawn orientation, tilt included) from contact to the next address.
+  // A smooth move changes it by a few deg/s a frame; a jump of tens of deg/s in one frame reads as a hitch (round 18.1: the flight
+  // tilt switched on at 41 deg/s in one frame on a sand wedge, and the look stepped on the first frame after the hold)
+  const qa = (i) => { const a = F[i].q, b = F[i - 1].q; if (!a || !b) return 0; const d = Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])); return 2 * Math.acos(d) * 180 / Math.PI * hz; };
+  const endT = F.length - 1, turn = []; for (let j = c0 + 1; j <= endT; j++) turn.push(qa(j));
+  // the change in turn rate between frames, scaled to a 60 fps frame (x hz / 60), split into the shot (contact -> the player can aim)
+  // and the move back to the next address (a critically damped spring: it starts turning at its full acceleration)
+  const stepIn = (a, b) => { let m = 0, at = null; for (let j = Math.max(1, a); j < Math.min(turn.length, b); j++) { const dd = Math.abs(turn[j] - turn[j - 1]) * hz / 60; if (dd > m) { m = dd; at = ms(c0 + 1 + j); } } return [+m.toFixed(1), at]; };
+  const aimJ = aim >= 0 ? aim - (c0 + 1) : turn.length;
+  [out.camTurnStepDps, out.camTurnStepAtMs] = stepIn(1, aimJ); [out.camTurnStepBackDps, out.camTurnStepBackAtMs] = stepIn(aimJ, turn.length);
+  out.camTurnMaxDps = turn.length ? +Math.max(...turn).toFixed(1) : null;
+  let vstep = 0; for (let j = c0 + 2; j <= endT; j++) vstep = Math.max(vstep, Math.abs(camV(j) - camV(j - 1)) * hz / 60);
+  out.camSpeedStepMps = +vstep.toFixed(2);
+  out.contactToAddressMs = aim >= 0 ? ms(aim) : null;
   // sounds against the events
   const bounceF = []; for (let j = c0 + 1; j < F.length; j++) if (F[j].bn > F[j - 1].bn || (F[j].land && !F[j - 1].land)) bounceF.push(j);
   const lands = r.sounds.filter((x) => /^land/.test(x.s));
@@ -296,6 +321,10 @@ function analysePutt(r) {
   s.profile = pts.filter((_, j) => j % Math.max(1, Math.round(r.hz / 10)) === 0).map((f, j) => [+((f.t - tC) / 1000).toFixed(2), +(dist[j * Math.max(1, Math.round(r.hz / 10))] * 3.28084).toFixed(2)]);
   const aim = F.findIndex((f, j) => j > c0 && f.m === 'aim');
   s.restToAimMs = rest >= 0 && aim >= 0 ? +(F[aim].t - F[rest].t).toFixed(1) : null;
+  s.strokeToAimMs = aim >= 0 ? +(F[aim].t - tC).toFixed(1) : null;
+  // round 19: Golf Dreams' camera drops behind the ball at the stroke and rides along with it on longer putts; ours stays at the
+  // address spot and turns to watch. Share of the ball's travel the camera moves along with it, contact -> rest
+  if (rest >= 0) { const c0p = F[c0].c, cr = F[rest].c; s.camTravelShare = D > 0.3 ? +(Math.hypot(cr[0] - c0p[0], cr[2] - c0p[2]) / D).toFixed(2) : null; }
   s.holed = F.some((f) => f.bs === 'holed');
   return s;
 }
@@ -319,9 +348,10 @@ function compare() {
         R.find(ok ? 'info' : 'med', 'feel-' + k, `${k}: ours ${ours}, Golf Dreams ${rf.value} (${rf.source})`, { where: k, ours, ref: rf.value }); continue;
       }
       const diff = ours - rf.value, x = tol > 0 ? Math.abs(diff) / tol : (diff === 0 ? 0 : Infinity);
-      const sev = x <= 1 ? 'info' : x <= 2 ? 'low' : x <= 4 ? 'med' : 'high';
-      rows.push({ key: k, ref: rf.value, tol, ours, diff: +diff.toFixed(2), sev });
-      R.find(sev, 'feel-' + k, `${k}: ours ${ours} ${M[k].unit || ''}, Golf Dreams ${rf.value} ± ${tol} (${rf.source}${rf.note ? '; ' + rf.note : ''}); ${diff > 0 ? '+' : ''}${diff.toFixed(1)}`, { where: k, ours, ref: rf.value, tol, score: x });
+      // round 19: `decision` marks a difference Taylor chose (e.g. round 16.2's continuous camera move): never a bug, shown as info
+      const sev = rf.decision ? 'info' : x <= 1 ? 'info' : x <= 2 ? 'low' : x <= 4 ? 'med' : 'high';
+      rows.push({ key: k, ref: rf.value, tol, ours, diff: +diff.toFixed(2), sev, decision: rf.decision || undefined });
+      R.find(sev, 'feel-' + k, `${k}: ours ${ours} ${M[k].unit || ''}, Golf Dreams ${rf.value} ± ${tol} (${rf.source}${rf.note ? '; ' + rf.note : ''}); ${diff > 0 ? '+' : ''}${diff.toFixed(1)}${rf.decision ? ' — by design: ' + rf.decision : ''}`, { where: k, ours, ref: rf.value, tol, score: x, decision: rf.decision });
     }
   }
   R.metric('compare', rows); R.metric('refFilled', filled); R.metric('refNeeded', needed);
@@ -418,6 +448,9 @@ async function record(base) {
     put('swing.driver.streak', !!(FI.blur && FI.blur.alpha > 0), 'bool', 'FEEL.blur.alpha > 0 (the streak behind the head, round 9)');
     const table = [];
     for (const hz of opt.fps) {
+      // round 19: a fresh page for each frame rate, so the 30 fps pass doesn't inherit the 60 fps pass's state (its saved swings,
+      // clock, hole 2 after the hole-out)
+      if (hz !== opt.fps[0]) { if (g.errs.length) R.error('page: ' + g.errs.slice(0, 5).join(' | ')); await g.close(); g = await K.openGame(o.site, { sim: true }); await g.pg.evaluate(pageLib); }
       await g.pg.evaluate(() => window.__feel.begin());   // hole 1 again (the hole-out below moves on to hole 2)
       // swing table: every club, pull and flick
       for (const [name, ci] of Object.entries(CLUBS)) for (const pull of PULLS) for (const up of FLICKS) {
@@ -456,6 +489,14 @@ async function record(base) {
         put(`camera.${name}.ball_on_screen_pct${sx}`, a.ballOnScreenPct, '%', 'share of in-air frames with the ball inside the view');
         put(`camera.${name}.hold_after_rest_ms${sx}`, a.holdAfterRestMs, 'ms', 'ball at rest -> camera leaves for the next address');
         put(`camera.${name}.rest_to_address_ms${sx}`, a.restToAddressMs, 'ms', 'ball at rest -> address camera settled');
+        put(`camera.${name}.contact_to_address_ms${sx}`, a.contactToAddressMs, 'ms', 'in game, hole 1 tee: contact -> the player can aim the next shot');
+        for (const pc of [25, 50, 75, 100]) put(`camera.${name}.ball_y_${pc}${sx}`, a['ballY' + pc], 'share', `ball on screen at ${pc}% of the hang time: share of the screen height from the top`);
+        put(`camera.${name}.turn_max_dps${sx}`, a.camTurnMaxDps, 'deg/s', 'fastest camera turn, contact -> next address settled');
+        put(`camera.${name}.turn_step_dps${sx}`, a.camTurnStepDps, 'deg/s', 'biggest change in the camera\'s turn rate between two frames (scaled to a 60 fps frame), contact -> the player can aim: a hitch above ~15');
+        put(`camera.${name}.turn_step_back_dps${sx}`, a.camTurnStepBackDps, 'deg/s', 'the same, for the camera\'s move back to the next address');
+        put(`camera.${name}.speed_step_mps${sx}`, a.camSpeedStepMps, 'm/s', 'biggest change in the camera\'s speed between two frames (per 60 fps frame)');
+        if (a.camTurnStepDps > TURN_STEP_MAX) R.find('med', `feel-cam-hitch-${name}-${hz}`, `${name} at ${hz} fps: the camera's turn rate jumps ${a.camTurnStepDps} deg/s in one frame at ${a.camTurnStepAtMs} ms after contact (smooth moves stay under ${TURN_STEP_MAX})`, { where: name });
+        if (a.camTurnStepBackDps > TURN_STEP_MAX) R.find('low', `feel-cam-back-${name}-${hz}`, `${name} at ${hz} fps: the move back to the next address starts turning abruptly (${a.camTurnStepBackDps} deg/s more each frame at ${a.camTurnStepBackAtMs} ms; a spring starts at its full acceleration); Golf Dreams cuts here instead`, { where: name });
         put(`flight.${name}.game_land_ms${sx}`, a.landMs, 'ms', 'in game, hole 1 tee: contact -> landing frame');
         put(`flight.${name}.game_rest_ms${sx}`, a.restMs, 'ms', 'in game: contact -> ball at rest');
         put(`sound.${name}.land_after_bounce_ms${sx}`, a.landSoundAfterBounceMs, 'ms', 'first landing sound relative to the first bounce frame');
@@ -473,6 +514,8 @@ async function record(base) {
         put(`putt.${ft}ft.stroke_ms${sx}`, a.crossToContactMs, 'ms', 'thumb crosses the start line -> putter meets the ball');
         put(`putt.${ft}ft.rest_to_address_ms${sx}`, a.restToAimMs, 'ms', 'ball stops -> next address');
         put(`putt.${ft}ft.game_dist_ft${sx}`, a.distFt, 'ft', 'in game: distance rolled');
+        put(`putt.${ft}ft.stroke_to_address_ms${sx}`, a.strokeToAimMs, 'ms', 'in game: putter meets the ball -> the player can aim again');
+        put(`putt.${ft}ft.cam_travel_share${sx}`, a.camTravelShare, 'share', 'camera travel along with the ball / ball travel, contact -> rest (0: the camera stays where it was)');
       }
       // a short putt straight at the pin that drops, then the hole-to-hole transition (card tapped at once)
       {
@@ -521,6 +564,6 @@ async function record(base) {
   // a readable table of every measurement next to the report
   const L = ['# Feel measurements', '', `Build ${rep.build.hash} (${rep.build.label}). Reference: ${path.relative(K.REPO, opt.ref)} (${cmp.filled.length} filled, ${cmp.needed.length} needed).`, '',
     '| key | ours | unit | Golf Dreams | how |', '|---|---|---|---|---|'];
-  for (const k of Object.keys(M).sort()) { const base = k.replace(/@\d+$/, ''), rf = cmp.ref[base]; L.push(`| ${k} | ${M[k].value} | ${M[k].unit || ''} | ${rf ? (rf.value == null ? 'needed' : rf.value + ' ± ' + rf.tol) : '–'} | ${M[k].how || ''} |`); }
+  for (const k of Object.keys(M).sort()) { const base = k.replace(/@\d+$/, ''), rf = cmp.ref[base]; L.push(`| ${k} | ${M[k].value} | ${M[k].unit || ''} | ${rf ? (rf.value == null ? 'needed' : rf.value + ' ± ' + rf.tol + (rf.decision ? ' (by design)' : '')) : '–'} | ${M[k].how || ''} |`); }
   fs.writeFileSync(path.join(o.out, 'measurements.md'), L.join('\n') + '\n');
 })();

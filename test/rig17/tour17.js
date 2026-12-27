@@ -9,7 +9,7 @@ const boot = require('../rig16/boot');
   const site = path.resolve(process.argv[2] || '.'), course = +(process.argv[3] || 4), holes = +(process.argv[4] || 3);
   const g = boot(site); await new Promise((r) => setTimeout(r, 200));
   const src = fs.readFileSync(boot.KIT, 'utf8').split('\n'), w = g.win; w.__sim = g.sim;
-  vm.runInContext('(' + src.slice(95, 198).join('\n').replace(/^function pageLib\(\) \{/, 'function () {') + ')()', w);
+  vm.runInContext('(' + boot.kitPart('pageLib').replace(/^function pageLib\(\) \{/, 'function () {') + ')()', w);
   const F = w.__feel; F.begin(); const T = w.__tempo, E = T.E, G = T.G;
   const tick = (n) => { for (let i = 0; i < n; i++) { g.sim.t += 1000 / 60; T.tick(1 / 60, false); } };
   const C = E.COURSES[course]; if (C.file) vm.runInContext(fs.readFileSync(path.join(site, C.file), 'utf8'), w);

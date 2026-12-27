@@ -104,4 +104,12 @@ function boot(site, opts = {}) {
 }
 // the test kit's feel tester (test/kit/feel.js, PR #17), whose scripted thumb and analysis the rig reuses
 boot.KIT = process.env.KIT || path.join(__dirname, '../kit/feel.js');
+// round 19: the kit's page library and swing analysis, found by their function names (they were fixed line ranges, 96-198 and
+// 201-279, which broke whenever feel.js changed above them). kitLines(src) gives the same lines as the old src.slice(95, 198)
+boot.kitPart = (which) => {
+  const L = fs.readFileSync(boot.KIT, 'utf8').split('\n');
+  if (which === 'pageLib') { const a = L.findIndex((l) => /^function pageLib\(\) \{/.test(l)); let b = a; while (b < L.length && L[b] !== '}') b++; return L.slice(a, b + 1).join('\n'); }
+  const a = L.findIndex((l) => /^function analyseSwing\(/.test(l)), b = L.findIndex((l) => /^function analysePutt\(/.test(l));
+  return L.slice(a, b).join('\n');
+};
 module.exports = boot;
