@@ -1,8 +1,8 @@
-// G$tick Golf service worker. Build dc2af2da51.
+// G$tick Golf service worker. Build 2becc2eb0e.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
-const CORE = 'gstick-core-dc2af2da51', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
-const FILES = ["./", "./index.html", "./three.min.js", "./manifest.webmanifest", "./augusta.js", "./sounds.js", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./splash/splash-1179x2556.png", "./splash/splash-1206x2622.png", "./splash/splash-1320x2868.png"];
+const CORE = 'gstick-core-2becc2eb0e', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
+const FILES = ["./", "./index.html", "./three.min.js", "./manifest.webmanifest", "./augusta.js", "./sounds.js", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./splash/splash-1179x2556.png", "./splash/splash-1206x2622.png", "./splash/splash-1320x2868.png", "./fonts/dancing-script-700.woff2", "./fonts/pacifico-400.woff2"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('gstick-core-') && k !== CORE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

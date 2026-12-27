@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 16.2)
+# G$tick Golf: engineering handoff (after beta round 16.3, which sits on 16.2)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -340,6 +340,18 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Tests:** `test/r162/puttcard.js SITE` (the cards and a "plays"-paced putt in the real game, with spin and blur per frame).
 - **Open:** the "Plays" number ignores break, so a big breaking putt plays a little long; sand still stops the ball dead (no splash-out roll); camera ramp and blur amounts are untested on a phone.
 
+## Round 16.3 (The Rack shop and bag, golf balls; read before touching the shop, the bag, balls or club pictures)
+
+- **Shop and bag screens** are drawn like the clubhouse menu: CSS under `.rk` in `game.src.html` (wood head `.rk-head`, green body `.rk-body`, cards `.rk-card`, bars `.rk-bars`, case `.rk-case`, Buy bar `.rk-buybar`, range `.rk-range` / `.rk-row` / `.rk-fly`). Markup ids kept from round 14 (`shopCats`, `shopMakers`, `shopList`, `bagList`, `lockerList`, `bSpeed`, `bFlex` ...); new: `sBack`, `sSign`, `sCase`, `sBody`, `shopBrowse`, `shopClub`, `bBack`, `bSign`, `bCase`, `bagMain`, `bagClub`, `bSpeedRow`, `bBall`, `bBoards`, `bLines`.
+- **State:** `SH` { cat ('all' or a SHOP_CATS key, 'BL' = balls), maker, era, open (head id, or 'ball:<id>'), tab ('stats' / 'build'), alt (the other view), from ('bag' to go back there), scroll }; `BG` { open (slot), alt }. `renderShop` draws the list or `renderShopClub` / `renderBallPage`; `renderBag` the range or `renderBagClub`.
+- **Bars:** `statsFor(h, build)` returns [label, 0..1] with round 15's formulas (owned clubs keep their wedge grind); `barsHTML(stats, mine, mini)` draws them, `mine` putting a mark over each bar. `ballStats(ball)`.
+- **Pictures:** `clubShot(spec, view, size, ink)`: `ink` px draws a dark outline (16 offset copies, source-in). `picNow` caches by build, view and size; `lazyPic` draws when an `<img>` nears the screen (IntersectionObserver, about 10 ms of work a frame); `picReset` on every redraw. `picPx(css)` = css × devicePixelRatio (max 3, max 960 px).
+- **Balls (`bag.js`):** `BALLS` (id, name, maker, coins, tag, look, blurb, fx { carryMul, spinMul, devMul, puttDevMul }), `BALL`, `ballOf(eq)` (default the Range Ball), `ownsBall`, `buyBall(save, id)`, `useBall(eq, id)`, `withBall(fx, ball)`. `bagSpec(eq)` applies the ball to every club; `snapshot` keeps `ball`; `bagKeyOf` includes it. Save: `eq.ball`, `eq.balls` (owned ids); old saves have neither (the Range Ball). Taylor: balls have only a little stat; keep effects under 2% carry, 6% spin, 5% dispersion and 5% putts.
+- **Ball print:** `ballFace(g, look)` draws what's printed on a ball in face units, shared by the shop picture and the ball in play: `label` in `ff`/`fw`/`fs`/`big`, `sub` (a second line, e.g. Pro V1), `arc` (name arched over the number, `arcText`), `mark: 'b'` (a drawn sharp B, `sharpB`), `lines` (putting lines either side of the name), `track` (three short lines), `flag` (`usFlag`). Never a maker's wordmark or logo. Two free fonts (Dancing Script, Pacifico; OFL) live in `fonts/`, are precached by `sw.js` (build.py lists `fonts/`), and `ballFonts()` loads them and redraws the ball pictures and texture once they arrive.
+- **Ball in play:** `ballTexFor(look)` draws the dimples and the print twice round the ball; `setBallLook(ball)` swaps `matBall.map` (from `applyBag` and at boot). `ballPic(ball, px)` is the flat 2D drawing for the shop and bag. `__tempo.ballPic`, `setBallLook`, `matBall`.
+- **Opaque screens:** `menuCovers()` now also covers the shop and bag, so the course isn't drawn behind them.
+- **Tests:** `test/shop16_3.js` (plain Node). `test/jsdom14.js` needs jsdom 24 and canvas 3 (`npm i --legacy-peer-deps jsdom@24 canvas`, then `NODE_MODS=`).
+
 ## Known gaps and next candidates
 
 - **`augusta.js` and `sounds.js` are served cache-first under fixed names.** If either is regenerated in a new format, rename it: the first load after an update can pair the new page with the old file. (`courses/` files don't have this problem: they're versioned.)
@@ -347,7 +359,7 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Old Course St Andrews and Torrey sea lines** are straight lines read off the survey; the shore beyond the survey is approximate.
 - **Stale tests:** `fan5`, `rough2`, `ui5`, `ring7`, `sounds`, `bend5`, `drift5`, `clubspring5` and `round4` test removed or changed things (see the round 8 report, section 7).
 
-- **Round 15 open items:** most head and grip colours are estimates; irons differ mostly from behind; the shop's first club picture makes a second small WebGL canvas (time it on a phone); pull / fade rates need a real shot log; sponsors, balls, fittings beyond putters, speed training, last-season and used racks are later rounds.
+- **Round 15 open items:** most head and grip colours are estimates; irons differ mostly from behind; the shop's first club picture makes a second small WebGL canvas (time it on a phone); pull / fade rates need a real shot log; sponsors, ball deals and lost-ball costs, fittings beyond putters, speed training, last-season and used racks are later rounds.
 - **Real-hardware feel is unverified.** Every check runs headless in SwiftShader. The iPhone try-list in the latest report is the way in.
 - **Close preset framing:** in Close the whole club is on screen for only 26–40% of downswing frames for every club (no target in round 7). The 7-iron in High stays at 75–76%.
 - **Green tint at tintH 0.10:** small dips away from the pin now read as darker patches; raise `FEEL.green.tintH` toward 0.15 for broader, softer shading (0.15 measured 1.9–2.2× round 6's spread, short of the 2.5× target).
