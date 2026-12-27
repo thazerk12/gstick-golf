@@ -11,7 +11,7 @@
     return {
       coins: 0, upg: { power: 0, control: 0, spin: 0 }, events: {}, daily: {},
       stats: { rounds: 0, hio: 0, eagles: 0, birdies: 0, longest: 0 },
-      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: true }, round: null, seenHow: false,
+      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam' }, round: null, seenHow: false,
       crowdSeen: [],   // round 17: the last 120 patron lines shown, skipped next round
       eq: null,   // round 14: the bag (bag.js); migratedV2 is set once the old upgrades have become coins
     };
@@ -4913,7 +4913,7 @@
     const UA = CROWD_U.uAim.value; UA.w = clamp(UA.w + (atRest ? dt / 0.8 : -dt / 0.5), 0, 1); UA.x = G.ball.x; UA.y = G.ball.z; UA.z = 40;
     stepWalkers(dt);
     const tracking = m === 'flight' || (m === 'settle' && G.timer > 0.6);
-    CR.ballW = clamp(CR.ballW + (tracking ? dt / 0.3 : -dt / 0.8), 0, 1);
+    if (!G.crowdCam) CR.ballW = clamp(CR.ballW + (tracking ? dt / 0.3 : -dt / 0.8), 0, 1);   // round 17.2: held while the crowd cam looks
     const bv = CROWD_U.uBall.value; bv.set(G.ip.x != null ? ballMesh.position.x : G.ball.x, ballMesh.position.y, ballMesh.position.z, CR.ballW);
     for (let i = CR.chain.length - 1; i >= 0; i--) { const c = CR.chain[i]; if (G.time >= c.at) { CR.chain.splice(i, 1); crowdReact(c.clip, c.x, c.z, c.opt); } }
     if (atRest) crowdClear();
@@ -5007,7 +5007,9 @@
       }
       return null;
     }
-    function on() { return !!bank && save.settings.chatter !== false && CR.drawN > 0; }
+    // round 17.2: Patron chatter is 'cam' (the crowd cam: a quick cut to the patron who speaks), 'bubbles' (round 17's) or 'off'
+    function mode() { const c = save.settings.chatter; return c === false || c === 'off' ? 'off' : c === 'bubbles' ? 'bubbles' : 'cam'; }
+    function on() { return !!bank && mode() !== 'off' && CR.drawN > 0; }
     // offer a moment: key from the stroke's priority list, then the chance, budget and spacing rules decide
     function offer(key, opt) {
       if (!key || !on()) return false;
@@ -5015,6 +5017,8 @@
       if (o.force) { const line = pick(key, true); if (line) queue.push({ at: G.time + (o.delay || 0), line, key, big: true, two: o.two }); return !!line; }   // tests
       if (st.count >= st.per && !big) return false;
       if (st.holeN >= 2 + (big ? 1 : 0)) return false;
+      // the crowd cam cuts only after a shot (never in the flyover or at address), at most once a hole but for a big moment
+      if (mode() === 'cam' && (key === 'intro' || key === 'idle' || (st.camN >= 1 && !big))) return false;
       if (!big && G.time - st.lastT < 12) return false;
       if (!big && o.stroke && st.lastStroke === st.stroke - 1) return false;
       let ch = (o.first ? P.first_hole_intro : P[key]) || 0;
@@ -5022,7 +5026,7 @@
       if (!big && o.callout) ch *= 0.6;
       if (Math.random() >= ch) return false;
       const line = pick(key, big); if (!line) return false;
-      queue.push({ at: G.time + (o.delay != null ? o.delay : 0.4), line, key, big, two: (key === 'hio' || key === 'eagle') });
+      queue.push({ at: G.time + (mode() === 'cam' ? Math.min(o.delay != null ? o.delay : 0.4, o.holed ? 1.0 : 0.6) : (o.delay != null ? o.delay : 0.4)), line, key, big, two: (key === 'hio' || key === 'eagle') });
       return true;
     }
     // stroke keys (pacing.json which_key), read once the ball settles
@@ -5067,12 +5071,12 @@
       if (score !== 1 && rel <= -2) k = 'eagle';
       else if (k === 'putt_made' && rel === -1) k = 'birdie';
       else if (k === 'putt_made' && rel >= 2) k = 'double';
-      if (offer(k, { stroke: true, delay: 0.7 })) { st.lastStroke = st.stroke; return; }
-      if ((rel === 0 || rel === 1) && st.lastStroke !== st.stroke - 1) { if (offer(rel === 0 ? 'par' : 'bogey', { delay: 0.9 })) st.lastStroke = st.stroke; }
+      if (offer(k, { stroke: true, delay: 0.7, holed: true })) { st.lastStroke = st.stroke; return; }
+      if ((rel === 0 || rel === 1) && st.lastStroke !== st.stroke - 1) { if (offer(rel === 0 ? 'par' : 'bogey', { delay: 0.9, holed: true })) st.lastStroke = st.stroke; }
     }
     function holeStart() {
       if (G.holeIdx === 0 || !st.roundKey || st.roundKey !== (G.def && G.def.seed)) { st = Object.assign({}, S0, { shown: new Set(), roundKey: G.def && G.def.seed }); st.per = Math.ceil((G.round ? G.round.holes.length : 6) * 0.9); }
-      st.holeN = 0; st.idleDone = false; st.introDone = false; st.aimT = 0; queue.length = 0; cur.length = 0;
+      st.holeN = 0; st.camN = 0; st.idleDone = false; st.introDone = false; st.aimT = 0; queue.length = 0; cur.length = 0; camEnd();
     }
     function remember(t) { const a = save.crowdSeen || (save.crowdSeen = []); a.push(t); if (a.length > 120) a.splice(0, a.length - 120); }
     // who speaks: a visible patron's head inside the safe band, clear of the ball and the distance label, nearest first
@@ -5083,7 +5087,7 @@
     }
     const _h = new V3();
     function headAt(p) { _h.set(p.x, p.y + 1.78 * p.h, p.z).project(camera); return _h.z < 1 && _h.z > -1 ? [(_h.x * 0.5 + 0.5) * VW, (0.5 - _h.y * 0.5) * VH] : null; }
-    function fits(hx, hy, w, h, avoid) {
+    function fits(hx, hy, w, h, avoid, cam) {
       const top = bandTop(), bot = VH - safeBottom() - 90;
       if (hx < 12 || hx > VW - 12 || hy > bot || hy < 0) return null;
       const bx = clamp(hx - w / 2, 12, VW - 12 - w);
@@ -5091,9 +5095,9 @@
       // longer tail up to the head (at most 150 px)
       let by = hy - 8 - h, below = false;
       if (by < top) { by = Math.max(top, hy + 8); below = true; if (by - hy > 150 || by + h > bot) return null; }
-      const bs = ballScreen(); if (bs && Math.hypot(bs[0] - hx, bs[1] - hy) < 60) return null;
+      const bs = cam ? null : ballScreen(); if (bs && Math.hypot(bs[0] - hx, bs[1] - hy) < 60) return null;
       if (bs && bs[0] > bx - 30 && bs[0] < bx + w + 30 && bs[1] > by - 30 && bs[1] < hy + 30) return null;
-      const dl = G.distLabel; if (dl && dl.x != null && Math.abs(dl.x - hx) < w / 2 + 50 && Math.abs(dl.y - (by + h / 2)) < h / 2 + 30) return null;
+      const dl = cam ? null : G.distLabel; if (dl && dl.x != null && Math.abs(dl.x - hx) < w / 2 + 50 && Math.abs(dl.y - (by + h / 2)) < h / 2 + 30) return null;
       for (const a of avoid) if (bx < a.x + a.w + 6 && bx + w + 6 > a.x && by < a.y + a.h + 6 && by + h + 6 > a.y) return null;
       return { x: bx, y: by, below };
     }
@@ -5105,7 +5109,7 @@
       const L = lines.slice(0, 2), w = Math.min(168, Math.ceil(Math.max(...L.map((t) => fx.measureText(t).width))) + 18), h = L.length * 16 + 12;
       return { lines: L, w, h };
     }
-    function speak(q) {
+    function speak(q, only) {
       if (G.mode === 'swing' || G.paused || G.mode === 'card' || G.mode === 'menu' || !CR.drawN) return false;
       if (st.shown.has(txt(q.line))) { q.line = pick(q.key, q.big); if (!q.line) return false; }   // picked earlier, shown since
       why.head = 0; why.fit = 0; why.tries = (why.tries || 0) + 1;
@@ -5113,13 +5117,14 @@
       const lay = layout(txt(q.line)), avoid = cur.map((c) => c.box).filter(Boolean), c = camera.position, cand = [];
       const half = q.second && cur.length ? (cur[cur.length - 1].hx < VW / 2 ? 1 : -1) : 0;
       for (let i = 0; i < CR.drawN; i++) {
-        if (CR.fixed.has(i)) continue;
-        const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > 4900 || d < 9) continue;
+        if (CR.fixed.has(i) || (only != null && i !== only)) continue;
+        const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > 4900 || (d < 9 && only == null)) continue;
         const hp = headAt(p); if (!hp) { why.head++; continue; }
         if (half && (hp[0] - VW / 2) * half < 0) continue;
-        const f = fits(hp[0], hp[1], lay.w, lay.h, avoid); if (!f) { why.fit++; why.last = hp.map(Math.round); continue; }
+        const f = fits(hp[0], hp[1], lay.w, lay.h, avoid, !!G.crowdCam); if (!f) { why.fit++; why.last = hp.map(Math.round); continue; }
         cand.push([d, i, hp, f]);
       }
+      if (!cand.length && only != null) return false;
       if (!cand.length) {
         // the hole-out camera looks down at the cup with the gallery out of frame: a voice from the gallery, at the screen's
         // side toward the nearest patron, its tail pointing off the edge (only for the hole's own moments, never at address)
@@ -5143,14 +5148,52 @@
       return true;
     }
     function step() {
-      if (!on()) { cur.length = 0; queue.length = 0; return; }
-      for (let k = queue.length - 1; k >= 0; k--) { const q = queue[k]; if (G.time >= q.at) { queue.splice(k, 1); if (q.line) speak(q); } }
+      if (!on()) { cur.length = 0; queue.length = 0; if (G.crowdCam) camEnd(); return; }
+      const cm = mode() === 'cam';
+      for (let k = queue.length - 1; k >= 0; k--) {
+        const q = queue[k]; if (G.time < q.at) continue;
+        if (cm && !q.second && !G.crowdCam) { if (G.mode === 'settle' || G.mode === 'holed') { if (q.line && !camStart(q)) speak(q); } queue.splice(k, 1); continue; }   // speak(q): no clear patron to cut to
+        if (cm && !q.second && G.crowdCam) continue;   // one cut at a time
+        queue.splice(k, 1); if (q.line) speak(q);
+      }
+      if (G.crowdCam) camStep();
       // intro: during the hole flyover, after the HOLE banner
       if (G.mode === 'intro' && !st.introDone && G.timer > 2.2) { st.introDone = true; offer('intro', { first: G.holeIdx === 0, delay: 0 }); }
       // idle: sitting at address, no touch for 6 s, 25 s since the last bubble, once a hole
       if (G.mode === 'aim' && !G.press && !G.aimDrag) { st.aimT = (st.aimT || 0) + G.lastDt; if (!st.idleDone && st.aimT > 6 && G.time - st.lastT > 25) { st.idleDone = true; offer('idle', { delay: 0 }); } }
       else st.aimT = 0;
     }
+    // ---- round 17.2: the crowd cam. A cut to a patron near the action (the ball after a shot, the cup at a hole-out), the
+    // bubble by their head, then a cut back; the settle or hole-out timer waits meanwhile. A tap skips it
+    function camStart(q) {
+      const h = G.hole, b = G.ball, spot = G.mode === 'holed' ? h.pin : b, c = [];
+      for (let i = 0; i < CR.drawN; i++) { const p = CR.list[i]; if (p.walk || CR.fixed.has(i)) continue; const d = Math.hypot(p.x - spot.x, p.z - spot.z); if (d < 60) c.push([d, i]); }
+      c.sort((a, b2) => a[0] - b2[0]);
+      for (const [, i] of c.slice(0, 14).sort(() => Math.random() - 0.5)) {
+        const p = CR.list[i], yaw = p.yaw + (p.soc || 0) * (1 - CR.ballW), fx2 = Math.sin(yaw), fz2 = Math.cos(yaw), rx = fz2, rz = -fx2;
+        const D = 4.3, cx = p.x + fx2 * D + rx * 0.9, cz = p.z + fz2 * D + rz * 0.9;
+        // a clear view: nobody within 0.6 m of the line from the camera to them, and the camera on open ground
+        let clear = h.surface(cx, cz) !== S.WATER;
+        for (let j = 0; clear && j < CR.drawN; j++) { if (j === i) continue; const o = CR.list[j], ox = o.x - cx, oz = o.z - cz, L2 = (p.x - cx) ** 2 + (p.z - cz) ** 2; if (ox * ox + oz * oz < 1.4) { clear = false; break; } if (ox * ox + oz * oz > L2 + 4) continue; const t = clamp((ox * (p.x - cx) + oz * (p.z - cz)) / L2, 0, 1); if (Math.hypot(ox - (p.x - cx) * t, oz - (p.z - cz) * t) < 0.6) clear = false; }
+        for (const t of h.treesNear(cx, cz)) if (Math.hypot(t.x - cx, t.z - cz) < (t.trunkR || 0.3) + 0.8) clear = false;
+        if (!clear) continue;
+        const gy = Math.max(h.height(cx, cz), p.y);
+        G.freeCam = { pos: new V3(cx, gy + 1.75, cz), look: new V3(p.x - rx * 0.2, p.y + 1.25 * p.h, p.z - rz * 0.2) };
+        G.crowdCam = { i, q, t0: G.time, talk: false };
+        CR.nearT = -1; CR.nearPos.set(1e9, 0, 0); st.camN = (st.camN || 0) + 1;
+        showHUD(false);   // the shot label and the hole banner stay up over the cut
+        return true;
+      }
+      return false;
+    }
+    function camStep() {
+      const cc = G.crowdCam;
+      if (!cc.talk && G.time - cc.t0 > 0.06) { cc.talk = true; if (!speak(cc.q, cc.i)) { camEnd(); return; } }
+      if (cc.talk && !cur.length && !queue.some((q) => q.second)) camEnd();
+      else if (G.time - cc.t0 > 6) camEnd();
+    }
+    function camEnd() { if (!G.crowdCam) return; G.crowdCam = null; G.freeCam = null; cur.length = 0; queue.length = 0; CR.nearT = -1; CR.nearPos.set(1e9, 0, 0); if (G.mode === 'settle' || G.mode === 'holed') showHUD(true); }
+    function skip() { for (const c of cur) if (!c.out) c.out = G.time; camEnd(); }
     function swingStart() { for (const c of cur) if (!c.out) c.out = G.time - 0.1; queue.length = 0; }
     function draw() {
       if (!cur.length) return;
@@ -5161,7 +5204,7 @@
         if (!c.out && age > c.dur) c.out = G.time;
         const hp = c.edge ? null : headAt(p);
         if (c.edge) { /* a voice from the gallery: the box stays put */ }
-        else if (hp && !c.out) { const f = fits(hp[0], hp[1], c.lay.w, c.lay.h, cur.filter((o) => o !== c).map((o) => o.box)); if (!f) c.out = G.time; else { c.box.x = f.x; c.box.y = f.y; c.below = f.below; c.hx = hp[0]; c.hy = hp[1]; } }
+        else if (hp && !c.out) { const f = fits(hp[0], hp[1], c.lay.w, c.lay.h, cur.filter((o) => o !== c).map((o) => o.box), !!G.crowdCam); if (!f) c.out = G.time; else { c.box.x = f.x; c.box.y = f.y; c.below = f.below; c.hx = hp[0]; c.hy = hp[1]; } }
         else if (!hp && !c.out) c.out = G.time;
         const fin = clamp(age / 0.12, 0, 1), fo = c.out ? 1 - clamp((G.time - c.out) / 0.2, 0, 1) : 1;
         if (fo <= 0) { cur.splice(k, 1); continue; }
@@ -5184,7 +5227,7 @@
         fx.restore();
       }
     }
-    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, state: () => ({ count: st.count, per: st.per, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box })), queue: queue.length }), strokeKey, pick, layers, why };
+    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, camEnd, mode, state: () => ({ count: st.count, per: st.per, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box })), queue: queue.length }), strokeKey, pick, layers, why };
   })();
   function safeTop() { const k = VW + 'x' + VH; if (k !== stKey) { stKey = k; stVal = parseFloat(getComputedStyle($('safeProbe')).paddingTop) || 0; } return stVal; }
   let stKey = '', stVal = 0;
@@ -5305,7 +5348,7 @@
       }
       case 'settle': {
         flightCam(); easeCam();
-        G.timer -= dt;
+        if (!G.crowdCam) G.timer -= dt;   // round 17.2: the crowd cam holds the settle
         if (G.timer <= 0) nextShot();
         break;
       }
@@ -5314,7 +5357,7 @@
         const p = h.pin;
         cam.tPos.set(p.x + Math.sin(G.orbit) * 2.6, p.y + 1.05, p.z + Math.cos(G.orbit) * 2.6);
         cam.tLook.set(p.x, p.y + 0.05, p.z); cam.k = 2.2;
-        G.timer -= dt;
+        if (!G.crowdCam) G.timer -= dt;
         if (G.timer <= 0) { G.mode = 'card'; showCard(); }
         break;
       }
@@ -5362,6 +5405,7 @@
   function onDown(e) {
     Snd.init();
     if (G.paused || e.button > 0) return;
+    if (G.crowdCam) { Bub.skip(); return; }   // round 17.2: a tap skips the crowd cam
     if (G.mode === 'intro') { G.timer = 3.6; return; }
     if (G.mode === 'impact') return;
     if (G.mode === 'flight') { G.ff = true; return; }
@@ -5766,6 +5810,7 @@
   function drawFX(dt) {
     fx.clearRect(0, 0, VW, VH);
     if (G.paused || !G.hole) return;
+    if (G.crowdCam) { Bub.draw(); return; }   // round 17.2: the crowd cam shows only the patron's bubble
     drawPinMarker();
     const L = swingLen();
     drawFan(dt, L);
@@ -6015,7 +6060,7 @@
   })();
 
   function goMenu() {
-    G.paused = false;
+    G.paused = false; if (G.crowdCam) Bub.camEnd();
     if (!G.hole || !G.round) { G.hole = E.buildHole(E.makeRound('showcase', 2, 0).holes[0]); buildWorld(G.hole); }
     G.mode = 'menu'; showHUD(false);
     tracer.begin(); tracer.end();
@@ -6794,7 +6839,7 @@
     if (k === 'guide') save.settings.guide = !save.settings.guide;
     if (k === 'perf') { save.settings.perf = !save.settings.perf; setPerf(save.settings.perf); }
     if (k === 'crowd') { const o = ['full', 'light', 'off'], c = o.indexOf(save.settings.crowd); save.settings.crowd = o[(c + 1 + o.length) % o.length]; if (G.hole && world.group) { if (CR.far || save.settings.crowd !== 'off') crowdRebuild(); } }   // round 17
-    if (k === 'chatter') save.settings.chatter = save.settings.chatter === false;
+    if (k === 'chatter') { const o = ['cam', 'bubbles', 'off'], c = Bub.mode(); save.settings.chatter = o[(o.indexOf(c) + 1) % 3]; if (save.settings.chatter === 'off') Bub.camEnd(); }   // round 17.2: Crowd cam / Bubbles / Off
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
   $('tSound').addEventListener('click', () => toggleSetting('sound'));
@@ -6815,7 +6860,7 @@
     $('pGuideV').textContent = save.settings.guide ? 'On' : 'Off';
     $('pPerfV').textContent = save.settings.perf ? 'On' : 'Off';
     $('pCrowdV').textContent = { full: 'Full', light: 'Light', off: 'Off' }[save.settings.crowd] || 'Full';   // round 17
-    $('pChatV').textContent = save.settings.chatter === false ? 'Off' : 'On';
+    $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
     sizeInfoDirty();
   }
   function pause() {
