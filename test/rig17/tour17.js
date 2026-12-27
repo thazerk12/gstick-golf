@@ -35,7 +35,7 @@ const boot = require('../rig16/boot');
   s.settings.crowd = 'light'; T.CR && T.crowdSizeFor; T.startRound(T.defFor('tour', ev)); tick(5); chk.light = T.crowd().drawn;
   s.settings.crowd = 'off'; T.startRound(T.defFor('tour', ev)); tick(5); chk.off = T.crowd().drawn;
   s.settings.crowd = 'full'; T.startRound(T.defFor('tour', ev)); tick(5); chk.full = T.crowd().drawn;
-  s.settings.chatter = false; chk.chatOff = T.Bub.offer('eagle', {}) === false; s.settings.chatter = true;
+  s.settings.chatter = 'off'; chk.chatOff = T.Bub.offer('eagle', {}) === false; s.settings.chatter = 'cam';
   T.startRound(T.defFor('quick')); tick(5); chk.quick = T.crowd().drawn;
   console.log('settings', JSON.stringify(chk));
   console.log('errors', errs.length, JSON.stringify([...new Set(errs)].slice(0, 4)));

@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 17.1)
+# G$tick Golf: engineering handoff (after beta round 17.2)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -393,3 +393,10 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Placement:** groups of 1-4 (`group`), front rope row singles and pairs half turned (socK 0.55), others back to ~6.6 m; chairs behind greens (`GEO.chair`, galleries of 100+, Augusta 22% of the green zone, else 10%); the gallery path (one side, rope line + 6.5 m, runs of rough 24 m+) painted in `paintCourse` from `CR.paths`; walkers (8%, max 40, part of the size) stepped in `stepWalkers` (matrices on the CPU, near slots via `CR.nearSlot`, hidden in the camera's line at address).
 - **Test:** `test/rig17/look171.js SITE OUT [keys]` for pictures.
 
+
+## Round 17.2 (the crowd cam)
+
+- **Setting:** `save.settings.chatter` is `'cam'` (default) | `'bubbles'` | `'off'`; `Bub.mode()` maps old `true`/`false`. Pause `pChat` cycles them.
+- **Flow:** in cam mode `offer` drops intro/idle and allows one cut a hole (`st.camN`) plus big moments; queued lines fire at most 0.6 s after a shot ends (1.0 s at a hole-out, `o.holed`). `Bub.step` calls `camStart(q)` in `settle`/`holed`: picks among the 14 nearest non-walkers to the ball (pin at a hole-out) within 60 m, needs a clear line (nobody within 0.6 m of it, nobody within 1.2 m of the camera, no trunk within 0.8 m, not water), sets `G.freeCam` 4.3 m in front of them at 1.75 m and `G.crowdCam`; `camStep` speaks with that index (`speak(q, only)`, `fits(..., cam)` ignores the ball and distance label), ends when the bubbles (and the eagle/ace second line) are gone, 6 s max. Falls back to a round 17 bubble if no one fits.
+- **While cutting:** the settle/holed timers wait, `CR.ballW` is held, the HUD hides (toast and banner stay), `drawFX` draws only bubbles, a tap calls `Bub.skip()`. `camEnd` on hole start, menu and chatter Off.
+- **Test:** `test/rig17/cam172.js SITE OUT [keys]` (pictures plus checks).
