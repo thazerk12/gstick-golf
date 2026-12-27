@@ -980,6 +980,8 @@
     // could neither stop nor roll: friction zeroed it each step, the slope nudged it again, and it crept a few cm for up to the 40 s
     // time-out with the camera waiting (13 of 30,000 bot putts; 67 over 20 s)
     if (sp < 0.05 && gmag < rollC) {
+      // round 19: a ball that stops with its centre over the cup drops in (it stopped on top of the hole 60 times in 295,000 bot shots)
+      { const cx = this.x - hole.pin.x, cz = this.z - hole.pin.z; if (cx * cx + cz * cz < CUP_R * CUP_R) { this.holeOut(hole, ev); return; } }
       this.vx = this.vy = this.vz = 0; this.state = 'rest';
       this.y = hole.height(this.x, this.z) + BALL_R;
       ev.push({ type: 'rest' }); return;
