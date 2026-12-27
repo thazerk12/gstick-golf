@@ -242,7 +242,57 @@
     return { ld, ctp };
   }
 
-  const api = { STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+  /* ---------- sponsors (Taylor, Dec 27: the sponsor letters "really make it feel like a campaign") ----------
+     One club deal at a time. An offer comes as a letter after an event that earns the next tier, from the club maker you carry
+     most (the kids set: any of the four). The deal pays a signing check, a check every event you play with enough of its clubs in
+     your bag, bonuses for a top 10 and a win, and takes money off that maker's clubs in the shop. Dollars, sized against the tour's
+     checks (IMMERSION-IDEAS.md 1). */
+  const BRANDS = ['titleist', 'ping', 'taylormade', 'callaway'];
+  const BRAND_NAME = { titleist: 'Titleist', ping: 'PING', taylormade: 'TaylorMade', callaway: 'Callaway', home: 'the pro shop' };
+  const TIERS = [
+    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 10, disc: 0.10, home: true },
+    { id: 'ambassador', name: 'Brand ambassador', req: 3, sign: 150, per: 20, disc: 0.20 },
+    { id: 'staff', name: 'Staff player', req: 8, sign: 500, per: 50, disc: 0.35 },
+    { id: 'tour', name: 'Tour staff', req: 11, sign: 1000, per: 100, disc: 0.50 },
+    { id: 'fullbag', name: 'Full bag', req: 12, sign: 2000, per: 150, disc: 1.0 },
+  ];
+  // the tier an event result earns (-1: none)
+  function tierEarned(i, res) {
+    const S = STOPS[i]; let t = -1;
+    if (S.level === 'local' && res.pos && res.pos <= 3) t = 0;
+    if (i >= 3 && res.passed) t = Math.max(t, 1);
+    if (S.level === 'dev' && res.pos && res.pos <= 5) t = Math.max(t, 2);
+    if (i >= 7 && res.won) t = Math.max(t, 3);
+    if ((S.level === 'major' || S.level === 'masters') && res.won) t = 4;
+    return t;
+  }
+  // after an event: a letter if it earned a better deal than you have (or one you turned down). bagMakers: { maker: clubs in bag }
+  function offer(c, i, res, bagMakers, seed) {
+    const t = tierEarned(i, res), cur = c.sponsor ? c.sponsor.tier : -1;
+    if (t <= cur || (c.declined && c.declined >= t)) return null;
+    let brand = 'home';
+    if (!TIERS[t].home) {
+      const r = rng('brand:' + seed), mk = BRANDS.slice().sort((a, b) => ((bagMakers[b] || 0) - (bagMakers[a] || 0)) || (r() - 0.5));
+      brand = c.sponsor && c.sponsor.brand !== 'home' ? c.sponsor.brand : mk[0];
+    }
+    return { tier: t, brand, stop: i };
+  }
+  function accept(c, o) { c.sponsor = { tier: o.tier, brand: o.brand, since: o.stop, events: 0, earned: 0 }; delete c.declined; c.letter = null; return TIERS[o.tier].sign; }
+  function decline(c, o) { c.declined = o.tier; c.letter = null; }
+  // the sponsor's pay for a finished event: the check for playing (with enough of its clubs) and bonuses. Returns { pay, lines, ok }
+  function sponsorPay(c, res, brandClubs) {
+    const sp = c.sponsor; if (!sp) return { pay: 0, lines: [], ok: true };
+    const T = TIERS[sp.tier], ok = T.home || brandClubs >= T.req, lines = [];
+    if (!ok) return { pay: 0, lines: [['No sponsor check: ' + brandClubs + ' of ' + T.req + ' ' + BRAND_NAME[sp.brand] + ' clubs in your bag', 0]], ok };
+    let pay = T.per; lines.push([BRAND_NAME[sp.brand] + ' check', T.per]);
+    if (res.won) { pay += T.per * 3; lines.push(['Sponsor win bonus', T.per * 3]); }
+    else if (res.pos && res.pos <= 10) { pay += T.per; lines.push(['Sponsor top 10 bonus', T.per]); }
+    sp.events++; sp.earned += pay;
+    return { pay, lines, ok };
+  }
+  const discount = (c) => (c.sponsor && !TIERS[c.sponsor.tier].home ? { [c.sponsor.brand]: TIERS[c.sponsor.tier].disc } : c.sponsor ? { all: TIERS[0].disc } : {});
+
+  const api = { BRANDS, BRAND_NAME, TIERS, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -495,6 +495,9 @@
     if (!todo.length) return { slots: todo, price: 0, extra: 0 };
     let price = priceFor(h, todo);
     if (eq.freeAddon && isKidsAddon(h) && todo.length === 1) price = 0;
+    // career round: a sponsor's discount on its maker's clubs (eq.disc, set by the game from the deal; 'all': the home pro shop's)
+    const dsc = eq.disc ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0;
+    if (dsc && h.maker !== 'uskids') price = Math.round(price * (1 - dsc));
     const b = build || {};
     const extra = todo.length * (shaftPrice(h, b.shaft) + (b.gr && b.gr !== 'stock-swing' && b.gr !== 'stock-putter' ? gripPrice(b.gr) : 0) + finishPrice(h, b.fin));
     return { slots: todo, price: price + extra, extra };
