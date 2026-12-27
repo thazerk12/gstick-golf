@@ -32,6 +32,7 @@ const REST_DY = 0.03;           // a ball at rest more than 3 cm off its ground 
 const DROP_FAR = 45;            // a water drop more than 45 m from where the ball went in
 const SEEDS = +(o.extra[o.extra.indexOf('--seeds') + 1]) || (o.quick ? 1 : 3);
 const scale = o.quick ? 0.2 : 1;
+const TRACE = !!process.env.BOTS_TRACE, ONLY_HOLES = process.env.BOTS_HOLES ? process.env.BOTS_HOLES.split(',').map(Number) : null, ONLY_PLAYERS = process.env.BOTS_PLAYERS ? process.env.BOTS_PLAYERS.split(',') : null;   // debugging: print picked-up plays; only these holes / players
 
 if (o.extra.includes('--merge')) { merge(o.extra[o.extra.indexOf('--merge') + 1].split(',')); process.exit(0); }
 
@@ -131,14 +132,15 @@ function spotChecks(h, x, z, kind, P, ctx, blds, entry) {
   if (entry) {
     const d = Math.hypot(x - entry.x, z - entry.z); if (d > DROP_FAR) P('drop-far', 'med', 'The drop is ' + Math.round(d) + ' m from where the ball went in.', Object.assign({ x: K.r1(x), z: K.r1(z), d: Math.round(d) }, ctx));
     const dp = Math.hypot(x - h.pin.x, z - h.pin.z), de = Math.hypot(entry.sx - h.pin.x, entry.sz - h.pin.z);
-    if (dp > de + 30) P('drop-behind', 'low', 'The drop is ' + Math.round(dp - de) + ' m further from the pin than the shot that found the water.', ctx);
+    if (dp > de + 30 && !entry.trouble) P('drop-behind', 'low', 'The drop is ' + Math.round(dp - de) + ' m further from the pin than the shot that found the water.', ctx);
   }
 }
 
 // a player plays a hole; returns { strokes, capped, penalties, trees, shots }
 function playHole(h, pl, rnd, P, where, blds) {
   const g = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
-  const b = new E.Ball(); b.place(h, 0, 0.6); let lie = S.TEE, n = 0, pen = 0, trees = 0, shots = 0, water = 0, ob = 0;
+  const b = new E.Ball(); b.place(h, 0, 0.6); let lie = S.TEE, n = 0, pen = 0, trees = 0, shots = 0, water = 0, ob = 0; playHole.pit = null;
+  const tr = TRACE ? [] : null, done = (r) => { if (tr && r.capped) console.log(where, pl.name, 'picked up:\n  ' + tr.join('\n  ')); return r; };
   for (;;) {
     const x0 = b.x, z0 = b.z, d = Math.hypot(h.pin.x - x0, h.pin.z - z0), ctx = { where, player: pl.name, stroke: n + 1, lie: E.SURF_NAMES[lie] };
     n++; shots++;
@@ -168,22 +170,26 @@ function playHole(h, pl, rnd, P, where, blds) {
         const sp = E.shotParams(c, pow, dev, lieC); b.launch(sp.speed, sp.launch, aim + sp.aimOff, sp.spin, sp.side);
       }
     }
-    const r = runShot(b, h, P, ctx); if (r.bad) return { strokes: n, capped: true, bad: true, pen, trees, shots };
+    const r = runShot(b, h, P, ctx);
+    // a full swing that leaves the ball within 1 m, twice from the same spot: a pit (no club gets it out on the game's own aim)
+    if (!c.putter && b.state !== 'water' && Math.hypot(b.x - x0, b.z - z0) < 1) { if (playHole.pit && Math.hypot(playHole.pit.x - x0, playHole.pit.z - z0) < 1.5) { if (!playHole.pit.told) { playHole.pit.told = true; P('pit', 'med', 'Two full swings in a row left the ball within 1 m (' + E.SURF_NAMES[lie] + ', ' + Math.round(d) + ' m from the pin).', Object.assign({ x: K.r1(x0), z: K.r1(z0) }, ctx)); } } else playHole.pit = { x: x0, z: z0 }; }
+    if (tr) tr.push(n + ' ' + E.SURF_NAMES[lie] + ' ' + E.CLUBS[club].id + ' from ' + K.r1(x0) + ',' + K.r1(z0) + ' (' + Math.round(d) + ' m to pin) -> ' + K.r1(b.x) + ',' + K.r1(b.z) + ' ' + b.state + ' ' + (b.state === 'water' ? '' : E.SURF_NAMES[h.surface(b.x, b.z)]) + (ctx.trouble ? ' [aimed at ' + ctx.trouble + ']' : ''));
+    if (r.bad) return done({ strokes: n, capped: true, bad: true, pen, trees, shots });
     trees += r.trees || 0;
-    if (b.state === 'holed') return { strokes: n, capped: false, pen, trees, shots, water, ob };
+    if (b.state === 'holed') return done({ strokes: n, capped: false, pen, trees, shots, water, ob });
     restChecks(b, h, P, ctx, blds);
     const sf = h.surface(b.x, b.z);
     if (b.state === 'water') {
       n++; pen++; water++; const q = E.findDrop(h, b);
-      // where the ball crossed into the water: the first water point on its path
-      let entry = { x: b.x, z: b.z, sx: b.sx, sz: b.sz }; for (const p of b.path) if (h.surface(p[0], p[2]) === S.WATER) { entry.x = p[0]; entry.z = p[2]; break; }
+      // where the ball last crossed into the water: the last dry point on its path (a ball can fly over several ponds)
+      const entry = { x: b.x, z: b.z, sx: b.sx, sz: b.sz, trouble: !!ctx.trouble }; for (let i = b.path.length - 1; i >= 0; i--) { const sf2 = h.surface(b.path[i][0], b.path[i][2]); if (sf2 !== S.WATER && sf2 !== S.OB) { entry.x = b.path[i][0]; entry.z = b.path[i][2]; break; } }
       spotChecks(h, q.x, q.z, 'drop', P, ctx, blds, entry);
       b.place(h, q.x, q.z);
     } else if (sf === S.OB) { n++; pen++; ob++; spotChecks(h, x0, z0, 'replay', P, ctx, blds); b.place(h, x0, z0); }
-    else b.state = 'rest';
+    else { b.state = 'rest'; const rs = E.reliefSpot && E.reliefSpot(h, b.x, b.z); if (rs) { spotChecks(h, rs.x, rs.z, 'relief', P, ctx, blds); b.place(h, rs.x, rs.z); } }
     lie = h.surface(b.x, b.z);
-    if (lie === S.WATER || lie === S.OB) { P('lie-after-' + (b.state === 'rest' ? 'shot' : 'drop'), 'high', 'The next shot would be played from ' + E.SURF_NAMES[lie] + '.', ctx); return { strokes: n, capped: true, pen, trees, shots }; }
-    if (n >= CAP) return { strokes: CAP + 1, capped: true, pen, trees, shots, water, ob };
+    if (lie === S.WATER || lie === S.OB) { P('lie-after-' + (b.state === 'rest' ? 'shot' : 'drop'), 'high', 'The next shot would be played from ' + E.SURF_NAMES[lie] + '.', ctx); return done({ strokes: n, capped: true, pen, trees, shots }); }
+    if (n >= CAP) return done({ strokes: CAP + 1, capped: true, pen, trees, shots, water, ob });
   }
 }
 
@@ -199,6 +205,7 @@ for (const c of list) {
   seeds.forEach((seed, si) => {
     const R = E.makeRound(seed, c.tier, c.idx);
     R.holes.forEach((cfg, hi) => {
+      if (ONLY_HOLES && !ONLY_HOLES.includes(hi + 1)) return;
       const h = E.buildHole(cfg), where = c.name + ' ' + (hi + 1), blds = buildingsOf(h);
       const row = cs.holes[hi] = cs.holes[hi] || { n: hi + 1, par: h.par, yd: h.yards, plays: {}, capped: 0, pen: 0, trees: 0, problems: 0, pinOk: true };
       // pin and tee
@@ -206,6 +213,7 @@ for (const c of list) {
       if (h.surface(0, 0.6) !== S.TEE) addP('tee-off-tee', 'med', 'The tee spot is not on a tee (' + E.SURF_NAMES[h.surface(0, 0.6)] + ').', { where });
       const rnd = E.mulberry32(E.hashStr(seed + ':' + hi + ':bots'));
       for (const name in PLAYERS) {
+        if (ONLY_PLAYERS && !ONLY_PLAYERS.includes(name)) continue;
         const pl = Object.assign({ name }, PLAYERS[name]), N = Math.max(1, Math.round(pl.n * scale));
         const pr = row.plays[name] = row.plays[name] || { n: 0, st: 0, capped: 0 };
         for (let k = 0; k < N; k++) {
