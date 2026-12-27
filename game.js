@@ -1540,7 +1540,7 @@
   const hexN = (v, d) => (v == null ? d : typeof v === 'number' ? v : parseInt(String(v).replace('#', ''), 16));
   const sceneryLight = () => save.settings.scenery === 'light';
   // round 18: the native ground's colour, a little toward the rough so a whole course of pine straw or scrub doesn't shout
-  const nativeC = (S, th) => new THREE.Color(hexN(S.native.colour)).lerp(new THREE.Color(th.rough), 0.4).getHex();
+  const nativeC = (S, th) => new THREE.Color(hexN(S.native.colour)).lerp(new THREE.Color(th.rough), S.native.tone != null ? S.native.tone : 0.4).getHex();   // round 20: `tone` (scenery file), how far it leans to the rough
   // round 18: the course's theme: THEMES[key] with the scenery file's palette and flag on top
   const THEME18 = {};
   function themeFor(hole) {
@@ -1557,7 +1557,7 @@
       else if (base.flag && base.flag.byHole) o.byHole = base.flag.byHole;
       th.flag = o;
     }
-    if (S.woods) th.straw = new THREE.Color(hexN(S.woods)).lerp(new THREE.Color(th.rough), 0.5).multiplyScalar(0.96).getHex();
+    if (S.woods) th.straw = new THREE.Color(hexN(S.woods)).lerp(new THREE.Color(th.rough), S.woodsTone != null ? S.woodsTone : 0.5).multiplyScalar(0.96).getHex();   // round 20: woodsTone
     THEME18[hole.courseKey] = { src: S, th };
     return th;
   }
@@ -2191,9 +2191,14 @@
     const wc = document.createElement('canvas'); wc.width = wc.height = M; const wg = wc.getContext('2d'); wg.fillStyle = '#000'; wg.fillRect(0, 0, M, M);
     wg.setTransform(k, 0, 0, k, 0, size * k); wg.fillStyle = '#fff'; wg.fill(mapPath(D.woods, 0.1)); const wm = wg.getImageData(0, 0, M, M).data;
     const inWoods = (e, n) => { const i = Math.floor(e * k), j = Math.floor((size - n) * k); return i >= 0 && j >= 0 && i < M && j < M && wm[(j * M + i) * 4] > 128; };
+    // round 20: a course file's `woodsMask` (where the real canopy stands, from the canopy height model: tools/canopy_fill.py
+    // --mask) decides instead of the noise when it has one: { cell (m), n (cells a side, from the map's 0,0), b (base64, 1 bit a
+    // cell, row by row from the south-west) }
+    const WMk = S.woodsMask, WMb = WMk ? Uint8Array.from(atob(WMk.b), (ch) => ch.charCodeAt(0)) : null;
+    const wmAt = (e, n) => { const i = Math.floor(e / WMk.cell), j = Math.floor(n / WMk.cell); if (i < 0 || j < 0 || i >= WMk.n || j >= WMk.n) return false; const q = j * WMk.n + i; return (WMb[q >> 3] >> (q & 7) & 1) === 1; };
     const rnd = E.mulberry32((E.hashStr(SCN.key) ^ 0x7ee5) >>> 0), trees = [], sp = 13;
     for (let n = sp / 2; n < size; n += sp) for (let e = sp / 2; e < size; e += sp) {
-      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = wf(x, y) > thr || inWoods(x, y), r0 = rnd();
+      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = WMb ? wmAt(x, y) : wf(x, y) > thr || inWoods(x, y), r0 = rnd();
       if (r0 > (inW ? 0.85 : 0.05) || !free(x, y) || GR.seaAtFar(x, y) || (co && co.h != null && ground(x, y) < co.h + 1)) continue;
       let u = rnd(), K = kits[0]; for (const q of kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
       const h = lerp(HH[0], HH[1], rnd()) * (inW ? 1 : 0.85), kit = K.kit || 'oak-round', fol = K.foliage && K.foliage.length ? K.foliage : (/pine|cedar/.test(kit) ? th.pine : th.leaves);
