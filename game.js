@@ -4427,6 +4427,9 @@
       G.mode = 'settle'; G.timer = 1.7; return;
     }
     G.pending = null;
+    // round 19: a ball that stopped inside a building (the engine has no walls) gets a free drop just outside it, no nearer the hole
+    { const rs = E.reliefSpot && E.reliefSpot(h, b.x, b.z);
+      if (rs) { G.pending = { x: rs.x, z: rs.z }; lieDecal(null); showToast('FREE DROP', 'Clear of the building · no penalty', 1700); crowdShotEnd(lie); Bub.shotEnd(lie); G.mode = 'settle'; G.timer = 1.4; return; } }
     lieDecal(b.x, b.z);
     const total = Math.hypot(b.x - shot.sx, b.z - shot.sz);
     if (shot.putt) {
