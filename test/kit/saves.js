@@ -79,7 +79,8 @@ async function makeFixtures() {
 let BR = null;
 async function shared() { if (!BR) { const { chromium } = require(K.PW); BR = await chromium.launch({ executablePath: fs.existsSync(K.CHROME) ? K.CHROME : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); } return BR; }
 async function check() {
-  const fx = fs.readdirSync(FIX).filter((f) => f.endsWith('.json')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const only = o.extra.indexOf('--only') >= 0 ? new RegExp(o.extra[o.extra.indexOf('--only') + 1]) : null;   // --only REGEX: a subset of the fixtures
+  const fx = fs.readdirSync(FIX).filter((f) => f.endsWith('.json') && (!only || only.test(f))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   if (!fx.length) { rep.find('high', 'no-fixtures', 'No save fixtures in test/kit/ref/saves; run with --make-fixtures.'); return; }
   const rows = [];
   for (const f of fx) {
@@ -97,6 +98,8 @@ async function check() {
           const refund = T.Bag.refundFor(before.upg), dc = (S.coins || 0) - (before.coins || 0);
           if (dc === refund) { migrated = { refund }; for (let i = diff.length - 1; i >= 0; i--) if (/^save\.coins: /.test(diff[i]) || /^save\.upg\.\w+: \d+ -> 0$/.test(diff[i])) diff.splice(i, 1); }
         }
+        // round 15's one-time move to the U.S. Kids set (Bag.migrate15) marks the bag v 2; clubs you bought stay (checked below)
+        if (before.eq && before.eq.v === 1 && S.eq && S.eq.v === 2) { const i = diff.indexOf('save.eq.v: 1 -> 2'); if (i >= 0) { diff.splice(i, 1); migrated = Object.assign({}, migrated, { kids15: true }); } }
         const q = (id) => document.getElementById(id);
         if (q('mTour')) q('mTour').click(); const cards = document.querySelectorAll('#tourList .ev').length;
         const stars = q('mStars') ? q('mStars').textContent : null, cont = q('mContinue'), canCont = !!(cont && cont.offsetParent !== null);
