@@ -278,10 +278,25 @@
     return new THREE.CanvasTexture(c);
   })();
   const matBall = new THREE.MeshPhongMaterial({ map: ballTex, color: 0xffffff, emissive: 0x6c6c68, specular: 0x777777, shininess: 80 });
+  // round 16.2: the ball turns at its real rolling speed now (it used to be held to 20 rad/s, a quarter of a firm putt's, so it slid).
+  // Turning 40-80 deg a frame strobes, so the markings get a rotational motion blur: the texture is averaged over BLUR_N turned copies
+  // about the spin axis, across `uBlurAng` rad (FEEL.ballBlur.shutter of this frame's turn). At rest or slow it's one plain sample
+  const ballBlur = { axis: new THREE.Vector3(1, 0, 0), ang: { value: 0 }, ax: { value: new THREE.Vector3(1, 0, 0) } };
+  matBall.onBeforeCompile = (sh) => {
+    sh.uniforms.uBlurAng = ballBlur.ang; sh.uniforms.uBlurAx = ballBlur.ax;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjDir = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjDir;\nuniform float uBlurAng;\nuniform vec3 uBlurAx;\n' +
+      'vec2 ballUv(vec3 d) { d = normalize(d); float ph = atan(d.z, -d.x); if (ph < 0.0) ph += 6.2831853; return vec2(ph / 6.2831853, 1.0 - acos(clamp(d.y, -1.0, 1.0)) / 3.1415927); }\n' +
+      'vec3 rotAx(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }')
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 texelColor = texture2D(map, vUv);\n if (uBlurAng > 0.05) {\n  vec4 acc = vec4(0.0);\n' +
+        '  for (int k = 0; k < 7; k++) { float t = (float(k) / 6.0 - 0.5) * uBlurAng; acc += texture2D(map, ballUv(rotAx(vObjDir, uBlurAx, t))); }\n' +
+        '  texelColor = mix(texelColor, acc / 7.0, smoothstep(0.05, 0.25, uBlurAng));\n }\n texelColor = mapTexelToLinear(texelColor);\n diffuseColor *= texelColor;\n#endif');
+  };
   const matShadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 });
   const matRing = new THREE.MeshBasicMaterial({ color: 0xf4c531, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -20 });
   const matFlag = new THREE.MeshLambertMaterial({ color: 0xf4c531, side: THREE.FrontSide, emissive: 0x3a2a00 });   // two-sided cloth geometry (buildPin), so front faces only
   const matPole = new THREE.MeshLambertMaterial({ color: 0xf5f5f0 });
+  const matFerrule = new THREE.MeshLambertMaterial({ color: 0x2a2a28 });   // round 16.2
 
   // strips of quads (dynamic)
   function Strip(maxQuads, mat, order) {
@@ -727,6 +742,27 @@
     }
     return q;
   };
+  // round 16.2: the green's turf, shared by both painters. A crosscut mowing pattern (two sets of mower-width bands at right angles,
+  // turned 45 deg to the line of play, so it reads as soft diamonds), the clean-up pass (a darker band round the inside of the edge,
+  // where the mower turns), and a two-tone collar (the step cut: a lighter inner ring against the green). `gp` is the green's outline
+  // (Path2D), `ang` the line of play into the green (rad, world x/z), R a radius that covers the green. FEEL.green.mow
+  function greenTurf(g, gp, gx, gz, R, ang, th, fringeW) {
+    const M = FEEL.green.mow, lift = (hex, k) => { const m = (c, t) => (c + (t - c) * k) | 0; return 'rgb(' + m((hex >> 16) & 255, 246) + ',' + m((hex >> 8) & 255, 244) + ',' + m(hex & 255, 214) + ')'; };   // toward a warm white
+    g.lineJoin = 'round';
+    g.lineWidth = fringeW * 2 + 1.6; g.strokeStyle = 'rgba(25,55,15,0.2)'; g.stroke(gp);           // the collar's soft outer shade
+    g.lineWidth = fringeW * 2; g.strokeStyle = css(th.fringe); g.stroke(gp);
+    g.lineWidth = fringeW * M.collarIn * 2; g.strokeStyle = lift(th.fringe, M.collarLift); g.stroke(gp);   // the step cut
+    g.fillStyle = css(th.green); g.fill(gp);
+    g.save(); g.clip(gp); g.translate(gx, gz); g.rotate(ang + Math.PI / 4);
+    const w = M.band, Rg = R + 2;
+    g.fillStyle = rgba(th.green2, M.a1); for (let v = -Rg; v < Rg; v += 2 * w) g.fillRect(-Rg, v, 2 * Rg, w);
+    g.fillStyle = rgba(th.green2, M.a2); for (let u = -Rg; u < Rg; u += 2 * w) g.fillRect(u, -Rg, w, 2 * Rg);
+    g.restore();
+    g.save(); g.clip(gp); g.lineWidth = M.cleanW * 2; g.strokeStyle = rgba(th.green2, M.cleanA); g.stroke(gp); g.restore();   // the clean-up pass
+    g.lineWidth = 0.12; g.strokeStyle = 'rgba(255,255,255,0.16)'; g.stroke(gp);                    // the crisp cut where green meets collar
+  }
+  // the line of play into the green (rad): from the centreline 25 m short of the green to the green's centre
+  function greenAng(hole) { const p = hole.pointAtS ? hole.pointAtS(Math.max(0, (hole.len || 0) - 25)) : { x: 0, z: 0 }; return Math.atan2(hole.green.z - p.z, hole.green.x - p.x); }
   function paintReal(g, hole, th, pathBand, inB, ux, uz) {
     const R = hole.real, b = hole.bounds, each = (L, f) => { for (const P of L) f(polyPath([P]), P); };
     const stroke = (q, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); };
@@ -761,11 +797,8 @@
       stroke(q, 0.18, 'rgba(60,45,20,0.25)');
     });
     // green with collar and mowing stripes
-    const gp = polyPath([R.green]), gx = hole.green.x, gz = hole.green.z, Rg = hole.grx + 2;
-    stroke(gp, hole.fringeW * 2 + 1.6, 'rgba(25,55,15,0.2)'); stroke(gp, hole.fringeW * 2, css(th.fringe));
-    g.fillStyle = css(th.green); g.fill(gp);
-    g.save(); g.clip(gp); g.translate(gx, gz); g.fillStyle = rgba(th.green2, FEEL.green.stripeAlpha); for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2); g.restore();
-    stroke(gp, 0.25, 'rgba(255,255,255,0.1)');
+    const gp = polyPath([R.green]);
+    greenTurf(g, gp, hole.green.x, hole.green.z, Math.max(hole.grx, hole.grz), greenAng(hole), th, hole.fringeW);   // round 16.2
   }
   // near (round 10): a sharp repaint of a small square { x, z, half, px, cv } of the same picture, for the ground at your feet
   function paintCourse(hole, th, sun, shadows, near) {
@@ -866,15 +899,10 @@
 
     // green with collar and mowing stripes
     const gx = hole.green.x, gz = hole.green.z, grx = hole.grx, grz = hole.grz, grot = hole.grot;
-    const gk = 1 + hole.fringeW / Math.min(grx, grz);
-    g.fillStyle = 'rgba(25,55,15,0.2)'; ell(gx, gz, grx * gk + 0.8, grz * gk + 0.8, grot); g.fill();
-    g.fillStyle = css(th.fringe); ell(gx, gz, grx * gk, grz * gk, grot); g.fill();
-    g.fillStyle = css(th.green); ell(gx, gz, grx, grz, grot); g.fill();
-    g.save(); ell(gx, gz, grx, grz, grot); g.clip(); g.translate(gx, gz); g.rotate(-grot);
-    g.fillStyle = rgba(th.green2, FEEL.green.stripeAlpha);   // stripe contrast stays at or under 2% so it never competes with the tint
-    const Rg = Math.max(grx, grz) + 2; for (let v = -Rg; v < Rg; v += 4.4) g.fillRect(-Rg, v, 2 * Rg, 2.2);
-    g.restore();
-    g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 0.25; ell(gx, gz, grx, grz, grot); g.stroke();
+    // round 16.2: the shared turf (crosscut mowing, clean-up pass, step-cut collar). The collar is the outline's stroke now, so it
+    // follows the ellipse as the lie does (greenQ), as before within a few cm
+    { const gp = new Path2D(); gp.ellipse(gx, gz, Math.max(grx, 0.01), Math.max(grz, 0.01), -grot, 0, Math.PI * 2);
+      greenTurf(g, gp, gx, gz, Math.max(grx, grz), greenAng(hole), th, hole.fringeW); }
 
     }
 
@@ -1255,8 +1283,18 @@
     const n = hole.normal(pin.x, pin.z, { x: 0, y: 0, z: 0 });
     lid.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(n.x, n.y, n.z));
     lid.position.set(pin.x, pin.y + 0.0015, pin.z); lid.renderOrder = -2; group.add(lid);
+    // round 16.2: the cup's cut edge: a thin soft ring of darker soil and bruised turf round the hole, so the cup reads as cut into
+    // the green, not drawn on it (a dark-to-clear gradient, multiplied so it keeps the green's own shade)
+    { const N = 40, P = [], C = [], I = [];
+      for (const [r, k] of [[1, 0.62], [1.12, 0.8], [1.32, 1]]) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; P.push(Math.sin(a) * E.CUP_R * r, 0, Math.cos(a) * E.CUP_R * r); C.push(k, k * 1.01, k * 0.97); }
+      for (let rr = 0; rr < 2; rr++) for (let j = 0; j < N; j++) { const a = rr * N + j, b = rr * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); rg.setIndex(I);
+      const rim = new THREE.Mesh(rg, matMark); rim.quaternion.copy(lid.quaternion); rim.position.set(pin.x, pin.y + 0.002, pin.z); rim.renderOrder = 2; group.add(rim); }
     const flag = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 2.4, 8).translate(0, 1.1, 0), matPole);
+    // round 16.2: a dark ferrule where the stick meets the cup, and a thin band at the top under the flag
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0135, 0.05, 8).translate(0, -0.07, 0), matFerrule));
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.03, 8).translate(0, 2.29, 0), matFerrule));
     // the cloth: the same plane twice, back to back, the back one with its winding reversed and its u mirrored, so the logo
     // reads the right way round from both sides (both halves wave together: the wave moves every vertex by its x)
     const fg = flagGeometry();
@@ -1463,9 +1501,22 @@
      sunk into it (updateBallVisual). Nothing else marks the rough: no grass blades ---- */
   const _lieN = { x: 0, y: 1, z: 0 };
   // show the lie at (x, z) if the ball rests there in the rough, else hide it
+  // round 16.2: in a bunker the ball sits down in the sand (FEEL.sandLie: deeper if it came in hard, a plug), in its little crater
+  function sandLie(x, z) {
+    const h = G.hole, b = G.ball, L = FEEL.sandLie;
+    craterMesh.visible = false; G.lieSand = 0;
+    if (!h || x == null || Math.hypot(b.x - x, b.z - z) > 0.05 || h.surface(x, z) !== S.SAND) return;
+    const hard = G.shot && G.shot.sandHit ? clamp(G.shot.sandHit / L.plugV, 0, 1) : 0;
+    h.normal(x, z, _lieN); craterMesh.quaternion.setFromUnitVectors(_up, _v.set(_lieN.x, _lieN.y, _lieN.z));
+    craterMesh.rotateY(G.shot ? Math.atan2(Math.sin(G.shot.aim), Math.cos(G.shot.aim)) : 0);
+    const r = lerp(L.rest[0], L.rest[1], hard);
+    craterMesh.position.set(x, h.height(x, z) + 0.003, z); craterMesh.scale.set(r, 1, r * 1.15); craterMesh.visible = true;
+    G.lieSand = lerp(L.sink[0], L.sink[1], hard); G.lieK = 0;
+  }
   function lieDecal(x, z) {
     const h = G.hole, b = G.ball, L = FEEL.lie;
     lieMesh.visible = false; G.lieRough = false;
+    sandLie(x, z);
     if (!h || x == null || Math.hypot(b.x - x, b.z - z) > 0.05 || h.surface(x, z) !== S.ROUGH) return;
     h.normal(x, z, _lieN);
     lieMesh.quaternion.setFromUnitVectors(_up, _v.set(_lieN.x, _lieN.y, _lieN.z));
@@ -1502,7 +1553,8 @@
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
       p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
-      p.vy -= 9.8 * dt; const drag = Math.exp(-dt * 1.4); p.vx *= drag; p.vz *= drag;
+      if (p.float) { const dr = Math.exp(-dt * 3); p.vx *= dr; p.vz *= dr; p.vy *= dr; } else p.vy -= 9.8 * dt;   // round 16.2: the sand cloud floats
+      const drag = Math.exp(-dt * 1.4); p.vx *= drag; p.vz *= drag;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt;
       const gh = h ? hFast(p.x, p.z) : 0;
       if (p.y < gh + p.s) { p.y = gh + p.s; p.vx *= 0.2; p.vz *= 0.2; p.vy = 0; p.w *= 0.3; }
@@ -1595,6 +1647,44 @@
     }
     if (parts.length > PART_MAX) parts.splice(0, parts.length - PART_MAX);
   }
+  // round 16.2: landings by lie. Sand: a spray of grains thrown up and forward, a soft pale cloud that hangs a moment, and a small
+  // crater (a dark dish with a lighter thrown-up rim) left where it landed; the ball sits down in it (sandLie). One shared texture
+  const craterTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 30, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(70,52,28,0.55)'); gr.addColorStop(0.45, 'rgba(90,70,40,0.35)'); gr.addColorStop(0.62, 'rgba(255,248,225,0.42)');
+    gr.addColorStop(0.8, 'rgba(255,248,225,0.18)'); gr.addColorStop(1, 'rgba(255,248,225,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const matCrater = new THREE.MeshBasicMaterial({ map: craterTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -18 });
+  const craterGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); SHARED.add(craterGeo);
+  const craterMesh = new THREE.Mesh(craterGeo, matCrater); craterMesh.visible = false; craterMesh.renderOrder = 2; scene.add(craterMesh);
+  function addCrater(x, z, vx, vz, amt) {
+    if (!world.group) return;
+    const L = FEEL.sandLie, m = new THREE.Mesh(craterGeo, matCrater), r = lerp(L.crater[0], L.crater[1], amt);
+    m.quaternion.setFromUnitVectors(_up, _v.set(hFast(x - 0.1, z) - hFast(x + 0.1, z), 0.2, hFast(x, z - 0.1) - hFast(x, z + 0.1)).normalize());
+    m.rotateY(Math.atan2(vx, vz)); m.position.set(x, hFast(x, z) + 0.003, z); m.scale.set(r, 1, r * 1.35); m.renderOrder = 2;
+    world.group.add(m);
+  }
+  function spawnSand(x, z, vx, vz, amt) {
+    const th = world.th, L = FEEL.sandLie; if (!th) return;
+    const y = hFast(x, z), sp = Math.hypot(vx, vz) || 1, ux = vx / sp, uz = vz / sp;
+    const px = camera.position.distanceTo(_v.set(x, y, z)) * 2 * Math.tan(camera.fov * D2R / 2) / VH, g0 = Math.max(L.grain, L.minPx / 2 * px);
+    const cols = [th.sand, th.sandRim, 0xf5ecd0, th.sand];
+    const n = Math.round(lerp(L.n[0], L.n[1], amt));
+    for (let i = 0; i < n; i++) {   // grains: a cone up and on along the ball's way, some back and to the sides
+      const a = (Math.random() - 0.5) * 2.4, f = (0.3 + Math.random()) * lerp(1.2, 3.2, amt), side = Math.sin(a), fw = Math.cos(a) * (Math.random() < 0.8 ? 1 : -0.5);
+      parts.push({ x: x + (Math.random() - 0.5) * 0.06, y: y + 0.01, z: z + (Math.random() - 0.5) * 0.06, vx: (ux * fw - uz * side) * f, vy: lerp(1.6, 3.6, amt) * (0.4 + Math.random() * 0.8), vz: (uz * fw + ux * side) * f,
+        life: 0.5 + Math.random() * 0.6, s: g0 * (0.5 + Math.random() * 0.9), c: cols[i % cols.length], r: Math.random() * 6, w: (Math.random() - 0.5) * 20 });
+    }
+    for (let i = 0; i < L.puffs; i++) {   // the cloud: a few big pale soft-cornered bits that drift up slowly and shrink away
+      const a = Math.random() * 6.283, o = 0.25 + Math.random() * 0.4;
+      parts.push({ x, y: y + 0.03, z, vx: Math.cos(a) * o + ux * 0.6, vy: 0.5 + Math.random() * 0.5, vz: Math.sin(a) * o + uz * 0.6, life: 0.45 + Math.random() * 0.35,
+        s: Math.max(L.puffR, 4 * px) * (0.7 + Math.random() * 0.6) * (0.6 + amt * 0.6), c: 0xf1e7cc, r: Math.random() * 6, w: (Math.random() - 0.5) * 3, float: true });
+    }
+    if (parts.length > PART_MAX) parts.splice(0, parts.length - PART_MAX);
+  }
   // round 8: the ball mark. Round 13.1: it read as a second cup (a near-black disc). Now a small soft dent that only darkens the
   // green under it (multiplied, so it keeps the green's own shade and tint): darkest in the middle, gone at the rim, a touch deeper
   // on the side the ball came from
@@ -1609,9 +1699,13 @@
   })(); SHARED.add(markGeo);
   const matMark = new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20 });
   const markProbe = new THREE.Mesh(markGeo, matMark); markProbe.visible = false; scene.add(markProbe);   // so compile() covers it
-  function addBallMark(x, z, vx, vz, amt) {
+  // round 16.2: the fairway scuff: the same dent, blended toward white so it only darkens about half as much (MultiplyBlending ignores opacity)
+  const matScuff = matMark.clone(); matScuff.color = new THREE.Color(1, 1, 1);
+  matScuff.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, 0.5);'); };
+  const scuffProbe = new THREE.Mesh(markGeo, matScuff); scuffProbe.visible = false; scene.add(scuffProbe);
+  function addBallMark(x, z, vx, vz, amt, k) {
     if (!world.group) return;
-    const L = FEEL.land, m = new THREE.Mesh(markGeo, matMark), r = lerp(L.markR[0], L.markR[1], amt), d = 0.1;
+    const L = FEEL.land, m = new THREE.Mesh(markGeo, k ? matScuff : matMark), r = lerp(L.markR[0], L.markR[1], amt) * (k ? 1.3 : 1), d = 0.1;
     m.quaternion.setFromUnitVectors(_up, _v.set(hFast(x - d, z) - hFast(x + d, z), 2 * d, hFast(x, z - d) - hFast(x, z + d)).normalize());
     m.rotateY(Math.atan2(vx, vz)); m.position.set(x, hFast(x, z) + 0.004, z); m.scale.set(r, 1, r * 1.25); m.renderOrder = 2;
     world.group.add(m); G.ballMarks = (G.ballMarks || 0) + 1;
@@ -1657,7 +1751,7 @@
     if (world.th && world.th.coast && world.th.coast.lines) { scene.fog.near = 600; scene.fog.far = 4600; }   // round 11: clear sea air, so the ocean below the cliffs reaches the horizon
     scene.add(g);
     world.group = g;
-    lieMesh.visible = false; G.lieRough = false; parts.length = 0; partMesh.count = 0;
+    lieMesh.visible = false; G.lieRough = false; craterMesh.visible = false; G.lieSand = 0; parts.length = 0; partMesh.count = 0;
     // r128's compile() walks hidden objects too, so the tracer, rings, particles and divot probe are covered.
     // Club models live outside the scene until used, so they hang under the (hidden) club root for the compile
     const extra = [];
@@ -1704,7 +1798,13 @@
     // 0.8 s in every swing we measured). Round 16.1: then it glides to the flight view over glide s (ease in and out, drawn exactly,
     // no spring lag), handing over at the flight camera's own speed; glide 0 = round 16's one-frame cut (Taylor: too harsh).
     // cut: false = the round 8 ease over camEase s
-    contact: { camHold: 0.8, glide: 0.45, camEase: 0.5, cut: true, puttEase: 0.6 },
+    contact: { camHold: 0.8, glide: 0.45, camEase: 0.5, cut: true, puttEase: 0.6,
+      // round 16.2 (Taylor: the 16.1 glide was still harsh and disorienting: the camera rushed 40 m in 0.4 s at up to 150 m/s, then
+      // dropped back to 10): one continuous move. The camera holds `hold` s, then the place it's drawn at slides from the address spot
+      // to the flight camera's spot behind the ball over `ramp` s (ease in and out), along the ball's line, so it never rushes to catch
+      // up; its look turns onto the ball over look[0]..look[1] s. Drawn exactly, then the follow spring carries on from its speed.
+      // follow: null = round 16.1's hold and glide (camHold, glide)
+      follow: { hold: 0.2, ramp: 2.4, look: [0.08, 1.3], fov: [0.2, 1.6] } },
     // motion blur (round 9): a soft swept fan behind the moving club, over the last `win` s, from `from` x the shaft's length down to
     // the head; its strength follows the club's speed (deg/s) between v0 and v1
     blur: { win: 0.034, from: 0.3, alpha: 0.85, v0: 350, v1: 1900 },
@@ -1764,7 +1864,8 @@
     ballGreenK: E.BALL_GREEN_K,                                      // round 7: the ball's drawn size on the green and during putts (x real; 1 in round 6). Round 8: the engine's own number, so the cup check uses the ball you see
     // round 8: a rolling ball is turned by its real roll up to about spinMax rad/s, easing to that limit above it. Unlimited, a putt
     // turned the markings 71-144 deg a frame, which strobes (putting's choppiness)
-    spinMax: 20,
+    spinMax: 400,                                          // round 16.2: 20 -> 400 (a guard only): the ball turns at its real roll, blurred (ballBlur)
+    ballBlur: { shutter: 0.6 },                            // round 16.2: the markings' blur spans this share of the frame's turn
     tracer: { wPerM: 0.004, wMin: 0.025, wMax: 1.6, start: 0.3, coreA: 0.5, headBoost: 0.25, ballMax: 0.8, hold: 0.7, fade: 0.6 },   // half-width per m from the camera (min, max m); start taper; core alpha, x(1 + headBoost) at the flying ball; core at the ball <= ballMax x ball diameter; s (round 4: no edge, hold 1.2 -> 0.7; round 7: no glow, coreA 0.94 -> 0.5, headBoost 1.0 -> 0.25)
     // swingLen = len x height, clamped to lenMin..lenMax px (round 5). Round 6: no zone; any press can start a swing (FEEL.gesture).
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
@@ -1848,7 +1949,11 @@
         faceN: 6, crown: [0.01, -0.45], sole: 0.9, skirt: 0.32, edge: [0.985, 0.62], line: [0.955, 0.7], c1: [0.78, 0.88], c2: [0.45, 0.97], bulgeZ: 0.016,
         mark: [-0.1, -0.3, 0.905, 0.985, 0.006], hosel: [0.44, 0.62, -0.1] } },   // m: shaft and grip radii (top, bottom); head scale (woods: headWood); head height factor by class (keeps the ball visible at address); radial segments
     swingSteep: { deg: [2, 0, -3, -5, -6, -7, -8, -9, -10, -10, -10, -10], from: 0, to: 0.5 },   // drawing only: degrees added to the address plane as the club goes back. Round 10: flatter, round the body (round 7 had the long clubs 4-17 steeper)
-    green: { tintA: 0.30, tintH: 0.10, stripeAlpha: 0.35,   // round 7 tint: 0.30 / 0.10 (round 6: 0.14 / 0.2; the brief's start 0.15 gave 1.9-2.2x the spread)  // height tint: x(1 + tintA*tanh((y - pin.y)/tintH)); stripes 1.7-1.9% contrast by theme
+    green: { tintA: 0.30, tintH: 0.10, stripeAlpha: 0.35,   // stripeAlpha: rounds 5-16.1's single stripes (unused from round 16.2: `mow`)
+      // round 16.2 turf (greenTurf): mower bands `band` m wide, the two passes' darkening a1 / a2 (green2 over green); clean-up pass
+      // cleanW m wide inside the edge at cleanA; collar: the inner collarIn of it lightened collarLift toward a warm white
+      mow: { band: 0.9, a1: 0.24, a2: 0.24, cleanW: 0.55, cleanA: 0.28, collarIn: 0.42, collarLift: 0.07 },
+      // round 7 tint: 0.30 / 0.10 (round 6: 0.14 / 0.2; the brief's start 0.15 gave 1.9-2.2x the spread)  // height tint: x(1 + tintA*tanh((y - pin.y)/tintH)); stripes 1.7-1.9% contrast by theme
       // round 5, drawing only: the green's height difference from the cup is drawn `relief` times larger (weight w: 1 on the
       // green, 0 at the fringe's outer edge); a ball fades out of it between reliefFade[0] and [1] m above the surface.
       // Slope grid: cream lines every gridGap m, gridW CSS px wide, gridA opacity, on the exaggerated surface
@@ -1859,7 +1964,12 @@
     lie: { len: 0.36, wid: 0.28, dark: 0.12, soft: 0.45, sink: 0.25, sinkT: 0.15 },
     // round 8 landings: a bounce at least puffMin m/s hard throws n0..n1 bits of grass (radius: at least minPx CSS px across on
     // screen), up to `up` m/s, gone in life s. The first landing on the green at least markMin m/s hard leaves a ball mark, markR m
-    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 5, up: 2.2, minRise: 26, life: [0.35, 0.75], tones: [0.6, -0.2, 0.4], markMin: 5, markR: [0.018, 0.027] },   // round 13.1: marks were 0.028-0.045 m and near-black; now smaller and multiplied (x0.78 at the middle, markGeo)
+    land: { puffMin: 2.5, full: 22, n0: 7, n1: 20, r: 0.008, minPx: 5, up: 2.2, minRise: 26, life: [0.35, 0.75], tones: [0.6, -0.2, 0.4], markMin: 5, markR: [0.018, 0.027],
+      scuffMin: 8 },   // round 16.2: a fairway or tee landing harder than scuffMin m/s leaves a faint scuff (matScuff: half as dark as a pitch mark)
+    // round 16.2: sand landings (spawnSand, addCrater) and the lie (sandLie): grains n[0..1] by impact (full m/s), at least minPx CSS px;
+    // `puffs` cloud bits of puffR m; crater radius (m) at the landing; at rest the dish is rest[0..1] m and the ball sits sink[0..1] of its
+    // diameter into the sand, soft to plugged (plugV m/s impact or more)
+    sandLie: { full: 18, n: [26, 70], grain: 0.006, minPx: 3, puffs: 6, puffR: 0.05, crater: [0.05, 0.09], rest: [0.045, 0.07], sink: [0.18, 0.4], plugV: 16 },   // round 13.1: marks were 0.028-0.045 m and near-black; now smaller and multiplied (x0.78 at the middle, markGeo)
     flagMark: { h: 0.6, dx: 0 },                          // G$ on the flag: mark height as a share of the flag's height; nudge right (em)
   };
   // rough lie decal (see lieDecal): built here, after FEEL
@@ -2748,6 +2858,22 @@
     fov: 52, tFov: 52, fovV: 0 };   // vertical fov (deg), sprung like the position (round 5: no lens shift)
 
   function distToPin() { return Math.hypot(G.hole.pin.x - G.ball.x, G.hole.pin.z - G.ball.z); }
+  // round 16.2: what this putt plays like (E.puttPlays: the rise or fall to the hole and the fringe on the line, in roll-card units),
+  // worked out once per ball position; null off the green and fringe
+  let playsMemo = null;
+  function puttPlays() {
+    const b = G.ball, h = G.hole; if (!h || !b) return null;
+    const lie = h.surface(b.x, b.z); if (lie !== S.GREEN && lie !== S.FRINGE) return null;
+    if (playsMemo && playsMemo.h === h && playsMemo.x === b.x && playsMemo.z === b.z) return playsMemo.r;
+    const r = E.puttPlays(h, b.x, b.z, h.pin.x, h.pin.z);
+    playsMemo = { h, x: b.x, z: b.z, r }; return r;
+  }
+  // the rise to the hole for the cards: whole inches (metric: cm), with an arrow; '' when under half an inch
+  function fmtRise(m) {
+    const a = Math.abs(m); if (a < 0.0127) return '';
+    const t = yd() ? Math.round(a / 0.0254) + ' in' : Math.round(a * 100) + ' cm';
+    return (m > 0 ? '↑' : '↓') + t;
+  }
   function lieMul(c, lie) {
     const kp = E.lieKeep(c, lie).ls;   // round 15: the wedge's grind and bounce
     if (lie === S.SAND && c.sand) return 0.88 * kp;
@@ -2970,10 +3096,12 @@
       // round 15: an off-centre (poorly swiped) stroke loses a little pace, less with a high-MOI head, a steadier shaft or grip
       // (the putter's speedNoiseMul; the House putter has none and keeps the old behaviour)
       if (club.speedNoiseMul != null) { const bad = clamp((Math.abs(dev) - 0.15) / 0.35, 0, 1); target *= 1 - bad * 0.07 * clamp(club.speedNoiseMul - 0.8, 0, 0.3) / 0.2 * (1 + (club.puttLaunch || 0) * 0.08); }
-      const sp = E.puttSpeed(G.hole, target);
+      // round 16.2: paced for the surfaces this line really crosses (a fringe putt no longer dies ~25% short of its roll card)
+      const pAim = G.aim + dev * 1.7 * Math.PI / 180 * puttAimK(club, dev), sp = E.puttSpeedLine(G.hole, b.x, b.z, pAim, target);
       G.shot.stats = { putt: true, roll: target, through: sw ? sw.phi : null };
       G.lastPutt = target;
-      b.putt(G.hole, sp, G.aim + dev * 1.7 * Math.PI / 180 * puttAimK(club, dev));
+      if (G.shot.log) { const pl = puttPlays(); if (pl) { G.shot.log.plays = +pl.plays.toFixed(2); G.shot.log.rise = +pl.rise.toFixed(3); } G.shot.log.roll = +target.toFixed(2); }
+      b.putt(G.hole, sp, pAim);
       pBeg('Snd.play'); Snd.impact('putt', shotLie, clamp(sp / FEEL.sound.putt.vFull, 0, 1)); pEnd('Snd.play');   // louder the harder it is struck
       G.shot.label = Math.abs(dev) > 0.3 ? (dev < 0 ? 'PUSHED' : 'PULLED') : '';
     } else {
@@ -3032,6 +3160,10 @@
         if (e.impact > 1.6) Snd.land(e.surf, amt);
         if (e.impact > L.puffMin && e.surf !== S.SAND && e.surf !== S.WATER) spawnPuff(e.surf, b.x, b.z, b.vx, b.vz, amt);
         if (e.surf === S.GREEN && e.impact > L.markMin && !G.shot.marked) { G.shot.marked = true; addBallMark(b.x, b.z, b.vx, b.vz, amt); }
+        // round 16.2: a hard landing on the fairway or tee leaves a faint scuff (a lighter mark than a green's pitch mark)
+        if ((e.surf === S.FAIRWAY || e.surf === S.TEE) && e.impact > L.scuffMin && !G.shot.marked) { G.shot.marked = true; addBallMark(b.x, b.z, b.vx, b.vz, amt * 0.5, true); }
+        // round 16.2: sand: spray, cloud and crater; the ball will sit down in it (sandLie), deeper the harder it came in
+        if (e.surf === S.SAND) { const a = clamp(e.impact / FEEL.sandLie.full, 0, 1); if (!G.shot.sandHit) { spawnSand(b.x, b.z, b.vx, b.vz, a); addCrater(b.x, b.z, b.vx, b.vz, a); } G.shot.sandHit = Math.max(G.shot.sandHit || 0, e.impact); }
       }
       else if (e.type === 'land') { G.shot.landed = true; G.shot.carry = G.ball.carry; G.shot.landSurf = e.surf; }
       else if (e.type === 'tree') {   // one sound per hit, at most one per treeGap s
@@ -3423,21 +3555,30 @@
   function addrBallK(cd) { const px = 2 * E.BALL_R / Math.max(cd, 0.1) * VH / (2 * Math.tan(camera.fov * D2R / 2)); return clamp(ADDR.ballMinPx / px, 1, ADDR.ballMaxK); }
   // the drawn turn (rad) for a ball rolling d m this frame: its drawn size's real roll, easing to FEEL.spinMax rad/s (round 8)
   function rollTurn(d, dt) { const m = FEEL.spinMax * Math.max(dt || 0, 1e-3); return m * Math.tanh(d / (E.BALL_R * Math.max(1, G.ballScale || 1)) / m); }
+  // round 16.2: the blur's axis in the ball's own frame and its span (a smooth fade in and out with the turn per frame)
+  const _qi = new THREE.Quaternion();
+  function setBallBlur() {
+    const a = (ballBlur.turn || 0) * FEEL.ballBlur.shutter;
+    ballBlur.ang.value = ballBlur.ang.value * 0.5 + a * 0.5;   // a frame's change halved, so it doesn't flicker on uneven frames
+    if (a > 0) { _qi.copy(ballMesh.quaternion).invert(); ballBlur.ax.value.copy(ballBlur.axis).applyQuaternion(_qi).normalize(); }
+  }
   function updateBallVisual(sdt) {
     const b = G.ball, h = G.hole, bd = G.bd;
     const show = G.mode !== 'menu';
     // resting in the rough the lie decal stands in for the ball's contact shadow (one draw instead of two)
-    ballMesh.visible = show; shadowMesh.visible = show && b.state !== 'holed' && !(G.lieRough && b.state === 'rest');
+    ballMesh.visible = show; shadowMesh.visible = show && b.state !== 'holed' && !((G.lieRough || G.lieSand) && b.state === 'rest');
     if (!show) return;
     // rolling: turn the ball by the distance it travelled; in the air, show (capped) spin
     const p = G.bprev;
+    ballBlur.turn = 0;
     if (p.ok) {
       const dx = bd.x - p.x, dz = bd.z - p.z, d = Math.hypot(dx, dz);
       if (b.state === 'air') {
         const w = Math.hypot(b.wx, b.wy, b.wz);
         if (w > 1) { _ax.set(b.wx / w, b.wy / w, b.wz / w); _q.setFromAxisAngle(_ax, Math.min(w, 40) * (sdt != null ? sdt : G.lastDt)); ballMesh.quaternion.premultiply(_q); }
       } else if (d > 1e-5 && d < 2 && b.state !== 'holed') {
-        _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q);
+        _ax.set(dz / d, 0, -dx / d); const tr = rollTurn(d, G.lastDt); _q.setFromAxisAngle(_ax, tr); ballMesh.quaternion.premultiply(_q);
+        ballBlur.turn = tr; ballBlur.axis.copy(_ax);
       }
     }
     p.x = bd.x; p.y = bd.y; p.z = bd.z; p.ok = true;
@@ -3446,6 +3587,7 @@
       _ax.set(-Math.cos(G.aim), 0, Math.sin(G.aim));
       ballMesh.quaternion.setFromUnitVectors(_up, _ax);
     }
+    setBallBlur();
     if (G.sinkS && (b.state === 'holed' || b.state === 'roll')) {
       const q = G.sinkS;
       // the animation runs on the same clock as the drawn ball (one physics step behind); after the hole-out, on frame time
@@ -3510,6 +3652,7 @@
     { const e = E.CUP_R - Math.hypot(bd.x - h.pin.x, bd.z - h.pin.z); if (Math.abs(e) < vr && b.state !== 'holed') yRim = h.pin.y + 0.001 + Math.sqrt(vr * vr - e * e); }
     // resting in the rough: drawn sunk into the lie (drawing only), eased in
     if (G.lieRough && b.state === 'rest') { G.lieK = Math.min(1, (G.lieK || 0) + (G.lastDt || 0) / FEEL.lie.sinkT); y -= FEEL.lie.sink * 2 * vr * E.smoothstep(0, 1, G.lieK); }
+    if (G.lieSand && b.state === 'rest') { G.lieK = Math.min(1, (G.lieK || 0) + (G.lastDt || 0) / FEEL.lie.sinkT); y -= G.lieSand * 2 * vr * E.smoothstep(0, 1, G.lieK); }   // round 16.2
     const hag = bd.y - E.BALL_R - gh, vo = visOff(bd.x, bd.z, hag);   // round 5: the green's drawn relief
     G.ballVis = vo;
     ballMesh.position.set(bd.x, Math.max(y + vo, yRim), bd.z); ballMesh.scale.setScalar(vr);
@@ -3846,8 +3989,9 @@
       cam.tPos.set(s.sx - dx * pc.back, hVis(s.sx, s.sz) + E.BALL_R + pc.up, s.sz - dz * pc.back);
       cam.tLook.set(bd.x, bd.y + (G.ballVis || 0), bd.z); cam.k = 3; return;
     }
-    let dx = bd.x - s.sx, dz = bd.z - s.sz; const l = Math.hypot(dx, dz);
-    if (l < 5) { dx = Math.sin(G.aim); dz = Math.cos(G.aim); } else { dx /= l; dz /= l; }
+    // round 16.2: the line from the start to the ball, leaning on the aim while the ball is near (it switched at 5 m before: a jolt)
+    let dx = bd.x - s.sx + Math.sin(s.aim) * 4, dz = bd.z - s.sz + Math.cos(s.aim) * 4; { const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
+    G.flightDir = G.flightDir || { x: 0, z: 1 }; G.flightDir.x = dx; G.flightDir.z = dz;
     const gh = G.hole.height(bd.x, bd.z);
     const settled = b.state === 'rest' || G.mode === 'settle';
     const back = settled ? 9 : 15, up = settled ? 4 : 5;
@@ -3860,6 +4004,31 @@
   function easeCam() {
     const F = G.camFrom; if (!F) return;
     const C = FEEL.contact, putt = G.shot && G.shot.putt; F.t += G.lastDt || 0;
+    if (!putt && C.follow) {
+      // round 16.2: one continuous move from the address view onto the ball (FEEL.contact.follow)
+      const Fo = C.follow, sh = G.shot, bd = G.bd, d = G.flightDir, dt = G.lastDt || 0;
+      // the follow spring trails a moving target by 2 v / omega once it's settled, so the move ends where the spring would be, not on
+      // its target: handed over there at the target's speed, it carries straight on (ending on the target, it slowed to a third first)
+      const om = cam.k * FEEL.cam.kToOmega;
+      if (!F.pT) { F.pT = cam.tPos.clone(); F.pL = cam.tLook.clone(); F.vT = new THREE.Vector3(); F.vL = new THREE.Vector3(); }
+      else if (dt > 0) {
+        const kk = 1 - Math.exp(-dt / 0.08);
+        F.vT.lerp(_v.subVectors(cam.tPos, F.pT).multiplyScalar(1 / dt), kk); F.vL.lerp(_v.subVectors(cam.tLook, F.pL).multiplyScalar(1 / dt), kk);
+        F.pT.copy(cam.tPos); F.pL.copy(cam.tLook);
+      }
+      cam.tPos.addScaledVector(F.vT, -2 / om); cam.tLook.addScaledVector(F.vL, -2 / om);
+      if (F.t < Fo.hold) { cam.tPos.copy(F.pos); cam.tLook.copy(F.look); cam.tFov = F.fov; G.camGlide = 'on'; return; }
+      const e = E.smoothstep(Fo.hold, Fo.hold + Fo.ramp, F.t), eL = E.smoothstep(Fo.look[0], Fo.look[1], F.t), eF = E.smoothstep(Fo.fov[0], Fo.fov[1], F.t);
+      if (e >= 1 && eL >= 1 && eF >= 1) { G.camFrom = null; G.camGlide = null; return; }   // the spring steps on from last frame's speed (cam.vel)
+      // how far behind the ball, along its line: the address spot's distance (so at e = 0 the camera stays put) blended to the flight
+      // camera's; the address spot's sideways offset from that line fades out with it
+      const bF = (bd.x - cam.tPos.x) * d.x + (bd.z - cam.tPos.z) * d.z;
+      const aAlong = (bd.x - F.pos.x) * d.x + (bd.z - F.pos.z) * d.z, aSide = (F.pos.x - bd.x) * d.z - (F.pos.z - bd.z) * d.x;
+      const B = lerp(aAlong, bF, e), side = aSide * (1 - e);
+      cam.tPos.set(bd.x - d.x * B + d.z * side, lerp(F.pos.y, cam.tPos.y, e), bd.z - d.z * B - d.x * side);
+      cam.tLook.lerpVectors(F.look, cam.tLook, eL); cam.tFov = lerp(F.fov, cam.tFov, eF);
+      G.camGlide = 'on'; return;
+    }
     if (!putt && C.cut) {
       // round 16: hold the address view exactly, then cut to the flight view, moving with the ball from its first frame
       if (F.t < C.camHold) { cam.tPos.copy(F.pos); cam.tLook.copy(F.look); cam.tFov = F.fov; return; }
@@ -3898,7 +4067,8 @@
   function flightTilt(dt) {
     if (G.paused) { if ((G.camTilt || 0) > 1e-5) camera.rotateX(G.camTilt); return; }
     let need = 0;
-    if (G.mode === 'flight' && G.shot && !G.shot.putt && !(G.camFrom && FEEL.contact.cut)) {   // round 16: not while the camera holds still (16.1: or glides)
+    const FoT = FEEL.contact.follow, holding = G.camFrom && (FoT ? G.camFrom.t < FoT.hold : FEEL.contact.cut);
+    if (G.mode === 'flight' && G.shot && !G.shot.putt && !holding) {   // round 16: not while the camera holds still (16.1: or glides; 16.2: only the hold)
       camera.updateMatrixWorld(); _ft.set(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z).project(camera);
       // round 6: room for the distance label that rides above the ball, too
       const top = 1 - 2 * (hudTopBottom() + FEEL.cam.flightTopPad + FEEL.label.gap + FEEL.label.h) / VH, t = Math.tan(camera.fov * D2R / 2);
@@ -4640,7 +4810,9 @@
     if (club.putter) {
       // round 6: the flat roll this pull gives (big) and, smaller, the last putt on this hole
       hudSet('pwPct', 'text', fmtFt(puttRoll(pw)));
-      hudSet('pwCarry', 'text', 'roll' + (G.lastPutt != null ? ' · last ' + fmtFt(G.lastPutt) : ''));   // round 13.1: says what the big number is
+      // round 16.2: next to the roll, what the putt plays like (pull until they match); off the green, the last putt as before
+      const pl = puttPlays();
+      hudSet('pwCarry', 'text', pl ? 'roll · plays ' + fmtFt(pl.plays) : 'roll' + (G.lastPutt != null ? ' · last ' + fmtFt(G.lastPutt) : ''));   // round 13.1: says what the big number is
     } else {
       hudSet('pwPct', 'text', Math.round(pw * 100) + '%');
       hudSet('pwCarry', 'text', fmtD(pullCarry(pw)));
@@ -4665,6 +4837,8 @@
     if (G.lie === S.ROUGH) { pen = '−16%'; det = 'distance'; }
     else if (G.lie === S.SAND) { if (E.CLUBS[G.club].sand) { pen = '−12%'; det = 'with wedge'; } else { pen = '−38%'; det = 'distance'; } }
     else if (G.lie === S.GREEN) det = 'Stimp ' + h.stimp.toFixed(1);
+    // round 16.2: with the putter out on the green or fringe: what the putt plays like and the rise or fall to the hole
+    if ((G.lie === S.GREEN || G.lie === S.FRINGE) && E.CLUBS[G.club].putter && G.mode !== 'flight' && G.mode !== 'settle') { const pl = puttPlays(); if (pl) det = 'Plays ' + fmtFt(pl.plays) + (fmtRise(pl.rise) ? ' ' + fmtRise(pl.rise) : ''); }
     hudSet('lieTxt', 'text', E.SURF_NAMES[G.lie]);
     hudSet('lieDet', 'text', det); hudSet('lieDet', 'hidden', !det);
     hudSet('liePen', 'text', pen); hudSet('liePen', 'hidden', !pen);
@@ -5388,7 +5562,7 @@
     m.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     return url;
   }
-  window.__tempo = { clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
+  window.__tempo = { puttPlays, ballBlur, updateHUD, clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
     state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },

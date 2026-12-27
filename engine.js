@@ -19,14 +19,14 @@
   // roll: rolling resistance (x g), grip: how much backspin bites,
   // ls/lsp/ld: lie effect on next shot (speed, spin, random deviation)
   const SP = [
-    { e: 0.34, mu: 0.42, turf: 0.45, roll: 0.125, grip: 1.3, ls: 1.00, lsp: 1.00, ld: 0.00 }, // tee
-    { e: 0.34, mu: 0.42, turf: 0.45, roll: 0.125, grip: 1.3, ls: 1.00, lsp: 1.00, ld: 0.00 }, // fairway
-    { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.42, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // rough
+    { e: 0.34, mu: 0.55, turf: 0.45, roll: 0.125, grip: 1.3, ls: 1.00, lsp: 1.00, ld: 0.00 }, // tee (round 16.2: mu 0.42 -> 0.55, see fairway)
+    { e: 0.34, mu: 0.55, turf: 0.45, roll: 0.125, grip: 1.3, ls: 1.00, lsp: 1.00, ld: 0.00 }, // fairway (round 16.2: mu 0.42 -> 0.55: part-swing wedges ran 10-17 m)
+    { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.30, rollV: 0.035, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // rough (round 16.2: long grass drags harder the faster the ball goes: 0.30 + 0.035 per m/s, was a flat 0.42)
     { e: 0.04, mu: 0.90, turf: 0.92, roll: 1.80, grip: 0.1, ls: 0.62, lsp: 0.55, ld: 0.20 }, // sand
     { e: 0.38, mu: 0.90, turf: 0.45, roll: 0.050, grip: 1.45, ls: 1.00, lsp: 1.00, ld: 0.00 }, // green (round 4: more bounce, less grab)
-    { e: 0.24, mu: 0.80, turf: 0.45, roll: 0.17, grip: 1.2, ls: 0.97, lsp: 0.90, ld: 0.02 }, // fringe
+    { e: 0.24, mu: 0.80, turf: 0.45, roll: 0.15, grip: 1.2, ls: 0.97, lsp: 0.90, ld: 0.02 }, // fringe (round 16.2: 0.17 -> 0.15, a collar about stimp 7)
     { e: 0, mu: 1, turf: 1, roll: 5, grip: 0, ls: 0.5, lsp: 0.5, ld: 0.3 }, // water
-    { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.42, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // ob
+    { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.30, rollV: 0.035, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // ob
   ];
 
   // carry targets (yards) at 100% power; speeds are calibrated at load
@@ -869,8 +869,8 @@
     // gravity along surface (rolling sphere: 5/7)
     const gx = G * _n.y * _n.x, gy = -G + G * _n.y * _n.y, gz = G * _n.y * _n.z;
     const k57 = 5 / 7;
-    const rollC = (surf === S.GREEN ? hole.greenRoll : SP[surf].roll) * G;
     const sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy + this.vz * this.vz);
+    const rollC = rollRes(hole, surf, sp) * G;
     const gmag = Math.sqrt(gx * gx + gy * gy + gz * gz) * k57;
     if (sp < 0.05 && gmag < rollC * 0.95) {
       this.vx = this.vy = this.vz = 0; this.state = 'rest';
@@ -1014,7 +1014,7 @@
     const b = new Ball();
     b.place(hole, startX || 0, startZ || 0);
     const p = power;
-    b.launch(speed * p, club.loft, aim || 0, club.spin * spinMul * (0.55 + 0.45 * Math.min(p, 1)), 0);
+    b.launch(speed * p, club.loft, aim || 0, club.spin * spinMul * partialSpin(club, p), 0);   // round 16.2: shotParams' part-swing spin
     const ev = [];
     let n = 0;
     while (b.state === 'air' && !b.landed && n < 20000) { b.step(hole, DT, ev); n++; }
@@ -1122,6 +1122,10 @@
     return out;
   }
   // full-swing launch parameters
+  // round 16.2: a part swing keeps more of its spin the more lofted the club (a half wedge still spins hard; a half 5-iron doesn't).
+  // Round 16.1 and before: 0.55 + 0.45 x speed for every club, so part-swing wedges and short irons landed with little bite and ran out
+  const ROLL = { keepLo: 0.55, keepHi: 0.82, loftLo: 18, loftHi: 34 };
+  function partialSpin(club, sf) { const k = ROLL.keepLo + (ROLL.keepHi - ROLL.keepLo) * smoothstep(ROLL.loftLo, ROLL.loftHi, club.loft); return k + (1 - k) * Math.min(sf, 1); }
   function shotParams(club, power, dev, lie, upg) {
     upg = upg || { power: 0, control: 0, spin: 0 };
     const L = SP[lie];
@@ -1134,7 +1138,7 @@
     return {
       speed: club.speed * sf * ls * (1 + 0.022 * upg.power),
       launch: club.loft + (lie === S.ROUGH ? 1.5 : 0) + (lie === S.SAND ? 2.5 : 0),
-      spin: club.spin * (0.55 + 0.45 * Math.min(sf, 1)) * lsp * (1 + 0.12 * upg.spin),
+      spin: club.spin * partialSpin(club, sf) * lsp * (1 + 0.12 * upg.spin),
       // round 10: real ball flight. The face sends the ball most of the way toward the swipe, the gap between face and path curves it back:
       // swipe left = starts left, fades right. The start angle grows less than the curve, so a wild swipe still ends up offline
       // irons curve a little more for the same swipe than a wood would; the lofted clubs hardly curve and go where they are swiped
@@ -1144,6 +1148,36 @@
     };
   }
   function puttSpeed(hole, dist) { return Math.sqrt(2 * hole.greenRoll * G * Math.max(dist, 0.05)); }
+  // round 16.2: rolling resistance (x g) on a surface at speed v: the green from its stimp, other grass from SP (rough adds rollV per m/s)
+  function rollRes(hole, surf, v) { const q = SP[surf]; return surf === S.GREEN ? hole.greenRoll : q.roll + (q.rollV || 0) * v; }
+  // round 16.2: the start speed that rolls `dist` m along `aim` from (x, z) as if the ground were flat but with the surfaces it
+  // really crosses (fringe, green, rough). Before, every putt was paced for the green's stimp, so from the fringe it died ~25% short.
+  // Integrated back from the stopping point in 5 cm steps (rough's drag depends on speed)
+  function puttSpeedLine(hole, x, z, aim, dist) {
+    dist = Math.max(dist, 0.05);
+    const dx = Math.sin(aim), dz = Math.cos(aim), ds = 0.05, n = Math.ceil(dist / ds), st = dist / n;
+    let v2 = 0;
+    for (let i = n; i > 0; i--) { const s = (i - 0.5) * st, su = hole.surface(x + dx * s, z + dz * s); v2 += 2 * rollRes(hole, su === S.WATER || su === S.SAND ? S.FRINGE : su, Math.sqrt(v2)) * G * st; }
+    return Math.sqrt(v2);
+  }
+  // round 16.2: what a putt from (x, z) to (tx, tz) plays like: the flat green roll needing the same start speed once the rise or fall
+  // along the straight line and the surfaces on it are counted (break isn't: the ball's curved path is a little longer).
+  // Returns { plays (m), rise (m, + = uphill), dist (m) }
+  function puttPlays(hole, x, z, tx, tz) {
+    const L = Math.hypot(tx - x, tz - z) || 1e-3, dx = (tx - x) / L, dz = (tz - z) / L, n = Math.max(1, Math.ceil(L / 0.05)), st = L / n;
+    let v2 = 0, hN = hole.height(tx, tz);
+    for (let i = n; i > 0; i--) {
+      const s = (i - 1) * st, px = x + dx * s, pz = z + dz * s, hP = hole.height(px, pz), su = hole.surface(px + dx * st * 0.5, pz + dz * st * 0.5);
+      v2 = Math.max(0, v2 + 2 * (rollRes(hole, su === S.WATER || su === S.SAND ? S.FRINGE : su, Math.sqrt(v2)) * G * st + (5 / 7) * G * (hN - hP)));
+      hN = hP;
+    }
+    // in the same units as the putt's roll card: the length puttSpeedLine would pace at this speed along this line (fringe counted once)
+    const aim = Math.atan2(dx, dz), v0 = Math.sqrt(v2);
+    let lo = 0, hi = Math.max(1, v2 / (2 * hole.greenRoll * G) * 1.5 + 1);
+    while (puttSpeedLine(hole, x, z, aim, hi) < v0 && hi < 400) hi *= 1.6;
+    for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (puttSpeedLine(hole, x, z, aim, m) < v0) lo = m; else hi = m; }
+    return { plays: (lo + hi) / 2, rise: hole.height(tx, tz) - hole.height(x, z), dist: L, speed: v0 };
+  }
   const PUTT_SCALES = [3, 6, 10, 16, 24, 34];
   function puttMax(dist) { for (const m of PUTT_SCALES) if (m >= dist * 1.3 + 0.4) return m; return 44; }
 
@@ -1216,7 +1250,7 @@
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttMax, findDrop, simCarry, FLAT, clearAim,
+    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
