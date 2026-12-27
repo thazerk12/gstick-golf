@@ -5198,7 +5198,7 @@
     } catch (e) { PIC[k] = ''; }
     return PIC[k];
   }
-  // the bars for a ball (0 to 1), spread over the small range balls have: the Range Ball low in the middle, the U.S. Kids Golf 4 near the top
+  // the bars for a ball (0 to 1), spread over the small range balls have: the Range Ball low in the middle, the pink U.S. Kids Golf near the top
   function ballStats(bl) {
     const f = bl.fx, cl = (v) => clamp(v, 0.04, 1);
     return [['Distance', cl((f.carryMul - 0.99) / 0.031)], ['Spin', cl((f.spinMul - 0.95) / 0.11)], ['Straight', cl((1.03 - f.devMul) / 0.08)], ['Putting', cl((1.03 - f.puttDevMul) / 0.08)]];

@@ -1,4 +1,4 @@
-# G$tick Golf: engineering handoff (after beta round 16.3, which sits on 16.2)
+# G$tick Golf: engineering handoff (after beta round 16.3.1)
 
 A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (portrait first) and playable on desktop.
 
@@ -351,6 +351,8 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Ball in play:** `ballTexFor(look)` draws the dimples and the print twice round the ball; `setBallLook(ball)` swaps `matBall.map` (from `applyBag` and at boot). `ballPic(ball, px)` is the flat 2D drawing for the shop and bag. `__tempo.ballPic`, `setBallLook`, `matBall`.
 - **Opaque screens:** `menuCovers()` now also covers the shop and bag, so the course isn't drawn behind them.
 - **Tests:** `test/shop16_3.js` (plain Node). `test/jsdom14.js` needs jsdom 24 and canvas 3 (`npm i --legacy-peer-deps jsdom@24 canvas`, then `NODE_MODS=`).
+
+- **16.3.1:** the pink ball's name is just "U.S. Kids Golf" (Taylor); its id stays `uskids-4` so saves keep it, and the 4 is still printed on the ball (`look.no`).
 
 ## Known gaps and next candidates
 

@@ -19,6 +19,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('Chrome Soft arches its name, TaylorMade has putting lines, the Bridgestone B is drawn', B.BALL['cw-chrome-tt'].look.arc && B.BALL['tm-tp5'].look.lines && B.BALL['bs-e6'].look.mark === 'b');
   ok('the Noodle, then a Bridgestone, come next', BL[1].name === 'Noodle' && /Bridgestone/.test(BL[2].name));
   ok('prices go up the shelf, and the U.S. Kids Golf 4 is the dearest', BL.every((b, i) => !i || b.coins > BL[i - 1].coins) && BL[BL.length - 1] === top && top.coins === 3000, BL.map((b) => b.coins));
+  ok('round 16.3.1: the pink ball is called U.S. Kids Golf, with the 4 still printed on it', top.name === 'U.S. Kids Golf' && top.look.no === '4' && top.id === 'uskids-4');
   ok('the U.S. Kids Golf 4 is the best on every stat', BL.every((b) => b === top || (top.fx.carryMul > b.fx.carryMul && top.fx.spinMul > b.fx.spinMul && top.fx.devMul < b.fx.devMul && top.fx.puttDevMul < b.fx.puttDevMul)));
   ok('the pink 4: pink, blue name and 4, a flag; no other marks', top.look.base === '#f0a3cb' && top.look.text === top.look.num && top.look.no === '4' && top.look.flag === true);
   ok('ball effects stay small (carry under 2%, spin within 6%, straighter by under 5%, putts by under 5%)', BL.every((b) => Math.abs(b.fx.carryMul - 1) < 0.02 && Math.abs(b.fx.spinMul - 1) < 0.06 && b.fx.devMul > 0.95 && b.fx.puttDevMul > 0.95));
@@ -53,7 +54,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // the Balls shelf
     r.byId.shopCats.children.find((c) => c.textContent === 'Balls').click();
     const balls = r.byId.shopList.querySelectorAll('.citem');
-    ok('Balls: all 11, cheapest first, maker tabs hidden', balls.length === 11 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf 4/.test(balls[10].textContent) && r.byId.shopMakers.hidden);
+    ok('Balls: all 11, cheapest first, maker tabs hidden', balls.length === 11 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf/.test(balls[10].textContent) && r.byId.shopMakers.hidden);
     balls[10].dispatch('click', { target: balls[10] });
     ok('the pink 4\'s page: four ball bars and the price', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && /3000 coins/.test(r.byId.shopClub.innerHTML));
     const c0 = T.E.CLUBS[0].carry;
@@ -65,7 +66,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // the bag
     r.byId.mBag.click();
     const rows = r.byId.bagList.children;
-    ok('the range: 13 rows, the ball row names the pink 4, yardage boards', rows.length === 13 && /U.S. Kids Golf 4/.test(r.byId.bBall.innerHTML) && /<span style="left:/.test(r.byId.bBoards.innerHTML));
+    ok('the range: 13 rows, the ball row names the pink 4, yardage boards', rows.length === 13 && /U.S. Kids Golf/.test(r.byId.bBall.innerHTML) && /<span style="left:/.test(r.byId.bBoards.innerHTML));
     const w = rows.map((e) => { const m = e.innerHTML.match(/rk-fly[^"]*" style="width:([0-9.]+)%/); return m ? +m[1] : null; });
     const full = w.filter((v, i) => v != null && !rows[i].classList.contains('empty'));
     ok('longer clubs fly farther down the range', full.every((v, i) => !i || v <= full[i - 1] + 0.01), w);

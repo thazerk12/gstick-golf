@@ -285,7 +285,7 @@
   }
   /* ---------- round 16.3: golf balls ----------
      Everyone starts with the white Range Ball (it plays exactly as every ball did before). Then up the shelf: the Noodle, a
-     Bridgestone, and real tour balls with their own trade-offs. The U.S. Kids Golf 4, the pink one with the blue 4, is the best ball
+     Bridgestone, and real tour balls with their own trade-offs. The U.S. Kids Golf ball, the pink one with the blue 4, is the best ball
      in the game and the dearest thing in the shop: it carries farther, spins more into greens, flies straighter and rolls truer. A ball is bought once and kept; the one in play goes into a round's snapshot like the clubs. Names are plain text, no marks */
   // looks: base colour, name and number colours, the printed name in plain text (each ball its own ordinary font: ff family, fw
   // weight, fs style, big size, sub a second line, arc the name arched over the number, mark 'b' a drawn sharp B; never a copy of a
@@ -311,7 +311,7 @@
       blurb: 'The tour standard: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.0099, spinMul: 1.0385, devMul: 0.9808, puttDevMul: 0.9752 } },
     { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 1100, tag: 'Tour, higher flight', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Titleist', sub: 'Pro V1x', no: '2', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
       blurb: 'The Pro V1 with red numbers: flies a bit higher and spins a bit more.', fx: { carryMul: 1.0121, spinMul: 1.044, devMul: 0.9835, puttDevMul: 0.9752 } },
-    { id: 'uskids-4', name: 'U.S. Kids Golf 4', maker: 'U.S. Kids Golf', coins: 3000, tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
+    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 3000, tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
       blurb: 'The pink one with the flag and the blue 4, and the best ball in the game: farther off every club, more spin into greens, straighter, and truer on the green.',
       fx: { carryMul: 1.0192, spinMul: 1.055, devMul: 0.956, puttDevMul: 0.956 } },
   ];
