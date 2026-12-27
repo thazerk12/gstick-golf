@@ -1,6 +1,6 @@
 # G$tick Golf: beta round 16.3 report (The Rack: a new pro shop and bag, and golf balls)
 
-Built on round 16.1 (main), so the swing, camera and aim changes of rounds 16 and 16.1 are as they were. Round 16.2 (putting and roll) is a separate build. The menu reads "Round 16.3". You picked "The Rack" from the shop and bag mockups (in the project's `gstick-golf/shop/`), then asked for a ball ladder topped by the pink U.S. Kids Golf 4.
+Built on round 16.2 (putting, roll, landings and greens), which sits on 16.1, so everything in rounds 16 to 16.2 is as it was. This pull request carries 16.2 with it, so merging it brings 16.2 too if that isn't merged yet. The ball's colour and print sit under 16.2's spinning-ball blur, and the balls' small effects ride on top of 16.2's launch and landing code (they change each club's carry, spin and dispersion, which 16.2's engine then flies and rolls). The menu reads "Round 16.3". You picked "The Rack" from the shop and bag mockups (in the project's `gstick-golf/shop/`), then asked for a ball ladder topped by the pink U.S. Kids Golf 4.
 
 ## What you'll see
 
