@@ -201,6 +201,13 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .screen.dim { background: rgba(8, 15, 11, 0.8); }
 .panel { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* build label (round 5): bump it every round */
+/* round 18: the course flyover's caption (a lower third) and its Skip button */
+#flyCap { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity 0.5s, transform 0.5s; text-align: left; }
+#flyCap.on { opacity: 1; transform: none; }
+#flyCap .fc-t { display: inline-block; background: var(--cream); color: var(--green); font-family: var(--f-body); font-weight: 800; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+#flyCap.big .fc-t { font-size: 26px; padding: 10px 14px; }
+#flyCap .fc-s { margin-top: 6px; color: var(--cream); font-family: var(--f-body); font-weight: 600; font-size: 13px; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+#btnSkip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: max(14px, env(safe-area-inset-right, 0px)); background: rgba(31,58,42,0.72); color: var(--cream); border: 0; border-radius: 18px; padding: 8px 16px; font-family: var(--f-body); font-weight: 700; font-size: 14px; }
 #verLabel { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); font-family: var(--f-body); font-size: 11px; font-weight: 600; color: var(--cream2); pointer-events: none; }
 @media (min-width: 760px) { .panel { margin-left: clamp(0px, 6vw, 96px); } }
 .panel.wide { max-width: 860px; }
@@ -720,6 +727,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   <div id="banner"><div class="card tcard"><div class="q brandtxt" id="bW"></div><div class="d" id="bS"></div></div></div>
 
   <!-- MENU (round 14.1: the clubhouse window) -->
+  <div id="flyCap"><div class="fc-t" id="flyT"></div><div class="fc-s" id="flyS"></div></div>
+  <button id="btnSkip" hidden>Skip</button>
   <div class="screen" id="scrMenu" hidden>
     <div class="cm">
       <div class="cm-top">
@@ -772,7 +781,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 17.2</div>
+    <div id="verLabel">Round 18</div>
   </div>
 
   <!-- TOUR -->
@@ -902,6 +911,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="pPerf">Perf <i id="pPerfV">Off</i></button>
         <button class="tog" id="pCrowd">Crowd <i id="pCrowdV">Full</i></button>
         <button class="tog" id="pChat">Patron chatter <i id="pChatV">Crowd cam</i></button>
+        <button class="tog" id="pScen">Scenery <i id="pScenV">Full</i></button>
+        <button class="tog" id="pFly">Course flyover <i id="pFlyV">On</i></button>
       </div>
       <pre class="sizeinfo num" id="sizeInfo" hidden></pre>
     </div>

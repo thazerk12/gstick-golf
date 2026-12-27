@@ -545,8 +545,99 @@
     }
     return inside ? -Math.sqrt(best) : Math.sqrt(best);
   }
+  // round 18: a course's scenery file (scenery/<key>.js, window.CourseScenery[key]) changes the real course's data once per load:
+  // its hole edits (added trees and bunkers, removed trees), survey "trees" that are really roofs (inside a building or a
+  // footprint) dropped, and every tree given a kit (its species' model) by the file's rules, first match wins, the share drawn
+  // from a hash of the tree's place. Map frame: e east, n north, metres. The kit decides the collision shape (kitShape)
+  const scenery = (key) => (root.CourseScenery && root.CourseScenery[key]) || null;
+  const KITS = ['oak-round', 'sycamore', 'magnolia', 'flowering', 'willow', 'cedar-column', 'pine-cone', 'pine-tall', 'monterey-pine', 'cypress-windswept',
+    'torrey-pine', 'live-oak', 'eucalyptus', 'tea-tree', 'palm-sabal', 'palm-royal', 'palm-coconut', 'palm-fan', 'gorse', 'shrub'];
+  function mapPoly(a, k) {   // a flat [e, n, ...] list (k: its unit in m) as an sdPoly outline
+    const p = new Float32Array(a.length); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < a.length; i += 2) { const x = p[i] = a[i] * k, z = p[i + 1] = a[i + 1] * k; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    return { p, x0, x1, z0, z1 };
+  }
+  function boxPoly(s, extra) {   // a structure's rotated box (w across, d deep) as an outline
+    const r = (s.rot || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r), w = (s.w || 10) / 2 + (extra || 0), d = (s.d || 10) / 2 + (extra || 0), o = [];
+    for (const [u, v] of [[-w, -d], [w, -d], [w, d], [-w, d]]) o.push(s.e + u * c + v * sn, s.n - u * sn + v * c);
+    return mapPoly(o, 1);
+  }
+  function sceneryApply(R, key) {
+    const SC = scenery(key);
+    if (R.scFor === SC && R.trees2) return R;
+    R.scFor = SC; const D = R.d;
+    let trees = R.trees.slice(); const bunkers = D.bunkers.slice();
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
+      const H = SC.holeEdits[h];
+      for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2]);
+      for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
+    }
+    const blds = [];
+    if (SC) for (const s of SC.structures || []) {
+      if (s.kind === 'footprint' && s.p && s.p.length >= 6) blds.push(mapPoly(s.p, 1));
+      else if ((s.kind === 'building' || s.kind === 'shelter' || s.kind === 'grandstand') && s.e != null) {
+        blds.push(boxPoly(s, 0.5));
+        for (const W of s.wings || []) { const r = (s.rot || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r); blds.push(boxPoly({ e: s.e + W.dx * c + W.dz * sn, n: s.n - W.dx * sn + W.dz * c, w: W.w, d: W.d, rot: s.rot }, 0.5)); }
+      }
+    }
+    if (blds.length) trees = trees.filter((t) => { for (const P of blds) if (sdPoly(P, t[0], t[1], 0) < 0) return false; return true; });
+    const rules = (SC && SC.trees) || [], kit = new Array(trees.length), rule = new Int16Array(trees.length).fill(-1);
+    if (rules.length) {
+      const water = D.water.map((w) => mapPoly(w.p, 0.1)), woods = D.woods.map((w) => mapPoly(w, 0.1));
+      const sPts = SC.structures ? SC.structures.filter((s) => s.kind === 'building' || s.kind === 'footprint' || s.kind === 'shelter').map((s) => (s.p ? [s.p[0], s.p[1]] : [s.e, s.n])) : [];
+      const lines = D.holes.map((H) => H.line);
+      const lineD = (L, e, n) => { let b = 1e18; for (let i = 0; i + 3 < L.length; i += 2) { const ax = L[i], az = L[i + 1], dx = L[i + 2] - ax, dz = L[i + 3] - az, l2 = dx * dx + dz * dz || 1; let t = ((e - ax) * dx + (n - az) * dz) / l2; t = clamp(t, 0, 1); const qx = e - ax - t * dx, qz = n - az - t * dz; b = Math.min(b, qx * qx + qz * qz); } return Math.sqrt(b); };
+      const g = R.g, gh = (e, n) => splineH(g, e, n);
+      for (let i = 0; i < trees.length; i++) {
+        const [e, n, h, r] = trees[i]; let wd = null;
+        const wDist = () => { if (wd == null) { wd = 1e9; for (const P of water) wd = Math.min(wd, sdPoly(P, e, n, 400)); } return wd; };
+        for (let k = 0; k < rules.length; k++) {
+          const Q = rules[k], w = Q.when || {};
+          if (w.hMin != null && h < w.hMin || w.hMax != null && h > w.hMax || w.rMin != null && r < w.rMin || w.rMax != null && r > w.rMax) continue;
+          const ratio = h / Math.max(0.3, 2 * r);
+          if (w.ratioMin != null && ratio < w.ratioMin || w.ratioMax != null && ratio > w.ratioMax) continue;
+          if (w.nearWater != null && wDist() > w.nearWater || w.farWater != null && wDist() < w.farWater) continue;
+          if (w.inWoods != null) { let inn = false; for (const P of woods) if (sdPoly(P, e, n, 0) < 0) { inn = true; break; } if (inn !== !!w.inWoods) continue; }
+          if (w.near && Math.hypot(e - w.near.e, n - w.near.n) > w.near.r) continue;
+          if (w.holes) { let ok = false; for (const hn of w.holes) { const L = lines[hn - 1]; if (L && lineD(L, e, n) < 120) { ok = true; break; } } if (!ok) continue; }
+          if (w.nearStructure != null) { let ok = false; for (const q of sPts) if (Math.abs(q[0] - e) < w.nearStructure + 40 && Math.abs(q[1] - n) < w.nearStructure + 40 && Math.hypot(q[0] - e, q[1] - n) < w.nearStructure + 15) { ok = true; break; } if (!ok) continue; }
+          if (w.seaSide != null) { let ok = false; for (let a = 0; a < 8 && !ok; a++) for (const f of [0.5, 1]) if (gh(e + Math.cos(a * 0.785) * w.seaSide * f, n + Math.sin(a * 0.785) * w.seaSide * f) < 3) { ok = true; break; } if (!ok) continue; }
+          if (Q.share != null && Q.share < 1 && hash01(e * 1.37 + k * 17.1, n * 0.91 - k * 5.3) >= Q.share) continue;
+          kit[i] = KITS.indexOf(Q.kit) >= 0 ? Q.kit : 'oak-round'; rule[i] = k; break;
+        }
+      }
+    }
+    R.trees2 = trees; R.kit = kit; R.rule = rule; R.bunkers = bunkers;
+    return R;
+  }
+  // round 18: a kit's crown from the survey's height h, crown radius r and lowest branch `base` (m): a sphere (ey 1), a flattened
+  // sphere (ey < 1) or a cone ('pine'), so a ball bounces off what is drawn. Without a kit: the round 8 rule (tall ones are pines)
+  function kitShape(kit, x, z, h, r, base) {
+    const ball = (cr, ey, trunkR) => ({ x, z, kind: 'round', kit, ey, trunkR, cr, cy: h - cr * ey, trunkH: Math.max(0.6, h - cr * ey * 1.7) });
+    const cone = (cr, trunkR) => ({ x, z, kind: 'pine', kit, trunkH: base, trunkR, cy: (base + h) / 2, cr, ch: h - base });
+    switch (kit) {
+      case 'cedar-column': return cone(Math.min(r, h * 0.2 + 0.6, 3.2), clamp(h * 0.012, 0.12, 0.3));
+      case 'pine-cone': return cone(Math.min(r, 5, h * 0.34), clamp(h * 0.012, 0.15, 0.4));
+      case 'pine-tall': { const cr = Math.min(r, h * 0.24, 5); return ball(cr, 0.75, clamp(h * 0.011, 0.15, 0.35)); }
+      case 'live-oak': case 'cypress-windswept': case 'torrey-pine': return ball(Math.min(r * 1.05, h * 0.75, 11), 0.55, 0.32);
+      case 'tea-tree': return ball(Math.min(r, h * 0.7, 6), 0.6, 0.18);
+      case 'eucalyptus': return ball(Math.min(r, h * 0.33, 7), 0.95, 0.26);
+      case 'monterey-pine': return ball(Math.min(r, h * 0.42, 8), 0.8, 0.3);
+      case 'palm-sabal': case 'palm-royal': case 'palm-coconut': case 'palm-fan': { const cr = Math.min(r, kit === 'palm-fan' ? 2 : 3.4, h * 0.28); return ball(cr, 0.5, kit === 'palm-royal' ? 0.24 : 0.18); }
+      case 'gorse': case 'shrub': { const hh = Math.min(h, 4.5), cr = Math.min(r, Math.max(1, hh * 0.9)); return { x, z, kind: 'round', kit, ey: Math.min(1, hh / (2 * cr) + 0.1), trunkR: 0, cr, cy: Math.min(1, hh / (2 * cr) + 0.1) * cr, trunkH: 0 }; }
+      case undefined: case null: break;
+      default: {   // round 18: broadleaves: the crown fills from the lowest branch (at least a quarter of the way up) to the top
+        const b0 = clamp(base, h * 0.22, h * 0.45), vr = (h - b0) / 2, cr = Math.min(r, h * 0.6, 12), ey = clamp(vr / Math.max(0.5, cr), 0.7, 1.45);
+        return { x, z, kind: 'round', kit, ey, trunkR: clamp(h * 0.016, 0.16, 0.45), cr, cy: h - cr * ey, trunkH: Math.max(0.6, h - cr * ey * 1.7) };
+      }
+    }
+    const pine = h > 13 || h > r * 4;   // the survey has no species: tall ones are drawn as pines
+    return pine ? { x, z, kind: 'pine', trunkH: base, trunkR: clamp(h * 0.012, 0.15, 0.4), cy: (base + h) / 2, cr: Math.min(r, 5), ch: h - base }
+      : { x, z, kind: 'round', trunkH: Math.max(0.6, h - 1.7 * Math.min(r, h * 0.42)), trunkR: 0.2, cr: Math.min(r, h * 0.42), cy: h - Math.min(r, h * 0.42) };
+  }
   function realHole(cfg) {
-    const R = realLoad(cfg.course), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
+    const R = sceneryApply(realLoad(cfg.course), COURSES[cfg.course].key), D = R.d, H = D.holes[cfg.index], rand = mulberry32(cfg.seed), par = H.par, tier = cfg.tier;
     const oE = H.line[0], oN = H.line[1];
     const i1 = Math.min(24, H.line.length - 2); let fE = H.line[i1] - oE, fN = H.line[i1 + 1] - oN; { const l = Math.hypot(fE, fN); fE /= l; fN /= l; }
     const X = (e, n) => -(e - oE) * fN + (n - oN) * fE, Z = (e, n) => (e - oE) * fE + (n - oN) * fN;
@@ -572,7 +663,7 @@
     };
     const inView = (P) => P.x1 > bounds.minX && P.x0 < bounds.maxX && P.z1 > bounds.minZ && P.z0 < bounds.maxZ;
     const list = (a) => a.map(poly).filter(inView);
-    const fair = list(D.fair), fairHoles = list(D.fairHoles), tees = list(D.tees), sand = list(D.bunkers), woods = list(D.woods);
+    const fair = list(D.fair), fairHoles = list(D.fairHoles), tees = list(D.tees), sand = list(R.bunkers), woods = list(D.woods);   // round 18: R.bunkers (a scenery file can add some)
     // every other hole's green in view is cut turf here, not a putting surface
     const others = list(D.greens.filter((_, i) => i !== cfg.index).concat(D.others)), own = H.fair.map((i) => poly(D.fair[i]));
     const GP = poly(D.greens[cfg.index]), green = { x: pts[N].x, z: pts[N].z };
@@ -678,14 +769,14 @@
 
     // trees: every crown the survey found near the hole, at its real place, height, width and lowest branch
     let cleared = 0; const trees = [], treeGrid = new Map(), tcell = 12;
-    for (const [e, n, h, r, base] of R.trees) {
+    for (let ti = 0; ti < R.trees2.length; ti++) {
+      const [e, n, h, r, base] = R.trees2[ti];
       const x = X(e, n), z = Z(e, n);
       if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
       // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
       centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
-      const pine = h > 13 || h > r * 4;   // the survey has no species: tall ones are drawn as pines
-      const t = pine ? { x, z, kind: 'pine', trunkH: base, trunkR: clamp(h * 0.012, 0.15, 0.4), cy: (base + h) / 2, cr: Math.min(r, 5), ch: h - base }
-        : { x, z, kind: 'round', trunkH: Math.max(0.6, h - 1.7 * Math.min(r, h * 0.42)), trunkR: 0.2, cr: Math.min(r, h * 0.42), cy: h - Math.min(r, h * 0.42) };
+      const t = kitShape(R.kit[ti], x, z, h, r, base);   // round 18: the kit's shape (the round 8 rule without a scenery file)
+      t.rule = R.rule[ti]; t.h = h; t.e = e; t.n = n;
       t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
       const key = Math.floor(x / tcell) + ',' + Math.floor(z / tcell); let a = treeGrid.get(key); if (!a) treeGrid.set(key, a = []); a.push(t);
     }
@@ -698,7 +789,7 @@
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     return {
       cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
-      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap },   // round 11: toMap (hole frame to the data's map frame) for the coastline
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN } },   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
@@ -960,11 +1051,11 @@
         nx = ux / l; ny = k / l; nz = uz / l;
         px = t.x + ux * (cr + 0.02); py = this.y; pz = t.z + uz * (cr + 0.02);
       } else {
-        const ddy = this.y - (t.y + t.cy), d2 = dx * dx + ddy * ddy + dz * dz;
+        const ey = t.ey || 1, ddy = (this.y - (t.y + t.cy)) / ey, d2 = dx * dx + ddy * ddy + dz * dz;   // round 18: ey < 1, a flattened crown
         if (d2 >= cr * cr) continue;
-        const d = Math.sqrt(d2) || 1;
-        nx = dx / d; ny = ddy / d; nz = dz / d;
-        px = t.x + nx * (cr + 0.02); py = t.y + t.cy + ny * (cr + 0.02); pz = t.z + nz * (cr + 0.02);
+        const d = Math.sqrt(d2) || 1, ux = dx / d, uy = ddy / d, uz = dz / d, gl = Math.sqrt(ux * ux + uy * uy / (ey * ey) + uz * uz) || 1;
+        nx = ux / gl; ny = uy / ey / gl; nz = uz / gl;
+        px = t.x + ux * (cr + 0.02); py = t.y + t.cy + uy * (cr + 0.02) * ey; pz = t.z + uz * (cr + 0.02);
       }
       const vn = this.vx * nx + this.vy * ny + this.vz * nz;
       if (vn >= 0) continue;   // already on its way out
@@ -1249,6 +1340,9 @@
 
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
+    // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
+    realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
+    realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
     ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, simCarry, FLAT, clearAim,
   };
