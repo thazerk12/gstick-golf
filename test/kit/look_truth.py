@@ -208,6 +208,7 @@ if s2 is not None and (s2.sum(2) > 0).mean() > 0.5:
             t['real_rel'] = [round(float(v), 2) for v in rr]; t['game_rel'] = [round(float(v), 2) for v in gg]
             d = float(np.abs(np.log(np.maximum(0.05, gg) / np.maximum(0.05, rr))).max())
             t['diff'] = round(d, 2)
+            if nm == 'water' and not t['game'][2] > t['game'][0] + 10: continue   # not drawn as water there: truth-not-drawn-water says so
             if nm != 'fairway' and d > 0.45:
                 fnd('low', 'truth-colour-' + nm, f"{nm} colour against the real place: relative to the fairway the game's {nm} is {t['game_rel']} (r,g,b) and the real one {t['real_rel']} (game rgb {t['game']}, satellite rgb {t['real']})", d, **t)
     metrics['colours'] = tab
@@ -218,29 +219,38 @@ if osm:
     pal = {}
     for nm in ('fairway', 'green', 'bunker', 'water'):
         m = nd.binary_erosion(cmask[nm], iterations=2) & (gtree < 0.05) & ~gbld
-        if m.sum() >= 20: pal[nm] = np.median(grd[m], 0)
+        if m.sum() < 20: continue
+        c = np.median(grd[m], 0); r_, g_, b_ = c; mx = max(c); sat = (mx - min(c)) / max(1, mx)
+        # the surface the map has here must look like that surface in the game, or the game doesn't draw it there
+        ok = {'water': b_ > r_ + 10, 'bunker': c.mean() > 165 and sat < 0.35, 'fairway': g_ > r_ and g_ > b_, 'green': g_ > r_ and g_ > b_}[nm]
+        if ok: pal[nm] = c
+        elif m.sum() * CELL * CELL >= 300:
+            fnd('med' if nm in ('water', 'green') and m.sum() * CELL * CELL >= 1500 else 'low', 'truth-not-drawn-' + nm, f"the map's {nm} ({int(m.sum() * CELL * CELL)} m2 in the picture) is not drawn as {nm}: the game shows rgb {[int(v) for v in c]} there", m.sum() * CELL * CELL / 1000, rgb=[int(v) for v in c], m2=int(m.sum() * CELL * CELL))
     rm = nd.binary_erosion(golf & (label <= 2) & ~cmask['fairway'], iterations=3) & (gtree < 0.05) & ~gbld & ~cmask['forest']
     if rm.sum() >= 20: pal['rough'] = np.median(grd[rm], 0)
-    if len(pal) >= 3:
+    merged = 'green' in pal and 'fairway' in pal and np.linalg.norm(pal['green'] - pal['fairway']) < 45
+    if merged: del pal['green']   # the game's greens and fairways are too alike in colour to tell apart from above: compare short grass
+    if len(pal) >= 2:
         names = list(pal); P = np.array([pal[x] for x in names])
         d = np.linalg.norm(grd[..., None, :] - P[None, None], axis=-1); gl = np.argmin(d, -1); gd = np.min(d, -1)
         gcls = np.array(names)[gl]; gcls = np.where(gd < 40, gcls, 'other')
         rcls = np.full((n, n), 'none', '<U8')
         rcls[golf] = 'rough'
-        for nm in ('fairway', 'tee', 'green', 'water', 'bunker'): rcls[cmask[nm]] = nm
+        for nm in ('fairway', 'tee', 'green', 'water', 'bunker'): rcls[cmask[nm]] = 'fairway' if merged and nm == 'green' else nm
         valid = golf & (gtree < 0.05) & ~gbld & near
         ious = {}
         close = {a for a in names for b in names if a != b and np.linalg.norm(pal[a] - pal[b]) < 30}
+        ious_note = 'fairway = fairways and greens (same colour in the game)' if merged else ''
         for nm in names:
             if nm == 'rough' or nm in close: continue
             a, b = (gcls == nm) & valid, (rcls == nm) & valid
-            if b.sum() < 20: continue
+            if b.sum() * CELL * CELL < (400 if nm == 'bunker' else 150): continue
             ious[nm] = round(float((a & b).sum() / max(1, (a | b).sum())), 2)
-        metrics['shapes'] = dict(iou=ious, same_colour=sorted(close), palette={k2: v.round().astype(int).tolist() for k2, v in pal.items()})
+        metrics['shapes'] = dict(iou=ious, note=ious_note, same_colour=sorted(close), palette={k2: v.round().astype(int).tolist() for k2, v in pal.items()})
         for nm, v in ious.items():
             if nm == 'tee': continue
-            sev = 'med' if v < SHAPE_IOU[1] else 'low' if v < SHAPE_IOU[0] else None
-            if sev: fnd(sev, 'truth-shape-' + nm, f"{nm} shapes near the hole differ from the OpenStreetMap outlines: overlap (IoU) {v}", 1 - v, iou=v)
+            sev = 'med' if v < SHAPE_IOU[1] and nm != 'bunker' else 'low' if v < SHAPE_IOU[0] else None
+            if sev: fnd(sev, 'truth-shape-' + nm, f"{'short grass (fairways and greens)' if merged and nm == 'fairway' else nm} shapes near the hole differ from the OpenStreetMap outlines: overlap (IoU) {v}", 1 - v, iou=v)
         mis = valid & (gcls != rcls) & (rcls != 'none') & (gcls != 'other') & (rcls != 'tee') & ~(np.isin(gcls, list(close)) & np.isin(rcls, list(close)))
         mis = nd.binary_opening(mis, iterations=1)
         lab, nl = nd.label(mis); spots = []

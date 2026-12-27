@@ -1,7 +1,7 @@
 // Look tester (round 20, "the bots' eyes"): what the player sees on every hole of every real course, and how it compares with the
 // real place. Test files only: it changes nothing in the game.
 //   node test/kit/look.js [--site DIR] [--out DIR] [--courses k1,k2] [--holes 1,5] [--shard i/n] [--quick] [--every N]
-//        [--ref DIR] [--no-truth] [--no-views]
+//        [--ref DIR] [--no-truth] [--no-views] [--retruth (re-score an earlier run's top-down renders, no browser)]
 // Per hole:
 //   1. the opening: hole 1's course flyover plus the hole intro (holes 2+: the intro), every frame on the simulated 60 fps clock.
 //      The camera every frame: turn (yaw) rate and its jumps, pitch, roll (horizon tilt), height, speed, acceleration,
@@ -31,6 +31,9 @@ const K = require('./lib.js');
    Turn (yaw) rate: drone and broadcast camera work keeps pans under ~30 deg/s (a pan faster than the eye can track smears the
    picture); VR / game comfort studies put unasked-for turns above ~60 deg/s as disorienting. low 30, med 60, high 120. */
 const YAW_RATE = [30, 60, 120];
+// spin: the yaw turning while the view looks more than 60 deg down rotates the whole picture (a roll, to the eye): deg/s, low
+// 20 (a slow drift you notice), med 45, high 120
+const SPIN = [20, 45, 120];
 // a turn that starts or stops hard: the turn rate changing by more than YAW_JERK deg/s within 0.25 s (a whip pan)
 const YAW_JERK = [40, 80];
 // pitch rate (deg/s), the same reasoning as yaw but tilting is less tolerated: low 25, med 50
@@ -46,7 +49,8 @@ const RUSH = [0.9, 1.6];
 const REV_MIN = 10, REV_WINDOW = 2.0, REVERSALS = [1, 2];
 // flying backwards: the view more than BACK_DEG from the way the camera travels, while it travels faster than BACK_SPEED m/s
 const BACK_DEG = 120, BACK_SPEED = 12;
-// one-frame jumps: position step > JUMP_M metres or a turn of > JUMP_DEG degrees in one 60 fps frame (a cut the eye reads as a glitch)
+// one-frame jumps: a step > JUMP_M metres or a turn > JUMP_DEG degrees in one 60 fps frame that is also 2.5x the average of the
+// five steps before it (a cut the eye reads as a glitch; a fast smooth move is not one)
 const JUMP_M = 4, JUMP_DEG = 6;
 // how long the opening takes (s): the flyover is capped at 20 s by design; the hole intro is 3.6 s. info only, low above these
 const LONG_FLY = 22, LONG_INTRO = 5;
@@ -204,12 +208,12 @@ const PAGE = () => {
     out.beyond = nGround ? nOut / nGround : 0;
     // bare land: smooth ground that is either past the surveyed square (any colour but sea blue), or tan / brown / olive and
     // outside the hole's own bounds (the course-wide ground between holes and round the clubhouse: the round 19 brown field)
-    let bare = 0, bareTan = 0, below = 0; const bareM = new Uint8Array(N), belowM = new Uint8Array(N); let bs = [0, 0, 0], bx = 0, by = 0;
+    let bare = 0, bareTan = 0, below = 0; const tanS = [0, 0, 0]; const bareM = new Uint8Array(N), belowM = new Uint8Array(N); let bs = [0, 0, 0], bx = 0, by = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x, m = rayAt(x, y);
       if (sky[i] || !m || m.miss || m.water || grad[i] >= KK.SMOOTH || I.b[i] > I.g[i] + 5) continue;
       const tan = I.r[i] >= I.g[i] * 0.92 && I.r[i] > I.b[i] + 25 && hsv[i * 3 + 1] > 0.2;
-      if (m.out || (tan && !m.inB)) { if (tan && !m.inB) out.nTan = (out.nTan || 0) + 1; bare++; bareM[i] = 1; bs[0] += I.r[i]; bs[1] += I.g[i]; bs[2] += I.b[i]; bx += x; by += y; if (tan) bareTan++; }
+      if (m.out || (tan && !m.inB)) { if (tan && !m.inB) { out.nTan = (out.nTan || 0) + 1; tanS[0] += I.r[i]; tanS[1] += I.g[i]; tanS[2] += I.b[i]; } bare++; bareM[i] = 1; bs[0] += I.r[i]; bs[1] += I.g[i]; bs[2] += I.b[i]; bx += x; by += y; if (tan) bareTan++; }
     }
     if (bare) { const m = rayAt(bx / bare, by / bare); if (m && !m.miss) out.bareAt = V.toMap(m.x, m.z).map(Math.round); }
     // sky colour below the horizon: a sky-coloured pixel (anywhere, not only the top run) whose ray points down >= 2 deg, not water
@@ -226,7 +230,7 @@ const PAGE = () => {
       for (const c of C) { const pk = V.pick(c.cx * f, c.cy * f), top = pk[0] ? pk[0].mat : 'nothing'; const hole = !pk.length || /^(skyMat|matCloud)$/.test(top); if (hole) real += c.n; out.belowBlobs.push({ n: c.n, at: [Math.round(c.cx * f), Math.round(c.cy * f)], under: top, hole }); }
       out.belowRaw = below / N; below = real;
     }
-    out.bare = bare / N; out.brown = (out.nTan || 0) / N; out.bareTan = bare ? bareTan / bare : 0; out.bareRGB = bare ? bs.map((v) => Math.round(v / bare)) : null; out.below = below / N;
+    out.bare = bare / N; out.brown = (out.nTan || 0) / N; out.brownRGB = out.nTan ? tanS.map((v) => Math.round(v / out.nTan)) : null; out.bareTan = bare ? bareTan / bare : 0; out.bareRGB = bare ? bs.map((v) => Math.round(v / bare)) : null; out.below = below / N;
     // colour oddities
     const CM = new Uint8Array(N); const primHue = [0, 60, 120, 180, 240];
     for (let i = 0; i < N; i++) {
@@ -286,16 +290,20 @@ const PAGE = () => {
   V.clip = () => {
     const p = cam.position; let worst = null;
     for (const e of T.CULL.list) {
-      if (!e.c) continue; const nm = matName(e.m); if (!/Leaf|Pine|Shrub|Palm|Inst|FarTree|BackTree|Wood/.test(nm)) continue;
-      for (let i = 0; i < e.n; i++) { const dx = p.x - e.c[i * 3], dy = p.y - e.c[i * 3 + 1], dz = p.z - e.c[i * 3 + 2], d = Math.hypot(dx, dy, dz), q = d / Math.max(0.5, e.r[i] - e.swPad - e.pad); if (q < 0.75 && (!worst || q < worst.q)) worst = { q: Math.round(q * 100) / 100, mat: nm, d: Math.round(d * 10) / 10 }; }
+      if (!e.c) continue; const nm = matName(e.m); if (!/Leaf|Pine|Shrub|Palm|Inst/.test(nm)) continue;   // crowns (a trunk's sphere is mostly air)
+      for (let i = 0; i < e.n; i++) { const dx = p.x - e.c[i * 3], dy = p.y - e.c[i * 3 + 1], dz = p.z - e.c[i * 3 + 2], d = Math.hypot(dx, dy, dz), q = d / Math.max(0.5, e.r[i] - e.swPad - e.pad); if (q < 0.6 && (!worst || q < worst.q)) worst = { q: Math.round(q * 100) / 100, mat: nm, d: Math.round(d * 10) / 10 }; }
     }
     return { tree: worst, under: p.y < groundAt(p.x, p.z) + 0.2 };
   };
   // two renders of the same view, the near plane x4 in the second: the share of the frame that changes is z-fighting
   const rawRender = () => { cam.updateMatrixWorld(); if (T.cullFrame) T.cullFrame(); R.render(root(), cam); };
+  // (the game's screen-space overlays, the slope grid, the target ring, the aim beam, are hidden: their widths follow the projection)
+  const UI = /^(matGrid|matRing|matBeam|matTrace|matLie|matBall|matShadow)$/;
   V.zfight = () => {
+    const off = []; root().traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.visible && UI.test(matName(o))) { o.visible = false; off.push(o); } });
     rawRender(); const A = V.read(3);
-    const n0 = cam.near; cam.near = n0 * 4; cam.updateProjectionMatrix(); rawRender(); const B = V.read(3); cam.near = n0; cam.updateProjectionMatrix(); rawRender();
+    const n0 = cam.near; cam.near = n0 * 4; cam.updateProjectionMatrix(); rawRender(); const B = V.read(3); cam.near = n0; cam.updateProjectionMatrix();
+    for (const o of off) o.visible = true; rawRender();
     const N = A.w * A.h, M = new Uint8Array(N); let n = 0;
     for (let i = 0; i < N; i++) if (Math.abs(A.r[i] - B.r[i]) + Math.abs(A.g[i] - B.g[i]) + Math.abs(A.b[i] - B.b[i]) > 45) { M[i] = 1; n++; }
     const C = comps(A.w, A.h, M, 3).sort((a, b) => b.n - a.n).slice(0, 3);
@@ -375,16 +383,16 @@ function cameraMetrics(F) {
   for (const f of F) { const [dx, dy, dz] = f.d; yaw.push(Math.atan2(dx, dz)); pitch.push(Math.asin(Math.max(-1, Math.min(1, dy)))); roll.push(Math.asin(Math.max(-1, Math.min(1, f.rt[1])))); }
   const uy = [yaw[0]]; for (let i = 1; i < n; i++) uy.push(uy[i - 1] + wrap(yaw[i] - yaw[i - 1]));
   const rate = (a, i) => (a[Math.min(n - 1, i + W)] - a[i]) / (Math.min(n - 1, i + W) - i || 1) / dt;
-  const yr = [], pr = [], vel = [], sp = [], hs = [], vs = [], rush = [], back = [], hy = [];
+  const yr = [], pr = [], vel = [], sp = [], hs = [], vs = [], rush = [], back = [], hy = [], spin = [];
   for (let i = 0; i < n - 1; i++) {
-    // the turn the viewer sees: the angle the view direction sweeps (3D), so looking straight down and spinning about the
-    // vertical counts as the picture rotating, not as an infinite yaw; hy: the yaw rate alone (for reversals)
+    // the turn the viewer sees: the angle the view direction sweeps (3D); spin: the yaw turning while the view looks more than
+    // 60 deg down, which rotates the whole picture about its middle; hy: the yaw rate alone (for reversals)
     { const j = Math.min(n - 1, i + W), a = F[i].d, b = F[j].d, c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       const lookTurn = deg(Math.acos(Math.max(-1, Math.min(1, c)))) / ((j - i) * dt || dt);
       // a straight-down view spinning about the vertical rotates the whole picture: add that roll-like spin, weighted by how
       // far down the view looks
-      const spin = Math.abs(deg(rate(uy, i))) * Math.max(0, Math.abs(F[i].d[1]) - 0.7) / 0.3;
-      yr.push(Math.max(lookTurn, Math.min(spin, 720)) * Math.sign(rate(uy, i) || 1)); hy.push(deg(rate(uy, i)) * Math.cos(pitch[i])); }
+      yr.push(lookTurn * Math.sign(rate(uy, i) || 1)); hy.push(deg(rate(uy, i)) * Math.cos(pitch[i]));
+      spin.push(Math.abs(F[i].d[1]) > 0.87 ? Math.abs(deg(rate(uy, i))) : 0); }
     pr.push(deg(rate(pitch, i)));
     const j = Math.min(n - 1, i + W), d = (j - i) * dt || dt, p0 = F[i].p, p1 = F[j].p, v = [(p1[0] - p0[0]) / d, (p1[1] - p0[1]) / d, (p1[2] - p0[2]) / d];
     vel.push(v); const h = Math.hypot(v[0], v[2]); hs.push(h); vs.push(v[1]); sp.push(Math.hypot(h, v[1]));
@@ -393,9 +401,15 @@ function cameraMetrics(F) {
   }
   const acc = [], jerkY = [];
   for (let i = 0; i + W < vel.length; i++) { const a = vel[i], b = vel[i + W]; acc.push(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (W * dt)); jerkY.push(Math.abs(yr[i + W] - yr[i])); }
-  // one-frame jumps
-  let jm = 0, jd = 0, jAt = null;
-  for (let i = 1; i < n; i++) { const p0 = F[i - 1].p, p1 = F[i].p, s = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); const a0 = F[i - 1].d, a1 = F[i].d, c = a0[0] * a1[0] + a0[1] * a1[1] + a0[2] * a1[2], dd = deg(Math.acos(Math.max(-1, Math.min(1, c)))); if (s > jm) { jm = s; if (s > JUMP_M) jAt = K.r2(i * dt); } if (dd > jd) { jd = dd; if (dd > JUMP_DEG) jAt = K.r2(i * dt); } }
+  // one-frame jumps: a step much bigger than the steps just before it (a fast but smooth move is not a jump)
+  let jm = 0, jd = 0, jAt = null; const st = [], sd = [];
+  for (let i = 1; i < n; i++) { const p0 = F[i - 1].p, p1 = F[i].p; st.push(Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])); const a0 = F[i - 1].d, a1 = F[i].d; sd.push(deg(Math.acos(Math.max(-1, Math.min(1, a0[0] * a1[0] + a0[1] * a1[1] + a0[2] * a1[2]))))); }
+  for (let i = 5; i < st.length; i++) {
+    const mp = (st[i - 1] + st[i - 2] + st[i - 3] + st[i - 4] + st[i - 5]) / 5, md = (sd[i - 1] + sd[i - 2] + sd[i - 3] + sd[i - 4] + sd[i - 5]) / 5;
+    const xm = st[i] - 2.5 * mp, xd = sd[i] - 2.5 * md;
+    if (xm > jm) { jm = xm; if (st[i] > JUMP_M && xm > 0) jAt = K.r2((i + 1) * dt); }
+    if (xd > jd) { jd = xd; if (sd[i] > JUMP_DEG && xd > 0) jAt = K.r2((i + 1) * dt); }
+  }
   // yaw reversals
   let rev = 0, lastSign = 0, lastT = -99; const revAt = [];
   for (let i = 0; i < hy.length; i++) { const r = hy[i]; if (Math.abs(r) < REV_MIN) continue; const s = Math.sign(r); if (lastSign && s !== lastSign && i * dt - lastT < REV_WINDOW) { rev++; revAt.push(K.r2(i * dt)); } lastSign = s; lastT = i * dt; }
@@ -403,6 +417,7 @@ function cameraMetrics(F) {
   const secsOver = (a, t) => K.r2(a.filter((v) => Math.abs(v) > t).length * dt);
   Object.assign(m, {
     yawRate: K.r1(peak(yr)), yawRateAt: at(yr), yawSecsOver: YAW_RATE.map((t) => secsOver(yr, t)), yawTotal: Math.round(deg(uy[n - 1] - uy[0])), yawTravel: Math.round(yr.reduce((s, v) => s + Math.abs(v) * dt, 0)),
+    spin: K.r1(Math.min(9999, peak(spin))), spinAt: at(spin), spinDeg: Math.round(spin.reduce((s2, v) => s2 + v * dt, 0)),
     yawJerk: K.r1(peak(jerkY)), yawJerkAt: at(jerkY), pitchRate: K.r1(peak(pr)), pitchRateAt: at(pr), roll: K.r2(peak(roll.map(deg))),
     speedMax: K.r1(peak(sp)), speedAt: at(sp), climbMax: K.r1(Math.max(0, ...vs)), diveMax: K.r1(-Math.min(0, ...vs)), accel: K.r1(peak(acc)), accelAt: at(acc),
     rush: K.r2(peak(rush)), rushAt: at(rush), rushSecs: K.r2(rush.filter((v) => v > RUSH[0]).length * dt), reversals: rev, revAt,
@@ -425,7 +440,7 @@ function pictureFindings(c, hn, view, a, img) {
   const ex = { hole: hn, view, img };
   // bare brown land away from the hole (the brown field), then untextured land past the survey of any colour
   const bs = sevOf(a.brown, BARE);
-  if (bs) find(c, bs, 'look-bare-brown', view + ': ' + Math.round(a.brown * 100) + '% of the picture is flat untextured tan / brown ground away from the hole' + (a.bareAt ? ' (around map ' + a.bareAt.join(',') + ')' : '') + ', rgb ' + (a.bareRGB || []).join(','), Object.assign({ score: a.brown, numbers: { brown: K.r2(a.brown), bare: K.r2(a.bare), beyond: K.r2(a.beyond) } }, ex));
+  if (bs) find(c, bs, 'look-bare-brown', view + ': ' + Math.round(a.brown * 100) + '% of the picture is flat untextured tan / brown ground away from the hole' + (a.bareAt ? ' (around map ' + a.bareAt.join(',') + ')' : '') + ', rgb ' + (a.brownRGB || []).join(','), Object.assign({ score: a.brown, numbers: { brown: K.r2(a.brown), bare: K.r2(a.bare), beyond: K.r2(a.beyond) } }, ex));
   else if (a.bare >= BARE[1]) find(c, 'low', 'look-bare-flat', view + ': ' + Math.round(a.bare * 100) + '% of the picture is flat untextured land past the edge of the surveyed course (rgb ' + (a.bareRGB || []).join(',') + ')', Object.assign({ score: a.bare, numbers: { bare: K.r2(a.bare), beyond: K.r2(a.beyond) } }, ex));
   // colour oddities
   for (const b of a.blobs || []) {
@@ -505,6 +520,7 @@ function openingFindings(c, hn, O, img) {
     if (!m) return;
     let s;
     if ((s = sevOf(m.yawRate, YAW_RATE))) find(c, s, 'look-cam-turn', name + ': the camera turns at up to ' + m.yawRate + ' deg/s (at ' + m.yawRateAt + ' s; ' + m.yawSecsOver[0] + ' s over ' + YAW_RATE[0] + ' deg/s), ' + m.yawTravel + ' deg of turning in all', Object.assign({ score: m.yawRate }, ex));
+    if ((s = sevOf(m.spin, SPIN))) find(c, s, 'look-cam-spin', name + ': the picture spins about its middle at up to ' + m.spin + ' deg/s while the camera looks straight down (at ' + m.spinAt + ' s; ' + m.spinDeg + ' deg of spin in all)', Object.assign({ score: m.spin }, ex));
     if ((s = sevOf(m.yawJerk, YAW_JERK))) find(c, s, 'look-cam-whip', name + ': the turn starts or stops hard: turn rate changes by ' + m.yawJerk + ' deg/s within 0.25 s (at ' + m.yawJerkAt + ' s)', Object.assign({ score: m.yawJerk }, ex));
     if ((s = sevOf(m.pitchRate, PITCH_RATE))) find(c, s, 'look-cam-tilt', name + ': the camera tilts up/down at ' + m.pitchRate + ' deg/s (at ' + m.pitchRateAt + ' s)', Object.assign({ score: m.pitchRate }, ex));
     if ((s = sevOf(m.roll, ROLL_DEG))) find(c, s, 'look-cam-roll', name + ': the horizon tilts by ' + m.roll + ' deg', Object.assign({ score: m.roll }, ex));
@@ -532,7 +548,7 @@ function openingFindings(c, hn, O, img) {
   const bareMax = S.reduce((b, a) => (a.brown > b.brown ? a : b), { brown: 0 });
   let s;
   if ((s = sevOf(skySecs, SKY_SECS))) find(c, s, 'look-sky-only', 'the camera looks at the sky alone (over ' + Math.round(SKY_ONLY * 100) + '% sky) for ' + skySecs + ' s', Object.assign({ score: skySecs }, ex));
-  if ((s = sevOf(bareMax.brown, BARE))) find(c, bareSecs >= 1 && s !== 'high' ? 'med' : s, 'look-opening-brown', 'the opening shows flat untextured tan / brown ground away from the holes' + (bareMax.bareAt ? ' (around map ' + bareMax.bareAt.join(',') + ')' : '') + ': up to ' + Math.round(bareMax.brown * 100) + '% of the picture at ' + bareMax.t + ' s (' + bareMax.mode + '), rgb ' + (bareMax.bareRGB || []).join(',') + (bareMax.bareTan > 0.5 ? ' (tan / olive)' : '') + '; ' + bareSecs + ' s with over ' + Math.round(BARE[1] * 100) + '%', Object.assign({ score: bareMax.brown, numbers: { bareSecs, peakT: bareMax.t, rgb: bareMax.bareRGB, at: bareMax.bareAt } }, ex));
+  if ((s = sevOf(bareMax.brown, BARE))) find(c, bareSecs >= 1 && s !== 'high' ? 'med' : s, 'look-opening-brown', 'the opening shows flat untextured tan / brown ground away from the holes' + (bareMax.bareAt ? ' (around map ' + bareMax.bareAt.join(',') + ')' : '') + ': up to ' + Math.round(bareMax.brown * 100) + '% of the picture at ' + bareMax.t + ' s (' + bareMax.mode + '), rgb ' + (bareMax.brownRGB || []).join(',') + '; ' + bareSecs + ' s with over ' + Math.round(BARE[1] * 100) + '%', Object.assign({ score: bareMax.brown, numbers: { bareSecs, peakT: bareMax.t, rgb: bareMax.bareRGB, at: bareMax.bareAt } }, ex));
   const pinkF = S.filter((a) => (a.blobs || []).some((b) => b.kind === 'pink' && !(b.what && b.what[0] && EXCUSED.test(b.what[0].mat))));
   if (pinkF.length) {
     const bb = pinkF.flatMap((a) => a.blobs.filter((b) => b.kind === 'pink').map((b) => Object.assign({ t: a.t }, b))).sort((a, b) => b.n - a.n)[0];
@@ -543,7 +559,7 @@ function openingFindings(c, hn, O, img) {
   const clipF = S.filter((a) => a.clip && (a.clip.tree || a.clip.under));
   if (clipF.length) find(c, 'med', 'look-opening-clip', 'the opening camera passes inside a tree crown or under the ground in ' + clipF.length + ' sampled frames (first at ' + clipF[0].t + ' s: ' + (clipF[0].clip.under ? 'under ground' : clipF[0].clip.tree.mat) + ')', Object.assign({ score: clipF.length }, ex));
   const spk = S.reduce((b, a) => Math.max(b, a.spikes || 0), 0);
-  if ((s = sevOf(spk, SPIKES))) find(c, 'low', 'look-opening-spikes', 'up to ' + spk + ' pale grey spikes on the skyline in the opening', Object.assign({ score: spk }, ex));
+  if ((s = sevOf(spk, SPIKES))) find(c, s, 'look-opening-spikes', 'up to ' + spk + ' pale grey spikes on the skyline in the opening', Object.assign({ score: spk }, ex));
   const flatMax = S.flatMap((a) => (a.flat || []).filter((f) => !f.water).map((f) => Object.assign({ t: a.t }, f))).sort((a, b) => b.share - a.share)[0];
   if (flatMax && (s = sevOf(flatMax.share, FLATBLOB))) find(c, s, 'look-opening-flat', 'a flat single-colour area covers ' + Math.round(flatMax.share * 100) + '% of the picture at ' + flatMax.t + ' s, rgb(' + flatMax.rgb.join(',') + ')' + (flatMax.out ? ', past the surveyed course' : '') + (flatMax.what && flatMax.what[0] ? ', on ' + flatMax.what[0].mat : ''), Object.assign({ score: flatMax.share, numbers: flatMax }, ex));
   return { all: strip(all), fly: fm && strip(fm), intro: im && strip(im), hand, skySecs, bareSecs, bareMax: K.r2(bareMax.brown || 0), pinkFrames: pinkF.length, flyPlan: O.fly };
@@ -629,6 +645,25 @@ function truthFindings(c, hn, t) {
   for (const f of t.findings || []) find(c, f.sev, f.id, f.what, { hole: hn, view: 'truth', img: t.img, score: f.score, numbers: f.numbers });
 }
 
+// --retruth: re-run look_truth.py on an earlier run's truth/ folders (no browser) and rebuild the report and course pages
+function retruth() {
+  const old = JSON.parse(fs.readFileSync(path.join(o.out, 'report.json'), 'utf8'));
+  rep.r.findings = []; rep.r.metrics = old.metrics; rep.r.started = old.started; rep.r.build = old.build;
+  const E = K.engine(o.site), byKey = {}; for (const c of K.courseList(E, null)) byKey[c.key] = c;
+  for (const f of old.findings) { if (/^truth-/.test(f.id)) continue; if (/clip/.test(f.id) && /matWood/.test(f.what)) continue;   // trunks' spheres (fixed after the first Augusta run)
+    rep.r.findings.push(f); if (f.course) (courseFind[f.course] = courseFind[f.course] || []).push(f); }
+  for (const k of Object.keys(old.metrics).filter((x) => x.startsWith('holes_'))) {
+    const key = k.slice(6), c = byKey[key], per = old.metrics[k];
+    for (const r of per) {
+      const dir = path.join(o.out, 'truth', key + '_h' + r.hole); if (!fs.existsSync(path.join(dir, 'region.json'))) continue;
+      try { cp.execFileSync('python3', ['-I', TRUTH_PY, dir, path.join(REF, key), rep.img(key + '_h' + r.hole + '_truth.png')], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 300000 }); r.truth = JSON.parse(fs.readFileSync(path.join(dir, 'truth.json'), 'utf8')); truthFindings(c, r.hole, r.truth); }
+      catch (e) { rep.error(key + ' ' + r.hole + ' retruth: ' + (e.stderr ? e.stderr.toString().slice(-600) : e.message)); }
+    }
+    coursePage(c, per);
+  }
+  rep.write();
+}
+
 async function main() {
   const E = K.engine(o.site), t0 = Date.now();
   const courses = K.shard(K.courseList(E, o.courses).filter((c) => c.real), o.shard);
@@ -676,21 +711,24 @@ async function main() {
 }
 
 function metricsTable(rows) {
-  const L = ['| Course | Hole | Part | Secs | Turn max deg/s | s >30 | Whip deg/s | Tilt deg/s | Roll | Speed max m/s | Accel m/s2 | Rush deg/s | Reversals | Backwards s | Jump | Sky-only s | Brown max % | Pink frames |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
+  const L = ['| Course | Hole | Part | Secs | Turn max deg/s | s >30 | Spin deg/s | Whip deg/s | Tilt deg/s | Roll | Speed max m/s | Accel m/s2 | Rush deg/s | Reversals | Backwards s | Jump | Sky-only s | Brown max % | Pink frames |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
   for (const r of rows) for (const [nm, m] of [['flyover', r.fly], ['intro', r.intro]]) {
     if (!m) continue;
-    L.push('| ' + [r.course, r.hole, nm, m.secs, m.yawRate, m.yawSecsOver[0], m.yawJerk, m.pitchRate, m.roll, m.speedMax, m.accel, Math.round(deg(m.rush)), m.reversals, m.backSecs, m.jumpAt != null ? m.jumpM + ' m/' + m.jumpDeg + ' deg' : '-', nm === 'flyover' || !r.fly ? r.skySecs : '', nm === 'flyover' || !r.fly ? Math.round(r.bareMax * 100) : '', nm === 'flyover' || !r.fly ? r.pinkFrames : ''].join(' | ') + ' |');
+    L.push('| ' + [r.course, r.hole, nm, m.secs, m.yawRate, m.yawSecsOver[0], m.spin, m.yawJerk, m.pitchRate, m.roll, m.speedMax, m.accel, Math.round(deg(m.rush)), m.reversals, m.backSecs, m.jumpAt != null ? m.jumpM + ' m/' + m.jumpDeg + ' deg' : '-', nm === 'flyover' || !r.fly ? r.skySecs : '', nm === 'flyover' || !r.fly ? Math.round(r.bareMax * 100) : '', nm === 'flyover' || !r.fly ? r.pinkFrames : ''].join(' | ') + ' |');
   }
   return '# Opening camera metrics (look.js)\n\nRates over 0.25 s windows at 60 fps (simulated clock). Thresholds: turn ' + YAW_RATE.join('/') + ' deg/s, whip ' + YAW_JERK.join('/') + ', tilt ' + PITCH_RATE.join('/') + ', roll ' + ROLL_DEG.join('/') + ' deg, accel ' + ACCEL.join('/') + ' m/s2, rush ' + RUSH.map((v) => Math.round(deg(v))).join('/') + ' deg/s (low/med[/high]).\n\n' + L.join('\n') + '\n';
 }
 
+// what a course fixer should see first, within a severity: what Taylor named (brown field, pink, the flyover), then the rest
+const WEIGHT = [[/brown|bare/, 10], [/pink/, 9], [/cam-(turn|spin|whip|rush|lurch|handover|jump)/, 8], [/trees-|not-drawn|sky-below|holes?-in/, 7], [/clip|saturated|flat/, 6], [/cam-/, 5], [/building/, 4], [/shape|spikes|floating|zfight/, 3]];
+const weight = (id) => { for (const [re, w] of WEIGHT) if (re.test(id)) return w; return 1; };
 // one page per course: its worst 10 things, with pictures, for a course fixer
 function coursePage(c, per) {
   const F = (courseFind[c.key] || []).slice().sort((a, b) => K.SEV[b.sev] - K.SEV[a.sev] || (b.score || 0) - (a.score || 0));
   // one line per kind and hole: same id on many holes is grouped
   const groups = new Map();
   for (const f of F) { if (f.sev === 'info') continue; const k = f.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
-  const top = [...groups.values()].sort((a, b) => K.SEV[b[0].sev] - K.SEV[a[0].sev] || b.length - a.length || (b[0].score || 0) - (a[0].score || 0)).slice(0, 10);
+  const top = [...groups.values()].sort((a, b) => K.SEV[b[0].sev] - K.SEV[a[0].sev] || weight(b[0].id) - weight(a[0].id) || b.length - a.length || (b[0].score || 0) - (a[0].score || 0)).slice(0, 10);
   const rel = (p) => p ? path.relative(path.join(o.out, 'courses'), p) : null;
   const L = ['# ' + c.name + ': what looks off (look.js)', '', 'Holes looked at: ' + per.map((r) => r.hole).join(', ') + '. Findings: ' + F.filter((f) => f.sev === 'high').length + ' high, ' + F.filter((f) => f.sev === 'med').length + ' medium, ' + F.filter((f) => f.sev === 'low').length + ' low.', '', '## Worst 10', ''];
   top.forEach((g, i) => {
@@ -702,4 +740,5 @@ function coursePage(c, per) {
   fs.writeFileSync(path.join(o.out, 'courses', c.key + '.md'), L.join('\n') + '\n');
 }
 
-main().then(() => rep.write()).catch((e) => { rep.error(e); rep.write(); process.exit(1); });
+if (o.extra.includes('--retruth')) retruth();
+else main().then(() => rep.write()).catch((e) => { rep.error(e); rep.write(); process.exit(1); });
