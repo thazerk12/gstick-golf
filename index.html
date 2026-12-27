@@ -3556,24 +3556,24 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
 
   /* =================== materials =================== */
-  // round 16.3: what's printed on a ball, in face units (the ball is a circle of radius 40 round 50, 50; the name sits on y 50 round
-  // x 47). Shared by the shop's picture (ballPic) and the ball in play (ballTexFor). Plain text in ordinary fonts, a drawn sharp B,
+  // round 16.3: what's printed on a ball, in face units (the ball is a circle of radius 40 round 50, 50; every print is centred on x 50)
+  // Shared by the shop's picture (ballPic) and the ball in play (ballTexFor). Plain text in ordinary fonts, a drawn sharp B,
   // putting lines, an arched name, three track lines, a plain flag: never a maker's wordmark or logo
   function ballFace(g, L) {
     const font = (px) => (L.fs ? L.fs + ' ' : '') + (L.fw || 700) + ' ' + px.toFixed(1) + 'px ' + (L.ff || 'Archivo, sans-serif');
-    const ny = L.sub ? 79 : L.arc ? 70 : L.mark ? 75 : 68;
+    const ny = L.sub ? 79 : L.arc ? 63 : L.mark ? 75 : 68, X = 50;
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = L.text;
-    if (L.flag) usFlag(g, 39.5, 30, 15, 9);
-    if (L.mark === 'b') sharpB(g, 47, 41, 25, L.text);
-    else if (L.arc) arcText(g, L.label, 47, 74, 25, font(10.5 * (L.big || 1)), L.text);
+    if (L.flag) usFlag(g, X - 7.5, 30, 15, 9);
+    if (L.mark === 'b') sharpB(g, X, 41, 25, L.text);
+    else if (L.arc) arcText(g, L.label, X, 67, 24, font(10.5 * (L.big || 1)), L.text);
     else {
       const sz = (L.label.length > 9 ? 8.5 : L.label.length > 5 ? 11 : 14) * (L.big || 1);
-      g.font = font(sz); g.fillStyle = L.text; g.fillText(L.label, 47, 50, 60);
-      if (L.lines) { const w = Math.min(60, g.measureText(L.label).width), y = 50 - sz * 0.36; g.fillRect(4, y - 0.55, 47 - w / 2 - 7, 1.1); g.fillRect(47 + w / 2 + 3, y - 0.55, 90 - (47 + w / 2 + 3), 1.1); }
+      g.font = font(sz); g.fillStyle = L.text; g.fillText(L.label, X, 50, 60);
+      if (L.lines) { const w = Math.min(60, g.measureText(L.label).width), y = 50 - sz * 0.36; g.fillRect(10, y - 0.55, X - w / 2 - 13, 1.1); g.fillRect(X + w / 2 + 3, y - 0.55, 90 - (X + w / 2 + 3), 1.1); }
     }
-    if (L.sub) { g.font = '700 8px Archivo, sans-serif'; g.fillStyle = L.text; g.fillText(L.sub, 47, 62); }
-    if (L.no) { g.fillStyle = L.num; g.font = '700 15px Archivo, sans-serif'; g.fillText(L.no, 47, ny); }
-    if (L.track) for (const [dy, h, k] of [[5, 1.5, 0], [7.4, 2.2, 1], [10.5, 1.5, 2]]) { g.fillStyle = L.track[k]; g.fillRect(27, ny + dy, 40, h); }
+    if (L.sub) { g.font = '700 8px Archivo, sans-serif'; g.fillStyle = L.text; g.fillText(L.sub, X, 62); }
+    if (L.no) { g.fillStyle = L.num; g.font = '700 15px Archivo, sans-serif'; g.fillText(L.no, X, ny); }
+    if (L.track) for (const [dy, h, k] of [[5, 1.5, 0], [7.4, 2.2, 1], [10.5, 1.5, 2]]) { g.fillStyle = L.track[k]; g.fillRect(X - 20, ny + dy, 40, h); }
   }
   // letters set round an arch above (cx, cy), radius r
   function arcText(g, text, cx, cy, r, font, col) {
@@ -3613,7 +3613,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (L) {
       g.fillStyle = L.base; g.fillRect(0, 0, 512, 256);
       for (let y = 5, r = 0; y < 256; y += 9, r++) for (let x = (r & 1) ? 4.5 : 0; x < 512; x += 9) { g.fillStyle = 'rgba(0,0,0,0.07)'; g.beginPath(); g.arc(x, y, 3, 0, 6.283); g.fill(); }
-      for (const x0 of [40, 296]) { g.save(); g.translate(x0 + 88, 128); g.scale(2.6, 2.6); g.translate(-47, -50); ballFace(g, L); g.restore(); }   // the same print as the shop's picture
+      for (const x0 of [40, 296]) { g.save(); g.translate(x0 + 88, 128); g.scale(2.6, 2.6); g.translate(-50, -50); ballFace(g, L); g.restore(); }   // the same print as the shop's picture
       return new THREE.CanvasTexture(c);
     }
     g.fillStyle = '#f8f8f5'; g.fillRect(0, 0, 512, 256);
