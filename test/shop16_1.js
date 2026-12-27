@@ -1,0 +1,85 @@
+// round 16.1: "The Rack" pro shop and bag, and golf balls. Plain Node, nothing to install: node test/shop16_1.js (run build.py first
+// only if you also run the browser tests; this one boots game.js itself with test/stubdom14.js).
+// 1. bag.js: the ball shelf (Range Ball first and free, priced in order, the U.S. Kids Golf 4 the dearest and the best on every stat,
+//    every effect small), the Range Ball plays exactly as before, buying and switching balls, a round's snapshot keeps its ball.
+// 2. the game: the maker tabs, category chips and cards, a club's page (Stats with a mark for your club, Build, the Buy bar),
+//    the Balls shelf and a ball's page, buying the pink 4 and the carry it adds, the bag's range (13 rows, longer clubs fly
+//    farther), the ball row, a club's page from the bag, the back buttons, and an old save with no ball.
+const path = require('path'), ROOT = path.join(__dirname, '..');
+const E = require(path.join(ROOT, 'engine.js')), B = require(path.join(ROOT, 'bag.js')), boot = require('./stubdom14');
+let fails = 0;
+const ok = (name, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (info !== undefined ? '  ' + JSON.stringify(info) : '')); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  /* ---------- 1. bag.js ---------- */
+  const BL = B.BALLS, top = B.BALL['uskids-4'];
+  ok('the shelf: 10 balls, Range Ball first and free', BL.length === 10 && BL[0].id === 'range' && BL[0].coins === 0 && BL[0].look.label === 'RANGE BALL', BL.map((b) => b.name));
+  ok('the Noodle, then a Bridgestone, come next', BL[1].name === 'Noodle' && /Bridgestone/.test(BL[2].name));
+  ok('prices go up the shelf, and the U.S. Kids Golf 4 is the dearest', BL.every((b, i) => !i || b.coins > BL[i - 1].coins) && BL[BL.length - 1] === top && top.coins === 3000, BL.map((b) => b.coins));
+  ok('the U.S. Kids Golf 4 is the best on every stat', BL.every((b) => b === top || (top.fx.carryMul > b.fx.carryMul && top.fx.spinMul > b.fx.spinMul && top.fx.devMul < b.fx.devMul && top.fx.puttDevMul < b.fx.puttDevMul)));
+  ok('the pink 4: pink, blue name and 4, a flag; no other marks', top.look.base === '#f0a3cb' && top.look.text === top.look.num && top.look.no === '4' && top.look.flag === true);
+  ok('ball effects stay small (carry under 2%, spin within 6%, straighter by under 5%, putts by under 5%)', BL.every((b) => Math.abs(b.fx.carryMul - 1) < 0.02 && Math.abs(b.fx.spinMul - 1) < 0.06 && b.fx.devMul > 0.95 && b.fx.puttDevMul > 0.95));
+  { const eq = B.kidsEq(), plain = B.SLOTS.map((s) => { const c = B.slotClub(eq, s); return c ? B.clubFx(c, eq.ss) : null; });
+    ok('the Range Ball plays exactly as before (same club numbers)', JSON.stringify(B.bagSpec(eq)) === JSON.stringify(plain));
+    const s = { coins: 2999, eq };
+    ok('not enough coins for the pink 4', B.buyBall(s, 'uskids-4') === 'Not enough coins' && s.coins === 2999 && B.ballOf(eq).id === 'range');
+    s.coins = 3500; ok('buy the pink 4: 3,000 coins, now in play', B.buyBall(s, 'uskids-4') === null && s.coins === 500 && B.ballOf(eq) === top);
+    const dr = B.bagSpec(eq)[0], dr0 = plain[0];
+    ok('the pink 4 adds its carry, spin and straightness to every club', Math.abs(dr.carryMul / dr0.carryMul - top.fx.carryMul) < 1e-9 && dr.spinMul > dr0.spinMul && dr.devMul < dr0.devMul, [dr.carryMul / dr0.carryMul]);
+    ok('and to the putter (truer roll)', B.bagSpec(eq)[B.PT].puttDevMul < plain[B.PT].puttDevMul);
+    ok('a round snapshot keeps the ball', B.snapshot(eq).ball === 'uskids-4');
+    ok('switch back to the Range Ball (always yours), and buying an owned ball is free', B.useBall(eq, 'range') === null && B.ballOf(eq).id === 'range' && B.buyBall(s, 'uskids-4') === null && s.coins === 500);
+    ok('a ball you don\'t own can\'t be put in play', B.useBall(eq, 'tl-prov1') === 'Not yours yet'); }
+
+  /* ---------- 2. the game ---------- */
+  { const r = boot({}); await wait(100); const T = r.T, S = T.save();
+    r.byId.nKeep.click(); S.coins = 6000; r.byId.mShop.click();
+    ok('the shop opens on Titleist, every kind grouped', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 5 && r.byId.shopMakers.children[0].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length >= 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
+    const cards = r.byId.shopList.querySelectorAll('.citem');
+    ok('cards: a picture, a name, three bars and a price each', cards.length > 30 && cards.every((c) => c.querySelectorAll('IMG').length === 1 && /rk-bars mini/.test(c.innerHTML) && (c.innerHTML.match(/<span>/g) || []).length >= 3 && /rk-price/.test(c.innerHTML)), cards.length);
+    const driverCard = cards.find((c) => /Driver/.test(c.textContent)); driverCard.dispatch('click', { target: driverCard });
+    ok('a driver\'s page: the case, the maker on the sign, Stats with every bar, and a Buy bar', !r.byId.sCase.hidden && r.byId.sSign.textContent === 'Titleist' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Forgiveness|Spin|Launch|Workability)<\/span>/g) || []).length === 5 && /rk-buybar/.test(r.byId.shopClub.innerHTML));
+    ok('the bars mark the driver in your bag', /<em style="left:/.test(r.byId.shopClub.innerHTML) && /rk-legend/.test(r.byId.shopClub.innerHTML));
+    ok('the carry tag compares with your driver', /on yours|same as yours/.test(r.byId.shopClub.innerHTML), (r.byId.shopClub.innerHTML.match(/rk-carry">[^<]*<small>[^<]*/) || [])[0]);
+    const seg = r.byId.shopClub.querySelectorAll('.rk-seg')[0];
+    seg.children[1].click();
+    ok('Build shows the shaft, flex and grip', /Shaft/.test(r.byId.shopClub.innerHTML) && /Grip/.test(r.byId.shopClub.innerHTML) && r.byId.shopClub.querySelectorAll('.chip').length > 4);
+    const loftRow = r.byId.shopClub.querySelectorAll('.chips')[0], before = r.byId.shopClub.innerHTML;
+    if (loftRow && loftRow.children.length > 1) { loftRow.children[loftRow.children.length - 1].click(); ok('a loft chip changes the build (and the page)', r.byId.shopClub.innerHTML !== before && !r.errs.length); }
+    r.byId.sBack.click();
+    // the Balls shelf
+    r.byId.shopCats.children.find((c) => c.textContent === 'Balls').click();
+    const balls = r.byId.shopList.querySelectorAll('.citem');
+    ok('Balls: all 10, cheapest first, maker tabs hidden', balls.length === 10 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf 4/.test(balls[9].textContent) && r.byId.shopMakers.hidden);
+    balls[9].dispatch('click', { target: balls[9] });
+    ok('the pink 4\'s page: four ball bars and the price', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && /3000 coins/.test(r.byId.shopClub.innerHTML));
+    const c0 = T.E.CLUBS[0].carry;
+    r.byId.shopClub.querySelectorAll('.buy').pop().click();
+    ok('bought: in play, 3,000 coins spent, the driver carries farther', T.Bag.ballOf(S.eq).id === 'uskids-4' && S.coins === 3000 && T.E.CLUBS[0].carry > c0 * 1.015 && !r.errs.length, [c0, T.E.CLUBS[0].carry, S.coins]);
+    ok('the page now says In play', /In play/.test(r.byId.shopClub.querySelectorAll('.buy').pop().textContent));
+    r.byId.sBack.click(); r.byId.sBack.click();
+    ok('back from the list goes to the menu', !r.byId.scrMenu.hidden);
+    // the bag
+    r.byId.mBag.click();
+    const rows = r.byId.bagList.children;
+    ok('the range: 13 rows, the ball row names the pink 4, yardage boards', rows.length === 13 && /U.S. Kids Golf 4/.test(r.byId.bBall.innerHTML) && /<span style="left:/.test(r.byId.bBoards.innerHTML));
+    const w = rows.map((e) => { const m = e.innerHTML.match(/rk-fly[^"]*" style="width:([0-9.]+)%/); return m ? +m[1] : null; });
+    const full = w.filter((v, i) => v != null && !rows[i].classList.contains('empty'));
+    ok('longer clubs fly farther down the range', full.every((v, i) => !i || v <= full[i - 1] + 0.01), w);
+    r.byId.bBall.click();
+    ok('the ball row opens the Balls shelf, and back returns to the bag', !r.byId.scrShop.hidden && r.byId.shopList.querySelectorAll('.citem').length === 10);
+    r.byId.sBack.click(); ok('(back in the bag)', !r.byId.scrBag.hidden);
+    // a club picture with the ink outline draws without errors
+    let err = null; try { T.clubShot({ item: 'titleist-t100-irons', slot: '7I', build: {} }, 'back', 300, 3); } catch (e) { err = e.message; }
+    ok('a club picture with the ink outline draws', !err, err);
+    ok('no errors', !r.errs.length, r.errs.slice(0, 3));
+  }
+  // an old save (round 16) has no ball: it plays the Range Ball
+  { const old = JSON.stringify({ coins: 100, events: {}, stats: { rounds: 3 }, settings: { sound: false, units: 'yd', guide: true }, seenHow: true, eq: Object.assign(B.kidsEq(), { v: 2 }), mig15: true });
+    const r = boot({ store: old }); await wait(100);
+    ok('an old save with no ball plays the Range Ball, no errors', r.T.Bag.ballOf(r.T.save().eq).id === 'range' && !r.errs.length, r.errs.slice(0, 2)); }
+
+  console.log(fails ? fails + ' failed' : 'all passed');
+  process.exit(fails ? 1 : 0);
+})();

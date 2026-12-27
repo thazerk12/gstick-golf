@@ -280,14 +280,64 @@
   function label(h) { return (h.maker === 'house' ? '' : Q.MAKERS[h.maker] + ' ') + h.name; }
   // one entry per slot for E.calibrateBag (null = empty), from the bag as it is or from a round's snapshot
   function bagSpec(eq) {
-    return SLOTS.map((s) => { const c = slotClub(eq, s); return c ? clubFx(c, eq.ss) : null; });
+    const bl = ballOf(eq);
+    return SLOTS.map((s) => { const c = slotClub(eq, s); return c ? withBall(clubFx(c, eq.ss), bl) : null; });
   }
+  /* ---------- round 16.1: golf balls ----------
+     Everyone starts with the white Range Ball (it plays exactly as every ball did before). Then up the shelf: the Noodle, a
+     Bridgestone, and real tour balls with their own trade-offs. The U.S. Kids Golf 4, the pink one with the blue 4, is the best ball
+     in the game and the dearest thing in the shop: it carries farther, spins more into greens, flies straighter and rolls truer. A ball is bought once and kept; the one in play goes into a round's snapshot like the clubs. Names are plain text, no marks */
+  // looks: base colour, name and number colours, the printed name (plain text in our own font), and an optional stripe (a range
+  // ball's band), alignment track (three lines) or flag. Real balls in their real colours; prices are one-off, in coins
+  const BALLS = [
+    { id: 'range', name: 'Range Ball', maker: 'Range', coins: 0, tag: 'Practice', look: { base: '#f6f6f1', shade: '#d8d8cf', text: '#1c1c1c', num: '#c8312f', label: 'RANGE BALL', no: '', band: '#c8312f' },
+      blurb: 'The white range ball everyone starts with. It plays the way every ball always has.', fx: { carryMul: 1.0, spinMul: 1.0, devMul: 1.0, puttDevMul: 1.0 } },
+    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 150, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'NOODLE', no: '3' },
+      blurb: 'Long and soft: a little more carry and less spin, so it runs out but checks up less.', fx: { carryMul: 1.0066, spinMul: 0.967, devMul: 0.9918, puttDevMul: 1.0 } },
+    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 300, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1d2f6f', num: '#1d2f6f', label: 'e6', no: '2' },
+      blurb: 'Built to go straight: low spin off the long clubs keeps it on line.', fx: { carryMul: 1.0082, spinMul: 0.9725, devMul: 0.9835, puttDevMul: 0.9945 } },
+    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 450, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1' },
+      blurb: 'Tour yellow with a soft urethane cover: more spin around the greens than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.0165, devMul: 0.9918, puttDevMul: 0.9835 } },
+    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 600, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'VICE PRO', no: '3' },
+      blurb: 'Neon lime and a three-piece tour cover: spin into greens without giving up much distance.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.9918, puttDevMul: 0.9808 } },
+    { id: 'cw-chrome-tt', name: 'Chrome Soft Triple Track', maker: 'Callaway', coins: 800, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'CHROME SOFT', no: '4', track: ['#c8312f', '#2b4fb3', '#c8312f'] },
+      blurb: 'Soft tour ball with three lines round it. Lining them up makes putts start truer.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.989, puttDevMul: 0.9615 } },
+    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 900, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TP5', no: '1' },
+      blurb: 'Five layers: fast off the driver and soft with the wedges.', fx: { carryMul: 1.011, spinMul: 1.033, devMul: 0.9862, puttDevMul: 0.978 } },
+    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 1050, tag: 'Tour', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Pro V1', no: '1' },
+      blurb: 'The tour standard: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.0099, spinMul: 1.0385, devMul: 0.9808, puttDevMul: 0.9752 } },
+    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 1100, tag: 'Tour, higher flight', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Pro V1x', no: '2' },
+      blurb: 'The Pro V1 with red numbers: flies a bit higher and spins a bit more.', fx: { carryMul: 1.0121, spinMul: 1.044, devMul: 0.9835, puttDevMul: 0.9752 } },
+    { id: 'uskids-4', name: 'U.S. Kids Golf 4', maker: 'U.S. Kids Golf', coins: 3000, tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true },
+      blurb: 'The pink one with the blue 4, and the best ball in the game: farther off every club, more spin into greens, straighter, and truer on the green.',
+      fx: { carryMul: 1.0192, spinMul: 1.055, devMul: 0.956, puttDevMul: 0.956 } },
+  ];
+  const BALL = {}; for (const b of BALLS) BALL[b.id] = b;
+  const ballOf = (eq) => BALL[eq && eq.ball] || BALLS[0];
+  const ownsBall = (eq, id) => id === BALLS[0].id || ((eq && eq.balls) || []).indexOf(id) >= 0;
+  function withBall(fx, bl) {
+    if (!fx || !bl || bl === BALLS[0]) return fx;
+    const f = Object.assign({}, fx), b = bl.fx;
+    if (f.carryMul == null) { if (f.puttDevMul != null) f.puttDevMul *= b.puttDevMul; return f; }   // a putter
+    f.carryMul *= b.carryMul; f.spinMul = (f.spinMul || 1) * b.spinMul; f.devMul = (f.devMul || 1) * b.devMul;
+    return f;
+  }
+  function buyBall(save, id) {
+    const eq = save.eq, b = BALL[id];
+    if (!b) return 'Unknown ball';
+    if (ownsBall(eq, id)) { eq.ball = id; return null; }
+    const price = b.coins;
+    if (save.coins < price) return 'Not enough coins';
+    save.coins -= price; eq.balls = (eq.balls || []).concat(id); eq.ball = id;
+    return null;
+  }
+  function useBall(eq, id) { if (!BALL[id]) return 'Unknown ball'; if (!ownsBall(eq, id)) return 'Not yours yet'; eq.ball = id; return null; }
   function speedMuls(ss) { return SLOTS.map((s) => speedMul(s, ss)); }
   // a round keeps the bag it started with (Continue resumes it as it was): a snapshot of the clubs in play
   function snapshot(eq) {
     const bag = {}, inv = [];
     for (const s of SLOTS) { const c = slotClub(eq, s); bag[s] = c ? c.uid : null; if (c) inv.push(Object.assign({}, c)); }
-    return { v: 1, ss: eq.ss, bag, inv };
+    return { v: 1, ss: eq.ss, bag, inv, ball: eq.ball || null };
   }
 
   /* ---------- shop and bag actions (each returns an error string, or null when done) ---------- */
@@ -440,6 +490,7 @@
     newEq, kidsEq, houseEq, upgSpent, refundFor, veteran, migrate, startKids,
     slotClub, entry, clubFx, bagSpec, snapshot, label, owned, isKidsAddon,
     buy, equip, unequip, sell, sellValue, reshaft, ssGain, growSS, finishBand, purse, prize,
+    BALLS, BALL, ballOf, ownsBall, withBall, buyBall, useBall,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bag = api;
 })(typeof window !== 'undefined' ? window : this);

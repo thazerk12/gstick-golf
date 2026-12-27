@@ -21,41 +21,45 @@ const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEve
     click(d.getElementById('nKeep'));
     ok('menu: Bag button says 7 clubs, 75 mph, U.S. Kids', vis(w, 'scrMenu') && /7 clubs · 75 mph · U\.S\. Kids/.test(d.getElementById('mBagSub').textContent), d.getElementById('mBagSub').textContent);
     ok('menu: version label Round 14 or later', /^Round 1[4-9]/.test(d.getElementById('verLabel').textContent));
-    // the shop
+    // the shop (round 16.1: "The Rack": maker tabs, category chips, cards; a card opens the club's page)
     click(d.getElementById('mShop'));
-    const cats = [...d.querySelectorAll('#shopCats .chip')], makers = () => [...d.querySelectorAll('#shopMakers .chip')];
-    ok('shop: 6 categories, 6 maker chips (round 15: no U.S. Kids)', cats.length === 6 && makers().length === 6, cats.map((c) => c.textContent));
+    const cats = () => [...d.querySelectorAll('#shopCats .rk-chip')], makers = () => [...d.querySelectorAll('#shopMakers .rk-tab')];
+    ok('shop: All, 6 kinds, Balls and Earlier models; 5 maker tabs (no U.S. Kids)', cats().length === 9 && makers().length === 5, cats().map((c) => c.textContent));
     let cards = 0, empty = [];
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) {
-      click(d.querySelectorAll('#shopCats .chip')[i]); click(d.querySelectorAll('#shopMakers .chip')[k]);
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 5; k++) {
+      click(cats()[i]); click(makers()[k]);
       const n = d.querySelectorAll('#shopList .citem').length; cards += n; if (!n) empty.push(i + '/' + k);
     }
     // L.A.B. Golf makes putters only, so its five other lists are empty and say so
-    ok('shop: every list draws; only L.A.B.\'s non-putter lists are empty', cards >= 120 && empty.join() === '0/5,1/5,2/5,3/5,4/5' && !errs.length, { cards, empty });
+    ok('shop: every list draws; only L.A.B.\'s non-putter lists are empty', cards >= 120 && empty.join() === '1/4,2/4,3/4,4/4,5/4' && !errs.length, { cards, empty });
     // open a PING driver, pick another shaft and the stiffest flex, see the fit and carry change, then buy it with enough coins
-    click(d.querySelectorAll('#shopCats .chip')[0]); click([...d.querySelectorAll('#shopMakers .chip')].find((c) => c.textContent === 'PING'));
-    click([...d.querySelectorAll('#shopList .citem')].find((c) => c.querySelector('.nm').textContent === 'G440 MAX Driver') || d.querySelector('#shopList .citem'));   // round 15: the PING list now starts with G Le4
-    const det = () => d.querySelector('#shopList .citem.open .x');
-    ok('a card opens with shafts, flexes, fit and carry', !!det() && det().querySelectorAll('.chip').length >= 3 && /Full carry: DR/.test(det().textContent), det() && det().textContent.slice(0, 160));
-    const flexes = [...det().querySelectorAll('.chips')].filter((r) => / g$/.test(r.textContent.trim())).pop().querySelectorAll('.chip'), carry0 = det().querySelector('.carries').textContent;
+    click(cats()[1]); click(makers().find((c) => c.textContent === 'PING'));
+    click([...d.querySelectorAll('#shopList .citem')].find((c) => c.querySelector('.rk-nm').textContent === 'G440 MAX Driver') || d.querySelector('#shopList .citem'));
+    const page = () => d.getElementById('shopClub');
+    ok('a card opens the club page: the case picture, five bars and the carry', vis(w, 'sCase') && !!d.querySelector('#sCase img.rk-hero') && page().querySelectorAll('.rk-bars i').length === 5 && !!page().querySelector('.rk-carry'), page().textContent.slice(0, 120));
+    click(page().querySelectorAll('.rk-seg button')[1]);
+    ok('Build: shafts, flexes, fit and carry', page().querySelectorAll('.chip').length >= 3 && /Full carry: DR/.test(page().textContent), page().textContent.slice(0, 160));
+    const flexes = [...page().querySelectorAll('.chips')].filter((r) => / g$/.test(r.textContent.trim())).pop().querySelectorAll('.chip'), carry0 = page().querySelector('.carries').textContent;
     click(flexes[flexes.length - 1]);
-    const carry1 = det().querySelector('.carries').textContent, fit1 = det().textContent;
+    const carry1 = page().querySelector('.carries').textContent, fit1 = page().textContent;
     ok('a stiffer flex at 75 mph: too stiff, shorter carry', /Too stiff/.test(fit1) && carry1 !== carry0, [carry0, carry1]);
-    const buyB = det().querySelector('.buy');
-    ok('not enough coins: buy is disabled and says how many more', buyB.disabled && /more coins/.test(det().textContent));
+    const buyB = page().querySelector('.rk-buybar .buy');
+    ok('not enough coins: buy is disabled and says how many more', buyB.disabled && /more coins/.test(page().textContent));
     T.save().coins = 5000; click(flexes[0]);   // a fitted flex this time
-    click(d.querySelector('#shopList .citem.open .x .buy'));
+    click(page().querySelector('.rk-buybar .buy'));
     const dr = T.Bag.slotClub(T.save().eq, 'DR');
     ok('bought: the PING driver is in the bag and in the engine', dr && /^ping-/.test(dr.item) && T.E.CLUBS[0].item === dr.item && T.save().coins < 5000, { item: dr && dr.item, coins: T.save().coins });
-    // the bag screen
-    d.querySelector('#scrShop .back') && click(d.querySelector('#scrShop .back'));
+    // back to the list, then to the menu; the bag screen
+    click(d.getElementById('sBack')); ok('back: the list again', vis(w, 'shopBrowse') && !vis(w, 'shopClub'));
+    click(d.getElementById('sBack')); ok('back: the menu', vis(w, 'scrMenu'));
     click(d.getElementById('mBag'));
-    const rows = [...d.querySelectorAll('#bagList .brow')];
+    const rows = [...d.querySelectorAll('#bagList .rk-row')];
     ok('bag: 13 rows, 6 empty, the kids driver in the locker', rows.length === 13 && rows.filter((r) => r.classList.contains('empty')).length === 6 && /UL7-63 Driver/.test(d.getElementById('lockerList').textContent), { rows: rows.length, locker: d.getElementById('lockerList').textContent.slice(0, 80) });
     ok('bag: speed 75 and the flex bands', /75/.test(d.getElementById('bSpeed').textContent) && d.querySelectorAll('#bFlex span').length === 6);
     click(rows[0]);
-    const x = d.querySelector('#bagList .brow .x');
-    ok('a bag row opens: flex chips, take out, sell, shop', !!x && x.querySelectorAll('.chip').length >= 2 && /Take out/.test(x.textContent) && /Sell/.test(x.textContent));
+    const x = d.getElementById('bagClub');
+    ok('a bag row opens the club page: flex chips, take out, sell, shop', vis(w, 'bagClub') && x.querySelectorAll('.chip').length >= 2 && /Take out/.test(x.textContent) && /Sell/.test(x.textContent));
+    click(d.getElementById('bBack'));
     // put the kids driver back from the locker
     click([...d.querySelectorAll('#lockerList .buy')].find((b) => b.textContent === 'Put in bag'));
     ok('locker: the kids driver back in the bag', T.Bag.slotClub(T.save().eq, 'DR').item === 'uskids-ul7-dr' && T.E.CLUBS[0].item === 'uskids-ul7-dr');
