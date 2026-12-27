@@ -808,7 +808,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -831,7 +831,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -840,7 +840,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
   };
 
   function windAt(hole, hag, out) {
@@ -1023,7 +1023,10 @@
   // e of the normal speed and keepT of the tangential speed, turned by up to scatterDeg (seeded from the tree), spin x spin.
   // Trunk: a hard bounce (normal restitution trunkE, then x trunkKeep). The same tree is ignored for `ignore` s after a hit.
   // keepT is 0.55, not the brief's 0.75: with 0.75 a glancing hit keeps up to 75% of its speed (the round 4 target is 25-55%)
-  const TREE = { e: 0.3, keepT: 0.55, scatterDeg: 8, spin: 0.5, ignore: 0.25, trunkE: 0.5, trunkKeep: 0.7 };
+  // round 19: maxCanopy: after this many crown hits in one shot the leaves stop holding the ball and it drops through to the ground
+  // (trunks still stop it). Slow balls used to sit on a crown, or pinball between two overlapping ones, for 7 s on average and up to
+  // the 40 s time-out (141 of 9,380 bot shots fired into trees: 10 to 118 crown hits each). 97% of tree hits take 4 or fewer
+  const TREE = { e: 0.3, keepT: 0.55, scatterDeg: 8, spin: 0.5, ignore: 0.25, trunkE: 0.5, trunkKeep: 0.7, maxCanopy: 6 };
   Ball.prototype.treeCollide = function (hole, ev, air) {
     const near = hole.treesNear(this.x, this.z);
     for (let i = 0; i < near.length; i++) {
@@ -1047,7 +1050,7 @@
           continue;
         }
       }
-      if (!air || t.cr <= 0) continue;
+      if (!air || t.cr <= 0 || this.canopyN >= TREE.maxCanopy) continue;
       // canopy: round trees a sphere; pines a cone (approximated by a shrinking circle at the ball's height) over a short cylinder
       let cr = t.cr, nx, ny, nz, px, py, pz;
       if (t.kind === 'pine') {
@@ -1088,7 +1091,7 @@
       this.vx = sx; this.vy = sy; this.vz = sz;
       this.wx *= TREE.spin; this.wy *= TREE.spin; this.wz *= TREE.spin;
       this.x = px; this.y = py; this.z = pz;
-      this.tIgn = t; this.tIgnT = this.t; this.tIgnSx = this.sx; this.tIgnSz = this.sz;
+      this.tIgn = t; this.tIgnT = this.t; this.tIgnSx = this.sx; this.tIgnSz = this.sz; this.canopyN++;
       ev.push({ type: 'tree', hard: false, vin, vout: rs, nx, ny, nz, rx: ex, ry: ey, rz: ez });
     }
   };
