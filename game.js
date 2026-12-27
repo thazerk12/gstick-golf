@@ -4164,13 +4164,16 @@
   // round 18: a real course's scenery file (scenery/<key>.js), loaded with the course the first time it's played. Without it (offline,
   // or it failed) the course plays as before
   const sceneryLoads = {};
-  function loadScenery(key) {
+  // round 19: the 12 s give-up starts once the course's own file is in (`after`): both download together, and on a slow phone
+  // connection the 2 MB course file used to run the scenery's clock out, so hole 1 was drawn without it (the old made-up hills)
+  // and the holes after it with it
+  function loadScenery(key, after) {
     if ((window.CourseScenery && window.CourseScenery[key]) || !window.SCENERY_FILES || !window.SCENERY_FILES[key]) return Promise.resolve(true);
     if (sceneryLoads[key]) return sceneryLoads[key];
     return (sceneryLoads[key] = new Promise((res) => {
       const sc = document.createElement('script'); sc.src = window.SCENERY_FILES[key]; sc.async = true; let done = false;
       const fin = (ok) => { if (done) return; done = true; if (!ok) sc.remove(); res(ok); };
-      sc.onload = () => fin(true); sc.onerror = () => fin(false); setTimeout(() => fin(false), 12000);
+      sc.onload = () => fin(true); sc.onerror = () => fin(false); (after || Promise.resolve()).then(() => setTimeout(() => fin(false), 12000));
       document.head.appendChild(sc);
     }));
   }
@@ -4180,7 +4183,8 @@
       if (C && C.real && window.SCENERY_FILES && window.SCENERY_FILES[C.key] && !(window.CourseScenery && window.CourseScenery[C.key]) && !sceneryLoads[C.key + ':done']) {
         if (G.loadingCourse) return;
         G.loadingCourse = true; const ld = $('loading'); ld.textContent = 'LOADING ' + C.name.toUpperCase() + '…'; ld.hidden = false;
-        Promise.all([loadScenery(C.key), C.file ? loadCourse(def.course) : Promise.resolve(true)]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
+        const courseP = C.file ? loadCourse(def.course) : Promise.resolve(true);
+        Promise.all([loadScenery(C.key, courseP), courseP]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
         return;
       } }
     if (E.isReal(def.course) && !E.realReady(def.course)) {
@@ -6944,7 +6948,8 @@
   // round 5: power in the lie card while swinging (every frame; DOM writes only when a value changes); back to the lie at contact
   function updatePowerCard() {
     const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot));
-    hudSet('lieChip', 'class', 'card info' + (on ? ' power' : ''));
+    // round 19: a putt's readout ("20 ft" over "roll · plays 11 ft") stacks in two lines; on one line it ran under the hole card
+    hudSet('lieChip', 'class', 'card info' + (on ? ' power' : '') + (on && E.CLUBS[G.club] && E.CLUBS[G.club].putter ? ' putt' : ''));
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];

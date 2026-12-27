@@ -50,7 +50,7 @@ const CHECK = () => {
     const clip = box ? box.getBoundingClientRect() : null;
     const over = Math.max(t.right - (r.right - pr), (r.left + pl) - t.left), ell = cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
     // a scroller (overflow auto / scroll) holds more than it shows on purpose: only a clip that hides for good counts
-    const cc = clip ? getComputedStyle(clip) : null, hid = (v) => v === 'hidden' || v === 'clip';
+    const cc = box ? getComputedStyle(box) : null, hid = (v) => v === 'hidden' || v === 'clip';
     const outClip = clip && clip.width > 0 && !(t.bottom < 0 || t.top > vh) && ((hid(cc.overflowX) && (t.right > clip.right + 2 || t.left < clip.left - 2)) || (hid(cc.overflowY) && t.bottom > clip.bottom + 6));
     if (ell || (over > 2 && cs.display !== 'inline') || outClip) { seen.add(el); out.overflow.push({ el: name(el), t: txt(el), by: Math.round(over), ellipsis: ell, clipped: !!outClip, text: [t.left, t.top, t.right, t.bottom].map(Math.round), box: [r.left, r.top, r.right, r.bottom].map(Math.round) }); }
     let scroller = false; for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.overflowX === 'auto' || c.overflowX === 'scroll') { scroller = true; break; } }
@@ -109,6 +109,12 @@ async function main() {
       const p = h.pin, x = p.x + 5, z = p.z + 4; const q = h.surface(x, z) === E.S.GREEN ? [x, z] : [p.x + 2, p.z + 2];
       G.ball.place(h, q[0], q[1]); G.ball.state = 'rest'; G.lie = E.S.GREEN; G.club = E.CLUBS.length - 1; G.mode = 'aim'; G.aim = Math.atan2(p.x - q[0], p.z - q[1]); T.setupClub(G.club); T.snap(); for (let i = 0; i < 60; i++) T.tick(1 / 60, false); T.tick(1 / 60, true); T.updateHUD(true);
     }));
+    await shot('play-putt-pull', () => pg.evaluate(() => {
+      const T = window.__tempo, L = T.swingLen(), x0 = Math.round(T.size().VW / 2), y0 = Math.round(T.chevronAt()[1]);
+      const ev = (type, x, y) => (type === 'pointerdown' ? document.getElementById('touch') : window).dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, button: 0, bubbles: true, isPrimary: true, pointerType: 'touch' }));
+      ev('pointerdown', x0, y0); for (let i = 1; i <= 20; i++) { ev('pointermove', x0, y0 + L * 0.7 * i / 20); T.tick(1 / 60, false); } T.tick(1 / 60, true); T.updateHUD(true);
+    }));
+    await pg.evaluate(() => { window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 7, bubbles: true, pointerType: 'touch' })); const T = window.__tempo; for (let i = 0; i < 5; i++) T.tick(1 / 60, false); });
     await shot('pause', () => click('#btnPause'));
     await shot('pause-end', () => pg.evaluate(() => { const s = document.getElementById('scrPause'); s.scrollTop = s.scrollHeight; }));
     await shot('scorecard', () => pg.evaluate(() => { document.getElementById('scrPause').hidden = true; const b = document.getElementById('pCard'); window.__tempo.G.paused = false; window.__tempo.showCard(); }));
