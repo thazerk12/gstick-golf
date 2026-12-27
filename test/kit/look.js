@@ -554,6 +554,11 @@ function openingFindings(c, hn, O, img) {
     const bb = pinkF.flatMap((a) => a.blobs.filter((b) => b.kind === 'pink').map((b) => Object.assign({ t: a.t }, b))).sort((a, b) => b.n - a.n)[0];
     find(c, (bb.n * 9 >= 600 || (bb.what && bb.what[0] && TREEISH.test(bb.what[0].mat))) ? 'med' : 'low', 'look-opening-pink', 'hot pink / magenta blobs in ' + pinkF.length + ' opening frames; biggest ~' + bb.n * 9 + ' CSS px rgb(' + bb.rgb.join(',') + ') at ' + bb.t + ' s on ' + blobWhat(bb) + (bb.std < FLAT_STD ? ', flat-coloured' : ''), Object.assign({ score: bb.n, numbers: bb }, ex));
   }
+  // pink on trees and on the ground, apart: flowering trees drawn as pink blobs vs flat pink paint on the ground
+  const pinkOn = (re) => S.flatMap((a) => (a.blobs || []).filter((b) => b.kind === 'pink' && b.what && b.what[0] && re.test(b.what[0].mat)).map((b) => Object.assign({ t: a.t }, b)));
+  const pt = pinkOn(TREEISH), pg = pinkOn(/^(matTerrain|matEstate|matGreen|matRoad)$/);
+  if (pt.length) { const b = pt.sort((x, y) => y.n - x.n)[0]; find(c, 'low', 'look-pink-trees', 'flowering trees drawn as hot pink crowns in ' + new Set(pt.map((x) => x.t)).size + ' opening frames; biggest ~' + b.n * 9 + ' CSS px rgb(' + b.rgb.join(',') + ') at ' + b.t + ' s' + (b.std < FLAT_STD ? ', flat-coloured' : ', shaded'), Object.assign({ score: b.n, numbers: b }, ex)); }
+  if (pg.length) { const b = pg.sort((x, y) => y.n - x.n)[0]; find(c, 'med', 'look-pink-ground', 'hot pink shapes painted flat on the ground (flower beds?) in ' + new Set(pg.map((x) => x.t)).size + ' opening frames; biggest ~' + b.n * 9 + ' CSS px rgb(' + b.rgb.join(',') + ') at ' + b.t + ' s on ' + b.what[0].mat + ' ' + b.what[0].d + ' m away', Object.assign({ score: b.n, numbers: b }, ex)); }
   const belowMax = S.reduce((b, a) => (a.below > b.below ? a : b), { below: 0 });
   if ((s = sevOf(belowMax.below, BELOW))) find(c, s, 'look-opening-sky-below', 'sky colour below the horizon in the opening: ' + K.r2(belowMax.below * 100) + '% of the picture at ' + belowMax.t + ' s', Object.assign({ score: belowMax.below }, ex));
   const clipF = S.filter((a) => a.clip && (a.clip.tree || a.clip.under));
@@ -668,25 +673,34 @@ async function main() {
   const E = K.engine(o.site), t0 = Date.now();
   const courses = K.shard(K.courseList(E, o.courses).filter((c) => c.real), o.shard);
   rep.metric('courses', courses.map((c) => c.key)); rep.metric('quick', o.quick); rep.metric('every', EVERY); rep.metric('ref', REF);
-  const g = await K.openGame(o.site, { sim: true, dpr: 1 });
-  const pg = g.pg;
-  await pg.evaluate((k) => { window.__lookK = k; }, { SKY_ONLY, SMOOTH, BARE, PINK_HUE, PINK_S, PINK_V, PRIM_S, PRIM_V, PRIM_TOL, BLOB_MIN, FLATBLOB, FLATBLOB_TOL, SPIKE_L, SPIKE_S, FLOAT_M, BURY_K });
-  await pg.evaluate(`(${PAGE.toString()})()`);
+  // the page can be killed under memory pressure (the shared sandbox's OOM killer took a renderer once): each hole runs against a
+  // time limit, and a crashed or stuck page is replaced by a fresh one before the hole is tried once more
+  let g = null, pg = null, crashed = false; const errs = [];
+  const open = async () => {
+    if (g) { try { await Promise.race([g.close(), new Promise((r) => setTimeout(r, 15000))]); } catch (e) { } }
+    g = await K.openGame(o.site, { sim: true, dpr: 1 }); pg = g.pg; crashed = false; pg.on('crash', () => { crashed = true; });
+    await pg.evaluate((k) => { window.__lookK = k; }, { SKY_ONLY, SMOOTH, BARE, PINK_HUE, PINK_S, PINK_V, PRIM_S, PRIM_V, PRIM_TOL, BLOB_MIN, FLATBLOB, FLATBLOB_TOL, SPIKE_L, SPIKE_S, FLOAT_M, BURY_K });
+    await pg.evaluate(`(${PAGE.toString()})()`);
+  };
+  await open();
+  const limit = (p, ms) => Promise.race([p, new Promise((_, rej) => { const t = setInterval(() => { if (crashed) { clearInterval(t); rej(new Error('page crashed')); } }, 1000); setTimeout(() => { clearInterval(t); rej(new Error('hole time limit')); }, ms); })]);
   const table = [];
   for (const c of courses) {
     const tc = Date.now(), nh = K.holesOf(E, c).length;
     const holes = HOLES ? HOLES.filter((h) => h >= 1 && h <= nh) : o.quick ? [...new Set([1, Math.ceil(nh / 3), Math.ceil(nh * 2 / 3), nh])] : Array.from({ length: nh }, (_, i) => i + 1);
     const per = [];
     for (const hn of holes) {
-      const th = Date.now(), rec = { hole: hn };
-      try {
+      const th = Date.now(); let rec = { hole: hn };
+      for (let attempt = 0; attempt < 2; attempt++) {
+      rec = { hole: hn };
+      try { await limit((async () => {
         const O = await opening(pg, c, hn);
         const sheet = writePng(rep.img(c.key + '_h' + hn + '_opening.png'), O.pics.sheet);
         if (O.pics.best) rec.worstFrame = writePng(rep.img(c.key + '_h' + hn + '_opening_worst_' + O.pics.best.t + 's.png'), O.pics.best.png);
         if (O.pics.pink) rec.pinkFrame = writePng(rep.img(c.key + '_h' + hn + '_opening_pink_' + O.pics.pink.t + 's.png'), O.pics.pink.png);
         rec.opening = openingFindings(c, hn, O, rec.worstFrame || sheet); rec.sheet = sheet;
         table.push(Object.assign({ course: c.key, hole: hn }, rec.opening));
-        if (!O.reachedAim) { per.push(rec); continue; }
+        if (!O.reachedAim) return;
         if (!NO_VIEWS) {
           const fl = await pg.evaluate(() => window.__look.floaters());
           for (const L of fl) { const sev = L.floating > 0.8 * L.n && L.n > 20 ? 'info' : (L.floating + L.buried) >= 10 ? 'med' : 'low'; find(c, sev, 'look-floating-buried', (sev === 'info' ? '(nearly the whole layer: anchored another way, unverified) ' : '') + L.floating + ' ' + L.mat + ' instances float above the ground and ' + L.buried + ' are buried (of ' + L.n + '), e.g. ' + L.ex.slice(0, 2).map((x) => x.kind + ' ' + x.gap + ' m at map ' + x.at.join(',')).join('; '), { hole: hn, score: L.floating + L.buried, numbers: L }); }
@@ -694,7 +708,12 @@ async function main() {
           const st = await stills(pg, c, hn); rec.stills = {}; for (const k in st) rec.stills[k] = { img: st[k].img, sky: K.r2(st[k].a.sky), bare: K.r2(st[k].a.bare), pink: K.r2(st[k].a.pinkShare * 1000) / 1000, zf: K.r2(st[k].a.zf.share * 1000) / 1000, spikes: st[k].a.spikes };
         }
         if (!NO_TRUTH) { const t = await truth(pg, c, hn, nh); rec.truth = t; truthFindings(c, hn, t); }
-      } catch (e) { rep.error(c.key + ' ' + hn + ': ' + (e && e.stack || e)); }
+      })(), 420000); break; } catch (e) {
+        rep.error(c.key + ' ' + hn + (attempt ? ' (second try)' : '') + ': ' + (e && e.stack || e));
+        if (/crashed|time limit|Target|closed/.test(String(e && e.message))) { console.log(c.key, hn, 'page lost:', e.message, '- reopening'); try { await open(); } catch (e2) { rep.error('reopen: ' + e2); } }
+        else break;
+      }
+      }
       rec.secs = Math.round((Date.now() - th) / 1000); per.push(rec);
       console.log(c.key, hn, rec.secs + ' s');
     }
