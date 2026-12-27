@@ -11,6 +11,8 @@ Six testers that play the game headless and report what they find, so the optimi
 | `speed.js` | Browser | ~25-55 min full | Frame time of every hole's tee, landing and green views as a ratio to Augusta's, measured in the same run; draw calls, triangles, build time, hitches, GPU object growth |
 | `visual.js` | Browser | ~25 min full | Ball marks that look like cups, cluttered distance readouts, flat divots, power over 100% on screen, bare land to the horizon, straight-edged rectangles and thin lines in the drawn ground, colour against reference photos (`ref/visual/photos/<course>/`, none yet) |
 
+Round 19 (feel.js): Golf Dreams' flight, roll, putt pace and shot-to-shot flow are in `ref/golf-dreams-flow.md` and the reference file; reference entries with `decision` are Taylor's own choices (the 16.2 shot camera) and always report as info with the Golf Dreams number beside; `camera.<club>.turn_step_dps` catches one-frame jumps in the camera's turn (hitches); each frame rate runs on a fresh page. At 30 fps a few swing numbers can still move by one frame between browser runs; `test/rig16/feel.js` is exact.
+
 Also: `feel-extract.py` turns a screen recording into reference numbers (true frame rate, swing and ball events, annotation by frame number), and `RECORDINGS.md` lists the clips we want from the phone.
 
 ## Setup

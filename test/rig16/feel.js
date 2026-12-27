@@ -3,9 +3,9 @@
 'use strict';
 const fs = require('fs'), vm = require('vm');
 const site = process.argv[2], out = process.argv[3];
-const src = fs.readFileSync(require('./boot').KIT, 'utf8').split('\n');
+const boot0 = require('./boot'), src = fs.readFileSync(boot0.KIT, 'utf8').split('\n');
 const grab = (a, b) => src.slice(a - 1, b).join('\n');
-const pageLib = grab(96, 198), analyse = grab(201, 279);
+const pageLib = boot0.kitPart('pageLib'), analyse = boot0.kitPart('analyse');
 const K = { q: (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; } };
 const { analyseSwing, analyseFollow } = new Function('K', analyse + '\nreturn { analyseSwing, analyseFollow };')(K);
 const boot = require('./boot');

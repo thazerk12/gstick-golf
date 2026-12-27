@@ -1,5 +1,7 @@
 # Golf Dreams' swing against ours (2026-12-26)
 
+> Round 19 (2026-12-27): rounds 16-16.2 closed items 1, 2 (then Taylor chose a continuous camera move instead of the cut) and most of 4; on Round 18.1 the swing numbers sit within Golf Dreams' tolerances. What still differs (flight framing, roll pace, putts, the waits between shots) is in `golf-dreams-flow.md` and `gstick-golf/round-19/feel/FINDINGS.md`.
+
 Sources: two Golf Dreams screen recordings from the owner's iPhone (recording-1, 81 s; recording-2, 42 s; 588x1280, 60 fps, **no sound**: the audio track is silent at -91 dB). Ours: `node test/kit/feel.js --out test/kit/out/feel-gd` on build e2c32743e6 (Round 11), scripted thumb, 60 and 30 fps (report.md / measurements.md here). Feel only: nothing here copies Golf Dreams' art, UI or sound.
 
 Labels: **[measured]** read frame by frame off the clips or ours; **[inferred]** follows from measurements but rests on an assumption; **[guess]** my judgement. Sample: 6 full swings (2 driver, 3 three-wood, 1 nine-iron) and 2 readable putt strokes. The swings agree with each other closely (see `gd-head-speed.png`), but they are one player's thumb on one phone.
