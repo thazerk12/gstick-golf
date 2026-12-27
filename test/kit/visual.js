@@ -105,7 +105,7 @@ const PAGE = () => {
     if (want.full) { const n = W * H, F = { w: W, h: H, k: kx, r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n) }; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const oo = ((H - 1 - y) * W + x) * 4, i = y * W + x; F.r[i] = px[oo]; F.g[i] = px[oo + 1]; F.b[i] = px[oo + 2]; } I.full = F; }
     return I;
   };
-  V.grab = (hide, raw, full, veg) => { want = { hide, full, veg }; got = null; if (raw) { cam.updateMatrixWorld(); R.render(scene(), cam); } else V.tick(1, true); return got; };
+  V.grab = (hide, raw, full, veg) => { want = { hide, full, veg }; got = null; if (raw) { cam.updateMatrixWorld(); if (window.__tempo.cullFrame) window.__tempo.cullFrame(); R.render(scene(), cam); } else V.tick(1, true); return got; };
   V.img = null;
   const lum = (I, i) => 0.299 * I.r[i] + 0.587 * I.g[i] + 0.114 * I.b[i];
   const skyLike = (r, g, b) => (b > r + 6 && b >= g - 4) || (Math.min(r, g, b) > 212 && Math.max(r, g, b) - Math.min(r, g, b) < 34);
