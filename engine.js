@@ -1379,17 +1379,26 @@
   // which on a real hole can run straight through the trees at a dogleg's corner (Pebble Beach 3). Returns aim0 when that shot is
   // clear; otherwise the nearest aim within maxDeg (tried 1 degree at a time, either side) whose shot is clear and lands on the tee,
   // fairway, fringe or green, else the nearest clear one that lands anywhere but water or out of bounds, else aim0
-  function clearAim(hole, x, y, z, club, lie, upg, aim0, maxDeg) {
+  // the full-power shot (no wind, no error) along aim: { tree: true } if it touches a tree before it first lands, else where it
+  // lands { tree: false, surf, x, z } (round 20: shared by clearAim and autoAim)
+  // roll: also run it on to where it stops (rest: { surf, x, z }; a tree touched after landing doesn't count)
+  function flyFull(hole, x, y, z, club, lie, upg, roll) {
     const sim = Object.create(hole); sim.wind = { x: 0, z: 0, speed: 0 }; sim.pin = { x: 1e9, z: 1e9, y: 0 };
     const sp = shotParams(club, 1, 0, lie, upg), b = new Ball(), ev = [];
-    const fly = (a) => {
+    const surf = () => (b.state === 'water' ? S.WATER : b.state === 'ob' ? S.OB : hole.surface(b.x, b.z));
+    return (a) => {
       b.x = x; b.y = y; b.z = z; b.tIgn = null; b.launch(sp.speed, sp.launch, a + (sp.aimOff || 0), sp.spin, sp.side || 0); b.path = null;
       for (let n = 0; n < 6000 && b.state === 'air' && !b.landed; n++) {
         ev.length = 0; b.step(sim, DT * 2, ev);
         for (let i = 0; i < ev.length; i++) if (ev[i].type === 'tree') return { tree: true };
       }
-      return { tree: false, surf: b.state === 'water' ? S.WATER : hole.surface(b.x, b.z) };
+      const r = { tree: false, surf: surf(), x: b.x, z: b.z };
+      if (roll) { for (let n = 0; n < 20000 && (b.state === 'air' || b.state === 'roll'); n++) { ev.length = 0; b.step(sim, DT, ev); } r.rest = { surf: surf(), x: b.x, z: b.z }; }
+      return r;
     };
+  }
+  function clearAim(hole, x, y, z, club, lie, upg, aim0, maxDeg) {
+    const fly = flyFull(hole, x, y, z, club, lie, upg);
     if (!fly(aim0).tree) return aim0;
     const good = (sf) => sf === S.FAIRWAY || sf === S.GREEN || sf === S.FRINGE || sf === S.TEE;
     let fallback = null;
@@ -1402,13 +1411,48 @@
     return fallback == null ? aim0 : fallback;
   }
 
+  // round 20: the opening aim at address (game.js autoAim calls this, and test/kit/aim.js sweeps it over every course). Taylor
+  // (Dec 27): "sometimes off the tee, but sometimes near the green, you're aimed not at the flag". The rule now: at the flag whenever
+  // the club reaches it, and on a lay-up whenever the flag's line is as good a lay-up as the line of play.
+  //  - the putter: at the hole
+  //  - a club that reaches (the pin within carry x 1.05 + 12 m, which is past every club's full roll-out) or anything within NEAR_PIN
+  //    of the pin: at the flag, tree or no tree on the line (the player sees it and turns). Round 19 ran clearAim here too, and
+  //    clearAim flies a FULL swing: a 14 m chip with a 60 m wedge "hit" the trees 40 m behind the green and opened turned up to
+  //    25 deg off the flag (Augusta 1; about 1 place in 25 that a club reaches, on every course but the Old Course)
+  //  - out of reach: at the flag if the full shot along the flag's line misses every tree, lands on this hole's own fairway or green
+  //    with short grass LAY_SIDE m either side, and stops on it too (a par 3: anywhere but water or out of bounds, as its line of play runs at the green anyway). Round 19 always
+  //    aimed at the line of play's point at the club's carry, a few degrees off the flag even on a straight hole and on a par 3
+  //    the club can't reach (the line ends at the green's middle, not the pin). Otherwise that lay-up, turned off a tree (clearAim,
+  //    round 13.1: Pebble Beach 3)
+  // Returns { aim, why: 'putt' | 'pin' | 'flag-layup' | 'layup' | 'layup-tree' }
+  const NEAR_PIN = 60, LAY_SIDE = 6;
+  function autoAim(hole, x, y, z, club, lie, carry, maxDeg) {
+    const dx = hole.pin.x - x, dz = hole.pin.z - z, dist = Math.hypot(dx, dz), pin = Math.atan2(dx, dz);
+    if (club.putter) return { aim: pin, why: 'putt' };
+    const reach = carry * 1.05;
+    if (dist <= reach + 12 || dist <= NEAR_PIN) return { aim: pin, why: 'pin' };
+    const fly = flyFull(hole, x, y, z, club, lie, null, true), f = fly(pin);
+    const ci = hole.centerInfo(x, z, {});
+    if (!f.tree && f.surf !== S.WATER && f.surf !== S.OB) {
+      if (hole.par === 3) return { aim: pin, why: 'flag-layup' };
+      // short grass either side, and the landing on this hole's own green or fairway (another hole's fairway reads as fairway too:
+      // Augusta 9's flag line from the 1st fairway)
+      const short = (sf) => sf === S.FAIRWAY || sf === S.GREEN || sf === S.FRINGE;
+      const own = (q) => { if (q.surf === S.GREEN || q.surf === S.FRINGE) return true; const fc = hole.centerInfo(q.x, q.z, {}); return q.surf === S.FAIRWAY && fc.d <= hole.fwHalf(fc.s) + 1; };
+      if (own(f) && own(f.rest) && short(hole.surface(f.x + dz / dist * LAY_SIDE, f.z - dx / dist * LAY_SIDE)) && short(hole.surface(f.x - dz / dist * LAY_SIDE, f.z + dx / dist * LAY_SIDE))) return { aim: pin, why: 'flag-layup' };
+    }
+    const p = hole.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, hole.len));
+    const aim = Math.atan2(p.x - x, p.z - z), a2 = clearAim(hole, x, y, z, club, lie, null, aim, maxDeg);
+    return { aim: a2, why: a2 !== aim ? 'layup-tree' : 'layup' };
+  }
+
   const api = {
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim,
+    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

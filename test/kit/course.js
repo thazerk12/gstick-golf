@@ -33,6 +33,8 @@ function teeClub(h) {
   return 0;
 }
 function teeAim(h, ci) {
+  // round 20: the game's own rule (E.autoAim) where the build has it
+  if (E.autoAim) return E.autoAim(h, 0, h.height(0, 0.6) + E.BALL_R, 0.6, E.CLUBS[ci], S.TEE, E.CLUBS[ci].fullCarry, 25).aim;
   const c = E.CLUBS[ci], dist = Math.hypot(h.pin.x, h.pin.z), reach = c.fullCarry * 1.05; let aim = Math.atan2(h.pin.x, h.pin.z);
   if (dist > reach + 12) { const ci0 = h.centerInfo(0, 0.6, {}), p = h.pointAtS(Math.min(Math.max(ci0.s, 0) + reach * 0.95, h.len)); aim = Math.atan2(p.x, p.z - 0.6); }
   // round 19: and the round 13.1 turn off the trees (E.clearAim), as game.js autoAim does
