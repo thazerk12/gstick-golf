@@ -944,7 +944,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=fd0dc835d1", "cypress-point": "scenery/cypress-point.js?v=5581eef847", "franklin-bridge": "scenery/franklin-bridge.js?v=62fd84c903", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=9712898f15", "legends-north": "scenery/legends-north.js?v=f952d62d14", "legends-south": "scenery/legends-south.js?v=467f1cafe9", "little-course": "scenery/little-course.js?v=1fa2d2230b", "old-course": "scenery/old-course.js?v=918f34a70e", "pebble-beach": "scenery/pebble-beach.js?v=a8ebe64f48", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=0ab2655296", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=38a323622c", "sage-valley": "scenery/sage-valley.js?v=00e0438bc3", "santaluz": "scenery/santaluz.js?v=2cf2025158", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=e8c3800241", "torrey-north": "scenery/torrey-north.js?v=cde52a614f", "torrey-south": "scenery/torrey-south.js?v=a03b59ad24"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=fd0dc835d1", "cypress-point": "scenery/cypress-point.js?v=00064f315d", "franklin-bridge": "scenery/franklin-bridge.js?v=889839f1b7", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=9b789f1f72", "legends-north": "scenery/legends-north.js?v=f952d62d14", "legends-south": "scenery/legends-south.js?v=467f1cafe9", "little-course": "scenery/little-course.js?v=1fa2d2230b", "old-course": "scenery/old-course.js?v=918f34a70e", "pebble-beach": "scenery/pebble-beach.js?v=92d2379844", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=2109d8b67d", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=ddc893de19", "sage-valley": "scenery/sage-valley.js?v=00e0438bc3", "santaluz": "scenery/santaluz.js?v=27c454f989", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=e8c3800241", "torrey-north": "scenery/torrey-north.js?v=cde52a614f", "torrey-south": "scenery/torrey-south.js?v=a03b59ad24"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -4837,6 +4837,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (S.flag) {
       const F = S.flag, o = { bg: hexN(F.bg, 0xffffff), ink: hexN(F.ink, PALETTE.green) };
       if (F.name) o.name = F.name; if (F.emblem) o.emblem = F.emblem;
+      if (F.pattern) { o.pattern = F.pattern; o.bg2 = hexN(F.bg2, 0xffffff); } if (F.fly) o.fly = hexN(F.fly); if (F.script) { o.script = true; ballFonts(); }
       if (F.byHole) { const BH = {}; for (const n in F.byHole) BH[n] = { bg: hexN(F.byHole[n].bg), ink: hexN(F.byHole[n].ink) }; o.byHole = (n) => BH[n] || null; }
       else if (base.flag && base.flag.byHole) o.byHole = base.flag.byHole;
       th.flag = o;
@@ -5066,8 +5067,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const P = s.p; if (!P || P.length < 4) return;
     const e0 = P[0], n0 = P[1], e1 = P[P.length - 2], n1 = P[P.length - 1], L = Math.hypot(e1 - e0, n1 - n0); if (L < 1) return;
     const ue = (e1 - e0) / L, un = (n1 - n0) / L, w = s.w || 2.4, st = s.style || 'flat', C = s.colours || {};
-    const deck = col3(C.deck, st === 'stone' ? 0xb4aa98 : st === 'arch' ? 0xb8352c : 0x8a7458), rail = col3(C.rail, st === 'arch' ? 0xc23b30 : st === 'stone' ? 0xa89e8c : 0x7a6650), pier = col3(C.pier, st === 'stone' ? 0x9c9282 : 0x6a5a48);
-    const ya = ground(e0, n0) + 0.15, yb = ground(e1, n1) + 0.15, rise = s.rise != null ? s.rise : st === 'arch' ? Math.min(2.2, L * 0.09) : st === 'stone' ? Math.min(2.6, L * 0.12) : 0.3;
+    const deck = col3(C.deck, st === 'stone' ? 0xb4aa98 : st === 'arch' || st === 'truss' ? 0xb8352c : 0x8a7458), rail = col3(C.rail, st === 'arch' || st === 'truss' ? 0xc23b30 : st === 'stone' ? 0xa89e8c : 0x7a6650), pier = col3(C.pier, st === 'stone' ? 0x9c9282 : 0x6a5a48);
+    const ya = ground(e0, n0) + 0.15, yb = ground(e1, n1) + 0.15, rise = s.rise != null ? s.rise : st === 'truss' ? 0.15 : st === 'arch' ? Math.min(2.2, L * 0.09) : st === 'stone' ? Math.min(2.6, L * 0.12) : 0.3;
     const N = Math.max(6, Math.ceil(L / 1.5)), yAt = (t) => lerp(ya, yb, t) + rise * Math.sin(Math.PI * t);
     const lo = Math.min(waterY != null ? waterY : 1e9, Math.min(ground(lerp(e0, e1, 0.5), lerp(n0, n1, 0.5)), ya, yb) - 0.5);
     const pt = (t, side, y) => [lerp(e0, e1, t) + side * un * w / 2, y, -(lerp(n0, n1, t) - side * ue * w / 2)];
@@ -5079,7 +5080,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       for (const sd of [-1, 1]) {
         B.quad(pt(t0, sd, y0 - th), pt(t1, sd, y1 - th), pt(t1, sd, y1), pt(t0, sd, y0), shadeC(deck, 0.82));
         if (st === 'stone') { B.quad(pt(t0, sd, y0), pt(t1, sd, y1), pt(t1, sd, y1 + 0.75), pt(t0, sd, y0 + 0.75), rail); B.quad(pt(t0, sd * 0.86, y0 + 0.75), pt(t1, sd * 0.86, y1 + 0.75), pt(t1, sd, y1 + 0.75), pt(t0, sd, y0 + 0.75), shadeC(rail, 1.08)); }
-        else { const a = pt(t0, sd, y0 + 1.0), b = pt(t1, sd, y1 + 1.0); B.quad(a, b, [b[0], b[1] + 0.12, b[2]], [a[0], a[1] + 0.12, a[2]], rail); if (st !== 'trestle' || i % 2 === 0) { const q = pt(t0, sd * 0.97, y0); B.cyl(q[0], y0, q[2], 0.07, 0.07, 1.05, 4, rail); } }
+        else if (st !== 'truss') { const a = pt(t0, sd, y0 + 1.0), b = pt(t1, sd, y1 + 1.0); B.quad(a, b, [b[0], b[1] + 0.12, b[2]], [a[0], a[1] + 0.12, a[2]], rail); if (st !== 'trestle' || i % 2 === 0) { const q = pt(t0, sd * 0.97, y0); B.cyl(q[0], y0, q[2], 0.07, 0.07, 1.05, 4, rail); } }
       }
     }
     // the stone arch's spandrel walls down to the water, trestle legs, small piers at the ends
@@ -5087,8 +5088,23 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const under = (t) => lo + (yAt(t) - 0.9 - lo) * Math.sqrt(Math.max(0, 1 - (2 * t - 1) * (2 * t - 1))) * 0.88;
       for (const sd of [-1, 1]) for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N; B.quad(pt(t0, sd, under(t0)), pt(t1, sd, under(t1)), pt(t1, sd, yAt(t1) - 0.9), pt(t0, sd, yAt(t0) - 0.9), shadeC(pier, 0.95)); B.quad(pt(t0, -1, under(t0)), pt(t0, 1, under(t0)), pt(t1, 1, under(t1)), pt(t1, -1, under(t1)), shadeC(pier, 0.55)); }
     }
+    if (st === 'truss') {   // round 18: a red steel Warren pony truss each side (Franklin Bridge's bridge on 4 and the little one by 18), two crossed quads a bar
+      const H = s.trussH || Math.min(3.2, Math.max(1.1, L * 0.16)), NP = Math.max(3, Math.round(L / Math.max(1.6, H * 1.1)));
+      const bar = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], dl = Math.hypot(dx, dy, dz) || 1;
+        let ux = -dz, uz = dx, ul = Math.hypot(ux, uz); if (ul < 1e-3) { ux = 1; uz = 0; ul = 1; } ux *= r / ul; uz *= r / ul;
+        const vx = (dy * uz) / dl, vy = (dz * ux - dx * uz) / dl, vz = (-dy * ux) / dl;
+        B.quad([a[0] - ux, a[1], a[2] - uz], [b[0] - ux, b[1], b[2] - uz], [b[0] + ux, b[1], b[2] + uz], [a[0] + ux, a[1], a[2] + uz], rail);
+        B.quad([a[0] - vx, a[1] - vy, a[2] - vz], [b[0] - vx, b[1] - vy, b[2] - vz], [b[0] + vx, b[1] + vy, b[2] + vz], [a[0] + vx, a[1] + vy, a[2] + vz], shadeC(rail, 0.85)); };
+      const r = Math.min(0.16, 0.05 + L * 0.003);
+      for (const sd of [-1, 1]) for (let i = 0; i < NP; i++) {
+        const t0 = i / NP, t1 = (i + 1) / NP, tm = (t0 + t1) / 2, y0 = yAt(t0), y1 = yAt(t1), ym = yAt(tm);
+        const b0 = pt(t0, sd, y0), b1 = pt(t1, sd, y1), top0 = pt(t0, sd, y0 + H), top1 = pt(t1, sd, y1 + H);
+        bar(b0, b1, r); if (i > 0) bar(top0, top1, r); bar(pt(tm, sd, ym), pt(tm, sd, ym + H), r * 0.7);
+        if (i === 0) bar(b0, top1, r * 1.1); else if (i === NP - 1) bar(top0, b1, r * 1.1); else bar(i % 2 ? b0 : top0, i % 2 ? top1 : b1, r * 0.8);
+      }
+    }
     if (st === 'trestle') for (let i = 1; i < N; i += 2) { const t = i / N; for (const sd of [-1, 1]) { const q = pt(t, sd * 0.8, 0); B.cyl(q[0], lo - 1, q[2], 0.16, 0.14, yAt(t) - lo + 0.8, 5, pier); } }
-    for (const t of [0, 1]) for (const sd of [-1, 1]) { const q = pt(t, sd * 1.05, 0); B.cyl(q[0], yAt(t) - 1.2, q[2], 0.22, 0.2, 2.4, 4, st === 'arch' ? rail : pier, rail); }
+    for (const t of [0, 1]) for (const sd of [-1, 1]) { const q = pt(t, sd * 1.05, 0); B.cyl(q[0], yAt(t) - 1.2, q[2], 0.22, 0.2, st === 'truss' ? 1.25 : 2.4, 4, st === 'arch' ? rail : pier, rail); }
   }
   function wallStruct(B, s, ground) {
     const P = s.p; if (!P || P.length < 4) return;
@@ -5774,20 +5790,38 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 13.1: a real course's flag: { bg, ink, name } for this hole. `byHole` (the Old Course) gives other colours to some holes
   function courseFlag(hole, th) {
     const F = th.flag || {}, n = hole.cfg.index + 1, o = (F.byHole && F.byHole(n)) || {};
-    return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: (F.name || E.COURSES[hole.course].name).toUpperCase(), emblem: F.emblem || null };
+    return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: F.script ? (F.name || E.COURSES[hole.course].name) : (F.name || E.COURSES[hole.course].name).toUpperCase(), emblem: F.emblem || null, pattern: F.pattern || null, bg2: F.bg2, fly: F.fly != null ? F.fly : null, script: !!F.script };
   }
   function flagTextureCourse(F, num) {
     const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
     const g = c.getContext('2d'), pad = 34;
     g.fillStyle = css(F.bg); g.fillRect(0, 0, W, Hc);
+    // round 18: a checkerboard (Cypress Point), a band of colour at the fly end (Royal Melbourne)
+    if (F.pattern === 'checker') { const nx = 5, ny = 4; g.fillStyle = css(F.bg2 != null ? F.bg2 : 0xffffff); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2) g.fillRect(i * W / nx, j * Hc / ny, W / nx + 1, Hc / ny + 1); }
+    const flyW = F.fly != null ? W * 0.2 : 0; if (flyW) { g.fillStyle = css(F.fly); g.fillRect(W - flyW, 0, flyW, Hc); }
+    const cx = (W - flyW) / 2, outline = F.pattern === 'checker';
+    const txt = (str, x, y) => { if (outline) { g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = css(F.bg2 != null ? F.bg2 : 0xffffff); g.strokeText(str, x, y); } g.fillText(str, x, y); };
     g.fillStyle = css(F.ink); g.textAlign = 'center';
     // the hole number, big, in the brand's display face
     g.textBaseline = 'alphabetic'; g.font = 'italic 900 ' + Math.round(Hc * 0.6) + 'px Fraunces, Georgia, serif';
-    g.fillText(String(num), W / 2, Hc * 0.8);
-    // the course's name across the top, sized to fit
-    let fs = 46; g.font = '800 ' + fs + 'px Archivo, system-ui, sans-serif';
-    while (fs > 18 && g.measureText(F.name).width > W - pad * 2) { fs -= 2; g.font = '800 ' + fs + 'px Archivo, system-ui, sans-serif'; }
-    g.textBaseline = 'top'; g.fillText(F.name, W / 2, 16);
+    txt(String(num), cx + (F.emblem === 'acorn' ? W * 0.1 : 0), Hc * 0.8);
+    // the course's name across the top, sized to fit (in script for a club whose flag writes it that way)
+    const face = F.script ? ((w) => '700 ' + w + 'px "Dancing Script", "Snell Roundhand", cursive') : ((w) => '800 ' + w + 'px Archivo, system-ui, sans-serif');
+    let fs = F.script ? 64 : 46; g.font = face(fs);
+    while (fs > 18 && g.measureText(F.name).width > W - flyW - pad * 2) { fs -= 2; g.font = face(fs); }
+    g.textBaseline = 'top'; txt(F.name, cx, F.script ? 6 : 16);
+    // round 18: Grey Oaks: a simple acorn of our own under the name, beside the number
+    if (F.emblem === 'acorn') {
+      const ax = W * 0.12, ay = Hc * 0.68, r = Hc * 0.11;
+      g.fillStyle = '#9a6332'; g.beginPath(); g.ellipse(ax, ay + r * 0.35, r * 0.78, r, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c48a4e'; g.beginPath(); g.ellipse(ax - r * 0.25, ay + r * 0.2, r * 0.18, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#5b3a1e'; g.beginPath(); g.ellipse(ax, ay - r * 0.45, r * 0.95, r * 0.5, 0, Math.PI, Math.PI * 2); g.lineTo(ax + r * 0.95, ay - r * 0.35); g.lineTo(ax - r * 0.95, ay - r * 0.35); g.closePath(); g.fill();
+      g.strokeStyle = '#5b3a1e'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(ax, ay - r * 0.9); g.quadraticCurveTo(ax + r * 0.15, ay - r * 1.3, ax + r * 0.4, ay - r * 1.4); g.stroke();
+      // the little red and gold flag beside the acorn (Taylor: "has a red gold flag on it too")
+      const px = ax + r * 1.25, top = ay - r * 1.5, bot = ay + r * 1.3, fw = r * 1.1, fh = r * 0.8;
+      g.strokeStyle = '#3a3a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, top); g.lineTo(px, bot); g.stroke();
+      g.fillStyle = '#c8202e'; g.fillRect(px, top, fw, fh / 2); g.fillStyle = '#d9a520'; g.fillRect(px, top + fh / 2, fw, fh / 2);
+    }
     // round 18: Franklin Bridge's flag: a simple red bridge of our own under the name (a humped deck, rails and posts), the number beside it
     if (F.emblem === 'bridge') {
       const bx = W * 0.2, by = Hc * 0.74, bw = W * 0.24, rise = Hc * 0.12; g.strokeStyle = '#c0322b'; g.fillStyle = '#c0322b'; g.lineCap = 'round';

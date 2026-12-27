@@ -10,12 +10,12 @@ Built on round 17.2. Your ask: make each course look and feel like the real plac
 4. **Cart paths and carts on every course.** The real paths are painted in, with parked carts by greens, tees and the clubhouse. Round 17's walking patrons now use the real cart paths where a hole has one, and stand on the rough out of the camera's way as before.
 5. **Course flyover.** Before the first hole of a round the camera flies over the course's landmarks with a caption for each, then glides down to the 1st tee. It runs 20 seconds at most. Hold your finger down to go 3x faster, like a shot, or tap Skip. Pause → Course flyover turns it off.
 6. **Franklin Bridge geese.** Flocks of Canada geese graze by the water on a few holes (four spots on the course). They walk around, and when a ball lands near them they run, honk and fly off.
-7. **Flags.** Course name and hole number on each flag in the course's colours, no club emblems. Franklin Bridge reads "Franklin Bridge GC" in black with our own little red bridge.
+7. **Flags.** Course name and hole number on each flag in the real flag's colours and style, no club emblems. Franklin Bridge reads "Franklin Bridge GC" in black with our own little red bridge; Grey Oaks has our own acorn.
 8. **A Scenery setting.** Pause → Scenery: **Full** (the default) or **Light**, which keeps the look but draws fewer far trees, a coarser course picture and no house rows or town blocks, for a faster phone.
 
 ## Your notes, checked off
 
-- **Franklin Bridge 4:** the small red bridge on the right over the water, fairway to green. Done.
+- **Franklin Bridge 4:** the small red bridge on the right over the water, fairway to green. Done, as the real red truss bridge (see your follow-ups below).
 - **Cart paths and a few parked carts on all courses.** Done (11 to 106 path runs and 18 to 76 carts per course).
 - **Franklin Bridge flag:** "Franklin Bridge GC" in black with a simple red bridge of our own. Done.
 - **Little Course 4:** a big tree up right that you can still play past, with a bunker past it fronting the green, same length. Done.
@@ -41,7 +41,7 @@ Built on round 17.2. Your ask: make each course look and feel like the real plac
 - **TPC Sawgrass:** the island green, 18 with water down the left, the clubhouse, the 1st.
 - **Torrey Pines (North and South):** the bluffs over the Pacific, the Lodge, the clubhouse.
 
-Pictures of every course (round 17 tee, round 18 tee, flyover frames and landmark close-ups) are in the project files under `gstick-golf/round-18/pictures/`.
+The flags and the bridges are in `gstick-golf/round-18/pictures/update-bridges-and-flags.jpg`. Pictures of every course (round 17 tee, round 18 tee, flyover frames and landmark close-ups) are in the project files under `gstick-golf/round-18/pictures/`.
 
 ## Frame cost (test rig)
 
@@ -74,12 +74,18 @@ Building a course's scenery takes 0.2 to 1.2 seconds once, while the course load
 2. Start a round at The Little Course: does Golf House look like your photo, and does the tree on 4 play right?
 3. Play a hole at Augusta and TPC Sawgrass with Scenery Full, then Light. Does either feel slower than round 17.2?
 
-## Open questions
+## Your follow-ups (researched and built)
 
-- **Franklin Bridge's old trestle bridge.** The research mentioned one behind the 7th green, but the map shows only one river crossing (the red bridge on 4). I left it out. Is there a second bridge?
-- **Flag colours.** These still use white flags because I couldn't confirm the real colours: Pebble Beach, Cypress Point, Santaluz, Sage Valley, Grey Oaks, TPC Sawgrass and Royal Melbourne. If you know any of them, they're a one-line change each.
-- **Hole order** at The Little Course and Legends South is still a guess from round 13.
-- **Augusta and Franklin Bridge flyovers** can't reach every far landmark inside 20 seconds, so they show the nearest ones.
+- **Franklin Bridge's bridges.** The club's own course text and the map agree on one river crossing: the historic farm-road bridge the club is named for, painted red when the club was bought. Carts cross it on 4 and come back over it on 7. It's now a 40 m red steel truss at the exact spot where the cart path crosses the Harpeth, and the second "trestle" behind 7 is gone. Nothing I read gave its exact structure; the truss look follows the little replica by 18.
+- **The decorative red bridge by 18.** From your photo: a small red truss bridge on a bed of grey stones beside the walkway between the 18th green and the clubhouse. The pond in front of 18's green was already there and matches your photo; the wooden steps are left out.
+- **Flags, from course photos:**
+  - **Pebble Beach:** plain yellow (daily play). Medium-high confidence.
+  - **Cypress Point:** green and white checkerboard. High confidence (close-up photo).
+  - **Santaluz:** red with white lettering. Medium confidence.
+  - **Grey Oaks:** yellow, "Grey Oaks" in script, our own acorn and a small red and gold flag, from your description.
+  - **Royal Melbourne:** white with a blue band at the free end. Medium confidence (one close photo).
+  - **Sage Valley and TPC Sawgrass:** still white. Photos show white flags, but small; THE PLAYERS week flag wasn't visible.
+- **Still guesses:** the hole order at The Little Course and Legends South (from round 13), and the Augusta and Franklin Bridge flyovers show the nearest landmarks because the far ones don't fit in 20 seconds.
 
 ## Notes
 
