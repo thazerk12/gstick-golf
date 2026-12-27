@@ -51,7 +51,7 @@ for (const CI of cs) {
       // the break read: the aim (within +-10 deg) that holes, or comes closest with, a putt paced for plays + PAST
       let best = { e: 1e9, a: aim0 };
       const tryA = (da) => { const r = roll1(h, x, z, aim0 + da * D2R, pl.plays + PAST, 0); const e = r.holed ? -1 : Math.abs(r.side) + 0.2 * Math.abs(r.k - 1); if (e < best.e) best = { e, a: aim0 + da * D2R }; return e; };
-      for (let da = -10; da <= 10; da += 1) tryA(da);
+      for (let da = -10; da <= 10; da += +(process.env.RSTEP || 1)) tryA(da);
       const c0 = (best.a - aim0) / D2R; for (let da = c0 - 0.9; da <= c0 + 0.9; da += 0.15) tryA(da);
       spots.push({ CI, hole: c.index, band, d, x, z, plays: pl.plays, rise: pl.rise, aim0, aimR: best.a, h });
     }

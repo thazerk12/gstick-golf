@@ -65,3 +65,17 @@ ax.plot([p for p, t in cp], [t for p, t in cp], 'o-', color=C2, label='sand wedg
 ax.set_xlabel('pull, px'); ax.set_ylabel('m'); ax.set_ylim(0, 30); ax.legend(fontsize=7.5, frameon=False)
 ax.set_title('Distance per px of pull (iPhone 402 × 874)'); fig.tight_layout(); fig.savefig(O + '/5-distance-per-px.png'); plt.close(fig)
 print('ok')
+# 6. putt simulation (puttmc.js): holed % and putts left > 1.5 m, by length, thumb and proposal
+if os.path.exists(K + 'pmc.json'):
+    S = json.load(open(K + 'pmc.json'))['summary']
+    bands = ['2-4', '5-8', '10-15']; fig, axs = plt.subplots(1, 2, figsize=(9, 3.6))
+    rows = [('base', 'card5', '18.1, readout ±5%', C3), ('base', 'card10', '18.1, readout ±10%', C1), ('base', 'taylor', '18.1, your thumb', C4),
+            ('cup', 'taylor', 'C4 firmer cup, your thumb', C2), ('assist', 'card10', 'C2 assist, readout ±10%', '#777')]
+    w = 0.16
+    for j, (cf, md, lab, c) in enumerate(rows):
+        hv = [S.get(f'{cf}|{b}|{md}|read', {}).get('holedPct', 0) for b in bands]; lv = [S.get(f'{cf}|{b}|{md}|read', {}).get('longLeavePct', 0) for b in bands]
+        xs = np.arange(3) + (j - 2) * w
+        axs[0].bar(xs, hv, w, color=c, label=lab); axs[1].bar(xs, lv, w, color=c)
+    for a, t in zip(axs, ['holed %', 'left more than 1.5 m, %']): a.set_xticks(range(3)); a.set_xticklabels([b + ' m' for b in bands]); a.set_title(t)
+    axs[0].legend(fontsize=7, frameon=False); fig.suptitle('Putts on real greens with the break read (Little Course, Grey Oaks)'); fig.tight_layout(); fig.savefig(O + '/6-putt-sim.png'); plt.close(fig)
+    print('putt plot ok')
