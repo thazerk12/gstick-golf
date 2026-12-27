@@ -513,6 +513,10 @@
     const key = COURSES[idx].key;
     if (RD[key]) return RD[key];
     const d = realData(idx);
+    // round 19: the course tools wrote most ponds and creeks twice (the same outline and levels: two OSM tags for one water). Each
+    // copy cost every height, lie and air step near the water a second outline test, drew a second mesh, and the ground's even-odd
+    // "outside the water" clip cancelled inside a doubled pond. One of each
+    if (d.water && !d.waterDedup) { const seen = new Set(); d.water = d.water.filter((w) => { const k = w.p.join(',') + '|' + w.lev.join(','); if (seen.has(k)) return false; seen.add(k); return true; }); d.waterDedup = true; }
     const bytes = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
     const grid = (b64, nx, ny, h0, unit) => {   // running sums of byte steps: down the first column, then along each row
       const st = new Int8Array(bytes(b64).buffer), h = new Float32Array(nx * ny);
