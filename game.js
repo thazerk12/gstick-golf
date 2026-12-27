@@ -2887,7 +2887,10 @@
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
-    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
+    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2, tiltSoft: 0.04 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
+    // round 19: the tilt starts tiltSoft rad before the ball reaches that line and blends in (need = (x + s)^2 / 4s for |x| < s), so the
+    // camera's turn builds up over a few frames instead of jumping from 0 to the ball's own climb rate (a sand wedge: 6 -> 41 deg/s in
+    // one frame). The ball is never higher than before (the blend is always >= the old need)
     // shaft bend (drawing only): bend'' = -w^2 (bend + c*alpha*g) - 2 z w bend', alpha = angular accel of a+b; g drops to 0
     // over releaseWidth s once the club is releaseLead s from the ball (round 5: timed by the downswing's own clock), stays 0 for
     // releaseHold s after contact so the shaft whips through the ball, then comes back over releaseBack s. droop: toe-down bow
@@ -5242,7 +5245,7 @@
       }
       cam.tPos.addScaledVector(F.vT, -2 / om); cam.tLook.addScaledVector(F.vL, -2 / om);
       if (F.t < Fo.hold) { cam.tPos.copy(F.pos); cam.tLook.copy(F.look); cam.tFov = F.fov; G.camGlide = 'on'; return; }
-      const e = E.smoothstep(Fo.hold, Fo.hold + Fo.ramp, F.t), eL = E.smoothstep(Fo.look[0], Fo.look[1], F.t), eF = E.smoothstep(Fo.fov[0], Fo.fov[1], F.t);
+      const e = E.smoothstep(Fo.hold, Fo.hold + Fo.ramp, F.t), eL = E.smoothstep(Math.max(Fo.look[0], Fo.hold), Fo.look[1], F.t), eF = E.smoothstep(Math.max(Fo.fov[0], Fo.hold), Fo.fov[1], F.t);   // round 19: from the hold's end (the look stepped 2.7% of its turn on the first frame after the hold)
       if (e >= 1 && eL >= 1 && eF >= 1) { G.camFrom = null; G.camGlide = null; return; }   // the spring steps on from last frame's speed (cam.vel)
       // how far behind the ball, along its line: the address spot's distance (so at e = 0 the camera stays put) blended to the flight
       // camera's; the address spot's sideways offset from that line fades out with it
@@ -5296,7 +5299,7 @@
       camera.updateMatrixWorld(); _ft.set(G.bd.x, G.bd.y + (G.ballVis || 0), G.bd.z).project(camera);
       // round 6: room for the distance label that rides above the ball, too
       const top = 1 - 2 * (hudTopBottom() + FEEL.cam.flightTopPad + FEEL.label.gap + FEEL.label.h) / VH, t = Math.tan(camera.fov * D2R / 2);
-      if (_ft.z < 1 && _ft.y > top) need = Math.atan(_ft.y * t) - Math.atan(top * t);
+      if (_ft.z < 1) { const x = Math.atan(_ft.y * t) - Math.atan(top * t), m = FEEL.cam.tiltSoft || 0; need = x >= m ? x : x > -m ? (x + m) * (x + m) / (4 * m) : 0; }
     }
     const cur = G.camTilt || 0;
     // round 16.1: after the hold and glide the tilt eases up at most tiltRise rad/s instead of jumping (it was always small before)
