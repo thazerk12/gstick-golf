@@ -25,7 +25,8 @@ const PIN_SLOPE = 0.03;                  // pin slope above 3% flagged
 const BOT_N = o.quick ? 4 : 10, BOT_OVER = 2.5;   // bot strokes over par per hole that flag a hole as too hard
 const cards = JSON.parse(fs.readFileSync(path.join(__dirname, 'ref/scorecards.json'), 'utf8')).courses;
 
-// game.js autoClub/autoAim for the tee (no upgrades, tee lie)
+// game.js autoClub/autoAim for the tee (no upgrades, tee lie). Round 19: lib.engine loads the scenery files, so the trees are the
+// game's (kits, roofs dropped); without them Legends South 1 and 5 and Augusta 11 read as blocked when the game's aren't
 function teeClub(h) {
   const dist = Math.hypot(h.pin.x, h.pin.z);
   for (let i = E.CLUBS.length - 2; i >= 0; i--) if (E.CLUBS[i].fullCarry >= dist * 0.96) return i;
@@ -34,7 +35,8 @@ function teeClub(h) {
 function teeAim(h, ci) {
   const c = E.CLUBS[ci], dist = Math.hypot(h.pin.x, h.pin.z), reach = c.fullCarry * 1.05; let aim = Math.atan2(h.pin.x, h.pin.z);
   if (dist > reach + 12) { const ci0 = h.centerInfo(0, 0.6, {}), p = h.pointAtS(Math.min(Math.max(ci0.s, 0) + reach * 0.95, h.len)); aim = Math.atan2(p.x, p.z - 0.6); }
-  return aim;
+  // round 19: and the round 13.1 turn off the trees (E.clearAim), as game.js autoAim does
+  return E.clearAim ? E.clearAim(h, 0, h.height(0, 0.6) + E.BALL_R, 0.6, c, S.TEE, null, aim, 25) : aim;
 }
 function shoot(h, ci, aim, power, dev) {
   const c = E.CLUBS[ci], sp = E.shotParams(c, power, dev || 0, S.TEE), b = new E.Ball(); b.place(h, 0, 0.6);

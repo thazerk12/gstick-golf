@@ -37,7 +37,14 @@ function buildInfo(site) {
 function engine(site) {
   const p = path.join(site, 'engine.js'); delete require.cache[require.resolve(p)];
   for (const k of Object.keys(require.cache)) if (k.startsWith(path.join(site, 'courses')) || k.endsWith('augusta.js')) delete require.cache[k];
-  delete globalThis.AugustaData; delete globalThis.RealCourses;
+  delete globalThis.AugustaData; delete globalThis.RealCourses; delete globalThis.CourseScenery;
+  // round 19: the scenery files too (scenery/<key>.js), as the game loads them with a course: they add and remove trees, drop
+  // survey "trees" that are roofs and give every tree its kit's shape, so without them Node plays different trees from the phone
+  const scDir = path.join(site, 'scenery');
+  if (fs.existsSync(scDir) && !process.env.KIT_NO_SCENERY) {
+    const SC = globalThis.CourseScenery = {};
+    for (const f of fs.readdirSync(scDir)) if (f.endsWith('.js')) { const q = path.join(scDir, f); delete require.cache[q]; const d = require(q); if (d && d.key) SC[d.key] = d; }
+  }
   const E = require(p); E.calibrate(); return E;
 }
 
