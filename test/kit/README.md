@@ -13,6 +13,8 @@ Six testers that play the game headless and report what they find, so the optimi
 
 Round 19 (feel.js): Golf Dreams' flight, roll, putt pace and shot-to-shot flow are in `ref/golf-dreams-flow.md` and the reference file; reference entries with `decision` are Taylor's own choices (the 16.2 shot camera) and always report as info with the Golf Dreams number beside; `camera.<club>.turn_step_dps` catches one-frame jumps in the camera's turn (hitches); each frame rate runs on a fresh page. At 30 fps a few swing numbers can still move by one frame between browser runs; `test/rig16/feel.js` is exact.
 
+Round 20 (aim): `aim.js` (Node, ~2 min, `--bag kids|house`, `--r19` for round 19's rule) puts the ball on the tee and ~2,900 resting spots a course (down the line of play and either side, rings round the pin, greenside bunkers) and records the game's opening club and aim (`E.autoAim`) against the pin's bearing, with the reason (putt, pin, flag-layup, layup, layup-tree); `aimshots.js --spots FILE.json --tag before|after` (browser) takes the address picture at chosen spots with the aim line on and reports where the flag sits on screen.
+
 Also: `feel-extract.py` turns a screen recording into reference numbers (true frame rate, swing and ball events, annotation by frame number), and `RECORDINGS.md` lists the clips we want from the phone.
 
 ## Setup

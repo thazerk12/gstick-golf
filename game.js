@@ -4250,22 +4250,11 @@
     for (let i = 1; i < n; i++) if (!E.CLUBS[i].empty) return i;
     return longest >= 0 ? longest : PT;
   }
+  // round 20: the rule lives in the engine (E.autoAim): the putter and any club that reaches aim at the flag; out of reach, a lay-up
+  // down the line of play, turned off a tree (round 13.1)
   function autoAim() {
-    const h = G.hole, b = G.ball;
-    const dx = h.pin.x - b.x, dz = h.pin.z - b.z, dist = Math.hypot(dx, dz);
-    let aim = Math.atan2(dx, dz);
-    const c = E.CLUBS[G.club];
-    if (!c.putter) {
-      const reach = effCarry(c) * 1.05;
-      if (dist > reach + 12) {
-        h.centerInfo(b.x, b.z, ci);
-        const p = h.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, h.len));
-        aim = Math.atan2(p.x - b.x, p.z - b.z);
-      }
-      // round 13.1: never start aimed straight into a tree (a full shot along the default aim that hits one gets the nearest clear aim)
-      aim = E.clearAim(h, b.x, b.y, b.z, c, G.lie, null, aim, FEEL.clearAim.maxDeg);
-    }
-    G.aim = aim;
+    const b = G.ball, c = E.CLUBS[G.club];
+    G.aim = E.autoAim(G.hole, b.x, b.y, b.z, c, G.lie, c.putter ? 0 : effCarry(c), FEEL.clearAim.maxDeg).aim;
   }
 
   /* =================== rounds =================== */
