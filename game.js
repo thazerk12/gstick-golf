@@ -2329,7 +2329,7 @@
       const b = k / NA * 6.2832, d = RR[j], e = c[0] + Math.sin(b) * d, n = c[1] + Math.cos(b) * d;
       let y, isSea = false;
       if (GR.inSurvey(e, n, 3)) { y = ground(e, n) - 1.5; ins.push(1); }
-      else { ins.push(0); y = ground(e, n); isSea = (d >= 250 && GR.seaAtFar(e, n)) || (co && co.h != null && y < co.h); if (isSea) y = seaY - 1; }
+      else { ins.push(0); y = ground(e, n); isSea = (d >= 250 && GR.seaAtFar(e, n)) || (co && co.h != null && y < co.h); if (isSea) y = seaY - (co && co.lines && d < 3600 ? 6 : 1); }   // round 20: well under the coastline's water plane (which covers it to 4.8 km), not 1 m: the two fought for depth far out (olive streaks on the Torrey sea)
       FH[j * NA + k] = y;
       let dd = d, yy = y;
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
