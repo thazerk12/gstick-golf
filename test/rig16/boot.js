@@ -3,7 +3,7 @@
 'use strict';
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const NC = require(process.env.NAPI_CANVAS || '/opt/node-tools/node_modules/@napi-rs/canvas');
-const W = 393, H = 852;
+const W = +(process.env.RIG_W || 393), H = +(process.env.RIG_H || 852);   // round 19: RIG_W / RIG_H for a shot log's screen (402 x 874 on Taylor's iPhone)
 { const P = Object.getPrototypeOf(NC.createCanvas(1, 1).getContext('2d'));
   for (const m of ['drawImage', 'createPattern']) { const o = P[m]; P[m] = function (img, ...a) { if (img && img._nc) img = img._nc; else if (img && !(img instanceof NC.Image) && !(img && img.getContext && img.width !== undefined && img.constructor && img.constructor.name === 'CanvasElement')) { if (m === 'createPattern') return null; return; } return o.call(this, img, ...a); }; } }
 function styleObj() { return new Proxy({ setProperty() {}, removeProperty() {}, getPropertyValue: () => '' }, { get: (o, k) => (k in o ? o[k] : ''), set: (o, k, v) => { o[k] = v; return true; } }); }
