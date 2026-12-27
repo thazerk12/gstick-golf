@@ -102,6 +102,9 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .card.info .pw b.over { color: var(--warn); }
 .card.info .pw span { font-size: 13px; font-weight: 700; }
 #lieChip.power .tx, #lieChip.power .pen { display: none; }
+#lieChip.putt .pw { flex-direction: column; align-items: flex-start; gap: 1px; }   /* round 19: the putt readout in two lines, inside its card */
+#lieChip.putt .pw b { font-size: 23px; }
+#lieChip.putt .pw span { font-size: 11.5px; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .holecard { display: flex; align-items: stretch; overflow: hidden; border-left: 0; height: 64px; }
 .holecard .hb { background: var(--green); color: var(--cream); display: flex; align-items: center; gap: 8px; padding: 0 10px; }
 .holecard .hn { display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -487,9 +490,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rk-card.ballc .rk-pic img { height: 84%; margin-top: 4%; }
 .rk-own { position: absolute; left: 6px; top: 6px; background: var(--g1); color: var(--cr); border: 2px solid var(--ink); border-radius: 10px; font: 800 10px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 7px; }
-.rk-nm { font: 800 15px/1.15 var(--f-body); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-sub { font: 600 11px/1.3 var(--f-body); color: var(--sub); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-mini { padding: 5px 3px 0; }
+.rk-nm { font: 800 15px/1.15 var(--f-body); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
+.rk-sub { font: 600 11px/1.3 var(--f-body); color: var(--sub); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
+.rk-mini { padding: 5px 3px 0; align-self: stretch; }   /* round 19: a button lays its items out from the start (browser default), which left the stat bars 2 px wide */
 .rk-price { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 8px 3px 0; height: 26px; padding: 0 10px 0 3px; background: var(--gold); border: 2.2px solid var(--ink); border-radius: 13px; font: 800 12.5px var(--f-body); box-sizing: border-box; }
 .rk-price .rk-coin { width: 17px; height: 17px; border-width: 2px; }
 .rk-price .rk-coin::after { left: 2.5px; top: 2px; width: 5px; height: 8px; border-left-width: 2px; }
@@ -586,7 +589,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-fly.short b { position: absolute; left: calc(100% + 13px); padding: 0; color: var(--cr); }
 .rk-fly.pt { width: auto; max-width: 100%; }
 .rk-fly.pt::after, .rk-fly.add::after { display: none; }
-.rk-fly.add { max-width: none; background: transparent; border: 2.5px dashed var(--cr); box-shadow: none; color: var(--cr); }
+.rk-fly.add { max-width: none; min-width: max-content;   /* round 19: the dashed pill holds its whole "+ Add a 3 wood · about 150 yd" */  background: transparent; border: 2.5px dashed var(--cr); box-shadow: none; color: var(--cr); }
 .rk-locks { display: flex; flex-direction: column; gap: 12px; }
 .rk-lock { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 10px; background: var(--cr); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
 .rk-lock .rk-th { height: 54px; }
@@ -944,7 +947,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=fd0dc835d1", "cypress-point": "scenery/cypress-point.js?v=00064f315d", "franklin-bridge": "scenery/franklin-bridge.js?v=73b6033b87", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=9b789f1f72", "legends-north": "scenery/legends-north.js?v=f952d62d14", "legends-south": "scenery/legends-south.js?v=467f1cafe9", "little-course": "scenery/little-course.js?v=8821e85b1e", "old-course": "scenery/old-course.js?v=918f34a70e", "pebble-beach": "scenery/pebble-beach.js?v=92d2379844", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=2109d8b67d", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=ddc893de19", "sage-valley": "scenery/sage-valley.js?v=00e0438bc3", "santaluz": "scenery/santaluz.js?v=27c454f989", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=e8c3800241", "torrey-north": "scenery/torrey-north.js?v=cde52a614f", "torrey-south": "scenery/torrey-south.js?v=a03b59ad24"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=588506e3fc", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=5a057384c4", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=2ea68d7701", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=205a5be478", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=c98b289f70", "torrey-south": "courses/torrey-south.js?v=9b10e358e1"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=fd0dc835d1", "cypress-point": "scenery/cypress-point.js?v=00064f315d", "franklin-bridge": "scenery/franklin-bridge.js?v=73b6033b87", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=9b789f1f72", "legends-north": "scenery/legends-north.js?v=f952d62d14", "legends-south": "scenery/legends-south.js?v=467f1cafe9", "little-course": "scenery/little-course.js?v=8821e85b1e", "old-course": "scenery/old-course.js?v=f4c548d72b", "pebble-beach": "scenery/pebble-beach.js?v=92d2379844", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=2109d8b67d", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=ddc893de19", "sage-valley": "scenery/sage-valley.js?v=00e0438bc3", "santaluz": "scenery/santaluz.js?v=e7f31b78a2", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=e8c3800241", "torrey-north": "scenery/torrey-north.js?v=cde52a614f", "torrey-south": "scenery/torrey-south.js?v=a03b59ad24"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -7813,13 +7816,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 18: a real course's scenery file (scenery/<key>.js), loaded with the course the first time it's played. Without it (offline,
   // or it failed) the course plays as before
   const sceneryLoads = {};
-  function loadScenery(key) {
+  // round 19: the 12 s give-up starts once the course's own file is in (`after`): both download together, and on a slow phone
+  // connection the 2 MB course file used to run the scenery's clock out, so hole 1 was drawn without it (the old made-up hills)
+  // and the holes after it with it
+  function loadScenery(key, after) {
     if ((window.CourseScenery && window.CourseScenery[key]) || !window.SCENERY_FILES || !window.SCENERY_FILES[key]) return Promise.resolve(true);
     if (sceneryLoads[key]) return sceneryLoads[key];
     return (sceneryLoads[key] = new Promise((res) => {
       const sc = document.createElement('script'); sc.src = window.SCENERY_FILES[key]; sc.async = true; let done = false;
       const fin = (ok) => { if (done) return; done = true; if (!ok) sc.remove(); res(ok); };
-      sc.onload = () => fin(true); sc.onerror = () => fin(false); setTimeout(() => fin(false), 12000);
+      sc.onload = () => fin(true); sc.onerror = () => fin(false); (after || Promise.resolve()).then(() => setTimeout(() => fin(false), 12000));
       document.head.appendChild(sc);
     }));
   }
@@ -7829,7 +7835,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (C && C.real && window.SCENERY_FILES && window.SCENERY_FILES[C.key] && !(window.CourseScenery && window.CourseScenery[C.key]) && !sceneryLoads[C.key + ':done']) {
         if (G.loadingCourse) return;
         G.loadingCourse = true; const ld = $('loading'); ld.textContent = 'LOADING ' + C.name.toUpperCase() + '…'; ld.hidden = false;
-        Promise.all([loadScenery(C.key), C.file ? loadCourse(def.course) : Promise.resolve(true)]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
+        const courseP = C.file ? loadCourse(def.course) : Promise.resolve(true);
+        Promise.all([loadScenery(C.key, courseP), courseP]).then(() => { sceneryLoads[C.key + ':done'] = true; G.loadingCourse = false; ld.hidden = true; startRound(def, scores); });
         return;
       } }
     if (E.isReal(def.course) && !E.realReady(def.course)) {
@@ -10603,7 +10610,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 5: power in the lie card while swinging (every frame; DOM writes only when a value changes); back to the lie at contact
   function updatePowerCard() {
     const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot));
-    hudSet('lieChip', 'class', 'card info' + (on ? ' power' : ''));
+    // round 19: a putt's readout ("20 ft" over "roll · plays 11 ft") stacks in two lines; on one line it ran under the hole card
+    hudSet('lieChip', 'class', 'card info' + (on ? ' power' : '') + (on && E.CLUBS[G.club] && E.CLUBS[G.club].putter ? ' putt' : ''));
     hudSet('liePw', 'hidden', !on);
     if (!on) return;
     const pw = Math.min((G.swing || G.pendingShot || G.shot).power, 1.12), club = E.CLUBS[G.club];

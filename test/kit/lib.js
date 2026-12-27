@@ -81,7 +81,7 @@ function serve(root) {
 async function openGame(site, opts) {
   opts = opts || {};
   const { chromium } = require(PW);
-  const br = await chromium.launch({ executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const own = !opts.br, br = opts.br || await chromium.launch({ executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await br.newContext({ viewport: { width: opts.W || 393, height: opts.H || 852 }, deviceScaleFactor: opts.dpr || 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   if (opts.sim) await ctx.addInitScript(() => { const real = performance.now.bind(performance); window.__sim = { on: false, t: 0 }; performance.now = () => window.__sim.on ? window.__sim.t : real(); });
   if (opts.store) await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tempo-golf-v1', v); sessionStorage.setItem('seeded', '1'); } }, opts.store);
@@ -93,7 +93,7 @@ async function openGame(site, opts) {
   const srv = await serve(site);
   await pg.goto(srv.url, { waitUntil: 'load' });
   await pg.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 180000 });
-  return { br, ctx, pg, errs, srv, close: async () => { await br.close(); srv.close(); } };
+  return { br, ctx, pg, errs, srv, close: async () => { if (own) await br.close(); else await ctx.close(); srv.close(); } };   // opts.br: reuse one browser (round 19)
 }
 
 // start a tour event at a hole (1-based) on an open page and run until the player can aim. Returns { mode, hole, par, yards }
