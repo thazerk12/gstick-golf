@@ -513,6 +513,10 @@
     const key = COURSES[idx].key;
     if (RD[key]) return RD[key];
     const d = realData(idx);
+    // round 19: the course tools wrote most ponds and creeks twice (the same outline and levels: two OSM tags for one water). Each
+    // copy cost every height, lie and air step near the water a second outline test, drew a second mesh, and the ground's even-odd
+    // "outside the water" clip cancelled inside a doubled pond. One of each
+    if (d.water && !d.waterDedup) { const seen = new Set(); d.water = d.water.filter((w) => { const k = w.p.join(',') + '|' + w.lev.join(','); if (seen.has(k)) return false; seen.add(k); return true; }); d.waterDedup = true; }
     const bytes = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
     const grid = (b64, nx, ny, h0, unit) => {   // running sums of byte steps: down the first column, then along each row
       const st = new Int8Array(bytes(b64).buffer), h = new Float32Array(nx * ny);
@@ -608,7 +612,7 @@
         }
       }
     }
-    R.trees2 = trees; R.kit = kit; R.rule = rule; R.bunkers = bunkers;
+    R.trees2 = trees; R.kit = kit; R.rule = rule; R.bunkers = bunkers; R.blds = blds;   // round 19: blds, for drops and free relief
     return R;
   }
   // round 18: a kit's crown from the survey's height h, crown radius r and lowest branch `base` (m): a sphere (ey 1), a flattened
@@ -786,10 +790,19 @@
       return out;
     }
 
+    // round 19: the scenery's buildings in this hole's frame (their box plus 0.5 m, as the roof filter above uses), so a drop or a
+    // replay never lands inside one and a ball that stops inside one gets a free drop (the engine has no walls: balls fly through them)
+    const blds = [];
+    for (const B of R.blds || []) {
+      const p = new Float32Array(B.p.length); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < p.length; i += 2) { const x = p[i] = X(B.p[i], B.p[i + 1]), z = p[i + 1] = Z(B.p[i], B.p[i + 1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const P = { p, x0, x1, z0, z1 }; if (inView(P)) blds.push(P);
+    }
+    const inBuilding = (x, z) => { for (let i = 0; i < blds.length; i++) if (sdPoly(blds[i], x, z, 0) < 0) return true; return false; };
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     return {
       cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
-      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN } },   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
@@ -804,7 +817,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -827,7 +840,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -836,7 +849,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
   };
 
   function windAt(hole, hag, out) {
@@ -963,7 +976,12 @@
     const sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy + this.vz * this.vz);
     const rollC = rollRes(hole, surf, sp) * G;
     const gmag = Math.sqrt(gx * gx + gy * gy + gz * gz) * k57;
-    if (sp < 0.05 && gmag < rollC * 0.95) {
+    // round 19: stop wherever the slope can't beat the grass. It was gmag < 0.95 x rollC, which left a dead band (0.95-1.0) where a ball
+    // could neither stop nor roll: friction zeroed it each step, the slope nudged it again, and it crept a few cm for up to the 40 s
+    // time-out with the camera waiting (13 of 30,000 bot putts; 67 over 20 s)
+    if (sp < 0.05 && gmag < rollC) {
+      // round 19: a ball that stops with its centre over the cup drops in (it stopped on top of the hole 60 times in 295,000 bot shots)
+      { const cx = this.x - hole.pin.x, cz = this.z - hole.pin.z; if (cx * cx + cz * cz < CUP_R * CUP_R) { this.holeOut(hole, ev); return; } }
       this.vx = this.vy = this.vz = 0; this.state = 'rest';
       this.y = hole.height(this.x, this.z) + BALL_R;
       ev.push({ type: 'rest' }); return;
@@ -1016,7 +1034,10 @@
   // e of the normal speed and keepT of the tangential speed, turned by up to scatterDeg (seeded from the tree), spin x spin.
   // Trunk: a hard bounce (normal restitution trunkE, then x trunkKeep). The same tree is ignored for `ignore` s after a hit.
   // keepT is 0.55, not the brief's 0.75: with 0.75 a glancing hit keeps up to 75% of its speed (the round 4 target is 25-55%)
-  const TREE = { e: 0.3, keepT: 0.55, scatterDeg: 8, spin: 0.5, ignore: 0.25, trunkE: 0.5, trunkKeep: 0.7 };
+  // round 19: maxCanopy: after this many crown hits in one shot the leaves stop holding the ball and it drops through to the ground
+  // (trunks still stop it). Slow balls used to sit on a crown, or pinball between two overlapping ones, for 7 s on average and up to
+  // the 40 s time-out (141 of 9,380 bot shots fired into trees: 10 to 118 crown hits each). 97% of tree hits take 4 or fewer
+  const TREE = { e: 0.3, keepT: 0.55, scatterDeg: 8, spin: 0.5, ignore: 0.25, trunkE: 0.5, trunkKeep: 0.7, maxCanopy: 6 };
   Ball.prototype.treeCollide = function (hole, ev, air) {
     const near = hole.treesNear(this.x, this.z);
     for (let i = 0; i < near.length; i++) {
@@ -1040,7 +1061,7 @@
           continue;
         }
       }
-      if (!air || t.cr <= 0) continue;
+      if (!air || t.cr <= 0 || this.canopyN >= TREE.maxCanopy) continue;
       // canopy: round trees a sphere; pines a cone (approximated by a shrinking circle at the ball's height) over a short cylinder
       let cr = t.cr, nx, ny, nz, px, py, pz;
       if (t.kind === 'pine') {
@@ -1081,7 +1102,7 @@
       this.vx = sx; this.vy = sy; this.vz = sz;
       this.wx *= TREE.spin; this.wy *= TREE.spin; this.wz *= TREE.spin;
       this.x = px; this.y = py; this.z = pz;
-      this.tIgn = t; this.tIgnT = this.t; this.tIgnSx = this.sx; this.tIgnSz = this.sz;
+      this.tIgn = t; this.tIgnT = this.t; this.tIgnSx = this.sx; this.tIgnSz = this.sz; this.canopyN++;
       ev.push({ type: 'tree', hard: false, vin, vout: rs, nx, ny, nz, rx: ex, ry: ey, rz: ez });
     }
   };
@@ -1273,22 +1294,65 @@
   function puttMax(dist) { for (const m of PUTT_SCALES) if (m >= dist * 1.3 + 0.4) return m; return 44; }
 
   // where to drop after finding water: last dry point on the path, backed up toward the shot origin
+  // round 19: never inside a trunk or a building, and not at the foot of a wall below the green: on the cliff holes (Pebble Beach 5,
+  // 6 and 8, Cypress Point) a ball that went over the edge was dropped on the beach under a 10-17 m cliff, where no club gets it
+  // back up (the bots re-hit into the sea until they picked up: 13 of 100 plays on Pebble Beach 6). Such a spot is passed over for
+  // the next dry stretch of the path back toward the shot (the clifftop it went over), up to DROP.back m of path; if none, as before
+  // and at least DROP.shore m from the water: the bank's last 0.8 m sits below the water's surface (height() lowers it), so a ball dropped
+  // 0.5 m from the edge (pondAt's margin) went straight back in on any shot that crossed the edge low (Legends North 2: 7 times running)
+  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5 };
+  function dropBlocked(hole, x, z) {
+    if (hole.inBuilding && hole.inBuilding(x, z)) return true;
+    for (let k = 0; k < 8; k++) if (hole.surface(x + Math.sin(k * 0.785) * DROP.shore, z + Math.cos(k * 0.785) * DROP.shore) === S.WATER) return true;
+    const T = hole.treesNear ? hole.treesNear(x, z) : [];
+    for (let i = 0; i < T.length; i++) { const t = T[i]; if (t.trunkR > 0 && Math.hypot(x - t.x, z - t.z) < t.trunkR + BALL_R + DROP.trunk) return true; }
+    return false;
+  }
+  function dropWalled(hole, x, z) {
+    const y = hole.height(x, z); if (hole.pin.y - y < DROP.below) return false;
+    const dx = hole.pin.x - x, dz = hole.pin.z - z, L = Math.hypot(dx, dz) || 1;
+    for (const t of DROP.look) { if (t > L) break; if (hole.height(x + dx / L * t, z + dz / L * t) - y > DROP.rise) return true; }
+    return false;
+  }
   function findDrop(hole, ball) {
-    const P = ball.path;
+    const P = ball.path || []; let first = null, walked = 0, px = null, pz = 0;
     for (let i = P.length - 1; i >= 0; i -= 1) {
       const x = P[i][0], z = P[i][2];
+      if (px != null) { walked += Math.hypot(x - px, z - pz); if (walked > DROP.back) break; }
       const sf = hole.surface(x, z);
-      if (sf !== S.WATER && sf !== S.OB) {
-        let dx = ball.sx - x, dz = ball.sz - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-        for (let k = 2; k < 40; k += 1.5) {
-          const qx = x + dx * k, qz = z + dz * k;
-          const s2 = hole.surface(qx, qz);
-          if (s2 !== S.WATER && s2 !== S.OB && !hole.pondAt(qx, qz)) return { x: qx, z: qz };
-        }
-        return { x, z };
+      if (sf === S.WATER || sf === S.OB) { if (px != null) { px = x; pz = z; } continue; }
+      px = x; pz = z;
+      let q = null;
+      let dx = ball.sx - x, dz = ball.sz - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      for (let k = 2; k < 40; k += 1.5) {
+        const qx = x + dx * k, qz = z + dz * k;
+        const s2 = hole.surface(qx, qz);
+        if (s2 !== S.WATER && s2 !== S.OB && !hole.pondAt(qx, qz) && !dropBlocked(hole, qx, qz)) { q = { x: qx, z: qz }; break; }
       }
+      if (!q && !dropBlocked(hole, x, z)) q = { x, z };
+      if (!q) continue;
+      if (!first) first = q;
+      if (!dropWalled(hole, q.x, q.z)) return q;
+      i -= 3;   // walled in: look further back along the path (every 4th point is enough)
     }
-    return { x: ball.sx, z: ball.sz };
+    return first || { x: ball.sx, z: ball.sz };
+  }
+  // round 19: a ball that stops inside a building (the engine has no walls) gets a free drop: the nearest spot outside it (and clear of
+  // trunks, water and out of bounds) that is no nearer the hole, as the rules give relief from an immovable obstruction. null if none
+  function reliefSpot(hole, x, z) {
+    if (!hole.inBuilding || !hole.inBuilding(x, z)) return null;
+    const d0 = Math.hypot(hole.pin.x - x, hole.pin.z - z);
+    for (let r = 1; r <= 80; r += 0.75) {
+      let best = null, bd = 1e9;
+      for (let k = 0; k < 32; k++) {
+        const a = k / 32 * Math.PI * 2, qx = x + Math.sin(a) * r, qz = z + Math.cos(a) * r, dp = Math.hypot(hole.pin.x - qx, hole.pin.z - qz);
+        if (dp < d0 - 0.01) continue;
+        const sf = hole.surface(qx, qz); if (sf === S.WATER || sf === S.OB || hole.pondAt(qx, qz) || dropBlocked(hole, qx, qz)) continue;
+        if (dp < bd) { bd = dp; best = { x: qx, z: qz }; }
+      }
+      if (best) return best;
+    }
+    return null;
   }
 
   /* ---------- tour definition ---------- */
@@ -1344,7 +1408,7 @@
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, simCarry, FLAT, clearAim,
+    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
