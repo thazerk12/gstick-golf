@@ -87,13 +87,16 @@ function boot(site, opts = {}) {
     TouchEvent: class extends Event {}, Blob: globalThis.Blob, File: globalThis.File, URL: globalThis.URL, TextEncoder, TextDecoder, atob, btoa, console, fetch: undefined,
     AudioContext: undefined, webkitAudioContext: undefined, OfflineAudioContext: undefined, Promise, Intl, WebAssembly: undefined, crypto: globalThis.crypto, structuredClone,
   });
+  if (opts.gl) for (const k of ['Float32Array', 'Float64Array', 'Uint8Array', 'Uint8ClampedArray', 'Uint16Array', 'Uint32Array', 'Int8Array', 'Int16Array', 'Int32Array', 'ArrayBuffer', 'DataView']) win[k] = globalThis[k];   // headless-gl only takes this realm's typed arrays
   win.window = win; win.self = win; win.globalThis = win; win.top = win; win.parent = win;
   const ctx = vm.createContext(win);
   const run = (f) => vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8'), ctx, { filename: f });
   run('three.min.js');
   const T3 = win.THREE;
-  T3.WebGLRenderer = function () { return { domElement: canvasEl(), capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 8, isWebGL2: true }, extensions: { get: () => null }, setPixelRatio() {}, getPixelRatio: () => 2, setSize() {}, setClearColor() {}, setClearAlpha() {}, render() {}, compile() {}, dispose() {}, getContext: () => ({}), info: { render: { triangles: 0, calls: 0 }, memory: { geometries: 0, textures: 0 } }, shadowMap: {}, outputEncoding: 0, toneMapping: 0 }; };
-  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'augusta.js']) run(f);
+  // round 17: opts.gl (a headless-gl context, test/rig17) gives the game a real WebGL1 renderer: real shader compiles and pictures
+  if (opts.gl) { const Real = T3.WebGLRenderer, gl = opts.gl; T3.WebGLRenderer = function (p) { const cv = canvasEl(); cv.width = opts.glW || W; cv.height = opts.glH || H; try { Object.defineProperty(gl, 'canvas', { value: cv, configurable: true }); } catch (e) { gl.canvas = cv; } const r = new Real(Object.assign({}, p, { canvas: cv, context: gl })); r.setPixelRatio = () => {}; const ss = r.setSize.bind(r); r.setSize = (w, h) => ss(opts.glW || w, opts.glH || h, false); r.setSize(W, H); return r; }; }
+  else T3.WebGLRenderer = function () { return { domElement: canvasEl(), capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 8, isWebGL2: true }, extensions: { get: () => null }, setPixelRatio() {}, getPixelRatio: () => 2, setSize() {}, setClearColor() {}, setClearAlpha() {}, render() {}, compile() {}, dispose() {}, getContext: () => ({}), info: { render: { triangles: 0, calls: 0 }, memory: { geometries: 0, textures: 0 } }, shadowMap: {}, outputEncoding: 0, toneMapping: 0 }; };
+  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'crowd_bank.js', 'augusta.js']) if (fs.existsSync(path.join(site, f))) run(f);   // round 17: crowd_bank.js
   win.COURSE_FILES = {};
   run('game.js');
   if (!win.__tempo) throw new Error('game did not start');

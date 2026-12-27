@@ -11,7 +11,8 @@
     return {
       coins: 0, upg: { power: 0, control: 0, spin: 0 }, events: {}, daily: {},
       stats: { rounds: 0, hio: 0, eagles: 0, birdies: 0, longest: 0 },
-      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std' }, round: null, seenHow: false,
+      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: true }, round: null, seenHow: false,
+      crowdSeen: [],   // round 17: the last 120 patron lines shown, skipped next round
       eq: null,   // round 14: the bag (bag.js); migratedV2 is set once the old upgrades have become coins
     };
   }
@@ -675,7 +676,7 @@
     shrub: [0, 1].map((i) => tplCanopy(501 + i * 13, 4, 0.66)),
     trunk: tplTrunk(), cactus: tplCactus(), rock: [0, 1].map((i) => tplRock(701 + i * 5)),
   };
-  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0) };
+  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropeStake: new THREE.CylinderGeometry(0.018, 0.022, 0.8, 5).translate(0, 0.4, 0) };   // round 17: the gallery ropes' stakes
   SHARED.add(GEO.stake);
   const dotTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 32;
@@ -1801,6 +1802,7 @@
     sunL.position.copy(sun); skyMat.uniforms.sunDir.value.copy(sun); matWater.uniforms.sunDir.value.copy(sun);
     const g = new THREE.Group();
     const plants = makePlants(hole, th);
+    makeCrowd(hole, g, plants.shadows);   // round 17: the gallery (tour events), its shadows painted with the trees'
     const oldTex = world.tex;
     world.tex = paintCourse(hole, th, sun, plants.shadows);
     world.near = (n) => paintCourse(hole, th, sun, plants.shadows, n); NEAR.x = 1e9; NEAR.rect.value.w = 0;
@@ -1909,6 +1911,9 @@
       // plays (the clubs, trees and cup at the level of the synthesized sounds they replace). min: share left on the softest hit.
       // Hits play at up to +-vary of their pitch, so no two are identical
       vary: 0.025,
+      // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
+      // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
+      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3 },
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
@@ -2755,6 +2760,7 @@
         };
         windG = loop('breeze'); birdG = loop('birds');
         warm();
+        crowdSynth(); crowdReady();   // round 17
       } catch (e) { ctx = null; }
     }
     // the recordings, decoded once at load. at: where the hit starts (MP3 decoders add a few ms in front, and not all the same)
@@ -2861,7 +2867,130 @@
       g.gain.setTargetAtTime(0, t, 0.01); f.frequency.setTargetAtTime(500, t, 0.01); s.start(t); s.stop(t + 0.05);
       setTimeout(() => sink.disconnect(), 1500);
     }
-    return { recs, ready, init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
+    // ---- round 17: the crowd. Made here, not recorded: freesound.org (where every other sound came from) could not be
+    // reached from the round 17 build, so the gallery is synthesized once at load (FEEL.sound.crowd sets the mix). The
+    // clips: clap, applause, cheer, groan, aww, ooh, aah, gasp, and the murmur bed (a loop). A later round can swap in
+    // CC0 recordings (patrons SPEC section 5) through tools/sounds_gen.py without touching the callers
+    const crowdBufs = {}, crowdRaw = {}; let crowdG = null, crowdBedG = null, crowdMade = false, crowdDone = false;
+    // made in small jobs while the clubhouse menu is up (no audio context needed), turned into buffers once sound starts
+    function crowdSynth() {
+      if (crowdMade) return; crowdMade = true;
+      const SR = 22050, R = E.mulberry32(0xc20d), rr = (a, b) => a + (b - a) * R();
+      const buf = (sec) => new Float32Array(Math.floor(sec * SR));
+      // a two-pole resonator (bandpass, unit peak) over a block, in place
+      function reson(x, f, q, out, gain) {
+        const w = 2 * Math.PI * f / SR, a = Math.sin(w) / (2 * q), b0 = a / (1 + a), a1 = -2 * Math.cos(w) / (1 + a), a2 = (1 - a) / (1 + a);
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (let i = 0; i < x.length; i++) { const y = b0 * x[i] - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; out[i] += y * gain; }
+      }
+      function claps(sec, n, rate, envA, envD) {
+        const o = buf(sec);
+        for (let c = 0; c < n; c++) {
+          const f = rr(900, 2600), q = rr(1.5, 3), per = 1 / (rate * rr(0.8, 1.2)), amp = rr(0.4, 1);
+          let t = rr(0, 0.35) + rr(0, per);
+          const stop = sec - envD * rr(0.3, 1);
+          const one = new Float32Array(Math.floor(0.03 * SR)); for (let i = 0; i < one.length; i++) one[i] = (R() * 2 - 1) * Math.exp(-i / (0.004 * SR));
+          const tmp = new Float32Array(one.length);
+          while (t < stop) {
+            tmp.fill(0); reson(one, f * rr(0.9, 1.1), q, tmp, 1);
+            const s0 = Math.floor(t * SR), e = Math.min(1, t / envA) * (t > stop - envD ? Math.max(0, (stop - t) / envD) : 1);
+            for (let i = 0; i < tmp.length && s0 + i < o.length; i++) o[s0 + i] += tmp[i] * amp * e;
+            t += per * rr(0.85, 1.15);
+          }
+        }
+        return o;
+      }
+      // a crowd of voices on one vowel glide (F1, F2 from v0 to v1), each with its own pitch, contour and start
+      function voices(sec, n, v0, v1, contour, breath) {
+        const o = buf(sec);
+        for (let k = 0; k < n; k++) {
+          const male = R() < 0.6, f0 = male ? rr(95, 140) : rr(180, 250), st = rr(0, 0.18), len = sec * rr(0.6, 0.95), amp = rr(0.5, 1);
+          const L = Math.floor(len * SR), src = new Float32Array(L);
+          let ph = 0; const vib = rr(4, 6), vibA = rr(0.01, 0.03);
+          for (let i = 0; i < L; i++) {
+            const u = i / L, f = f0 * contour(u) * (1 + vibA * Math.sin(2 * Math.PI * vib * i / SR)) * (1 + (R() - 0.5) * 0.02);
+            ph += f / SR; if (ph >= 1) ph -= 1;
+            const env = Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.35);
+            src[i] = ((ph * 2 - 1) * (1 - breath) + (R() * 2 - 1) * breath * 0.7) * env;
+          }
+          const tmp = new Float32Array(L), half = Math.floor(L / 2);
+          // the vowel glides: two halves, each through its own formant pair, crossfaded
+          const ff = (u) => [v0[0] + (v1[0] - v0[0]) * u, v0[1] + (v1[1] - v0[1]) * u];
+          const a = ff(0.15), b = ff(0.85), sA = src.slice(0, Math.min(L, half + 2000)), sB = src.slice(Math.max(0, half - 2000));
+          const tA = new Float32Array(sA.length), tB = new Float32Array(sB.length);
+          reson(sA, a[0] * (male ? 1 : 1.15), 6, tA, 1); reson(sA, a[1] * (male ? 1 : 1.15), 9, tA, 0.6);
+          reson(sB, b[0] * (male ? 1 : 1.15), 6, tB, 1); reson(sB, b[1] * (male ? 1 : 1.15), 9, tB, 0.6);
+          for (let i = 0; i < L; i++) {
+            const ia = i, ib = i - Math.max(0, half - 2000), x = clamp((i - (half - 2000)) / 4000, 0, 1);
+            tmp[i] = (ia < tA.length ? tA[ia] : 0) * (1 - x) + (ib >= 0 && ib < tB.length ? tB[ib] : 0) * x;
+          }
+          const s0 = Math.floor(st * SR); for (let i = 0; i < L && s0 + i < o.length; i++) o[s0 + i] += tmp[i] * amp;
+        }
+        return o;
+      }
+      function room(x) {   // a little open-air space: two short echoes
+        const o = new Float32Array(x.length), d1 = Math.floor(0.043 * SR), d2 = Math.floor(0.097 * SR);
+        for (let i = 0; i < x.length; i++) o[i] = x[i] + (i >= d1 ? x[i - d1] * 0.22 : 0) + (i >= d2 ? x[i - d2] * 0.12 : 0);
+        return o;
+      }
+      function norm(x, peak) { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); const k = m > 0 ? peak / m : 0; for (let i = 0; i < x.length; i++) x[i] *= k; return x; }
+      const mix = (a, b, kb) => { const o = new Float32Array(Math.max(a.length, b.length)); for (let i = 0; i < o.length; i++) o[i] = (a[i] || 0) + (b[i] || 0) * kb; return o; };
+      const make = (name, data) => { crowdRaw[name] = data; };
+      let vA = null;
+      const jobs = [
+        () => make('clap', norm(room(claps(3.4, 26, 3.6, 0.25, 1.2)), 0.9)),
+        () => make('applause', norm(room(claps(4.6, 70, 5.2, 0.15, 1.6)), 0.9)),
+        () => { vA = voices(3.2, 17, [530, 1840], [730, 1090], (u) => 1.25 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 0.25 * u, 0.25); },
+        () => { vA = mix(vA, voices(3.2, 17, [530, 1840], [730, 1090], (u) => 1.25 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 0.25 * u, 0.25), 1); },
+        () => { make('cheer', norm(room(mix(vA, claps(3.6, 50, 5.5, 0.2, 1.4), 0.5)), 0.95)); vA = null; },
+        () => make('groan', norm(room(voices(1.9, 26, [570, 840], [500, 760], (u) => 1.05 - 0.3 * u, 0.3)), 0.8)),
+        () => make('aww', norm(room(voices(1.6, 26, [730, 1090], [570, 840], (u) => 1.3 - 0.45 * u, 0.28)), 0.85)),
+        () => make('ooh', norm(room(voices(1.9, 28, [380, 940], [300, 870], (u) => 0.95 + 0.4 * u, 0.22)), 0.85)),
+        () => make('aah', norm(room(voices(1.7, 24, [700, 1150], [690, 1100], (u) => 1.2 - 0.25 * u, 0.3)), 0.8)),
+        () => make('gasp', norm(room(voices(0.8, 22, [650, 1250], [700, 1100], (u) => 1.3 + 0.2 * u, 0.7)), 0.8)),
+        () => {   // the murmur: many people talking low (short vowel blips), a 10 s loop crossfaded into itself
+          const sec = 10.5, o = buf(sec), V = [[730, 1090], [530, 1840], [270, 2290], [570, 840], [300, 870], [660, 1720]];
+          for (let k = 0; k < 18; k++) {
+            const male = R() < 0.55, f0 = male ? rr(95, 135) : rr(175, 235); let t = rr(0, 1);
+            while (t < sec - 0.3) {
+              const d = rr(0.08, 0.26), L = Math.floor(d * SR), src = new Float32Array(L), v = V[Math.floor(R() * V.length)]; let ph = 0;
+              for (let i = 0; i < L; i++) { const u = i / L; ph += f0 * (1 + 0.1 * Math.sin(u * 3)) / SR; if (ph >= 1) ph -= 1; src[i] = ((ph * 2 - 1) * 0.6 + (R() * 2 - 1) * 0.4) * Math.sin(Math.PI * u); }
+              const tmp = new Float32Array(L); reson(src, v[0] * (male ? 1 : 1.15), 5, tmp, 1); reson(src, v[1] * (male ? 1 : 1.15), 8, tmp, 0.5);
+              const s0 = Math.floor(t * SR), a = rr(0.3, 1); for (let i = 0; i < L && s0 + i < o.length; i++) o[s0 + i] += tmp[i] * a;
+              t += d + (R() < 0.3 ? rr(0.3, 1.4) : rr(0.02, 0.12));
+            }
+          }
+          const lp = new Float32Array(o.length); let y = 0; for (let i = 0; i < o.length; i++) { y += (o[i] - y) * 0.25; lp[i] = y; }
+          const X = Math.floor(0.5 * SR), N = lp.length - X, loop = new Float32Array(N);
+          for (let i = X; i < N; i++) loop[i] = lp[i];
+          for (let i = 0; i < X; i++) loop[i] = lp[i] * (i / X) + lp[N + i] * (1 - i / X);
+          make('murmur', norm(loop, 0.7));
+        },
+      ];
+      const next = () => { const j = jobs.shift(); if (!j) { crowdDone = true; crowdReady(); return; } try { j(); } catch (e) { /* no crowd sound */ } setTimeout(next, 40); };
+      setTimeout(next, 60);
+    }
+    function crowdReady() {
+      if (!ctx || !crowdDone || crowdBedG) return;
+      for (const k in crowdRaw) { const d = crowdRaw[k], b = ctx.createBuffer(1, d.length, 22050); b.getChannelData(0).set(d); crowdBufs[k] = b; }
+      if (!crowdBufs.murmur) return;
+      crowdG = ctx.createGain(); crowdG.gain.value = 1; crowdG.connect(master);
+      crowdBedG = ctx.createGain(); crowdBedG.gain.value = 0; crowdBedG.connect(crowdG);
+      const q = ctx.createBufferSource(); q.buffer = crowdBufs.murmur; q.loop = true; q.connect(crowdBedG); q.start(0, Math.random() * 8);
+    }
+    // a crowd clip: gain 0..1, lp: a low-pass in Hz (far away), rise: s to ramp up over (the "ooh" that follows the ball)
+    function crowd(name, gain, lp, rise) {
+      if (!ctx || !on || !crowdG || !crowdBufs[name] || !(gain > 0)) return null;
+      const t = ctx.currentTime, q = ctx.createBufferSource(), g = ctx.createGain();
+      q.buffer = crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
+      if (rise) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + rise); } else g.gain.value = gain;
+      let tail = g;
+      if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); tail = f; }
+      q.connect(g); tail.connect(crowdG); q.start(t);
+      return { stop: (s) => { const t1 = ctx.currentTime; g.gain.setTargetAtTime(0.0001, t1, s || 0.15); q.stop(t1 + (s || 0.15) * 6); } };
+    }
+    function crowdBed(gain, tau) { if (crowdBedG && ctx) crowdBedG.gain.setTargetAtTime(Math.max(0, gain), ctx.currentTime, tau || 0.4); }
+    return { recs, ready, init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, crowd, crowdBed, crowdSynth, crowdBufs, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
   })();
 
   /* =================== game state =================== */
@@ -2880,7 +3009,7 @@
 
   /* =================== perf readout =================== */
   // off by default (pause menu). Section timers only run while it is on, or while a test turns them on.
-  const PERF_KEYS = ['computePreview', 'setupClub', 'takeShot', 'spawnDebris', 'addDivot', 'Snd.play', 'toast/HUD', 'updateAimVisuals', 'updateTracer', 'updateParticles', 'updateHUD', 'drawFX', 'render'];
+  const PERF_KEYS = ['computePreview', 'setupClub', 'takeShot', 'spawnDebris', 'addDivot', 'Snd.play', 'toast/HUD', 'updateAimVisuals', 'updateTracer', 'updateParticles', 'updateHUD', 'drawFX', 'render', 'crowd'];
   const PERF = { on: !!save.settings.perf, cur: {}, beg: {}, ring: [], ri: 0, fpsN: 0, fpsT: 0, fps: 0, shownT: 0, log: null };
   for (const k of PERF_KEYS) { PERF.cur[k] = 0; PERF.beg[k] = 0; }
   for (let i = 0; i < 720; i++) PERF.ring.push({ t: -1, ms: 0, mode: '', key: '', keyMs: 0 });
@@ -2901,7 +3030,7 @@
   function showPerf(now) {
     let w = null;
     for (let i = 0; i < PERF.ring.length; i++) { const r = PERF.ring[i]; if (r.t >= 0 && now - r.t <= 5000 && (!w || r.ms > w.ms)) w = r; }
-    $('perf').textContent = Math.round(PERF.fps) + ' fps' + (w ? ' · worst ' + Math.round(w.ms) + ' ms · ' + w.mode + (w.key ? ' · ' + w.key + ' ' + w.keyMs.toFixed(1) + ' ms' : '') : '');
+    $('perf').textContent = Math.round(PERF.fps) + ' fps' + (w ? ' · worst ' + Math.round(w.ms) + ' ms · ' + w.mode + (w.key ? ' · ' + w.key + ' ' + w.keyMs.toFixed(1) + ' ms' : '') : '') + (CR.size ? ' · crowd ' + CR.drawN + CR.autoMsg : '');   // round 17
   }
   function setPerf(on) { PERF.on = on; $('perf').hidden = !on; for (const r of PERF.ring) r.t = -1; PERF.fpsN = 0; PERF.fpsT = 0; sizeInfoDirty(); }
   // round 6: the size readout (Pause -> Perf): display mode, window, #app, screen, visual viewport, safe-area insets, pixel ratios
@@ -3082,6 +3211,7 @@
     showHUD(true);
     Snd.setWind(h.wind.speed); Snd.warm();
     showBanner('HOLE ' + (i + 1), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
+    crowdHoleStart();   // round 17
     updateHUD(true);
   }
 
@@ -3209,6 +3339,7 @@
     G.ip.x = b.x; G.ip.y = b.y; G.ip.z = b.z;          // interpolation starts from the ball at rest
     tracer.begin(); tracer.end();
     G.camFrom = { pos: cam.tPos.clone(), look: cam.tLook.clone(), fov: cam.tFov, t: 0 };
+    crowdContact();   // round 17
     // the cards stay as they were in the swing until their turn (G.hold), then the popup after one frame's rest
     G.hold = true;
     after.push(() => { G.hold = false; pBeg('toast/HUD'); fillStats(); updateHUD(true); pEnd('toast/HUD'); }, null,
@@ -3224,6 +3355,7 @@
     const q = G.evq;
     for (let i = 0; i < q.length; i++) {
       const e = q[i];
+      crowdEvent(e);   // round 17
       if (e.type === 'bounce') {
         const L = FEEL.land, b = G.ball, amt = clamp(e.impact / L.full, 0, 1);
         if (e.impact > 1.6) Snd.land(e.surf, amt);
@@ -3260,6 +3392,7 @@
       G.pending = { x: d.x, z: d.z };
       lieDecal(null);
       showToast('WATER', 'Penalty stroke · drop at the hazard', 1700);
+      crowdShotEnd(S.WATER); Bub.shotEnd(S.WATER);   // round 17
       G.mode = 'settle'; G.timer = 1.6; return;
     }
     const lie = h.surface(b.x, b.z);
@@ -3271,6 +3404,7 @@
       if (!shot.putt && shot.calls.indexOf('yank') < 0) showToast(callout('wild'), 'Out of bounds · penalty stroke · replay from the last spot', 2000);
       else showToast('OUT OF BOUNDS', 'Penalty stroke · replay from the last spot', 1800);
       Snd.play('sad');
+      crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17
       G.mode = 'settle'; G.timer = 1.7; return;
     }
     G.pending = null;
@@ -3297,6 +3431,7 @@
       else showToast(shapeTxt, det, 2200);
       if (shot.club === 'DR' && G.strokes === 1 && (lie === S.FAIRWAY) && total * E.M2YD > save.stats.longest) { save.stats.longest = Math.round(total * E.M2YD); }
     }
+    crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17
     G.mode = 'settle'; G.timer = shot.putt ? 0.8 : 1.3;
   }
 
@@ -3426,6 +3561,7 @@
     const sh = G.shot, holedLine = !picked && sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= FEEL.callout.holedFrom) ? callout('holed') : '';
     const sub = coins ? '+' + coins + ' COINS' : (picked ? 'Max score is par + 5' : '');
     showBanner(word, holedLine ? holedLine + (sub ? ' · ' + sub : '') : sub, kind, 2600);
+    crowdHoled(score, rel, picked); if (!picked) Bub.holed(score, rel);   // round 17
     G.mode = 'holed'; G.timer = 2.9; G.orbit = 0;
     updateHUD(true);
   }
@@ -4185,6 +4321,744 @@
     applyLens();
   }
 
+  /* =================== round 17: patrons (crowds) ===================
+     Galleries at tour events: low-poly figures along the ropes, round the greens and behind the tees. They hush at address,
+     follow the ball, then clap, cheer, groan, wince, duck or point. Every pose runs on the graphics card: two instanced meshes
+     (far: every patron, 50 triangles; near: up to 64 within 45 m of the camera, ~260), one shared vertex shader with a
+     nine-bone rig. Crowd-wide reactions are uniforms (the newest A, the one before B), rippling out from the spot.
+     Speech bubbles (the crowd bank, crowd_bank.js) are drawn on the FX canvas. Spec: the project's gstick-golf/patrons/. */
+  const PAT = (() => {
+    const PIVOT = [[0, 0.95, 0], [0, 1.0, 0], [0, 1.5, 0], [0.205, 1.41, 0], [0.215, 1.11, 0], [-0.205, 1.41, 0], [-0.215, 1.11, 0], [0.09, 0.93, 0], [-0.09, 0.93, 0]];
+    const SL = { skin: 0, shirt: 1, pants: 2, hat: 3, shoes: 4, shin: 5 }, HK = { cap: 1, bucket: 2, visor: 3, straw: 4, hair: 5 };
+    function builder() {
+      const P = [], B = [], S = [], H = [];
+      const tri = (a, b, c, bone, slot, hk) => { P.push(a, b, c); B.push(bone, bone, bone); S.push(slot, slot, slot); H.push(hk || 0, hk || 0, hk || 0); };
+      const quad = (a, b, c, d, bone, slot, hk) => { tri(a, b, c, bone, slot, hk); tri(a, c, d, bone, slot, hk); };
+      function prism(n, c0, r0, c1, r1, bone, slot, caps, rot, hk) {
+        const ring = (c, r) => { const o = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rot || 0); o.push([c[0] + Math.sin(a) * r[0], c[1], c[2] + Math.cos(a) * r[1]]); } return o; };
+        const A = ring(c0, r0), Q = ring(c1, r1);
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(A[i], A[j], Q[j], Q[i], bone, slot, hk); }
+        if (caps & 1) for (let i = 1; i < n - 1; i++) tri(A[0], A[i + 1], A[i], bone, slot, hk);
+        if (caps & 2) for (let i = 1; i < n - 1; i++) tri(Q[0], Q[i], Q[i + 1], bone, slot, hk);
+      }
+      function blob(c, r, segs, rings, bone, slot, hk) {
+        const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
+        for (let k = 0; k < rings; k++) for (let i = 0; i < segs; i++) {
+          const a = pt(i, k), b = pt(i + 1, k), cc = pt(i + 1, k + 1), d = pt(i, k + 1);
+          if (k === 0) tri(a, cc, d, bone, slot, hk); else if (k === rings - 1) tri(a, b, d, bone, slot, hk); else quad(a, b, cc, d, bone, slot, hk);
+        }
+      }
+      return { P, B, S, H, tri, quad, prism, blob };
+    }
+    // the reference model (patrons/reference/patron_proto.js), with the shin as its own slot (skin under shorts)
+    function nearT() {
+      const g = builder();
+      for (const [x, bone] of [[0.09, 7], [-0.09, 8]]) {
+        g.prism(5, [x, 0.93, 0], [0.078, 0.082], [x, 0.5, 0], [0.062, 0.066], bone, SL.pants, 0, 0.6);
+        g.prism(5, [x, 0.5, 0], [0.062, 0.066], [x, 0.1, 0.005], [0.05, 0.054], bone, SL.shin, 0, 0.6);
+        g.prism(4, [x, 0.0, 0.03], [0.065, 0.12], [x, 0.1, 0.02], [0.055, 0.09], bone, SL.shoes, 3, Math.PI / 4);
+      }
+      g.prism(6, [0, 0.86, 0], [0.17, 0.11], [0, 1.0, 0], [0.18, 0.115], 0, SL.pants, 1);
+      g.prism(6, [0, 0.98, 0], [0.175, 0.115], [0, 1.24, 0.01], [0.19, 0.13], 1, SL.shirt, 0);
+      g.prism(6, [0, 1.24, 0.01], [0.19, 0.13], [0, 1.45, 0], [0.2, 0.11], 1, SL.shirt, 2);
+      g.prism(5, [0, 1.44, 0], [0.05, 0.05], [0, 1.52, 0.005], [0.045, 0.045], 2, SL.skin, 0);
+      g.blob([0, 1.62, 0.01], [0.1, 0.12, 0.11], 7, 4, 2, SL.skin);
+      for (const [s, up, lo] of [[1, 3, 4], [-1, 5, 6]]) {
+        g.prism(4, [s * 0.205, 1.43, 0], [0.058, 0.06], [s * 0.215, 1.12, 0], [0.048, 0.05], up, SL.shirt, 1, Math.PI / 4);
+        g.prism(4, [s * 0.215, 1.12, 0], [0.042, 0.044], [s * 0.22, 0.86, 0.01], [0.034, 0.036], lo, SL.skin, 0, Math.PI / 4);
+        g.blob([s * 0.222, 0.82, 0.015], [0.035, 0.05, 0.03], 4, 3, lo, SL.skin);
+      }
+      g.blob([0, 1.66, 0], [0.112, 0.085, 0.122], 8, 4, 2, SL.hat, HK.cap);
+      { const y = 1.665, z = 0.09; g.quad([-0.09, y, z], [0.09, y, z], [0.08, y - 0.02, z + 0.11], [-0.08, y - 0.02, z + 0.11], 2, SL.hat, HK.cap); g.quad([-0.08, y - 0.02, z + 0.11], [0.08, y - 0.02, z + 0.11], [0.09, y, z], [-0.09, y, z], 2, SL.hat, HK.cap); }
+      g.prism(8, [0, 1.66, 0.005], [0.118, 0.128], [0, 1.77, 0.005], [0.09, 0.1], 2, SL.hat, 2, 0, HK.bucket);
+      g.prism(8, [0, 1.6, 0.005], [0.2, 0.21], [0, 1.665, 0.005], [0.118, 0.128], 2, SL.hat, 0, 0, HK.bucket);
+      g.prism(8, [0, 1.66, 0.005], [0.118, 0.128], [0, 1.6, 0.005], [0.2, 0.21], 2, SL.hat, 0, 0, HK.bucket);
+      g.prism(8, [0, 1.64, 0], [0.113, 0.123], [0, 1.69, 0], [0.113, 0.123], 2, SL.hat, 0, 0, HK.visor);
+      { const y = 1.66, z = 0.1; g.quad([-0.1, y, z], [0.1, y, z], [0.09, y - 0.02, z + 0.12], [-0.09, y - 0.02, z + 0.12], 2, SL.hat, HK.visor); g.quad([-0.09, y - 0.02, z + 0.12], [0.09, y - 0.02, z + 0.12], [0.1, y, z], [-0.1, y, z], 2, SL.hat, HK.visor); }
+      g.prism(10, [0, 1.62, 0.005], [0.31, 0.31], [0, 1.68, 0.005], [0.12, 0.13], 2, SL.hat, 0, 0, HK.straw);
+      g.prism(10, [0, 1.68, 0.005], [0.12, 0.13], [0, 1.62, 0.005], [0.31, 0.31], 2, SL.hat, 0, 0, HK.straw);
+      g.prism(8, [0, 1.68, 0.005], [0.12, 0.13], [0, 1.8, 0.005], [0.1, 0.11], 2, SL.hat, 2, 0, HK.straw);
+      g.blob([0, 1.645, -0.005], [0.108, 0.1, 0.12], 7, 4, 2, SL.hat, HK.hair);
+      return geo(g);
+    }
+    function farT() {
+      const g = builder();
+      g.prism(4, [0, 0.0, 0], [0.17, 0.1], [0, 0.95, 0], [0.17, 0.1], 0, SL.pants, 0, Math.PI / 4);
+      g.prism(4, [0, 0.95, 0], [0.19, 0.12], [0, 1.45, 0], [0.21, 0.12], 1, SL.shirt, 2, Math.PI / 4);
+      g.prism(4, [0, 1.5, 0], [0.1, 0.1], [0, 1.73, 0], [0.09, 0.09], 2, SL.skin, 2, Math.PI / 4);
+      for (const [s, up] of [[1, 3], [-1, 5]]) g.prism(3, [s * 0.215, 1.43, 0], [0.05, 0.05], [s * 0.22, 0.85, 0], [0.04, 0.04], up, SL.shirt, 0, 0);
+      g.prism(4, [0, 1.7, 0], [0.13, 0.13], [0, 1.78, 0], [0.09, 0.09], 2, SL.hat, 2, Math.PI / 4, HK.cap);
+      return geo(g, true);
+    }
+    // drop degenerate triangles and the cap's and hair's lower half (inside the head); aRig = bone, slot, hat kind, belly
+    function geo(g, far) {
+      const pos = [], rig = [];
+      for (let i = 0; i < g.P.length; i += 3) {
+        const a = g.P[i], b = g.P[i + 1], c = g.P[i + 2];
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 1e-7) continue;
+        const hk = g.H[i];
+        if (!far && (hk === HK.cap || hk === HK.hair) && (a[1] + b[1] + c[1]) / 3 < (hk === HK.cap ? 1.655 : 1.6)) continue;
+        for (let k = 0; k < 3; k++) {
+          const p = g.P[i + k]; pos.push(p[0], p[1], p[2]);
+          rig.push(g.B[i + k], g.S[i + k], far && hk ? 1 : hk, g.S[i + k] === SL.shirt && p[1] > 0.98 && p[1] < 1.3 ? 1 : 0);
+        }
+      }
+      const G2 = new THREE.BufferGeometry();
+      G2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      G2.setAttribute('aRig', new THREE.Float32BufferAttribute(rig, 4));
+      G2.computeVertexNormals();
+      return G2;
+    }
+    const near = nearT(), far = farT();
+    return { PIVOT, near, far, tris: { near: near.attributes.position.count / 3, far: far.attributes.position.count / 3 } };
+  })();
+  // the moves, in the shader's order (patrons SPEC section 4)
+  const CLIPS = ['idle', 'hush', 'clap', 'applaud', 'cheer', 'groan', 'wince', 'duck', 'point', 'track'];
+  const CLIP_LEN = { clap: 2.2, applaud: 2.6, cheer: 3.2, groan: 1.8, wince: 1.6, duck: 1.5, point: 2.4, track: 2 };
+  const CROWD_U = {
+    uRA: { value: new THREE.Vector4(-1, 0, 0, 0) }, uRAk: { value: new THREE.Vector4(12, 40, 0.25, 0) },
+    uRB: { value: new THREE.Vector4(-1, 0, 0, 0) }, uRBk: { value: new THREE.Vector4(12, 40, 0.25, 0) },
+    uHush: { value: 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, 0) },
+  };
+  function patronShader(mat, nearMesh) {
+    const uNear = { value: new THREE.Vector4(0, 0, 0, nearMesh ? 0 : 1) };
+    mat.userData.uNear = uNear;
+    const f = (v) => (+v).toFixed(4);
+    const piv = PAT.PIVOT.map((p, i) => (i ? '  else ' : '  ') + 'if (b == ' + i + ') return vec3(' + p.map(f).join(', ') + ');').join('\n');
+    const GL = [
+      'attribute vec4 aRig; attribute vec3 iCol0; attribute vec3 iCol1; attribute vec3 iCol2; attribute vec3 iCol3; attribute vec4 iMisc; attribute vec4 iMisc2; attribute vec3 iAct;',
+      'uniform float uTime; uniform vec4 uRA; uniform vec4 uRAk; uniform vec4 uRB; uniform vec4 uRBk; uniform float uHush; uniform vec4 uBall; uniform vec4 uNear;',
+      'varying vec3 vPC;',
+      'float pSd; float pWA; float pLA; float pWB; float pLB; float pWP; float pLP; float pHu; int pCA; int pCB; int pCP; vec3 pTrack;',
+      'vec3 pivotOf(int b) {', piv, '  return vec3(0.0); }',
+      'int parentOf(int b) { if (b == 0) return -1; if (b == 4) return 3; if (b == 6) return 5; if (b == 2 || b == 3 || b == 5) return 1; return 0; }',
+      'float pS(float t, float f, float ph) { return sin(t * f * 6.2831853 + pSd * 6.2831853 + ph); }',
+      'vec3 clipAng(int c, int b, float t) {',
+      '  vec3 a = vec3(0.0); if (b == 3) a.z = 0.08; if (b == 5) a.z = -0.08;',
+      '  if (c == 0) { if (b == 1) a = vec3(0.03, 0.0, 0.03 * pS(t, 0.15, 0.0)); else if (b == 2) a.y = 0.4 * pS(t, 0.07, 1.0); else if (b == 3) a.x = 0.05 * pS(t, 0.2, 0.0); else if (b == 5) a.x = 0.05 * pS(t, 0.2, 2.0); }',
+      '  else if (c == 1) { if (b == 3) a = vec3(-0.35, 0.0, -0.12); else if (b == 5) a = vec3(-0.35, 0.0, 0.12); else if (b == 4) a = vec3(-0.9, 0.4, 0.0); else if (b == 6) a = vec3(-0.9, -0.4, 0.0); }',
+      '  else if (c == 2 || c == 3) { float hi = c == 3 ? 1.0 : 0.0; float k = 0.5 + 0.5 * pS(t, c == 3 ? 3.2 : 2.4, 0.0);',
+      '    if (b == 3) a = vec3(-0.55 - 0.45 * hi, 0.0, -0.15 - 0.12 * k); else if (b == 5) a = vec3(-0.55 - 0.45 * hi, 0.0, 0.15 + 0.12 * k);',
+      '    else if (b == 4) a = vec3(-1.25 - 0.2 * hi, 0.55 + 0.25 * k, 0.0); else if (b == 6) a = vec3(-1.25 - 0.2 * hi, -0.55 - 0.25 * k, 0.0); }',
+      '  else if (c == 4) { if (b == 3) a.z = 2.6 + 0.2 * pS(t, 1.8, 0.0); else if (b == 5) a.z = -2.6 - 0.2 * pS(t, 1.8, 0.0); else if (b == 4) a.z = 0.25; else if (b == 6) a.z = -0.25; else if (b == 2) a.x = -0.25; else if (b == 1) a.x = -0.08; }',
+      '  else if (c == 5) { if (b == 3) a = vec3(-2.4, 0.0, 0.75); else if (b == 5) a = vec3(-2.4, 0.0, -0.75); else if (b == 4) a = vec3(-1.6, 0.6, 0.0); else if (b == 6) a = vec3(-1.6, -0.6, 0.0); else if (b == 1) a.x = -0.12; else if (b == 2) a.x = -0.35; }',
+      '  else if (c == 6) { if (b == 1) a = vec3(0.15, 0.5, 0.0); else if (b == 2) a = vec3(0.3, 0.4, 0.0); else if (b == 5) a.x = -1.0; else if (b == 6) a = vec3(-1.5, -0.6, 0.0); }',
+      '  else if (c == 7) { if (b == 1) a.x = 0.55; else if (b == 2) a.x = 0.4; else if (b == 3) a = vec3(-2.5, 0.0, 0.5); else if (b == 5) a = vec3(-2.5, 0.0, -0.5); else if (b == 4 || b == 6) a.x = -1.9; else if (b == 7 || b == 8) a.x = 0.6; }',
+      '  else if (c == 8) { if (b == 5) a = vec3(-1.45, 0.0, 0.15); else if (b == 6) a.x = -0.1; else if (b == 2) a.y = -0.25; else if (b == 1) a.y = -0.15; }',
+      '  else if (c == 9) { if (b == 2) a = vec3(-0.35, 0.3, 0.0); else if (b == 3) a.x = -0.3; else if (b == 5) a.x = -0.3; else if (b == 4 || b == 6) a.x = -0.6; }',
+      '  return a; }',
+      'float clipLift(int c, float t) { if (c == 3) return 0.02 * abs(pS(t, 1.6, 0.0)); if (c == 4) return 0.07 * abs(pS(t, 1.8, 0.0)); if (c == 7) return -0.16; return 0.0; }',
+      'float clipLen(int c) { ' + CLIPS.map((k, i) => (CLIP_LEN[k] ? 'if (c == ' + i + ') return ' + f(CLIP_LEN[k]) + '; ' : '')).join('') + 'return 2.0; }',
+      'float reactW(vec4 R, vec4 K, vec2 ip, out float lt) {',
+      '  lt = 0.0; if (R.x < 0.0) return 0.0;',
+      '  float d = distance(ip, R.zw); lt = uTime - R.y - (0.05 + pSd * 0.45 + d / 40.0);',
+      '  float L = clipLen(int(R.x + 0.5)); float w = smoothstep(0.0, 0.3, lt) * (1.0 - smoothstep(L - 0.45, L, lt));',
+      '  return w * mix(1.0, K.z, smoothstep(K.x, K.y, d)); }',
+      'vec3 boneAng(int b) {',
+      '  vec3 a = clipAng(0, b, uTime);',
+      '  if (pHu > 0.001) a = mix(a, clipAng(1, b, uTime), pHu);',
+      '  if (pWB > 0.001) a = mix(a, clipAng(pCB, b, pLB), pWB);',
+      '  if (pWA > 0.001) a = mix(a, clipAng(pCA, b, pLA), pWA);',
+      '  if (pWP > 0.001) a = mix(a, clipAng(pCP, b, pLP), pWP);',
+      '  if (b == 2) a += pTrack;',
+      '  return a; }',
+      'vec3 rotE(vec3 p, vec3 e) {',
+      '  float c = cos(e.z); float s = sin(e.z); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c);',
+      '  c = cos(e.x); s = sin(e.x); p.yz = vec2(p.y * c - p.z * s, p.y * s + p.z * c);',
+      '  c = cos(e.y); s = sin(e.y); p.xz = vec2(p.x * c + p.z * s, -p.x * s + p.z * c);',
+      '  return p; }',
+      'vec3 shoeCol(float i) { if (i < 0.5) return vec3(0.94, 0.93, 0.9); if (i < 1.5) return vec3(0.16, 0.15, 0.14); if (i < 2.5) return vec3(0.45, 0.32, 0.2); return vec3(0.35, 0.38, 0.42); }',
+    ].join('\n');
+    const POSE = [
+      '  pSd = iMisc.x; float pWd = iMisc.y; float hat = iMisc.w;',
+      '  vec3 pP = position; vec3 pN = normal;',
+      '  int bone = int(aRig.x + 0.5); float slot = aRig.y; float hk = aRig.z;',
+      '  bool hideV = hk > 0.5 && !(abs(hk - hat) < 0.5 || (hk > 4.5 && hat < 0.5));',
+      '  vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);',
+      '  if (uNear.w > 0.5 && distance(ip, uNear.xy) < uNear.z) hideV = true;',
+      '  pP.x *= pWd; pP.z *= pWd * mix(1.0, iMisc.z, aRig.w);',
+      '  pWA = reactW(uRA, uRAk, ip, pLA); pWB = reactW(uRB, uRBk, ip, pLB); pCA = int(uRA.x + 0.5); pCB = int(uRB.x + 0.5);',
+      '  pCP = int(iAct.x + 0.5); pLP = uTime - iAct.y; pWP = iAct.z > 0.0 ? iAct.z * smoothstep(0.0, 0.25, pLP) * (1.0 - smoothstep(clipLen(pCP) - 0.4, clipLen(pCP), pLP)) : 0.0;',
+      '  pHu = uHush * (1.0 - max(pWA, max(pWB, pWP)));',
+      '  pTrack = vec3(0.0);',
+      '  if (uBall.w > 0.001) {',
+      '    vec3 dB = uBall.xyz - instanceMatrix[3].xyz; float lx = dot(dB, normalize(instanceMatrix[0].xyz)); float lz = dot(dB, normalize(instanceMatrix[2].xyz));',
+      '    float el = atan(dB.y - 1.6, max(length(dB.xz), 1.0));',
+      '    pTrack = vec3(-clamp(el, 0.0, 0.75), clamp(atan(lx, lz), -1.3, 1.3), 0.0) * uBall.w * (1.0 - 0.6 * max(pWA, pWP));',
+      '  }',
+      '  int k = bone;',
+      '  for (int i = 0; i < 4; i++) { if (k < 0) break; vec3 pv = pivotOf(k); pv.x *= pWd; vec3 e = boneAng(k); pP = rotE(pP - pv, e) + pv; pN = rotE(pN, e); k = parentOf(k); }',
+      '  float lift = 0.0; if (pWB > 0.001) lift = mix(lift, clipLift(pCB, pLB), pWB); if (pWA > 0.001) lift = mix(lift, clipLift(pCA, pLA), pWA); if (pWP > 0.001) lift = mix(lift, clipLift(pCP, pLP), pWP);',
+      '  pP.y += lift;',
+      '  if (hideV) pP = vec3(0.0, 1.5, 0.0);',
+      '  vPC = slot < 0.5 ? iCol0 : slot < 1.5 ? iCol1 : slot < 2.5 ? iCol2 : slot < 3.5 ? iCol3 : slot < 4.5 ? shoeCol(iMisc2.y) : (iMisc2.x > 0.5 ? iCol0 : iCol2);',
+      '  vec3 objectNormal = pN;',
+    ].join('\n');
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = shaderTime; sh.uniforms.uNear = uNear; Object.assign(sh.uniforms, CROWD_U);
+      sh.vertexShader = GL + '\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', POSE).replace('#include <begin_vertex>', 'vec3 transformed = pP;');
+      sh.fragmentShader = 'varying vec3 vPC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vPC;');
+    };
+    mat.customProgramCacheKey = () => 'patron17';
+  }
+  const matPatronFar = new THREE.MeshLambertMaterial({ color: 0xffffff }); patronShader(matPatronFar, false);
+  const matPatronNear = new THREE.MeshLambertMaterial({ color: 0xffffff }); patronShader(matPatronNear, true);
+  const matRope = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+
+  // gallery sizes: one row per course key (patrons per hole at Full). Taylor (Dec 26): the crowd grows event by event along the
+  // tour, a handful at Sned's Tour Championship (The Little Course) up to Augusta's. The later career round can set its own
+  // numbers by course here (CROWD_SIZE[key]) or per event through def.crowd (a number overrides this table)
+  const CROWD_SIZE = {
+    'little-course': 10, 'franklin-bridge': 24, 'legends-north': 38, 'legends-south': 52, 'grey-oaks-palm': 78, santaluz: 104,
+    'sage-valley': 130, 'torrey-north': 160, 'torrey-south': 195, 'royal-melbourne-west': 230, 'royal-melbourne-composite': 265,
+    'sawgrass-stadium': 300, 'old-course': 340, 'pebble-beach': 380, 'cypress-point': 420, augusta: 520,
+  };
+  const CROWD_GEN = (k) => 30 + 15 * k;   // the nine six-hole events on the made-up courses, by their place in the tour
+  const CROWD_TIER = { full: 1, light: 0.5, off: 0 };
+  function crowdSizeFor(def, hole) {
+    if (!def || def.kind !== 'tour') return 0;   // tour events only (Taylor's ask): no crowd in quick or daily rounds, or the menu
+    if (typeof def.crowd === 'number') return def.crowd;
+    const key = hole.courseKey;
+    if (CROWD_SIZE[key] != null) return CROWD_SIZE[key];
+    const k = E.TOUR.indexOf(def.idx); return k >= 0 && k < 9 ? CROWD_GEN(k) : 60;
+  }
+  const PAT_COL = {
+    skin: [0xf1d3bd, 0xe0b594, 0xc99572, 0xa8714c, 0x7d5034, 0x553522],
+    hair: [0x2a2018, 0x4a3322, 0x7a5432, 0xb08a58, 0x8f8a84, 0x1a1512],
+    shirt: [0x23365a, 0xf4f2ec, 0xa9c8e6, 0xeaa6b8, 0xa8cf5a, 0x3f8f4e, 0xf0d36a, 0xee8a6e, 0x9aa0a6, 0x4a78b8, 0x7a5aa6],
+    pants: [0xc9b48a, 0x2b3550, 0x80848a, 0xefe9dc, 0x6f7348, 0xb79c74],
+    hat: [0xf4f2ec, 0x23365a, 0xc9b48a, 0x3f7a4e, 0xb3473a, 0xd9c27e],
+  };
+  const CR = {
+    list: [], far: null, near: null, rope: null, n: 0, drawN: 0, size: 0, grid: null, hole: null,
+    nearIdx: [], nearT: 0, nearPos: new V3(1e9, 0, 0), fixed: new Map(), aimKey: '', auto: 1, autoMsg: '',
+    pace: { t: 0, n: 0, sum: 0, cad: 0, slow: 0, sm: 0 }, hushT: 0, ballW: 0, contactT: -1, chain: [], roarT: 0, last: null,
+    bed: 0, ooh: null,
+  };
+  const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pv = new V3(), _ps = new V3(), _pc = new THREE.Color();
+  function crowdTier() { const t = CROWD_TIER[save.settings.crowd]; return t == null ? 1 : t; }
+
+  // ---- placement (SPEC section 3): visual only, deterministic per hole
+  function placeCrowd(hole, N, local) {
+    const rnd = E.mulberry32((hole.cfg.seed ^ 0xC20D) >>> 0), out = [], grid = new Map(), ci = { d: 0, s: 0, side: 1 };
+    const nrm = { x: 0, y: 1, z: 0 }, real = !!hole.real, ropeGap = real ? 10 : 9, tf = 1 / 0.55;
+    const near = (x, z) => { const cx = Math.floor(x * tf), cz = Math.floor(z * tf); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = grid.get((cx + i) * 65536 + cz + j); if (a) for (const q of a) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.3025) return true; } return false; };
+    const bad = (s) => s === S.SAND || s === S.WATER || s === S.GREEN || s === S.FRINGE || s === S.OB;
+    function ok(x, z) {
+      if (hole.surface(x, z) !== S.ROUGH) return false;
+      hole.centerInfo(x, z, ci); if (ci.d > hole.obDist - 4) return false;
+      if (near(x, z)) return false;
+      hole.normal(x, z, nrm); if (nrm.y < 0.944) return false;   // slope under 0.35
+      for (const t of hole.treesNear(x, z)) { const r = (t.trunkR || 0.3) + 1.2; if ((t.x - x) * (t.x - x) + (t.z - z) * (t.z - z) < r * r) return false; }
+      for (let a = 0; a < 4; a++) { const ang = a * 1.5708 + 0.4; if (bad(hole.surface(x + Math.sin(ang) * 3, z + Math.cos(ang) * 3))) return false; }
+      return true;
+    }
+    function add(x, z, fx, fz, zone) {
+      if (!ok(x, z)) return false;
+      const yaw = Math.atan2(fx - x, fz - z) + (rnd() - 0.5) * 0.7;
+      const hatR = rnd(), hat = hatR < 0.25 ? 0 : hatR < 0.62 ? 1 : hatR < 0.74 ? 2 : hatR < 0.86 ? 3 : 4;
+      const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
+      const p = { x, z, y: hole.height(x, z) - 0.03, yaw, zone, h: 0.9 + rnd() * 0.18, w: 0.9 + rnd() * 0.25, belly: 1 + rnd() * 0.35, hat, seed: rnd(),
+        shorts: rnd() < 0.3 ? 1 : 0, shoe: Math.floor(rnd() * 4), skin: pick(PAT_COL.skin), shirt: pick(PAT_COL.shirt), pants: pick(PAT_COL.pants),
+        hatC: hat === 0 ? pick(PAT_COL.hair) : hat === 4 ? 0xd9c27e : pick(PAT_COL.hat), act: null };
+      const k = Math.floor(x * tf) * 65536 + Math.floor(z * tf); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(p);
+      out.push(p); return true;
+    }
+    const L = hole.len, pin = hole.pin, gx = hole.green.x, gz = hole.green.z;
+    const app = hole.pointAtS(Math.max(0, L - 30)), ax = app.x - gx, az = app.z - gz, aang = Math.atan2(ax, az);   // toward the fairway
+    const teeDir = Math.atan2(hole.pts[Math.min(3, hole.pts.length - 1)].x, hole.pts[Math.min(3, hole.pts.length - 1)].z);
+    const shares = local ? { green: 1, land: 0, tee: 0, rope: 0 } : hole.par >= 4 ? { green: 0.4, land: 0.25, tee: 0.12, rope: 0.23 } : { green: 0.52, land: 0, tee: 0.14, rope: 0.34 };
+    const want = (z) => Math.round(N * shares[z]);
+    // green: a horseshoe 6 to 12 m beyond the fringe, open +-35 degrees toward the fairway, deeper behind
+    const edgeR = (ang) => { let r = 1; while (r < 70) { const s = hole.surface(gx + Math.sin(ang) * r, gz + Math.cos(ang) * r); if (s !== S.GREEN && s !== S.FRINGE) break; r += 0.6; } return r; };
+    const edges = []; for (let i = 0; i < 48; i++) edges.push(edgeR(i / 48 * 6.2832));
+    let n = 0, tries = 0;
+    for (const zone of ['green', 'land', 'tee', 'rope']) {
+      const goal = want(zone); n = 0; tries = 0;
+      while (n < goal && tries < goal * 14 + 40) {
+        tries++;
+        let x, z, fx, fz;
+        if (zone === 'green') {
+          const i = Math.floor(rnd() * 48), ang = i / 48 * 6.2832 + (rnd() - 0.5) * 0.13;
+          let rel = ang - aang; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          if (Math.abs(rel) < 35 * D2R) continue;
+          const behind = Math.abs(rel) > 2.2 ? 1 : 0, r = edges[i] + 6 + rnd() * 6 + Math.floor(rnd() * (2 + behind * 2)) * 0.8;
+          x = gx + Math.sin(ang) * r; z = gz + Math.cos(ang) * r; fx = pin.x; fz = pin.z;
+        } else if (zone === 'land') {
+          const s = 175 + rnd() * 85; if (s > L - 40) { tries += 3; continue; }
+          const p = hole.pointAtS(s), side = rnd() < 0.5 ? -1 : 1, off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + Math.floor(rnd() * 3) * 0.9 + rnd() * 0.5;
+          x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
+        } else if (zone === 'tee') {
+          const ang = teeDir + Math.PI + (rnd() * 2 - 1) * (Math.PI - 70 * D2R), r = 8 + rnd() * 8;
+          x = Math.sin(ang) * r; z = Math.cos(ang) * r; fx = 0; fz = 0;
+        } else {
+          const s = 20 + rnd() * Math.max(10, L - 45), p = hole.pointAtS(s);
+          if (Math.floor(s / 65) % 1 === 0 && s % 65 < 5) continue;   // a walkway gap every 65 m
+          const side = rnd() < 0.5 ? -1 : 1, off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + Math.floor(rnd() * 3) * 0.85 + rnd() * 0.4;
+          x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
+        }
+        if (add(x, z, fx, fz, zone)) n++;
+      }
+    }
+    // shuffle once, so a lower drawn count thins the whole gallery evenly (SPEC section 3)
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
+    return out;
+  }
+  // ropes on thin stakes every 6 m at 0.75 m, sagging between; broken at water, sand, greens and the walkway gaps
+  function buildRopes(hole, group) {
+    const real = !!hole.real, ropeGap = real ? 10 : 9, P = [], R = [], s0 = Math.max(hole.fwStart || 0, 25), s1 = hole.len - 22;
+    for (const side of [-1, 1]) {
+      let prev = null;
+      for (let s = s0; s < s1; s += 6) {
+        const p = hole.pointAtS(s), off = Math.max(hole.fwHalf(s), 10) + ropeGap, x = p.x + p.nx * off * side, z = p.z + p.nz * off * side;
+        const sf = hole.surface(x, z), gap = s % 65 < 6;
+        if (gap || sf !== S.ROUGH) { prev = null; continue; }
+        const y = hole.height(x, z); P.push([x, y, z]);
+        if (prev) R.push([prev, [x, y, z]]);
+        prev = [x, y, z];
+      }
+    }
+    if (!P.length) return null;
+    const stakes = new THREE.InstancedMesh(GEO.ropeStake, matInst, P.length); stakes.frustumCulled = false;
+    P.forEach((q, i) => { _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, 0, 0); _obj.scale.set(1, 1, 1); _obj.updateMatrix(); stakes.setMatrixAt(i, _obj.matrix); stakes.setColorAt(i, tmpC.setHex(PALETTE.cream2)); });
+    group.add(stakes);
+    const pos = [], H = 0.75, T = 0.025;
+    for (const [a, b] of R) {
+      const pt = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + H - 0.09 * Math.sin(Math.PI * u), a[2] + (b[2] - a[2]) * u];
+      for (let k = 0; k < 4; k++) {
+        const p0 = pt(k / 4), p1 = pt((k + 1) / 4);
+        pos.push(p0[0], p0[1] - T, p0[2], p1[0], p1[1] - T, p1[2], p1[0], p1[1] + T, p1[2], p0[0], p0[1] - T, p0[2], p1[0], p1[1] + T, p1[2], p0[0], p0[1] + T, p0[2]);
+      }
+    }
+    if (pos.length) {
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.computeVertexNormals();
+      const m = new THREE.Mesh(g2, matRope); m.material.color.setHex(PALETTE.cream2); group.add(m); m.frustumCulled = false;
+    }
+    return stakes;
+  }
+  function patronMesh(tpl, cap, mat) {
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', tpl.attributes.position); g2.setAttribute('normal', tpl.attributes.normal); g2.setAttribute('aRig', tpl.attributes.aRig);
+    const at = (k, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n); g2.setAttribute(k, a); return a; };
+    at('iCol0', 3); at('iCol1', 3); at('iCol2', 3); at('iCol3', 3); at('iMisc', 4); at('iMisc2', 4); at('iAct', 3);
+    const m = new THREE.InstancedMesh(g2, mat, Math.max(1, cap)); m.frustumCulled = false; m.count = 0;
+    return m;
+  }
+  function patronWrite(m, i, p, mat4) {
+    const g2 = m.geometry, A = g2.attributes;
+    m.setMatrixAt(i, mat4 || p.m);
+    _pc.setHex(p.skin); A.iCol0.setXYZ(i, _pc.r, _pc.g, _pc.b);
+    _pc.setHex(p.shirt); A.iCol1.setXYZ(i, _pc.r, _pc.g, _pc.b);
+    _pc.setHex(p.pants); A.iCol2.setXYZ(i, _pc.r, _pc.g, _pc.b);
+    _pc.setHex(p.hatC); A.iCol3.setXYZ(i, _pc.r, _pc.g, _pc.b);
+    A.iMisc.setXYZW(i, p.seed, p.w, p.belly, p.hat); A.iMisc2.setXYZW(i, p.shorts, p.shoe, 0, 0);
+    if (p.act) A.iAct.setXYZ(i, p.act[0], p.act[1], p.act[2]); else A.iAct.setXYZ(i, 0, 0, 0);
+  }
+  function patronDirty(m) { const A = m.geometry.attributes; m.instanceMatrix.needsUpdate = true; for (const k of ['iCol0', 'iCol1', 'iCol2', 'iCol3', 'iMisc', 'iMisc2', 'iAct']) A[k].needsUpdate = true; }
+
+  // called by buildWorld, before the course is painted (the patrons' soft shadows go into the ground)
+  function makeCrowd(hole, group, shadows) {
+    CR.list = []; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
+    CROWD_U.uRA.value.x = -1; CROWD_U.uRB.value.x = -1; CROWD_U.uHush.value = 0; CROWD_U.uBall.value.w = 0; CR.ballW = 0; CR.hushT = 0;
+    const size = crowdSizeFor(G.def, hole); CR.size = size;
+    if (!size || crowdTier() <= 0) { setCrowdBed(); return; }
+    const t0 = performance.now();
+    const local = hole.courseKey === 'little-course';
+    const L = placeCrowd(hole, size, local);
+    CR.ms = performance.now() - t0;
+    if (!L.length) { setCrowdBed(); return; }
+    for (const p of L) {
+      _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); _ps.set(p.h, p.h, p.h); p.m = new THREE.Matrix4().compose(_pv.set(p.x, p.y, p.z), _pq, _ps);
+      shadows.push({ x: p.x, z: p.z, h: 0.95 * p.h, r: 0.24 * p.w, e: 0.55, t: 0 });
+    }
+    CR.list = L; CR.n = L.length;
+    const far = patronMesh(PAT.far, L.length, matPatronFar), near = patronMesh(PAT.near, 64, matPatronNear);
+    L.forEach((p, i) => patronWrite(far, i, p)); patronDirty(far);
+    CR.far = far; CR.near = near; group.add(far); group.add(near);
+    // grid for the fore check (8 m cells)
+    CR.grid = new Map(); L.forEach((p, i) => { const k = Math.floor(p.x / 8) * 65536 + Math.floor(p.z / 8); let a = CR.grid.get(k); if (!a) CR.grid.set(k, a = []); a.push(i); });
+    if (size >= 100) buildRopes(hole, group);
+    crowdCount(); CR.nearPos.set(1e9, 0, 0); CR.nearT = 0;
+    setCrowdBed();
+  }
+  // how many are drawn: the tier (Full / Light) times the automatic step-down
+  function crowdCount() {
+    if (!CR.far) return;
+    const t = crowdTier(); CR.drawN = Math.max(0, Math.min(CR.n, Math.round(CR.n * t * CR.auto)));
+    CR.far.count = CR.drawN; CR.nearPos.set(1e9, 0, 0);
+  }
+  // the near set: the nearest (up to 64, 32 on Light) within 45 m of the camera, 4 times a second once the camera has moved 3 m
+  function pickNear(force) {
+    const far = CR.far, near = CR.near; if (!far || !near) return;
+    const c = camera.position;
+    if (!force && G.time - CR.nearT < 0.25) return;
+    if (!force && (c.x - CR.nearPos.x) ** 2 + (c.z - CR.nearPos.z) ** 2 < 9) return;
+    CR.nearT = G.time; CR.nearPos.copy(c);
+    const cap = save.settings.crowd === 'light' ? 32 : 64, cand = [];
+    for (let i = 0; i < CR.drawN; i++) { const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d < 2025) cand.push([d, i]); }
+    cand.sort((a, b) => a[0] - b[0]);
+    const k = Math.min(cap, cand.length); CR.nearIdx = [];
+    for (let j = 0; j < k; j++) { const i = cand[j][1]; CR.nearIdx.push(i); patronWrite(near, j, CR.list[i], CR.fixed.get(i)); }
+    near.count = k; patronDirty(near);
+    const R = k < cand.length ? Math.sqrt((cand[k - 1][0] + cand[k][0]) / 2) : 45;
+    matPatronFar.userData.uNear.value.set(c.x, c.z, k ? R : 0, 1);
+  }
+  // keep-out round the resting ball (3.5 m) and the address camera's corridor (1.2 m): moved or hidden on the CPU, once a shot
+  function crowdClear() {
+    if (!CR.far) return;
+    const b = G.ball, key = Math.round(b.x * 4) + ',' + Math.round(b.z * 4) + ',' + Math.round(G.aim * 40);
+    if (key === CR.aimKey) return; CR.aimKey = key;
+    const far = CR.far, dx = -Math.sin(addrYaw()), dz = -Math.cos(addrYaw()), back = 13;
+    for (const i of CR.fixed.keys()) far.setMatrixAt(i, CR.list[i].m);
+    CR.fixed.clear();
+    for (let i = 0; i < CR.drawN; i++) {
+      const p = CR.list[i], ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez);
+      if (d > 20) continue;
+      const along = ex * dx + ez * dz, perp = Math.abs(ex * dz - ez * dx);
+      if (along > -0.5 && along < back && perp < 1.4) { _ps.set(0.0001, 0.0001, 0.0001); _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); CR.fixed.set(i, new THREE.Matrix4().compose(_pv.set(p.x, p.y, p.z), _pq, _ps)); }
+      else if (d < 3.5) { const k = 3.5 / Math.max(d, 0.01); _pq.setFromAxisAngle(_pv.set(0, 1, 0), p.yaw); _ps.set(p.h, p.h, p.h); CR.fixed.set(i, new THREE.Matrix4().compose(_pv.set(b.x + ex * k, G.hole.height(b.x + ex * k, b.z + ez * k) - 0.03, b.z + ez * k), _pq, _ps)); }
+    }
+    for (const [i, m] of CR.fixed) far.setMatrixAt(i, m);
+    far.instanceMatrix.needsUpdate = true; pickNear(true);
+  }
+  // a crowd-wide reaction at (x, z): within strongR full, fading to minStr by fadeR
+  function crowdReact(clip, x, z, opt) {
+    if (!CR.far || !CR.drawN) return;
+    const o = opt || {}, A = CROWD_U.uRA.value, Ak = CROWD_U.uRAk.value;
+    CROWD_U.uRB.value.copy(A); CROWD_U.uRBk.value.copy(Ak);
+    A.set(CLIPS.indexOf(clip), shaderTime.value, x, z); Ak.set(o.r != null ? o.r : 12, o.fade != null ? o.fade : 40, o.min != null ? o.min : 0.25, 0);
+    CR.last = { clip, x, z, t: G.time };
+    if (o.then) CR.chain.push({ at: G.time + (CLIP_LEN[clip] || 2) - 0.25, clip: o.then, x, z, opt: Object.assign({}, o, { then: null }) });
+    if (o.snd) crowdSound(o.snd, o.gain != null ? o.gain : 0.6, x, z, o.rise);
+  }
+  function crowdSound(name, gain, x, z, rise) {
+    if (!CR.drawN) return null;
+    const S2 = FEEL.sound.crowd, d = Math.hypot(camera.position.x - x, camera.position.z - z);
+    const g = gain * S2.gain * clamp(25 / Math.max(d, 1), S2.distMin, 1) * clamp(0.35 + CR.drawN / 300, 0.35, 1);
+    return Snd.crowd(name, g, d > 120 ? 1200 : 0, rise);
+  }
+  // the murmur bed: louder with the gallery, ducked at address
+  function setCrowdBed() { CR.bed = CR.drawN ? FEEL.sound.crowd.murmur * (CR.hole && CR.hole.courseKey === 'augusta' ? 1.6 : 1) * clamp(CR.drawN / 260, 0.25, 1) : 0; Snd.crowdBed(CR.bed, 0.6); }
+
+  // ---- shot hooks (SPEC section 4's reaction map)
+  function crowdContact() {
+    CR.contactT = G.time; CR.shotFore = false;
+    if (!CR.drawN || !G.shot) return;
+    const sh = G.shot, b = G.ball;
+    if (sh.putt) return;
+    const shp = sh.shape;
+    if (shp === 'PURE') crowdReact('applaud', b.x, b.z, { r: 16, fade: 36, min: 0, snd: 'applause', gain: 0.55 });
+    else if (shp === 'SLICE' || shp === 'HOOK') crowdReact('wince', b.x, b.z, { r: 14, fade: 30, min: 0, snd: 'ooh', gain: 0.35 });
+    else crowdReact('clap', b.x, b.z, { r: 14, fade: 30, min: 0, snd: 'clap', gain: 0.4 });
+  }
+  function crowdEvent(e) {
+    if (!CR.drawN || !G.shot) return;
+    const b = G.ball;
+    if (e.type === 'tree') { if (!G.shot.treeR) { G.shot.treeR = true; crowdReact('wince', b.x, b.z, { r: 18, fade: 40, min: 0, snd: 'ooh', gain: 0.4 }); } }
+    else if (e.type === 'lip') { crowdReact('groan', b.x, b.z, { r: 16, fade: 45, min: 0.3, snd: 'aww', gain: 0.75 }); G.shot.lipR = true; }
+    else if (e.type === 'water') crowdReact('groan', b.x, b.z, { r: 20, fade: 50, min: 0.2, snd: 'groan', gain: 0.6 });
+    else if (e.type === 'bounce' && e.surf === S.SAND && !G.shot.sandR) { G.shot.sandR = true; crowdReact('groan', b.x, b.z, { r: 10, fade: 25, min: 0, snd: 'aww', gain: 0.3 }); }
+  }
+  // per frame in flight: a ball passing within 6 m of the gallery, low enough to worry them ("fore")
+  function crowdFlight() {
+    if (!CR.drawN || !G.shot || CR.shotFore) return;
+    const b = G.ball; if (b.y - G.hole.height(b.x, b.z) > 9) return;
+    const cx = Math.floor(b.x / 8), cz = Math.floor(b.z / 8);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const a = CR.grid.get((cx + i) * 65536 + cz + j); if (!a) continue;
+      for (const k of a) { if (k >= CR.drawN) continue; const p = CR.list[k]; if ((p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 36) { CR.shotFore = true; G.shot.fore = true; crowdReact('duck', b.x, b.z, { r: 6, fade: 8, min: 0, snd: 'gasp', gain: 0.6 }); return; } }
+    }
+  }
+  // the putt heading for the cup: a rising "ooh" (its loudness follows closeness)
+  function crowdPuttWatch() {
+    if (!CR.drawN || !G.shot || !G.shot.putt || G.shot.oohR) return;
+    const b = G.ball, h = G.hole, d = Math.hypot(b.x - h.pin.x, b.z - h.pin.z), v = Math.hypot(b.vx, b.vz);
+    const start = Math.hypot(G.shot.sx - h.pin.x, G.shot.sz - h.pin.z);
+    if (start > 3 && d < 1.6 && v > 0.25 && ((h.pin.x - b.x) * b.vx + (h.pin.z - b.z) * b.vz) > 0) { G.shot.oohR = true; CR.ooh = crowdSound('ooh', 0.5 * clamp(start / 8, 0.4, 1), h.pin.x, h.pin.z, 0.5); }
+  }
+  function crowdShotEnd(lie, stuck) {
+    if (CR.ooh && G.ball.state !== 'holed') { CR.ooh.stop(0.2); CR.ooh = null; }
+    if (!CR.drawN || !G.shot) return;
+    const sh = G.shot, b = G.ball, h = G.hole;
+    if (b.state === 'holed') return;   // the hole-out reaction comes from finishHole
+    if (b.state === 'water') return;
+    if (lie === S.OB) { crowdReact('wince', b.x, b.z, { r: 12, fade: 30, min: 0, snd: 'groan', gain: 0.3 }); return; }
+    if (sh.putt) {
+      const start = Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z);
+      if (sh.lipR) return;
+      if (start < 1.6) crowdReact('groan', h.pin.x, h.pin.z, { r: 14, fade: 40, min: 0.3, snd: 'aww', gain: 0.5 });
+      else if (sh.miss >= 2.5) crowdReact('wince', h.pin.x, h.pin.z, { r: 10, fade: 30, min: 0.15 });
+      return;
+    }
+    const dPin = Math.hypot(b.x - h.pin.x, b.z - h.pin.z);
+    if (lie === S.GREEN && sh.lie !== S.GREEN && dPin < 3) crowdReact('applaud', h.pin.x, h.pin.z, { r: 18, fade: 50, min: 0.3, snd: 'applause', gain: 0.8 });
+    else if (lie === S.GREEN && sh.lie !== S.GREEN) crowdReact('clap', h.pin.x, h.pin.z, { r: 16, fade: 45, min: 0.25, snd: 'clap', gain: 0.5 });
+    else if (lie === S.ROUGH && (sh.shape === 'SLICE' || sh.shape === 'HOOK' || sh.fore)) crowdReact('point', b.x, b.z, { r: 10, fade: 16, min: 0 });
+  }
+  function crowdHoled(score, rel, picked) {
+    if (CR.ooh) { CR.ooh = null; }
+    if (!CR.drawN || picked) return;
+    const sh = G.shot, h = G.hole, long = sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= 6);
+    if (score === 1 || rel <= -2) crowdReact('cheer', h.pin.x, h.pin.z, { r: 400, fade: 500, min: 1, snd: 'cheer', gain: 1.15, then: 'applaud' });
+    else if (long) crowdReact('cheer', h.pin.x, h.pin.z, { r: 24, fade: 60, min: 0.35, snd: 'cheer', gain: 0.9, then: 'applaud' });
+    else if (rel === -1) crowdReact('applaud', h.pin.x, h.pin.z, { r: 20, fade: 50, min: 0.3, snd: 'applause', gain: 0.75 });
+    else if (rel === 0) crowdReact('clap', h.pin.x, h.pin.z, { r: 18, fade: 45, min: 0.25, snd: 'clap', gain: 0.55 });
+  }
+
+  // ---- per frame: hush, track, chained moves, the near set, the murmur, Augusta's far-off roars, the automatic step-down
+  function updateCrowd(dt) {
+    if (!CR.far) return;
+    pBeg('crowd');
+    const m = G.mode, atRest = m === 'aim' || m === 'swing' || m === 'impact';
+    const hushOn = atRest || (m === 'flight' && G.time - CR.contactT < 0.3);
+    const U = CROWD_U.uHush; U.value = clamp(U.value + (hushOn ? dt / 0.6 : -dt / 0.3), 0, 1);
+    const tracking = m === 'flight' || (m === 'settle' && G.timer > 0.6);
+    CR.ballW = clamp(CR.ballW + (tracking ? dt / 0.3 : -dt / 0.8), 0, 1);
+    const bv = CROWD_U.uBall.value; bv.set(G.ip.x != null ? ballMesh.position.x : G.ball.x, ballMesh.position.y, ballMesh.position.z, CR.ballW);
+    for (let i = CR.chain.length - 1; i >= 0; i--) { const c = CR.chain[i]; if (G.time >= c.at) { CR.chain.splice(i, 1); crowdReact(c.clip, c.x, c.z, c.opt); } }
+    if (atRest) crowdClear();
+    pickNear(false);
+    Snd.crowdBed(CR.bed * (atRest ? 0.15 : 1), atRest ? 0.25 : 0.5);
+    if (CR.hole.courseKey === 'augusta' && (m === 'intro' || m === 'settle')) {
+      if (!CR.roarT) CR.roarT = G.time + 20 + Math.random() * 40;
+      if (G.time > CR.roarT) { CR.roarT = G.time + 45 + Math.random() * 75; Snd.crowd('cheer', 0.12 * FEEL.sound.crowd.gain, 700); }
+    }
+    // the step-down: read the frame cadence for 2 s, then if the smoothed frame time stays over 1.2x it for 3 s, thin the crowd
+    const P = CR.pace, ms = dt * 1000;
+    if (ms > 0 && ms < 200) {
+      if (P.t < 2) { P.t += dt; P.n++; P.sum += ms; if (P.t >= 2) { P.cad = P.sum / P.n < 22 ? 16.7 : 33.3; P.sm = P.cad; } }
+      else if (m !== 'menu' && m !== 'card' && !G.paused) {
+        P.sm += (ms - P.sm) * 0.05;
+        if (P.sm > 1.2 * P.cad) P.slow += dt; else P.slow = Math.max(0, P.slow - dt * 2);
+        if (P.slow > 3 && CR.auto > 0.25) { CR.auto = CR.auto > 0.5 ? 0.5 : 0.25; P.slow = 0; crowdCount(); setCrowdBed(); CR.autoMsg = ' (auto)'; }
+      }
+    }
+    pEnd('crowd');
+  }
+  // Pause -> Crowd: Full / Light / Off, mid-hole
+  function crowdRebuild() {
+    if (CR.far) { crowdCount(); if (!CR.drawN) CR.near.count = 0; setCrowdBed(); return; }
+    if (save.settings.crowd === 'off' || !G.hole || !world.group) return;
+    makeCrowd(G.hole, world.group, []); renderer.compile(scene, camera);
+  }
+  function crowdHoleStart() { CR.pace.t = 0; CR.pace.n = 0; CR.pace.sum = 0; CR.pace.slow = 0; CR.roarT = 0; Bub.holeStart(); }
+
+  /* ---- speech bubbles (patrons SPEC section 6; pacing from the crowd bank's pacing.json) ---- */
+  const Bub = (() => {
+    const bank = window.CrowdBank || null;
+    const S0 = { count: 0, per: 6, holeN: 0, holeBig: false, lastT: -99, lastStroke: -9, stroke: 0, events: 0, idleDone: false, shown: new Set(), introDone: false };
+    let st = Object.assign({}, S0), cur = [], queue = [];
+    const BIG = new Set(['hio', 'eagle', 'chip_in', 'putt_long_made']);
+    const why = {};   // the last speaker search, for tests
+    function layers(key) {
+      if (!bank || !CR.hole) return [];
+      const ck = CR.hole.courseKey, map = bank.map[ck] || {}, C = map.course ? bank.courses[map.course] : null, R = map.region ? bank.regions[map.region] : null;
+      const hn = String((G.holeIdx || 0) + 1);
+      return [[C && C.holes[hn] && C.holes[hn][key], 4, true], [C && C.pools[key], 2.5], [R && R[key], 1.5], [bank.base[key], 1]].filter((l) => l[0] && l[0].length);
+    }
+    const txt = (x) => (typeof x === 'string' ? x : x[0]), tagsOf = (x) => (typeof x === 'string' ? '' : x[1] || '');
+    function pick(key, big) {
+      const Ls = layers(key); if (!Ls.length) return null;
+      const seen = new Set(save.crowdSeen || []), holeMatch = Ls.some((l) => l[2]);
+      const usable = (x, ignoreSeen) => {
+        const t = txt(x), tg = tagsOf(x);
+        if (st.shown.has(t) || (!ignoreSeen && seen.has(t))) return false;
+        if (tg.indexOf('strong') >= 0 && !big && !holeMatch) return false;
+        if (tg.indexOf('event') >= 0 && st.events >= 3) return false;
+        return true;
+      };
+      for (const ign of [false, true]) {
+        const opts = Ls.map((l) => [l[0].filter((x) => usable(x, ign)), l[1]]).filter((l) => l[0].length);
+        if (!opts.length) continue;
+        let tot = 0; for (const o of opts) tot += o[1];
+        let r = Math.random() * tot, L = opts[0]; for (const o of opts) { r -= o[1]; if (r <= 0) { L = o; break; } }
+        return L[0][Math.floor(Math.random() * L[0].length)];
+      }
+      return null;
+    }
+    function on() { return !!bank && save.settings.chatter !== false && CR.drawN > 0; }
+    // offer a moment: key from the stroke's priority list, then the chance, budget and spacing rules decide
+    function offer(key, opt) {
+      if (!key || !on()) return false;
+      const o = opt || {}, big = BIG.has(key), P = bank.chance;
+      if (o.force) { const line = pick(key, true); if (line) queue.push({ at: G.time + (o.delay || 0), line, key, big: true, two: o.two }); return !!line; }   // tests
+      if (st.count >= st.per && !big) return false;
+      if (st.holeN >= 2 + (big ? 1 : 0)) return false;
+      if (!big && G.time - st.lastT < 12) return false;
+      if (!big && o.stroke && st.lastStroke === st.stroke - 1) return false;
+      let ch = (o.first ? P.first_hole_intro : P[key]) || 0;
+      if (!big) ch *= Math.max(0, 1 - st.count / st.per);
+      if (!big && o.callout) ch *= 0.6;
+      if (Math.random() >= ch) return false;
+      const line = pick(key, big); if (!line) return false;
+      queue.push({ at: G.time + (o.delay != null ? o.delay : 0.4), line, key, big, two: (key === 'hio' || key === 'eagle') });
+      return true;
+    }
+    // stroke keys (pacing.json which_key), read once the ball settles
+    function strokeKey(sh, lie, b, h) {
+      if (!sh) return '';
+      const calls = sh.calls || [], has = (k) => calls.indexOf(k) >= 0;
+      if (sh.putt) {
+        if (b.state === 'holed') return '';
+        if (sh.lipR || b.lipped) return 'lipout';
+        if (has('longPutt')) return 'putt_long';
+        if (has('shortPutt')) return 'putt_short';
+        return '';
+      }
+      if (b.state === 'water') return 'water';
+      if (lie === S.OB) return 'ob';
+      if (sh.fore) return 'fore';
+      if (has('wild')) return 'wild';
+      if (sh.tree) return 'tree';
+      if (has('stuck')) return 'stuck';
+      if (lie === S.SAND) return 'bunker';
+      for (const [c, k] of [['yank', 'yank'], ['slice', 'slice'], ['hook', 'hook'], ['fat', 'fat'], ['thin', 'thin'], ['longDrive', 'long_drive'], ['pure', 'pure']]) if (has(c)) return k;
+      const dFrom = Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z);
+      if (sh.lie !== S.TEE && sh.lie !== S.GREEN && dFrom <= (sh.reach || 0) * 1.15) return lie === S.GREEN ? 'green_hit' : 'green_miss';
+      if (sh.lie === S.TEE && h.par >= 4) return lie === S.FAIRWAY ? 'fairway' : lie === S.ROUGH ? 'rough' : '';
+      return '';
+    }
+    function shotEnd(lie) {
+      st.stroke++;
+      if (!on()) return;
+      const sh = G.shot, key = strokeKey(sh, lie, G.ball, G.hole);
+      if (key && offer(key, { stroke: true, callout: sh && sh.calls && sh.calls.length > 0, delay: sh && sh.calls && sh.calls.length ? 1.2 : 0.4 })) st.lastStroke = st.stroke;
+    }
+    function holed(score, rel) {
+      st.stroke++;
+      if (!on()) return;
+      const sh = G.shot, h = G.hole;
+      let k = '';
+      if (score === 1) k = 'hio';
+      else if (sh && !sh.putt) k = 'chip_in';
+      else if (sh && Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= 6) k = 'putt_long_made';
+      else k = 'putt_made';
+      if (score !== 1 && rel <= -2) k = 'eagle';
+      else if (k === 'putt_made' && rel === -1) k = 'birdie';
+      else if (k === 'putt_made' && rel >= 2) k = 'double';
+      if (offer(k, { stroke: true, delay: 0.7 })) { st.lastStroke = st.stroke; return; }
+      if ((rel === 0 || rel === 1) && st.lastStroke !== st.stroke - 1) { if (offer(rel === 0 ? 'par' : 'bogey', { delay: 0.9 })) st.lastStroke = st.stroke; }
+    }
+    function holeStart() {
+      if (G.holeIdx === 0 || !st.roundKey || st.roundKey !== (G.def && G.def.seed)) { st = Object.assign({}, S0, { shown: new Set(), roundKey: G.def && G.def.seed }); st.per = Math.ceil((G.round ? G.round.holes.length : 6) * 0.9); }
+      st.holeN = 0; st.idleDone = false; st.introDone = false; st.aimT = 0; queue.length = 0; cur.length = 0;
+    }
+    function remember(t) { const a = save.crowdSeen || (save.crowdSeen = []); a.push(t); if (a.length > 120) a.splice(0, a.length - 120); }
+    // who speaks: a visible patron's head inside the safe band, clear of the ball and the distance label, nearest first
+    function bandTop() {
+      let y = safeTop() + 166;
+      for (const id of ['toast', 'banner']) { const e = $(id); if (e && e.classList.contains('show')) { const r = e.getBoundingClientRect(); if (r.height > 0 && r.height < VH * 0.4 && r.top < VH * 0.5) y = Math.max(y, r.bottom + 8); } }
+      return y;
+    }
+    const _h = new V3();
+    function headAt(p) { _h.set(p.x, p.y + 1.78 * p.h, p.z).project(camera); return _h.z < 1 && _h.z > -1 ? [(_h.x * 0.5 + 0.5) * VW, (0.5 - _h.y * 0.5) * VH] : null; }
+    function fits(hx, hy, w, h, avoid) {
+      const top = bandTop(), bot = VH - safeBottom() - 90;
+      if (hx < 12 || hx > VW - 12 || hy > bot || hy < 0) return null;
+      const bx = clamp(hx - w / 2, 12, VW - 12 - w);
+      // above the head; or, when the head sits up in the card band (the holed camera looks down at the cup), below it with a
+      // longer tail up to the head (at most 150 px)
+      let by = hy - 8 - h, below = false;
+      if (by < top) { by = Math.max(top, hy + 8); below = true; if (by - hy > 150 || by + h > bot) return null; }
+      const bs = ballScreen(); if (bs && Math.hypot(bs[0] - hx, bs[1] - hy) < 60) return null;
+      if (bs && bs[0] > bx - 30 && bs[0] < bx + w + 30 && bs[1] > by - 30 && bs[1] < hy + 30) return null;
+      const dl = G.distLabel; if (dl && dl.x != null && Math.abs(dl.x - hx) < w / 2 + 50 && Math.abs(dl.y - (by + h / 2)) < h / 2 + 30) return null;
+      for (const a of avoid) if (bx < a.x + a.w + 6 && bx + w + 6 > a.x && by < a.y + a.h + 6 && by + h + 6 > a.y) return null;
+      return { x: bx, y: by, below };
+    }
+    function layout(line) {
+      fx.font = '600 13px Archivo, system-ui, sans-serif';
+      const words = line.split(' '), lines = []; let s = '';
+      for (const w of words) { const t = s ? s + ' ' + w : w; if (fx.measureText(t).width > 150 && s) { lines.push(s); s = w; } else s = t; }
+      if (s) lines.push(s);
+      const L = lines.slice(0, 2), w = Math.min(168, Math.ceil(Math.max(...L.map((t) => fx.measureText(t).width))) + 18), h = L.length * 16 + 12;
+      return { lines: L, w, h };
+    }
+    function speak(q) {
+      if (G.mode === 'swing' || G.paused || G.mode === 'card' || G.mode === 'menu' || !CR.drawN) return false;
+      if (st.shown.has(txt(q.line))) { q.line = pick(q.key, q.big); if (!q.line) return false; }   // picked earlier, shown since
+      why.head = 0; why.fit = 0; why.tries = (why.tries || 0) + 1;
+      camera.updateMatrixWorld();
+      const lay = layout(txt(q.line)), avoid = cur.map((c) => c.box).filter(Boolean), c = camera.position, cand = [];
+      const half = q.second && cur.length ? (cur[cur.length - 1].hx < VW / 2 ? 1 : -1) : 0;
+      for (let i = 0; i < CR.drawN; i++) {
+        if (CR.fixed.has(i)) continue;
+        const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > 4900 || d < 9) continue;
+        const hp = headAt(p); if (!hp) { why.head++; continue; }
+        if (half && (hp[0] - VW / 2) * half < 0) continue;
+        const f = fits(hp[0], hp[1], lay.w, lay.h, avoid); if (!f) { why.fit++; why.last = hp.map(Math.round); continue; }
+        cand.push([d, i, hp, f]);
+      }
+      if (!cand.length) {
+        // the hole-out camera looks down at the cup with the gallery out of frame: a voice from the gallery, at the screen's
+        // side toward the nearest patron, its tail pointing off the edge (only for the hole's own moments, never at address)
+        if (G.mode !== 'holed') return false;
+        let bi = -1, bd = 1e18; for (let i = 0; i < CR.drawN; i++) { const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d < bd) { bd = d; bi = i; } }
+        if (bi < 0 || bd > 6400) return false;
+        const p = CR.list[bi]; _h.set(p.x - c.x, 0, p.z - c.z); const rt = new V3().setFromMatrixColumn(camera.matrixWorld, 0);
+        let side = _h.dot(rt) >= 0 ? 1 : -1; if (half) side = half;
+        const top = bandTop() + 6 + (avoid.length ? avoid[avoid.length - 1].h + 10 : 0), x0 = side > 0 ? VW - 14 - lay.w : 14;
+        if (top + lay.h > VH - safeBottom() - 90) return false;
+        cand.push([bd, bi, null, { x: x0, y: top, edge: side }]);
+      }
+      cand.sort((a, b) => a[0] - b[0]);
+      const [, i, hp, f] = cand[Math.floor(Math.random() * Math.min(3, cand.length))], t = txt(q.line), p = CR.list[i];
+      const dur = Math.min(3.2, 1.6 + 0.04 * t.length);
+      cur.push({ t0: G.time, dur, i, lay, hx: hp ? hp[0] : f.x + (f.edge > 0 ? lay.w : 0), hy: hp ? hp[1] : null, below: f.below, edge: f.edge || 0, box: { x: f.x, y: f.y, w: lay.w, h: lay.h }, out: null });
+      st.shown.add(t); remember(t); st.count++; st.holeN++; st.lastT = G.time; if (tagsOf(q.line).indexOf('event') >= 0) st.events++;
+      p.act = [CLIPS.indexOf(q.big ? 'cheer' : 'point'), shaderTime.value, 1];
+      const j = CR.nearIdx.indexOf(i); if (j >= 0) { CR.near.geometry.attributes.iAct.setXYZ(j, p.act[0], p.act[1], 1); CR.near.geometry.attributes.iAct.needsUpdate = true; }
+      if (q.two) queue.push({ at: G.time + 0.5, line: pick(q.key, true) || null, key: q.key, big: true, second: true });
+      return true;
+    }
+    function step() {
+      if (!on()) { cur.length = 0; queue.length = 0; return; }
+      for (let k = queue.length - 1; k >= 0; k--) { const q = queue[k]; if (G.time >= q.at) { queue.splice(k, 1); if (q.line) speak(q); } }
+      // intro: during the hole flyover, after the HOLE banner
+      if (G.mode === 'intro' && !st.introDone && G.timer > 2.2) { st.introDone = true; offer('intro', { first: G.holeIdx === 0, delay: 0 }); }
+      // idle: sitting at address, no touch for 6 s, 25 s since the last bubble, once a hole
+      if (G.mode === 'aim' && !G.press && !G.aimDrag) { st.aimT = (st.aimT || 0) + G.lastDt; if (!st.idleDone && st.aimT > 6 && G.time - st.lastT > 25) { st.idleDone = true; offer('idle', { delay: 0 }); } }
+      else st.aimT = 0;
+    }
+    function swingStart() { for (const c of cur) if (!c.out) c.out = G.time - 0.1; queue.length = 0; }
+    function draw() {
+      if (!cur.length) return;
+      const PL = PALETTE;
+      for (let k = cur.length - 1; k >= 0; k--) {
+        const c = cur[k], p = CR.list[c.i], age = G.time - c.t0;
+        if (!p) { cur.splice(k, 1); continue; }
+        if (!c.out && age > c.dur) c.out = G.time;
+        const hp = c.edge ? null : headAt(p);
+        if (c.edge) { /* a voice from the gallery: the box stays put */ }
+        else if (hp && !c.out) { const f = fits(hp[0], hp[1], c.lay.w, c.lay.h, cur.filter((o) => o !== c).map((o) => o.box)); if (!f) c.out = G.time; else { c.box.x = f.x; c.box.y = f.y; c.below = f.below; c.hx = hp[0]; c.hy = hp[1]; } }
+        else if (!hp && !c.out) c.out = G.time;
+        const fin = clamp(age / 0.12, 0, 1), fo = c.out ? 1 - clamp((G.time - c.out) / 0.2, 0, 1) : 1;
+        if (fo <= 0) { cur.splice(k, 1); continue; }
+        const a = Math.min(fin, fo), sc = 0.9 + 0.1 * fin, B = c.box;
+        fx.save();
+        fx.globalAlpha = a;
+        const cx = B.x + B.w / 2, cy = B.y + B.h;
+        fx.translate(cx, cy); fx.scale(sc, sc); fx.translate(-cx, -cy);
+        fx.fillStyle = rgba(PL.cream, 0.96); fx.shadowColor = rgba(PL.green, 0.25); fx.shadowBlur = 4;
+        roundRect(B.x, B.y, B.w, B.h, 9); fx.fill();
+        // the tail, to the head
+        const tx = clamp(c.hx != null ? c.hx : cx, B.x + 12, B.x + B.w - 12), hx2 = c.hx != null ? c.hx : tx;
+        fx.beginPath();
+        if (c.edge) { const ex = c.edge > 0 ? B.x + B.w : B.x, ey = B.y + B.h / 2; fx.moveTo(ex - 0.5 * c.edge, ey - 6); fx.lineTo(ex + 9 * c.edge, ey - 1); fx.lineTo(ex - 0.5 * c.edge, ey + 4); }
+        else if (c.below) { const hy2 = (c.hy != null ? c.hy : B.y - 8) + 4, w2 = clamp((B.y - hy2) * 0.12, 4, 6); fx.moveTo(tx - w2, B.y + 0.5); fx.lineTo(hx2, hy2); fx.lineTo(tx + w2, B.y + 0.5); }
+        else { fx.moveTo(tx - 6, B.y + B.h - 0.5); fx.lineTo(hx2, Math.min(B.y + B.h + 6, (c.hy || B.y + B.h + 8) - 2)); fx.lineTo(tx + 6, B.y + B.h - 0.5); }
+        fx.closePath(); fx.fill();
+        fx.shadowBlur = 0; fx.fillStyle = css(PL.green); fx.font = '600 13px Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
+        c.lay.lines.forEach((t, j) => fx.fillText(t, B.x + 9, B.y + 6 + 8 + j * 16));
+        fx.restore();
+      }
+    }
+    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, state: () => ({ count: st.count, per: st.per, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box })), queue: queue.length }), strokeKey, pick, layers, why };
+  })();
+  function safeTop() { const k = VW + 'x' + VH; if (k !== stKey) { stKey = k; stVal = parseFloat(getComputedStyle($('safeProbe')).paddingTop) || 0; } return stVal; }
+  let stKey = '', stVal = 0;
+
   /* =================== main loop =================== */
   let last = performance.now();
   // round 16: steady frame pacing. A frame's timestamp can come a little early or late (touch handling, a busy main thread),
@@ -4291,6 +5165,7 @@
           G.ball.step(h, E.DT, G.evq);
           if (bl.state === 'roll' && bl.cupT > 0) { if (!G.cupEntry) { G.cupEntry = true; if (!G.sinkS) sinkLookahead(); } } else G.cupEntry = false;
           if (G.evq.length) handleEvents();
+          if ((n & 7) === 1) { crowdFlight(); crowdPuttWatch(); }   // round 17
           const st = G.ball.state;
           if (st !== 'air' && st !== 'roll') { shotEnded(); break; }
         }
@@ -4329,6 +5204,7 @@
     updateFlag(G.time);
     pBeg('updateParticles'); updateParticles(sdt); updateDivots(sdt || 0); pEnd('updateParticles');
     updateDots(G.time);
+    updateCrowd(dt); Bub.step();   // round 17
     if (G.mode === 'aim' || G.mode === 'swing' || G.mode === 'flight') updateHUD(false);
     updatePowerCard();
     hudVis();
@@ -4394,7 +5270,7 @@
   function startSwing(p) {
     const s = G.swing = { id: p.id, x0: p.x0, y0: p.y0, x: p.x0, y: p.y0, xLow: p.x0, yLow: p.y0, maxDy: 0, phase: 'back', power: 0, pull: 0, t0: p.t0, tBottom: 0, tLift: p.t0, ix: p.x0 };
     TRAIL.n = 0; trailPush(p.x0, p.y0, p.t0);
-    G.mode = 'swing'; G.beamT = 99; updateHUD(true);
+    G.mode = 'swing'; G.beamT = 99; updateHUD(true); Bub.swingStart();   // round 17: the swing fades any bubble at once
     for (const q of p.smp) { if (G.swing !== s || G.mode !== 'swing') break; swingMove(s, q[0], q[1], q[2], q[3]); }
   }
   // one finger sample of a swing (x, y CSS px; now: handling time; tS: the sample's own time)
@@ -4793,6 +5669,7 @@
       fx.beginPath(); fx.moveTo(s.x0 - 26, s.y0); fx.lineTo(s.x0 + 26, s.y0); fx.stroke();
       fx.restore();
     }
+    Bub.draw();   // round 17: patron speech bubbles
     if (G.flash) {
       G.flash.t += dt;
       const f = G.flash, t = f.t / 0.45;
@@ -5786,6 +6663,8 @@
     if (k === 'units') save.settings.units = yd() ? 'm' : 'yd';
     if (k === 'guide') save.settings.guide = !save.settings.guide;
     if (k === 'perf') { save.settings.perf = !save.settings.perf; setPerf(save.settings.perf); }
+    if (k === 'crowd') { const o = ['full', 'light', 'off'], c = o.indexOf(save.settings.crowd); save.settings.crowd = o[(c + 1 + o.length) % o.length]; if (G.hole && world.group) { if (CR.far || save.settings.crowd !== 'off') crowdRebuild(); } }   // round 17
+    if (k === 'chatter') save.settings.chatter = save.settings.chatter === false;
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
   $('tSound').addEventListener('click', () => toggleSetting('sound'));
@@ -5796,6 +6675,8 @@
   $('pSound').addEventListener('click', () => toggleSetting('sound'));
   $('pGuide').addEventListener('click', () => toggleSetting('guide'));
   $('pPerf').addEventListener('click', () => toggleSetting('perf'));
+  $('pCrowd').addEventListener('click', () => toggleSetting('crowd'));   // round 17
+  $('pChat').addEventListener('click', () => toggleSetting('chatter'));
 
   // pause
   let quitArm = false;
@@ -5803,6 +6684,8 @@
     $('pSoundV').textContent = save.settings.sound ? 'On' : 'Off';
     $('pGuideV').textContent = save.settings.guide ? 'On' : 'Off';
     $('pPerfV').textContent = save.settings.perf ? 'On' : 'Off';
+    $('pCrowdV').textContent = { full: 'Full', light: 'Light', off: 'Off' }[save.settings.crowd] || 'Full';   // round 17
+    $('pChatV').textContent = save.settings.chatter === false ? 'Off' : 'On';
     sizeInfoDirty();
   }
   function pause() {
@@ -5841,6 +6724,7 @@
     setPerf(!!save.settings.perf);
     for (let i = 0; i < E.CLUBS.length; i++) if (!clubModels[i]) clubModels[i] = buildClubModel(i);
     goMenu();
+    setTimeout(() => Snd.crowdSynth(), 1500);   // round 17: the crowd's sounds, made in small jobs while the menu is up
     if (migrateNote) showNotice(migrateNote);   // round 14: once, after the move from upgrades to clubs
     requestAnimationFrame((t) => { last = t; frame(t); });
   }
@@ -5896,6 +6780,7 @@
     // round 6: the gesture decision, look mode, camera preset, putt curve, flight strip and label
     gesture: () => G.gesture, pressDecide, look: () => (G.look ? { phase: G.look.phase, t: G.look.t, px: G.look.px, pz: G.look.pz, zoom: G.look.zoom } : null), lookLast: () => G.lookLast || null,
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
+    crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state() }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },
     // round 7: the pull -> power curve, the carry the card and ring show, the live ring (state and the points drawn), the putter's set-back
     hFast, pullPower, pullCarry, clubBack, Bag: B, applyBag, renderShop, renderBag, ballPic, setBallLook, matBall, showNotice, migrateNote: () => migrateNote, puttAimK, bagKey: () => bagKey, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),

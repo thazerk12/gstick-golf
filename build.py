@@ -16,6 +16,8 @@ src = open('game.src.html').read()
 eng = open('engine.js').read(); game = open('game.js').read()
 # round 14: the club catalog (equipment.js) and the bag logic (bag.js) ride in the engine's script tag, after the engine
 eng = eng + '\n' + open('equipment.js').read() + '\n' + open('bag.js').read()
+# round 17: the patrons' speech-bubble lines (crowd_bank.js, made by tools/crowd_bank.py) ride there too
+eng = eng + '\n' + open('crowd_bank.js').read()
 DATA = [f for f in ('augusta.js', 'sounds.js') if os.path.exists(f)]   # the real holes' survey data (tools/augusta_gen.py) and the recordings (tools/sounds_gen.py)
 data = {f: open(f).read() for f in DATA}
 out = src.replace('/*__ENGINE__*/', eng).replace('/*__GAME__*/', game)
