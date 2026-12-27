@@ -1,4 +1,4 @@
-// round 16.1: "The Rack" pro shop and bag, and golf balls. Plain Node, nothing to install: node test/shop16_1.js (run build.py first
+// round 16.3: "The Rack" pro shop and bag, and golf balls. Plain Node, nothing to install: node test/shop16_3.js (run build.py first
 // only if you also run the browser tests; this one boots game.js itself with test/stubdom14.js).
 // 1. bag.js: the ball shelf (Range Ball first and free, priced in order, the U.S. Kids Golf 4 the dearest and the best on every stat,
 //    every effect small), the Range Ball plays exactly as before, buying and switching balls, a round's snapshot keeps its ball.

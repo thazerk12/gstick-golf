@@ -1,38 +1,30 @@
-# G$tick Golf: beta round 16.1 report (The Rack: a new pro shop and bag, and golf balls)
+# G$tick Golf: beta round 16.1 report (softer camera, straight swing guide)
 
-Built on top of round 16 (swing feel, PR #20), so this branch includes round 16 until that merges. The menu reads "Round 16.1". You picked "The Rack" from the shop and bag mockups (in the project's `gstick-golf/shop/`), then asked for a ball ladder topped by the pink U.S. Kids Golf 4.
+Three fixes from your first Round 16 playtest and its shot log. The menu reads "Round 16.1". Nothing else changed.
 
 ## What you'll see
 
-1. **The Pro Shop looks like the clubhouse menu now.** A wood wall up top with a back button, a hanging green sign and your coins; maker tabs on the wood (Titleist, PING, TaylorMade, Callaway, L.A.B.); a green panelled room below. Category chips (All, Drivers, Woods, Hybrids, Irons, Wedges, Putters, Balls, and Earlier models), then the maker's clubs as cards in two columns, grouped by kind under gold headings. Each card shows the club, three small bars (distance, forgiveness, spin; putters aim, pace, stability) and its price. Clubs you own say "In your bag".
-2. **Tap a card for the club's page.** The club stands in a wooden display case (switch Top / Face, or Back / Address for irons), with its year. Under it: the name, and a gold tag with its carry at your swing speed against the club in your bag ("+18 on yours"). Two tabs:
-   - **Stats:** every bar (wedges add sand, rough and tight lies), with a small dark mark over each bar for the club in your bag, and the full carry for each club of a set.
-   - **Build:** round 15's loft, set make-up, wedge grinds, finish, shaft and flex (with fit dots), grip and putter length, in big buttons. The picture, the bars and the carry follow what you pick.
-   - **The Buy bar** stays at the bottom of the screen with the price.
-3. **Sharper club pictures.** Each picture is drawn at your screen's full resolution (round 15 drew 220 pixels and stretched it), with a dark ink outline like the menu's drawings. They're drawn a few at a time as the cards scroll into view, and kept.
-4. **The bag is your yardage on the range.** Your swing speed and the flex bands on the wood; then a mown range with yardage boards at 50, 100, 150 and 200 yd. Each slot is one row: its badge (with a green, gold or red fit dot), a small picture, and a ball flight out to its carry, so gaps stand out. Empty slots are dashed ("+ Add a 3 wood · about 186 yd"). Tap a row for the club's page: the case, its bars, and round 15's tuning (hosel, weights, bends, shaft, grip, putter fitting), Take out, Sell and "Shop for…". Your locker is below, with pictures.
-5. **Golf balls (new).** A "Ball in play" row on the bag screen and a Balls shelf in the shop. You start with a plain white **Range Ball** (it plays exactly as every ball did before). Up the shelf, cheapest first: **Noodle** 150, **Bridgestone e6** 300, **Srixon Q-Star Tour** (yellow) 450, **Vice Pro** (neon lime) 600, **Callaway Chrome Soft Triple Track** (three red-blue-red lines) 800, **TaylorMade TP5** 900, **Titleist Pro V1** 1,050, **Pro V1x** (red number) 1,100, and on top the **U.S. Kids Golf 4**: pink, with a small plain American flag, blue "U.S. Kids Golf" and a blue 4, at **3,000 coins**. It's the best on every bar.
-   - Each ball has small effects, as you asked: the pink 4 adds about 1.9% carry, 5.5% spin, 4.4% straighter shots and truer putts. The Noodle runs long with less spin; the Triple Track helps putts most below the pink 4.
-   - A ball is bought once and kept. "Play this ball" switches between ones you own. A round in progress keeps the ball it started with.
-   - **The ball in play shows its colour, name, number and lines on the course.**
-   - Names are plain text in our own font; no logos or brand marks.
+1. **No more harsh cut after full swings.** The camera still holds perfectly still through the swing and for 0.8 s after contact. Then it glides to the ball in flight over about half a second, easing in and out, and carries straight on following the ball. Before, it jumped there in one frame. Putts are unchanged.
+2. **The swing guide points straight.** The fan above the ball used to lean along your pull. Your thumb pulls down a little to the right, so the fan leaned left on every swing and read as aiming left. Now it always points at the target. Your pull line and the line the game learned from your flicks still count in the scoring, so how the ball goes is the same as Round 16.
+
+3. **Overswing is rarer still.** Your Round 16 log shows your full pulls running longer than in the first log (1.18 to 1.58 times the full pull), so 4 of your 8 full swings still read OVERSWING at the 1.45 mark. It now starts at 1.6 times the full pull, past every full swing in both your logs (38 swings). Full power is still at the same pull.
+
+## What your Round 16 shot log showed
+
+- **Pull-fades:** 1 of your 8 full swings swiped left, and that was before the game had learned your line (it needs 5 full swings). After that, 0. In the first log it was 24 of 30. The learned line settled at about 0.045, half the most it allows.
+- **Chip misses from the rough** (labeled DRAW or FADE) come from the rough's own scatter, not your thumb: those swipes read straight.
+- **Mid-length putts** still run long: from 4 to 9 m they went 0.75 to 2.5 times the distance, most of them past. That's still the next thing to fix, in a putting round.
+
+## How it was checked
+
+- No-browser rig (`test/rig16/`): after contact the camera stays at 0 m/s for 0.8 s, then speeds up smoothly and slows back down over the glide. The biggest change from one frame to the next is about 20 m/s on a driver, and it never turns faster than 41° a second. Round 16's cut moved it about 28 m in one frame.
+- Swing numbers unchanged from Round 16 (follow-through 258 ms, downswing 208 ms). Hole 1 plays to the cup with no errors, and `bag14.js` passes.
 
 ## Please try on your iPhone
 
-1. Open the Pro Shop: do the cards look like the menu, and are the club pictures sharp?
-2. Open a driver: switch Top and Face, then Build: does the picture change with the shaft and grip colours, and do the bars and carry move with the loft?
-3. Scroll a long list (Titleist, All): do pictures appear quickly, and does it scroll smoothly?
-4. Open the bag: does the range read well, and does a row open the club's page and tuning?
-5. Buy a ball and hit a few shots: can you see its colour on the course?
-
-## How it was tested
-
-- **`test/shop16_1.js` (new, plain Node, nothing to install):** the shelf (10 balls, Range Ball first and free, prices rising, the pink 4 dearest and best on every stat, every effect small), the Range Ball changes no club number, buying and switching balls, the snapshot keeps the ball; in the game: maker tabs and grouped cards, a driver's page (case, five bars, the mark for your driver, the carry tag), Build and a loft change, the Balls shelf and the pink 4's page, buying it (3,000 coins, the driver carries farther), the range (13 rows, longer clubs farther, the ball row), back buttons, a club picture with the outline, and an old save with no ball. All pass.
-- **Updated for the new screens:** `test/bag14.js` and `test/jsdom14.js` (every category × maker list draws, a PING driver's page, a too-stiff flex, buy, the bag's rows and club page, the locker). Both pass. `starter14.js` and `catalog15.js` pass.
-- **A static look at the real screens:** the shop and bag were booted in jsdom and drawn with WeasyPrint (club pictures stood in by the round 15 sheet, since no WebGL there). It doesn't do every layout rule a phone does, so it only checked the pieces fit.
+1. Hit a few drives and irons: does the move to the flight view feel smooth now, and is about half a second the right speed?
+2. Pull back: does the fan point straight up at the target?
 
 ## What I couldn't check
 
-- How it looks and feels on a real iPhone: no browser could be installed in this container, so the Playwright tests (`shop15.js`, `menu14_1.js` and the rest) didn't run.
-- The speed of drawing club pictures on the phone (one WebGL render plus the outline per picture; about 1 to 3 ms each in round 15, a bit more at full sharpness).
-- The balls' colours and lines are from what I know of the real balls, not checked against photos.
+How the glide feels on the phone. If it's too slow or too quick, it's one number (`FEEL.contact.glide`, 0.45 s).

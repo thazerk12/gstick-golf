@@ -45,15 +45,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('round 15: no U.S. Kids maker chip', !r.byId.shopMakers.children.some((c) => c.textContent === 'U.S. Kids Golf'));
     const woodsChip = r.byId.shopCats.children.find((c) => c.textContent === 'Woods'); woodsChip.click();
     const tChip = r.byId.shopMakers.children.find((c) => c.textContent === 'Titleist'); tChip.click();
-    // round 16.1: a card opens the club's page (case, Stats / Build, and the Buy bar)
+    // round 16.3: a card opens the club's page (case, Stats / Build, and the Buy bar)
     const card = r.byId.shopList.querySelectorAll('.citem')[0]; card.dispatch('click', { target: card });
-    ok('round 16.1: a card opens the club page', !r.byId.shopClub.hidden && r.byId.shopBrowse.hidden && !r.byId.sCase.hidden, r.byId.sSign.textContent);
+    ok('round 16.3: a card opens the club page', !r.byId.shopClub.hidden && r.byId.shopBrowse.hidden && !r.byId.sCase.hidden, r.byId.sSign.textContent);
     const buyB = r.byId.shopClub.querySelectorAll('.buy').pop();
     ok('Titleist fairway card has a price', /coins/.test(buyB.textContent), buyB.textContent);
     buyB.click();
     ok('bought: 3W in the bag, coins spent, engine rebuilt', S.coins < 5000 && /^titleist-/.test(T.E.CLUBS[1].item) && !T.E.CLUBS[1].empty, { coins: S.coins, c1: T.E.CLUBS[1].item });
     // every category and maker renders
-    r.byId.sBack.click(); ok('round 16.1: back from the club page to the list', r.byId.shopClub.hidden && !r.byId.shopBrowse.hidden);
+    r.byId.sBack.click(); ok('round 16.3: back from the club page to the list', r.byId.shopClub.hidden && !r.byId.shopBrowse.hidden);
     let n = 0; for (const c of r.byId.shopCats.children) { c.click(); for (const m of r.byId.shopMakers.children) { m.click(); n += r.byId.shopList.querySelectorAll('.citem').length; } }
     ok('every category x maker renders, no errors', n > 70 && !r.errs.length, n);
     // a quick round with the kids bag: the club picked is never an empty slot
@@ -73,7 +73,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     r.byId.mBag.click(); const rows = r.byId.bagList.children;
     ok('bag screen: 13 rows, 5 empty', rows.length === 13 && rows.filter((e) => e.classList.contains('empty')).length === 5, rows.length);
     rows[0].dispatch('click', { target: rows[0] }); ok('a bag row opens the club page with its actions', !r.byId.bagClub.hidden && r.byId.bagMain.hidden && r.byId.bagClub.querySelectorAll('.buy').length > 0 && !r.errs.length);
-    r.byId.bBack.click(); ok('round 16.1: back from the club page to the range', r.byId.bagClub.hidden && !r.byId.bagMain.hidden);
+    r.byId.bBack.click(); ok('round 16.3: back from the club page to the range', r.byId.bagClub.hidden && !r.byId.bagMain.hidden);
   }
 
   // b. round 13.1 saves: upgrades, results, settings, a round half played (a generated course and Augusta), loaded three times

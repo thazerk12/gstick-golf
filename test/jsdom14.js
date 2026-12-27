@@ -21,7 +21,7 @@ const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEve
     click(d.getElementById('nKeep'));
     ok('menu: Bag button says 7 clubs, 75 mph, U.S. Kids', vis(w, 'scrMenu') && /7 clubs · 75 mph · U\.S\. Kids/.test(d.getElementById('mBagSub').textContent), d.getElementById('mBagSub').textContent);
     ok('menu: version label Round 14 or later', /^Round 1[4-9]/.test(d.getElementById('verLabel').textContent));
-    // the shop (round 16.1: "The Rack": maker tabs, category chips, cards; a card opens the club's page)
+    // the shop (round 16.3: "The Rack": maker tabs, category chips, cards; a card opens the club's page)
     click(d.getElementById('mShop'));
     const cats = () => [...d.querySelectorAll('#shopCats .rk-chip')], makers = () => [...d.querySelectorAll('#shopMakers .rk-tab')];
     ok('shop: All, 6 kinds, Balls and Earlier models; 5 maker tabs (no U.S. Kids)', cats().length === 9 && makers().length === 5, cats().map((c) => c.textContent));

@@ -4,7 +4,7 @@ import json,sys,statistics as st
 S=[s for s in json.load(open(sys.argv[1]))['shots'] if s['club']!='PT']
 def pm(f,dead,span=0.9): a=abs(f); return 0 if a<=dead else (1 if f>0 else -1)*min(1.6,(a-dead)/span)
 def ss(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
-for k,cap,dead,minP,scale in [(0,0,0.05,0,False),(0.9,0.1,0.06,0.5,False),(0.9,0.1,0.06,0.85,True),(0.9,0.12,0.06,0.85,True),(1.0,0.12,0.06,0.85,True)]:
+for k,cap,dead,minP,scale in [(0,0,0.05,0,False),(0.9,0.1,0.06,0.85,True)]:   # round 15, then round 16 as shipped
   hist=[];ws=[]
   for s in S:
     q=hist[-15:]; b=max(-cap,min(cap,st.median(q)*k)) if len(q)>=5 else 0
