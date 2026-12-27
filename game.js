@@ -266,22 +266,64 @@
   }
 
   /* =================== materials =================== */
+  // round 16.3: what's printed on a ball, in face units (the ball is a circle of radius 40 round 50, 50; the name sits on y 50 round
+  // x 47). Shared by the shop's picture (ballPic) and the ball in play (ballTexFor). Plain text in ordinary fonts, a drawn sharp B,
+  // putting lines, an arched name, three track lines, a plain flag: never a maker's wordmark or logo
+  function ballFace(g, L) {
+    const font = (px) => (L.fs ? L.fs + ' ' : '') + (L.fw || 700) + ' ' + px.toFixed(1) + 'px ' + (L.ff || 'Archivo, sans-serif');
+    const ny = L.sub ? 79 : L.arc ? 70 : L.mark ? 75 : 68;
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = L.text;
+    if (L.flag) usFlag(g, 39.5, 30, 15, 9);
+    if (L.mark === 'b') sharpB(g, 47, 41, 25, L.text);
+    else if (L.arc) arcText(g, L.label, 47, 74, 25, font(10.5 * (L.big || 1)), L.text);
+    else {
+      const sz = (L.label.length > 9 ? 8.5 : L.label.length > 5 ? 11 : 14) * (L.big || 1);
+      g.font = font(sz); g.fillStyle = L.text; g.fillText(L.label, 47, 50, 60);
+      if (L.lines) { const w = Math.min(60, g.measureText(L.label).width), y = 50 - sz * 0.36; g.fillRect(4, y - 0.55, 47 - w / 2 - 7, 1.1); g.fillRect(47 + w / 2 + 3, y - 0.55, 90 - (47 + w / 2 + 3), 1.1); }
+    }
+    if (L.sub) { g.font = '700 8px Archivo, sans-serif'; g.fillStyle = L.text; g.fillText(L.sub, 47, 62); }
+    if (L.no) { g.fillStyle = L.num; g.font = '700 15px Archivo, sans-serif'; g.fillText(L.no, 47, ny); }
+    if (L.track) for (const [dy, h, k] of [[5, 1.5, 0], [7.4, 2.2, 1], [10.5, 1.5, 2]]) { g.fillStyle = L.track[k]; g.fillRect(27, ny + dy, 40, h); }
+  }
+  // letters set round an arch above (cx, cy), radius r
+  function arcText(g, text, cx, cy, r, font, col) {
+    g.font = font; g.fillStyle = col;
+    const ch = [...text], ws = ch.map((c) => g.measureText(c).width), tot = ws.reduce((a, b) => a + b, 0);
+    let a = -Math.PI / 2 - tot / r / 2;
+    for (let i = 0; i < ch.length; i++) { a += ws[i] / 2 / r; g.save(); g.translate(cx + r * Math.cos(a), cy + r * Math.sin(a)); g.rotate(a + Math.PI / 2); g.fillText(ch[i], 0, 0); g.restore(); a += ws[i] / 2 / r; }
+  }
+  // a bold capital B drawn with sharp, cut corners and a slight lean, h tall round (cx, cy)
+  function sharpB(g, cx, cy, h, col) {
+    const k = h / 22, P = (pts) => { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); };
+    g.save(); g.translate(cx, cy); g.transform(1, 0, -0.14, 1, 0, 0); g.scale(k, k); g.translate(-8, -11);
+    g.beginPath();
+    P([[0, 0], [11, 0], [15, 3.5], [15, 8], [12.6, 10.6], [16.4, 13.4], [16.4, 18.4], [12.4, 22], [0, 22]]);
+    P([[4.2, 3.6], [9.8, 3.6], [11, 4.8], [11, 7.2], [9.8, 8.6], [4.2, 8.6]]);
+    P([[4.2, 12.6], [10.8, 12.6], [12.2, 14], [12.2, 17.2], [10.8, 18.5], [4.2, 18.5]]);
+    g.fillStyle = col; g.fill('evenodd'); g.restore();
+  }
+  // the balls' two free fonts (fonts/, SIL OFL). Canvas text uses a font only once it has loaded, so the ball pictures and the ball in
+  // play are drawn again when they arrive (until then a phone's own script stands in)
+  let ballFontsState = 0;
+  function ballFonts() {
+    if (ballFontsState || typeof FontFace !== 'function' || !document.fonts) return;
+    ballFontsState = 1;
+    const list = [['Dancing Script', 'fonts/dancing-script-700.woff2', '700'], ['Pacifico', 'fonts/pacifico-400.woff2', '400']];
+    Promise.all(list.map(([f, u, w]) => new FontFace(f, 'url(' + u + ')', { weight: w }).load().then((ff) => { document.fonts.add(ff); }))).then(() => {
+      ballFontsState = 2;
+      for (const k of Object.keys(PIC)) if (/^ball\|/.test(k)) delete PIC[k];
+      for (const k of Object.keys(BALL_TEX)) delete BALL_TEX[k];
+      const cur = ballId; ballId = null; setBallLook(B.BALL[cur] || B.BALLS[0]);
+      if (!$('scrShop').hidden) renderShop(); if (!$('scrBag').hidden) renderBag();
+    }).catch(() => { ballFontsState = 3; });
+  }
   // round 16.3: the ball's texture follows the ball in play: its colour, printed name and number, a range ball's stripe, alignment lines, a flag
   const ballTexFor = (L) => {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
     if (L) {
       g.fillStyle = L.base; g.fillRect(0, 0, 512, 256);
       for (let y = 5, r = 0; y < 256; y += 9, r++) for (let x = (r & 1) ? 4.5 : 0; x < 512; x += 9) { g.fillStyle = 'rgba(0,0,0,0.07)'; g.beginPath(); g.arc(x, y, 3, 0, 6.283); g.fill(); }
-      if (L.track) for (const x0 of [40, 296]) {   // the alignment lines: an arc of three, sharp at the ends, under the name
-        for (const [r, wd, k] of [[58, 5, 0], [50, 8, 1], [42, 5, 2]]) { g.strokeStyle = L.track[k]; g.lineWidth = wd; g.lineCap = 'butt'; g.beginPath(); g.arc(x0 + 88, 250, r, Math.PI + 0.45, 2 * Math.PI - 0.45); g.stroke(); }
-      }
-      g.textAlign = 'center';
-      const fnt = (px) => (L.fs || '') + ' ' + (L.fw || 700) + ' ' + Math.round(px * (L.big || 1)) + 'px ' + (L.ff || 'Arial, sans-serif');
-      for (const x0 of [40, 296]) {
-        if (L.flag) { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#c8312f'; g.fillRect(x0 + 52, 64 + i * 3, 60, 3); } g.fillStyle = '#2b3f8f'; g.fillRect(x0 + 52, 64, 24, 21); }
-        g.fillStyle = L.text; g.font = fnt(L.label.length > 9 ? 26 : 34); g.fillText(L.label, x0 + 88, 128, 220);
-        if (L.no) { g.fillStyle = L.num; g.font = 'bold 34px Arial, sans-serif'; g.fillText(L.no, x0 + 88, 186); }
-      }
+      for (const x0 of [40, 296]) { g.save(); g.translate(x0 + 88, 128); g.scale(2.6, 2.6); g.translate(-47, -50); ballFace(g, L); g.restore(); }   // the same print as the shop's picture
       return new THREE.CanvasTexture(c);
     }
     g.fillStyle = '#f8f8f5'; g.fillRect(0, 0, 512, 256);
@@ -304,6 +346,7 @@
     matBall.emissive.setHex(/^#f[6-8]f[6-8]f/.test(bl.look.base) ? 0x6c6c68 : 0x4a4448); matBall.needsUpdate = true;
   }
   setBallLook(B.ballOf(playEq()));
+  ballFonts();
   const matShadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 });
   const matRing = new THREE.MeshBasicMaterial({ color: 0xf4c531, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -20 });
   const matFlag = new THREE.MeshLambertMaterial({ color: 0xf4c531, side: THREE.FrontSide, emissive: 0x3a2a00 });   // two-sided cloth geometry (buildPin), so front faces only
@@ -4975,14 +5018,7 @@
       g.fillStyle = 'rgba(0,0,0,0.07)';
       for (let y = 12, r = 0; y < 92; y += 5.2, r++) for (let x = (r & 1) ? 12.6 : 10; x < 92; x += 5.2) { g.beginPath(); g.arc(x, y, 1.4, 0, 6.2832); g.fill(); }
       g.restore();
-      if (L.track) {   // the alignment lines: an arc of three, sharp at the ends, under the number
-        for (const [r, wd, k] of [[17, 2.4, 0], [13.6, 3.4, 1], [10.2, 2.4, 2]]) { g.strokeStyle = L.track[k]; g.lineWidth = wd; g.lineCap = 'butt'; g.beginPath(); g.arc(47, 90, r, Math.PI + 0.42, 2 * Math.PI - 0.42); g.stroke(); }
-      }
-      if (L.flag) usFlag(g, 39.5, 30, 15, 9);
-      g.textAlign = 'center'; g.fillStyle = L.text;
-      const sz = (L.label.length > 9 ? 8.5 : L.label.length > 5 ? 11 : 14) * (L.big || 1);
-      g.font = (L.fs || '') + ' ' + (L.fw || 700) + ' ' + sz.toFixed(1) + 'px ' + (L.ff || 'Archivo, sans-serif'); g.fillText(L.label, 47, L.no ? 50 : 54, 58);
-      if (L.no) { g.fillStyle = L.num; g.font = '700 15px Archivo, sans-serif'; g.fillText(L.no, 47, 68); }
+      g.save(); g.beginPath(); g.arc(50, 50, 40, 0, 6.2832); g.clip(); ballFace(g, L); g.restore();
       g.beginPath(); g.arc(50, 50, 40, 0, 6.2832); g.lineWidth = 3.4; g.strokeStyle = '#13221a'; g.stroke();
       PIC[k] = c.toDataURL('image/png');
     } catch (e) { PIC[k] = ''; }

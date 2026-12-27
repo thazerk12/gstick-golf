@@ -3,6 +3,7 @@
 Writes:
   - the site at the repository root, which GitHub Pages serves (https://thazerk12.github.io/gstick-golf/):
       index.html, sw.js, manifest.webmanifest, three.min.js, augusta.js, sounds.js, icons/, splash/, .nojekyll
+    (fonts/ holds the ball pictures' two free fonts and is served as it is)
     (courses/*.js, the round 11 real courses, are served as they are and loaded when first played)
     This is the installable home-screen app: iOS full-screen tags, the G$ icon, iPhone launch screens, a local three.js
     (r128), and a service worker for offline play. The service worker's cache name is a hash of everything the site
@@ -82,7 +83,9 @@ manifest = {
         {'src': 'icons/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
     ],
 }
-core = ['./', './index.html', './three.min.js', './manifest.webmanifest'] + ['./' + f for f in DATA] + ['./icons/' + i for i in ICONS] + ['./splash/' + f for _, _, f in SPLASH]
+# round 16.3: the two free (SIL OFL) fonts the ball pictures use, shipped with the site in fonts/ and precached
+BALL_FONTS = sorted(f for f in os.listdir('fonts') if f.endswith('.woff2')) if os.path.isdir('fonts') else []
+core = ['./', './index.html', './three.min.js', './manifest.webmanifest'] + ['./' + f for f in DATA] + ['./icons/' + i for i in ICONS] + ['./splash/' + f for _, _, f in SPLASH] + ['./fonts/' + f for f in BALL_FONTS]
 sw = '''// G$tick Golf service worker. Build __VER__.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
@@ -125,7 +128,7 @@ self.addEventListener('fetch', (e) => {
 cut = body.index('</style>') + len('</style>')
 index = head.replace('</head>\n<body>\n', body[:cut] + '\n</head>\n<body>\n') + body[cut:] + '\n' + sw_reg + '</body>\n</html>\n'
 # build version: a hash of everything the site ships
-h = hashlib.sha1(index.encode() + three + json.dumps(manifest).encode() + sw.encode() + ''.join(data[f] for f in DATA).encode() + json.dumps(course_ver).encode())
+h = hashlib.sha1(index.encode() + three + json.dumps(manifest).encode() + sw.encode() + ''.join(data[f] for f in DATA).encode() + json.dumps(course_ver).encode() + b''.join(open(os.path.join('fonts', f), 'rb').read() for f in BALL_FONTS))
 for f in ICONS + [f for _, _, f in SPLASH]: h.update(open('app_assets/' + f, 'rb').read())
 ver = h.hexdigest()[:10]
 sw = sw.replace('__VER__', ver).replace('CORE_LIST', json.dumps(core))

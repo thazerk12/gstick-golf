@@ -14,7 +14,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   /* ---------- 1. bag.js ---------- */
   const BL = B.BALLS, top = B.BALL['uskids-4'];
-  ok('the shelf: 10 balls, Range Ball first and free', BL.length === 10 && BL[0].id === 'range' && BL[0].coins === 0 && BL[0].look.label === 'RANGE BALL', BL.map((b) => b.name));
+  ok('the shelf: 11 balls, Range Ball first and free, printed RANGE', BL.length === 11 && BL[0].id === 'range' && BL[0].coins === 0 && BL[0].look.label === 'RANGE', BL.map((b) => b.name));
+  ok('a Vice and a Vice Pro, and the Titleists print Pro V1 and Pro V1x under the name', B.BALL['vice-tour'] && B.BALL['vice-pro'] && B.BALL['tl-prov1'].look.sub === 'Pro V1' && B.BALL['tl-prov1x'].look.sub === 'Pro V1x');
+  ok('Chrome Soft arches its name, TaylorMade has putting lines, the Bridgestone B is drawn', B.BALL['cw-chrome-tt'].look.arc && B.BALL['tm-tp5'].look.lines && B.BALL['bs-e6'].look.mark === 'b');
   ok('the Noodle, then a Bridgestone, come next', BL[1].name === 'Noodle' && /Bridgestone/.test(BL[2].name));
   ok('prices go up the shelf, and the U.S. Kids Golf 4 is the dearest', BL.every((b, i) => !i || b.coins > BL[i - 1].coins) && BL[BL.length - 1] === top && top.coins === 3000, BL.map((b) => b.coins));
   ok('the U.S. Kids Golf 4 is the best on every stat', BL.every((b) => b === top || (top.fx.carryMul > b.fx.carryMul && top.fx.spinMul > b.fx.spinMul && top.fx.devMul < b.fx.devMul && top.fx.puttDevMul < b.fx.puttDevMul)));
@@ -51,8 +53,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // the Balls shelf
     r.byId.shopCats.children.find((c) => c.textContent === 'Balls').click();
     const balls = r.byId.shopList.querySelectorAll('.citem');
-    ok('Balls: all 10, cheapest first, maker tabs hidden', balls.length === 10 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf 4/.test(balls[9].textContent) && r.byId.shopMakers.hidden);
-    balls[9].dispatch('click', { target: balls[9] });
+    ok('Balls: all 11, cheapest first, maker tabs hidden', balls.length === 11 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf 4/.test(balls[10].textContent) && r.byId.shopMakers.hidden);
+    balls[10].dispatch('click', { target: balls[10] });
     ok('the pink 4\'s page: four ball bars and the price', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && /3000 coins/.test(r.byId.shopClub.innerHTML));
     const c0 = T.E.CLUBS[0].carry;
     r.byId.shopClub.querySelectorAll('.buy').pop().click();
@@ -68,7 +70,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const full = w.filter((v, i) => v != null && !rows[i].classList.contains('empty'));
     ok('longer clubs fly farther down the range', full.every((v, i) => !i || v <= full[i - 1] + 0.01), w);
     r.byId.bBall.click();
-    ok('the ball row opens the Balls shelf, and back returns to the bag', !r.byId.scrShop.hidden && r.byId.shopList.querySelectorAll('.citem').length === 10);
+    ok('the ball row opens the Balls shelf, and back returns to the bag', !r.byId.scrShop.hidden && r.byId.shopList.querySelectorAll('.citem').length === 11);
     r.byId.sBack.click(); ok('(back in the bag)', !r.byId.scrBag.hidden);
     // a club picture with the ink outline draws without errors
     let err = null; try { T.clubShot({ item: 'titleist-t100-irons', slot: '7I', build: {} }, 'back', 300, 3); } catch (e) { err = e.message; }
