@@ -380,7 +380,7 @@
       if (fx.launchDelta >= 0.8) out.push([1.5 + fx.launchDelta, 'Easier to get up']);
       if (fx.launchDelta <= -0.6 && fx.spinMul <= 0.96) out.push([1.5 - fx.launchDelta, 'Lower, boring flight']);
       if (fx.drawBias >= 0.03) out.push([1.8, 'Helps fight a slice']);
-      if (fx.spinMul >= 1.05) out.push([1.5 + (fx.spinMul - 1) * 10, 'Stops quicker on greens']);
+      if (fx.spinMul >= 1.05 && h.kind !== 'wood') out.push([1.5 + (fx.spinMul - 1) * 10, 'Stops quicker on greens']);   // a spinny driver is no perk
       if (fx.spinMul <= 0.94 && fx.launchDelta > -0.6) out.push([1.2, 'Less spin, more roll']);
       if (fx.curveMul >= 1.05) out.push([1.4, 'Easy to shape shots']);
       if ((fx.keeps && fx.keeps.sand >= 1.03) || (fx.lieFx && fx.lieFx.sand)) out.push([1.6, 'Good out of sand']);

@@ -580,6 +580,26 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-lock .rk-tt b { display: block; font: 800 15px var(--f-body); }
 .rk-lock .rk-tt small { font: 600 12px var(--f-body); color: var(--sub); }
 .rk-lock .btnrow { grid-column: 1 / -1; }
+/* career round: plain words. What a club does for you, the Good fit badge, your bag's yardage ladder on a club's page, Details */
+.rk-good { position: absolute; right: 6px; top: 6px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; font: 800 10px var(--f-body); letter-spacing: 0.04em; padding: 3px 7px; }
+.rk-perk { align-self: stretch; padding: 3px 3px 0; font: 800 12px/1.25 var(--f-body); color: var(--g1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-perks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.rk-perks span { background: var(--cr); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 9px; font: 800 12px var(--f-body); }
+.rk-goodnote { margin: -4px 0 14px; padding: 9px 12px; background: var(--gold); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 600 13px/1.4 var(--f-body); }
+.rk-goodnote b { display: block; font: 800 12px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; }
+.rk-yl { margin: 0 0 16px; padding: 10px 12px 12px; background: var(--cr); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; gap: 4px; }
+.rk-ylh { font: 800 12px var(--f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sub); margin-bottom: 2px; }
+.rk-yr { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 26px; padding: 1px 8px 1px 1px; border-radius: 9px; font: 700 13px var(--f-body); }
+.rk-yr .s { height: 22px; display: grid; place-items: center; background: var(--cr2); border: 2px solid var(--ink); border-radius: 7px; font: 800 11.5px var(--f-body); box-sizing: border-box; }
+.rk-yr .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-yr .n small { margin-left: 6px; font: 700 11px var(--f-body); color: var(--g1); }
+.rk-yr b { font: 800 14px var(--f-body); }
+.rk-yr.new { background: var(--gold); box-shadow: inset 0 0 0 2px var(--ink); }
+.rk-yr.new .s { background: var(--cr); }
+.rk-gap { margin: 0 0 0 46px; padding: 1px 0; font: 700 11px var(--f-body); color: var(--fit2); border-left: 2px dashed var(--fit2); padding-left: 8px; }
+.rk .chip.det { background: transparent; border-style: dashed; box-shadow: none; color: var(--sub); }
+.rk .chip.det.on { background: var(--cr2); border-style: solid; color: var(--ink); }
+.rk-ss small { font: 700 10.5px/1.1 var(--f-body); max-width: 46px; }
 
 /* ---------- main menu (round 14.1): the clubhouse window, flat and hand-drawn ----------
    One dark ink outline, flat fills, a light paper grain. The 18th green at dusk fills the window; you sit at the bar.
