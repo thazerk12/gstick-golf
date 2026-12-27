@@ -1,0 +1,248 @@
+// G$tick Golf: the career ("Road to the Stick Piece"). Pure logic, no drawing: the tour's stops in order, their fields, the
+// leaderboard, cuts, playoffs, prize money and shot bonuses, unlocks and the 2019 Masters replay. Runs in the browser
+// (window.Career) and in Node (require). Money is dollars. Data (the 2019 Masters cards, today's players, Taylor's local
+// players) is in career_data.js (tools/career_gen.py).
+(function (root) {
+  'use strict';
+  const D = root.CareerData || (typeof require === 'function' ? require('./career_data.js') : null);
+
+  /* ---------- seeded randomness ---------- */
+  function hashStr(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = (typeof seed === 'string' ? hashStr(seed) : seed) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------- the tour: one straight line (Taylor, Dec 27). Beat the target to open the next stop ----------
+     win: the winner's check in dollars (Taylor: a win pays a lot, so it's double the first plan). target: strokes over par per
+     round you must beat or match to open the next stop (a 4-round event: per round x 4, and you must make the cut). ld: the long
+     drive mark in yards. The Masters has no target: winning it beats the game. Real facts are for the event card. */
+  const STOPS = [
+    { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 400, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
+    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 500, target: 8, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
+    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 600, target: 8, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
+    { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 700, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
+    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 900, target: 7, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
+    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1000, target: 6, field: 30, trophy: 'santaluz', ld: 245 },
+    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1200, target: 6, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
+    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1500, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
+    { id: 'us-open', course: 'torrey-south', event: 'U.S. Open', level: 'major', rounds: 4, win: 3000, target: 5, field: 50, trophy: 'us-open', ld: 270, fact: 'Jon Rahm won here in 2021 at -6. Tiger won here in 2008 in a playoff.' },
+    { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1600, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
+    { id: 'aus-open', course: 'royal-melbourne-composite', event: 'Australian Open', level: 'tour', rounds: 1, win: 2000, target: 4, field: 40, trophy: 'aus-open', ld: 275, fact: 'Played here in 2025.' },
+    { id: 'players', course: 'sawgrass-stadium', event: 'THE PLAYERS', level: 'tour', rounds: 1, win: 3600, target: 4, field: 40, trophy: 'players', ld: 280, fact: 'Cameron Young won it in 2026 at -13. The real winner\u2019s check: $4.5 million.' },
+    { id: 'open', course: 'old-course', event: 'The Open', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'open', ld: 285, fact: 'Cameron Smith won here in 2022 at -20.' },
+    { id: 'pga', course: 'pebble-beach', event: 'PGA Championship', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'pga', ld: 285, fact: 'Pebble hosted it in 1977: Lanny Wadkins beat Gene Littler in the first sudden-death playoff in a major.' },
+    { id: 'cypress', course: 'cypress-point', event: 'Cypress Point Invitational', level: 'tour', rounds: 1, win: 2400, target: 3, field: 40, trophy: 'cypress', ld: 285, fact: 'A Crosby Pro-Am course until 1990.' },
+    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
+  ];
+  const LEVEL = { local: 'Local', dev: 'Pro debut', tour: 'Tour', major: 'Major', masters: 'Major' };
+
+  // share of the winner's check by finish (a win pays double the old plan, so the other places keep their old dollars)
+  const SHARE = (pos) => (pos === 1 ? 1 : pos === 2 ? 0.3 : pos === 3 ? 0.2 : pos === 4 ? 0.15 : pos === 5 ? 0.125 : pos <= 10 ? 0.075 : pos <= 20 ? 0.04 : 0.025);
+  // dollars for a shot, paid on the spot in tour rounds (not Quick Play)
+  const BONUS = { birdie: 10, eagle: 40, albatross: 100, hio: 250, chipin: 15, longPutt: 10, pure: 2, ld: 25, ctp: 25 };
+  const LONG_PUTT_FT = 30, CTP_FT = 10;
+  const MASTERS = 15;
+
+  /* ---------- the save ---------- */
+  function newCareer() { return { v: 1, open: 0, best: {}, wins: {}, played: {}, ev: null, jacket: false, beaten: false, mode: 'normal' }; }
+  function fix(c) { const d = newCareer(); c = Object.assign(d, c || {}); for (const k of ['best', 'wins', 'played']) c[k] = Object.assign({}, c[k]); return c; }
+  const stopIdx = (id) => STOPS.findIndex((s) => s.id === id);
+  // Quick Play (Taylor, Dec 27): the courses opened on the tour so far, in tour order
+  function quickCourses(c) { const out = []; for (let i = 0; i <= Math.min(c.open, STOPS.length - 1); i++) if (out.indexOf(STOPS[i].course) < 0) out.push(STOPS[i].course); return out; }
+  const isOpen = (c, i) => i <= c.open;
+  function trophyCount(c) { let n = 0; for (const k in c.wins) n += c.wins[k] ? 1 : 0; return n + (c.jacket ? 0 : 0); }
+
+  /* ---------- fields ----------
+     Each player has a strength z (higher is better). Normal fields (the default) are scaled to the game, so the target sits about
+     where the round 11 cut lines did: mean strokes over par per 18 = target + 1.5 - 1.8 z. Real fields play to their real scoring
+     average (2026 PGA Tour, ESPN), which few phone rounds will beat. Locals are juniors and amateurs either way. */
+  const FILL = ['Mason Pierce', 'Cole Whitaker', 'Brady Simms', 'Jack Porter', 'Eli Garner', 'Luke Brannon', 'Wyatt Cline', 'Owen Haskins', 'Carter Moss', 'Drew Kimbrough', 'Grant Ellison', 'Sam Tolliver', 'Reid Castle', 'Nate Hollis', 'Ben Archer', 'Tucker Lane', 'Hayden Shaw', 'Miles Bowen'];
+  const MUST = ['Scottie Scheffler', 'Rory McIlroy', 'Rickie Fowler', 'Justin Rose', 'Tiger Woods'];
+  const zFromAvg = (avg) => clamp((70.3 - avg) / 0.8, -1.5, 2.6);
+  function locals() {
+    const L = ((D && D.local) || []).map((p, i) => ({ name: p[0], z: p[1] != null ? (p[1] - 5.5) / 2 : 0.9 - i * 0.25, local: true }));
+    for (let i = 0; i < FILL.length; i++) L.push({ name: FILL[i], z: 0.8 - (i % 9) * 0.25 + (i >= 9 ? -0.1 : 0), local: true, fill: true });
+    return L;
+  }
+  function pickField(i, seed) {
+    const S = STOPS[i], r = rng('field:' + S.id + ':' + seed);
+    if (S.level === 'local') return locals().slice(0, S.field - 1).map((p) => Object.assign({}, p));
+    const P = (D ? D.pros : []).map((p) => ({ name: p[0], country: p[1], rank: p[2], avg: p[3], z: zFromAvg(p[3]) }));
+    let pool;
+    if (S.level === 'dev') pool = P.filter((p) => p.rank === 0 || p.rank > 25);
+    else pool = P.slice();
+    const must = S.level === 'dev' ? [] : P.filter((p) => MUST.indexOf(p.name) >= 0);
+    const rest = pool.filter((p) => must.indexOf(p) < 0);
+    for (let k = rest.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = rest[k]; rest[k] = rest[j]; rest[j] = t; }
+    return must.concat(rest).slice(0, S.field - 1);
+  }
+  // one round's hole scores for a simulated player: hole by hole around his round's mean (strokes over par for the holes)
+  function simRound(key, pars, mean) {
+    const r = rng(key), H = pars.length, mh = mean / H, sd = 0.6;
+    return pars.map((par) => clamp(Math.round(mh + gauss(r) * sd), par === 3 ? -1 : -2, 3) + par);
+  }
+  function roundMean(p, S, H, mode, rIdx, key) {
+    const r = rng('m:' + key), day = gauss(r) * 1.2 * Math.sqrt(H / 18);
+    if (p.local) return (mode === 'real' ? 4 - 2 * p.z : S.target + 1.5 - 1.8 * p.z) * H / 18 + day;
+    if (mode === 'real') return (p.avg - 72 + (S.level === 'major' ? 2.5 : S.level === 'tour' ? 0.8 : 0)) * H / 18 + day;   // majors play harder
+    return (S.target + 1.5 - 1.8 * p.z) * H / 18 + day;
+  }
+
+  /* ---------- an event ----------
+     ev = { stop, seed, mode, r (round being played, 0-based), you: [[hole scores] per round], pars: [per round's holes],
+            cut: null | strokes (after round 2 of 4), missed, phase: 'play' | 'playoff' | 'done', po: playoff state }
+     The field is rebuilt from the seed whenever it's needed, so the save only keeps your own cards. */
+  function startEvent(i, seed, mode) { return { stop: i, seed: String(seed), mode: mode === 'real' ? 'real' : 'normal', r: 0, you: [], pars: null, cut: null, missed: false, phase: 'play', po: null }; }
+  const fieldCache = {};
+  function field(ev) {
+    const key = ev.stop + '|' + ev.seed + '|' + ev.mode + '|' + (ev.pars ? ev.pars.join('') : '');
+    if (fieldCache[key]) return fieldCache[key];
+    const S = STOPS[ev.stop];
+    let out;
+    if (S.level === 'masters') {
+      const M = D.masters19;
+      out = M.field.map((f) => ({ name: f[0], country: f[1], am: !!f[2], real: f[3], cards: f.slice(4).filter((x) => x).map((s) => s.split('').map(Number)) }));
+      // Taylor (Dec 27): anyone we add who wasn't there in 2019 gets a random card (a real-scoring player at his 2026 average)
+      for (const name of MASTERS_EXTRAS) {
+        const p = (D.pros || []).find((q) => q[0] === name); if (!p || out.some((o) => o.name === name)) continue;
+        const pl = { name, country: p[1], avg: p[3], z: zFromAvg(p[3]) }, cards = [];
+        for (let k = 0; k < 4; k++) { const kk = 'x:' + name + ':' + ev.seed + ':' + k; cards.push(simRound(kk, M.par, roundMean(pl, S, 18, 'real', k, kk) - 0.6)); }
+        // an extra can't beat Tiger's real 275: extra strokes on his closing holes keep him behind the 2019 winner
+        const win = Math.min(...out.filter((o) => !o.extra && o.cards.length === 4).map((o) => o.cards.reduce((a, c) => a + sum(c), 0)));
+        let over = win + 1 - cards.reduce((a, c) => a + sum(c), 0);
+        for (let h = 17; over > 0 && h >= 0; h--) { const add = Math.min(over, 2); cards[3][h] += add; over -= add; }
+        if (sum(cards[0]) + sum(cards[1]) > M.cut) cards.length = 2;
+        out.push(Object.assign(pl, { extra: true, cards }));
+      }
+    } else {
+      const pars = ev.pars || [];
+      out = pickField(ev.stop, ev.seed).map((p) => {
+        const cards = [];
+        for (let k = 0; k < S.rounds; k++) { const kk = 'h:' + S.id + ':' + ev.seed + ':' + ev.mode + ':' + p.name + ':' + k; cards.push(simRound(kk, pars, roundMean(p, S, pars.length, ev.mode, k, kk))); }
+        return Object.assign(p, { cards });
+      });
+      if (S.rounds === 4) {   // the field's cut after 36 holes: the top 60% and ties
+        const t36 = out.map((p) => sum(p.cards[0]) + sum(p.cards[1])).sort((a, b) => a - b);
+        const line = t36[Math.min(t36.length - 1, Math.ceil(t36.length * 0.6) - 1)];
+        for (const p of out) if (sum(p.cards[0]) + sum(p.cards[1]) > line) p.cards.length = 2;
+        out.cutLine = line;
+      }
+    }
+    fieldCache[key] = out;
+    return out;
+  }
+  const MASTERS_EXTRAS = ['Scottie Scheffler'];
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const parsOf = (ev, k) => (STOPS[ev.stop].level === 'masters' ? D.masters19.par : ev.pars);
+  // the 36-hole cut in strokes (4-round events): the Masters' real 147, else the field's line
+  function cutLine(ev) { const S = STOPS[ev.stop]; if (S.rounds !== 4) return null; return S.level === 'masters' ? D.masters19.cut : field(ev).cutLine; }
+
+  // the leaderboard with you on round rIdx (0-based) through `thru` holes of it (your scores so far this round: cur)
+  function board(ev, cur, rIdx, thru) {
+    const pars = parsOf(ev), parT = sum(pars), F = field(ev), S = STOPS[ev.stop];
+    const rows = F.map((p) => {
+      let strokes = 0, par = 0, today = null, done = 0, mc = false;
+      for (let k = 0; k <= rIdx; k++) {
+        const c = p.cards[k];
+        if (!c) { mc = true; break; }
+        const n = k < rIdx ? c.length : thru;
+        for (let h = 0; h < n; h++) { strokes += c[h]; par += pars[h]; }
+        if (k === rIdx) { today = sum(c.slice(0, n)) - sum(pars.slice(0, n)); done = n; }
+      }
+      if (mc) { strokes = sum(p.cards[0]) + sum(p.cards[1]); par = 2 * parT; }
+      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra };
+    });
+    let ys = 0, yp = 0;
+    for (let k = 0; k < rIdx; k++) { const c = ev.you[k] || []; ys += sum(c); yp += sum(pars.slice(0, c.length)); }
+    const cc = (cur || []).slice(0, thru); ys += sum(cc); yp += sum(pars.slice(0, cc.length));
+    rows.push({ name: 'You', you: true, rel: ys - yp, strokes: ys, today: sum(cc) - sum(pars.slice(0, cc.length)), thru: ev.missed ? 'CUT' : cc.length, mc: !!ev.missed });
+    rows.sort((a, b) => (a.mc - b.mc) || (a.rel - b.rel) || (a.you ? -1 : b.you ? 1 : 0) || a.name.localeCompare(b.name));
+    let pos = 0, last = null;
+    rows.forEach((r, i) => { if (r.mc) { r.pos = 'CUT'; return; } if (r.rel !== last) { pos = i + 1; last = r.rel; } r.pos = pos; });
+    for (const r of rows) if (!r.mc) r.tie = rows.filter((q) => !q.mc && q.pos === r.pos).length > 1;
+    return rows;
+  }
+  const posStr = (r) => (r.pos === 'CUT' ? 'CUT' : (r.tie ? 'T' : '') + r.pos);
+  const relStr = (v) => (v === 0 ? 'E' : v > 0 ? '+' + v : String(v));
+
+  // after you finish a round: what happens next. Returns { next: 'round' | 'cut' | 'playoff' | 'done', ... }
+  function endRound(ev, scores) {
+    const S = STOPS[ev.stop];
+    ev.you[ev.r] = scores.slice();
+    if (S.rounds === 4 && ev.r === 1) {
+      const t36 = sum(ev.you[0]) + sum(ev.you[1]), line = cutLine(ev);
+      ev.cut = line;
+      if (t36 > line) { ev.missed = true; ev.phase = 'done'; return { next: 'cut', line }; }
+    }
+    if (ev.r < S.rounds - 1) { ev.r++; return { next: 'round' }; }
+    const B = board(ev, ev.you[ev.r], ev.r, ev.you[ev.r].length), me = B.find((r) => r.you);
+    const tied = B.filter((r) => !r.mc && !r.you && r.rel === me.rel);
+    if (me.pos === 1 && tied.length) {
+      ev.phase = 'playoff';
+      ev.po = { holes: S.level === 'masters' ? [17, 9] : [pars(ev).length - 1, 0], k: 0, left: tied.map((r) => r.name), out: [], log: [] };
+      return { next: 'playoff', with: ev.po.left.slice() };
+    }
+    ev.phase = 'done';
+    return { next: 'done' };
+  }
+  const pars = (ev) => parsOf(ev);
+  // one playoff hole: you made `mine` on hole po.holes[k % 2]; the others play it from their skill. Returns { done, won, scores }
+  function playoffHole(ev, mine) {
+    const po = ev.po, S = STOPS[ev.stop], hi = po.holes[po.k % po.holes.length], par = pars(ev)[hi];
+    const F = field(ev), sc = {};
+    for (const n of po.left) {
+      const p = F.find((q) => q.name === n), z = p.z != null ? p.z : 1.6;
+      sc[n] = simRound('po:' + ev.seed + ':' + n + ':' + po.k, [par], (S.level === 'masters' ? -0.25 : ev.mode === 'real' ? (p.avg ? (p.avg - 72) / 18 : -0.1) : -0.1 * z))[0];
+    }
+    const best = Math.min(mine, ...Object.values(sc));
+    po.log.push({ hole: hi + 1, you: mine, others: sc });
+    po.left = po.left.filter((n) => sc[n] === best);
+    po.k++;
+    if (mine > best) { ev.phase = 'done'; po.won = false; po.winner = po.left[0]; return { done: true, won: false, scores: sc, best }; }
+    if (!po.left.length) { ev.phase = 'done'; po.won = true; return { done: true, won: true, scores: sc, best }; }
+    return { done: false, scores: sc, best, hole: po.holes[po.k % po.holes.length] + 1 };
+  }
+
+  // the final result of a finished event: your position, the money, whether the next stop opens
+  function result(ev) {
+    const S = STOPS[ev.stop], last = ev.you.length - 1, B = board(ev, ev.you[last], last, ev.you[last].length), me = B.find((r) => r.you);
+    let pos = me.mc ? null : me.pos, tie = me.mc ? 0 : B.filter((r) => !r.mc && r.pos === me.pos).length;
+    if (ev.po) { if (ev.po.won) { pos = 1; tie = 1; } else { pos = 2; tie = 1; } }
+    const holes = ev.you.reduce((a, c) => a + c.length, 0), rounds = ev.you.length;
+    const total = ev.you.reduce((a, c) => a + sum(c), 0), par = ev.you.reduce((a, c) => a + sum(pars(ev).slice(0, c.length)), 0);
+    const rel = total - par;
+    const tgt = S.target == null ? null : S.target * S.rounds;
+    const passed = S.level === 'masters' ? pos === 1 : (!ev.missed && rel <= tgt && rounds === S.rounds && holes === rounds * pars(ev).length);
+    let money = 0;
+    if (pos && (passed || pos <= 20 || S.level === 'masters')) { let sh = 0; for (let k = pos; k < pos + tie; k++) sh += SHARE(k); money = Math.round(S.win * sh / tie); }
+    return { pos, tie, rel, total, passed, money, board: B, target: tgt, won: pos === 1 && tie === 1 };
+  }
+  // apply a result to the career: best finish, wins, the next stop, the jacket. Replays pay half unless you beat your best finish
+  function record(c, ev, res) {
+    const S = STOPS[ev.stop], prev = c.best[S.id], first = !c.played[S.id];
+    c.played[S.id] = (c.played[S.id] || 0) + 1;
+    const better = !prev || (res.pos && (!prev.pos || res.pos < prev.pos));
+    const pay = first || better ? res.money : Math.round(res.money * 0.5);
+    if (!prev || res.rel < prev.rel || better) c.best[S.id] = { rel: prev ? Math.min(prev.rel, res.rel) : res.rel, pos: res.pos && (!prev || !prev.pos || res.pos < prev.pos) ? res.pos : prev && prev.pos };
+    if (res.won) c.wins[S.id] = (c.wins[S.id] || 0) + 1;
+    let opened = null;
+    if (res.passed && ev.stop === c.open && c.open < STOPS.length - 1) { c.open++; opened = c.open; }
+    let jacket = false;
+    if (S.level === 'masters' && res.won) { jacket = !c.jacket; c.jacket = true; c.beaten = true; }
+    c.ev = null;
+    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1 };
+  }
+
+  // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
+  function marks(parsArr, lens) {
+    let ld = -1, ctp = -1, best = -1;
+    for (let i = 0; i < parsArr.length; i++) if (parsArr[i] >= 4) { const v = (parsArr[i] === 5 ? 1e4 : 0) + (lens ? lens[i] : i); if (v > best) { best = v; ld = i; } }
+    const p3 = []; for (let i = 0; i < parsArr.length; i++) if (parsArr[i] === 3) p3.push(i);
+    if (p3.length) ctp = p3[Math.floor(p3.length / 2)];
+    return { ld, ctp };
+  }
+
+  const api = { STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+    pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
+})(typeof window !== 'undefined' ? window : globalThis);

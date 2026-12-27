@@ -1,0 +1,2011 @@
+[
+ {
+  "name": "Tiger Woods",
+  "country": "USA",
+  "amateur": false,
+  "position": "1",
+  "rounds": [
+   70,
+   68,
+   67,
+   70
+  ],
+  "total": 275,
+  "to_par": -13,
+  "to_par_display": "-13",
+  "made_cut": true,
+  "espn_id": 462,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=462",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters",
+   "https://cbssports.com/golf/leaderboard/pga-tour/18271946/the-masters",
+   "https://www.pgatour.com/news/2019/04/11/tiger-woods-masters-update-first-round.html",
+   "https://www.pgatour.com/news/2019/04/12/tiger-woods-masters-update-second-round.html",
+   "https://www.pgatour.com/news/2019/04/13/tiger-woods-masters-update-third-round.html",
+   "https://www.pgatour.com/news/2019/04/14/tiger-woods-masters-update-fourth-round.html"
+  ]
+ },
+ {
+  "name": "Dustin Johnson",
+  "country": "USA",
+  "amateur": false,
+  "position": "T2",
+  "rounds": [
+   68,
+   70,
+   70,
+   68
+  ],
+  "total": 276,
+  "to_par": -12,
+  "to_par_display": "-12",
+  "made_cut": true,
+  "espn_id": 3448,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3448",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Brooks Koepka",
+  "country": "USA",
+  "amateur": false,
+  "position": "T2",
+  "rounds": [
+   66,
+   71,
+   69,
+   70
+  ],
+  "total": 276,
+  "to_par": -12,
+  "to_par_display": "-12",
+  "made_cut": true,
+  "espn_id": 6798,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=6798",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Xander Schauffele",
+  "country": "USA",
+  "amateur": false,
+  "position": "T2",
+  "rounds": [
+   73,
+   65,
+   70,
+   68
+  ],
+  "total": 276,
+  "to_par": -12,
+  "to_par_display": "-12",
+  "made_cut": true,
+  "espn_id": 10140,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10140",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Jason Day",
+  "country": "AUS",
+  "amateur": false,
+  "position": "T5",
+  "rounds": [
+   70,
+   67,
+   73,
+   67
+  ],
+  "total": 277,
+  "to_par": -11,
+  "to_par_display": "-11",
+  "made_cut": true,
+  "espn_id": 1680,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1680",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Tony Finau",
+  "country": "USA",
+  "amateur": false,
+  "position": "T5",
+  "rounds": [
+   71,
+   70,
+   64,
+   72
+  ],
+  "total": 277,
+  "to_par": -11,
+  "to_par_display": "-11",
+  "made_cut": true,
+  "espn_id": 2230,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=2230",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Francesco Molinari",
+  "country": "ITA",
+  "amateur": false,
+  "position": "T5",
+  "rounds": [
+   70,
+   67,
+   66,
+   74
+  ],
+  "total": 277,
+  "to_par": -11,
+  "to_par_display": "-11",
+  "made_cut": true,
+  "espn_id": 1483,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1483",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Webb Simpson",
+  "country": "USA",
+  "amateur": false,
+  "position": "T5",
+  "rounds": [
+   72,
+   71,
+   64,
+   70
+  ],
+  "total": 277,
+  "to_par": -11,
+  "to_par_display": "-11",
+  "made_cut": true,
+  "espn_id": 1614,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1614",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Patrick Cantlay",
+  "country": "USA",
+  "amateur": false,
+  "position": "T9",
+  "rounds": [
+   73,
+   73,
+   64,
+   68
+  ],
+  "total": 278,
+  "to_par": -10,
+  "to_par_display": "-10",
+  "made_cut": true,
+  "espn_id": 6007,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=6007",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Rickie Fowler",
+  "country": "USA",
+  "amateur": false,
+  "position": "T9",
+  "rounds": [
+   70,
+   71,
+   68,
+   69
+  ],
+  "total": 278,
+  "to_par": -10,
+  "to_par_display": "-10",
+  "made_cut": true,
+  "espn_id": 3702,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3702",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Jon Rahm",
+  "country": "ESP",
+  "amateur": false,
+  "position": "T9",
+  "rounds": [
+   69,
+   70,
+   71,
+   68
+  ],
+  "total": 278,
+  "to_par": -10,
+  "to_par_display": "-10",
+  "made_cut": true,
+  "espn_id": 9780,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9780",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Justin Harding",
+  "country": "RSA",
+  "amateur": false,
+  "position": "T12",
+  "rounds": [
+   69,
+   69,
+   70,
+   72
+  ],
+  "total": 280,
+  "to_par": -8,
+  "to_par_display": "-8",
+  "made_cut": true,
+  "espn_id": 5825,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5825",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Matt Kuchar",
+  "country": "USA",
+  "amateur": false,
+  "position": "T12",
+  "rounds": [
+   71,
+   69,
+   68,
+   72
+  ],
+  "total": 280,
+  "to_par": -8,
+  "to_par_display": "-8",
+  "made_cut": true,
+  "espn_id": 257,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=257",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Ian Poulter",
+  "country": "ENG",
+  "amateur": false,
+  "position": "T12",
+  "rounds": [
+   68,
+   71,
+   68,
+   73
+  ],
+  "total": 280,
+  "to_par": -8,
+  "to_par_display": "-8",
+  "made_cut": true,
+  "espn_id": 619,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=619",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Justin Thomas",
+  "country": "USA",
+  "amateur": false,
+  "position": "T12",
+  "rounds": [
+   73,
+   68,
+   69,
+   70
+  ],
+  "total": 280,
+  "to_par": -8,
+  "to_par_display": "-8",
+  "made_cut": true,
+  "espn_id": 4848,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4848",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Bubba Watson",
+  "country": "USA",
+  "amateur": false,
+  "position": "T12",
+  "rounds": [
+   72,
+   72,
+   67,
+   69
+  ],
+  "total": 280,
+  "to_par": -8,
+  "to_par_display": "-8",
+  "made_cut": true,
+  "espn_id": 780,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=780",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Aaron Wise",
+  "country": "USA",
+  "amateur": false,
+  "position": "17",
+  "rounds": [
+   75,
+   71,
+   68,
+   67
+  ],
+  "total": 281,
+  "to_par": -7,
+  "to_par_display": "-7",
+  "made_cut": true,
+  "espn_id": 10577,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10577",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Patton Kizzire",
+  "country": "USA",
+  "amateur": false,
+  "position": "T18",
+  "rounds": [
+   70,
+   70,
+   73,
+   69
+  ],
+  "total": 282,
+  "to_par": -6,
+  "to_par_display": "-6",
+  "made_cut": true,
+  "espn_id": 3980,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3980",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Phil Mickelson",
+  "country": "USA",
+  "amateur": false,
+  "position": "T18",
+  "rounds": [
+   67,
+   73,
+   70,
+   72
+  ],
+  "total": 282,
+  "to_par": -6,
+  "to_par_display": "-6",
+  "made_cut": true,
+  "espn_id": 308,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=308",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Adam Scott",
+  "country": "AUS",
+  "amateur": false,
+  "position": "T18",
+  "rounds": [
+   69,
+   68,
+   72,
+   73
+  ],
+  "total": 282,
+  "to_par": -6,
+  "to_par_display": "-6",
+  "made_cut": true,
+  "espn_id": 388,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=388",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Lucas Bjerregaard",
+  "country": "DEN",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   70,
+   72,
+   69,
+   72
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 9575,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9575",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Matt Fitzpatrick",
+  "country": "ENG",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   78,
+   67,
+   68,
+   70
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 9037,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9037",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Si Woo Kim",
+  "country": "KOR",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   72,
+   72,
+   70,
+   69
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 7081,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=7081",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Kevin Kisner",
+  "country": "USA",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   69,
+   73,
+   72,
+   69
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 2552,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=2552",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Rory McIlroy",
+  "country": "NIR",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   73,
+   71,
+   71,
+   68
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 3470,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3470",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Thorbjørn Olesen",
+  "country": "DEN",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   71,
+   71,
+   68,
+   73
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 5140,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5140",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Jordan Spieth",
+  "country": "USA",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   75,
+   68,
+   69,
+   71
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 5467,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5467",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html",
+   "https://old.statmuse.com/pga/ask/who-won-the-2019-masters"
+  ]
+ },
+ {
+  "name": "Kyle Stanley",
+  "country": "USA",
+  "amateur": false,
+  "position": "T21",
+  "rounds": [
+   72,
+   72,
+   70,
+   69
+  ],
+  "total": 283,
+  "to_par": -5,
+  "to_par_display": "-5",
+  "made_cut": true,
+  "espn_id": 1778,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1778",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Bryson DeChambeau",
+  "country": "USA",
+  "amateur": false,
+  "position": "T29",
+  "rounds": [
+   66,
+   75,
+   73,
+   70
+  ],
+  "total": 284,
+  "to_par": -4,
+  "to_par_display": "-4",
+  "made_cut": true,
+  "espn_id": 10046,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10046",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Charley Hoffman",
+  "country": "USA",
+  "amateur": false,
+  "position": "T29",
+  "rounds": [
+   71,
+   71,
+   72,
+   70
+  ],
+  "total": 284,
+  "to_par": -4,
+  "to_par_display": "-4",
+  "made_cut": true,
+  "espn_id": 205,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=205",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Louis Oosthuizen",
+  "country": "RSA",
+  "amateur": false,
+  "position": "T29",
+  "rounds": [
+   71,
+   66,
+   71,
+   76
+  ],
+  "total": 284,
+  "to_par": -4,
+  "to_par_display": "-4",
+  "made_cut": true,
+  "espn_id": 1293,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1293",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Viktor Hovland",
+  "country": "NOR",
+  "amateur": true,
+  "position": "T32",
+  "rounds": [
+   72,
+   71,
+   71,
+   71
+  ],
+  "total": 285,
+  "to_par": -3,
+  "to_par_display": "-3",
+  "made_cut": true,
+  "espn_id": 4364873,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4364873",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Charles Howell III",
+  "country": "USA",
+  "amateur": false,
+  "position": "T32",
+  "rounds": [
+   73,
+   67,
+   76,
+   69
+  ],
+  "total": 285,
+  "to_par": -3,
+  "to_par_display": "-3",
+  "made_cut": true,
+  "espn_id": 208,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=208",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Hideki Matsuyama",
+  "country": "JPN",
+  "amateur": false,
+  "position": "T32",
+  "rounds": [
+   75,
+   70,
+   68,
+   72
+  ],
+  "total": 285,
+  "to_par": -3,
+  "to_par_display": "-3",
+  "made_cut": true,
+  "espn_id": 5860,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5860",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Gary Woodland",
+  "country": "USA",
+  "amateur": false,
+  "position": "T32",
+  "rounds": [
+   70,
+   71,
+   74,
+   70
+  ],
+  "total": 285,
+  "to_par": -3,
+  "to_par_display": "-3",
+  "made_cut": true,
+  "espn_id": 3550,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3550",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Rafa Cabrera Bello",
+  "country": "ESP",
+  "amateur": false,
+  "position": "T36",
+  "rounds": [
+   73,
+   70,
+   75,
+   68
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 4321,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4321",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Tommy Fleetwood",
+  "country": "ENG",
+  "amateur": false,
+  "position": "T36",
+  "rounds": [
+   71,
+   71,
+   70,
+   74
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 5539,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5539",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Alvaro Ortiz",
+  "country": "MEX",
+  "amateur": true,
+  "position": "T36",
+  "rounds": [
+   73,
+   71,
+   73,
+   69
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 10481,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10481",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Patrick Reed",
+  "country": "USA",
+  "amateur": false,
+  "position": "T36",
+  "rounds": [
+   73,
+   70,
+   74,
+   69
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 5579,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5579",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Henrik Stenson",
+  "country": "SWE",
+  "amateur": false,
+  "position": "T36",
+  "rounds": [
+   74,
+   72,
+   67,
+   73
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 576,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=576",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Kevin Tway",
+  "country": "USA",
+  "amateur": false,
+  "position": "T36",
+  "rounds": [
+   72,
+   71,
+   70,
+   73
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 3793,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3793",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Jimmy Walker",
+  "country": "USA",
+  "amateur": false,
+  "position": "T36",
+  "rounds": [
+   72,
+   72,
+   72,
+   70
+  ],
+  "total": 286,
+  "to_par": -2,
+  "to_par_display": "-2",
+  "made_cut": true,
+  "espn_id": 446,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=446",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Keegan Bradley",
+  "country": "USA",
+  "amateur": false,
+  "position": "T43",
+  "rounds": [
+   76,
+   68,
+   71,
+   72
+  ],
+  "total": 287,
+  "to_par": -1,
+  "to_par_display": "-1",
+  "made_cut": true,
+  "espn_id": 4513,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4513",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Haotong Li",
+  "country": "CHN",
+  "amateur": false,
+  "position": "T43",
+  "rounds": [
+   72,
+   74,
+   73,
+   68
+  ],
+  "total": 287,
+  "to_par": -1,
+  "to_par_display": "-1",
+  "made_cut": true,
+  "espn_id": 9221,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9221",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Keith Mitchell",
+  "country": "USA",
+  "amateur": false,
+  "position": "T43",
+  "rounds": [
+   72,
+   74,
+   72,
+   69
+  ],
+  "total": 287,
+  "to_par": -1,
+  "to_par_display": "-1",
+  "made_cut": true,
+  "espn_id": 8906,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=8906",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Corey Conners",
+  "country": "CAN",
+  "amateur": false,
+  "position": "T46",
+  "rounds": [
+   70,
+   71,
+   71,
+   76
+  ],
+  "total": 288,
+  "to_par": 0,
+  "to_par_display": "E",
+  "made_cut": true,
+  "espn_id": 9126,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9126",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Andrew Landry",
+  "country": "USA",
+  "amateur": false,
+  "position": "T46",
+  "rounds": [
+   72,
+   73,
+   73,
+   70
+  ],
+  "total": 288,
+  "to_par": 0,
+  "to_par_display": "E",
+  "made_cut": true,
+  "espn_id": 4682,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4682",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Kevin Na",
+  "country": "USA",
+  "amateur": false,
+  "position": "T46",
+  "rounds": [
+   71,
+   73,
+   73,
+   71
+  ],
+  "total": 288,
+  "to_par": 0,
+  "to_par_display": "E",
+  "made_cut": true,
+  "espn_id": 318,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=318",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Kiradech Aphibarnrat",
+  "country": "THA",
+  "amateur": false,
+  "position": "T49",
+  "rounds": [
+   69,
+   72,
+   75,
+   73
+  ],
+  "total": 289,
+  "to_par": 1,
+  "to_par_display": "+1",
+  "made_cut": true,
+  "espn_id": 5771,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5771",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Marc Leishman",
+  "country": "AUS",
+  "amateur": false,
+  "position": "T49",
+  "rounds": [
+   72,
+   72,
+   70,
+   75
+  ],
+  "total": 289,
+  "to_par": 1,
+  "to_par_display": "+1",
+  "made_cut": true,
+  "espn_id": 3351,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3351",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Trevor Immelman",
+  "country": "RSA",
+  "amateur": false,
+  "position": "T51",
+  "rounds": [
+   74,
+   72,
+   75,
+   69
+  ],
+  "total": 290,
+  "to_par": 2,
+  "to_par_display": "+2",
+  "made_cut": true,
+  "espn_id": 215,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=215",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Martin Kaymer",
+  "country": "GER",
+  "amateur": false,
+  "position": "T51",
+  "rounds": [
+   73,
+   74,
+   72,
+   71
+  ],
+  "total": 290,
+  "to_par": 2,
+  "to_par_display": "+2",
+  "made_cut": true,
+  "espn_id": 3670,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3670",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Eddie Pepperell",
+  "country": "ENG",
+  "amateur": false,
+  "position": "T51",
+  "rounds": [
+   74,
+   73,
+   72,
+   71
+  ],
+  "total": 290,
+  "to_par": 2,
+  "to_par_display": "+2",
+  "made_cut": true,
+  "espn_id": 6629,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=6629",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Cameron Smith",
+  "country": "AUS",
+  "amateur": false,
+  "position": "T51",
+  "rounds": [
+   70,
+   74,
+   69,
+   77
+  ],
+  "total": 290,
+  "to_par": 2,
+  "to_par_display": "+2",
+  "made_cut": true,
+  "espn_id": 9131,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9131",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Devon Bling",
+  "country": "USA",
+  "amateur": true,
+  "position": "55",
+  "rounds": [
+   74,
+   73,
+   71,
+   73
+  ],
+  "total": 291,
+  "to_par": 3,
+  "to_par_display": "+3",
+  "made_cut": true,
+  "espn_id": 4420723,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4420723",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Tyrrell Hatton",
+  "country": "ENG",
+  "amateur": false,
+  "position": "T56",
+  "rounds": [
+   73,
+   73,
+   72,
+   74
+  ],
+  "total": 292,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": true,
+  "espn_id": 5553,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5553",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Billy Horschel",
+  "country": "USA",
+  "amateur": false,
+  "position": "T56",
+  "rounds": [
+   72,
+   75,
+   74,
+   71
+  ],
+  "total": 292,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": true,
+  "espn_id": 1651,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1651",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Branden Grace",
+  "country": "RSA",
+  "amateur": false,
+  "position": "T58",
+  "rounds": [
+   72,
+   75,
+   72,
+   74
+  ],
+  "total": 293,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": true,
+  "espn_id": 4383,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4383",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Zach Johnson",
+  "country": "USA",
+  "amateur": false,
+  "position": "T58",
+  "rounds": [
+   74,
+   73,
+   73,
+   73
+  ],
+  "total": 293,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": true,
+  "espn_id": 686,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=686",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Takumi Kanaya",
+  "country": "JPN",
+  "amateur": true,
+  "position": "T58",
+  "rounds": [
+   73,
+   74,
+   68,
+   78
+  ],
+  "total": 293,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": true,
+  "espn_id": 4410612,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4410612",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Satoshi Kodaira",
+  "country": "JPN",
+  "amateur": false,
+  "position": "61",
+  "rounds": [
+   75,
+   70,
+   73,
+   76
+  ],
+  "total": 294,
+  "to_par": 6,
+  "to_par_display": "+6",
+  "made_cut": true,
+  "espn_id": 9076,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=9076",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Emiliano Grillo",
+  "country": "ARG",
+  "amateur": false,
+  "position": "T62",
+  "rounds": [
+   72,
+   75,
+   73,
+   76
+  ],
+  "total": 296,
+  "to_par": 8,
+  "to_par_display": "+8",
+  "made_cut": true,
+  "espn_id": 5882,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5882",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "J.B. Holmes",
+  "country": "USA",
+  "amateur": false,
+  "position": "T62",
+  "rounds": [
+   70,
+   72,
+   74,
+   80
+  ],
+  "total": 296,
+  "to_par": 8,
+  "to_par_display": "+8",
+  "made_cut": true,
+  "espn_id": 1067,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1067",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Bernhard Langer",
+  "country": "GER",
+  "amateur": false,
+  "position": "T62",
+  "rounds": [
+   71,
+   72,
+   75,
+   78
+  ],
+  "total": 296,
+  "to_par": 8,
+  "to_par_display": "+8",
+  "made_cut": true,
+  "espn_id": 261,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=261",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Alex Noren",
+  "country": "SWE",
+  "amateur": false,
+  "position": "T62",
+  "rounds": [
+   75,
+   72,
+   75,
+   74
+  ],
+  "total": 296,
+  "to_par": 8,
+  "to_par_display": "+8",
+  "made_cut": true,
+  "espn_id": 3832,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=3832",
+   "https://www.golfcompendium.com/2019/04/2019-masters-tournament.html"
+  ]
+ },
+ {
+  "name": "Stewart Cink",
+  "country": "USA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   76,
+   72,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 78,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=78"
+  ]
+ },
+ {
+  "name": "Sergio Garcia",
+  "country": "ESP",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   73,
+   75,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 158,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=158"
+  ]
+ },
+ {
+  "name": "Sandy Lyle",
+  "country": "SCO",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   73,
+   75,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 281,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=281"
+  ]
+ },
+ {
+  "name": "Kevin O'Connell",
+  "country": "USA",
+  "amateur": true,
+  "position": "MC",
+  "rounds": [
+   77,
+   71,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 5662,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=5662"
+  ]
+ },
+ {
+  "name": "Justin Rose",
+  "country": "ENG",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   75,
+   73,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 569,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=569"
+  ]
+ },
+ {
+  "name": "Mike Weir",
+  "country": "CAN",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   72,
+   76,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 453,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=453"
+  ]
+ },
+ {
+  "name": "Danny Willett",
+  "country": "ENG",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   75,
+   73,
+   null,
+   null
+  ],
+  "total": 148,
+  "to_par": 4,
+  "to_par_display": "+4",
+  "made_cut": false,
+  "espn_id": 4304,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4304"
+  ]
+ },
+ {
+  "name": "Fred Couples",
+  "country": "USA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   78,
+   71,
+   null,
+   null
+  ],
+  "total": 149,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": false,
+  "espn_id": 91,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=91"
+  ]
+ },
+ {
+  "name": "Adam Long",
+  "country": "USA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   75,
+   74,
+   null,
+   null
+  ],
+  "total": 149,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": false,
+  "espn_id": 6015,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=6015"
+  ]
+ },
+ {
+  "name": "Charl Schwartzel",
+  "country": "RSA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   77,
+   72,
+   null,
+   null
+  ],
+  "total": 149,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": false,
+  "espn_id": 1097,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1097"
+  ]
+ },
+ {
+  "name": "Brandt Snedeker",
+  "country": "USA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   75,
+   74,
+   null,
+   null
+  ],
+  "total": 149,
+  "to_par": 5,
+  "to_par_display": "+5",
+  "made_cut": false,
+  "espn_id": 1222,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=1222"
+  ]
+ },
+ {
+  "name": "Shugo Imahira",
+  "country": "JPN",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   76,
+   74,
+   null,
+   null
+  ],
+  "total": 150,
+  "to_par": 6,
+  "to_par_display": "+6",
+  "made_cut": false,
+  "espn_id": 10630,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10630"
+  ]
+ },
+ {
+  "name": "Shane Lowry",
+  "country": "IRL",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   78,
+   73,
+   null,
+   null
+  ],
+  "total": 151,
+  "to_par": 7,
+  "to_par_display": "+7",
+  "made_cut": false,
+  "espn_id": 4587,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=4587"
+  ]
+ },
+ {
+  "name": "Larry Mize",
+  "country": "USA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   77,
+   74,
+   null,
+   null
+  ],
+  "total": 151,
+  "to_par": 7,
+  "to_par_display": "+7",
+  "made_cut": false,
+  "espn_id": 310,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=310"
+  ]
+ },
+ {
+  "name": "Jovan Rebula",
+  "country": "RSA",
+  "amateur": true,
+  "position": "MC",
+  "rounds": [
+   73,
+   79,
+   null,
+   null
+  ],
+  "total": 152,
+  "to_par": 8,
+  "to_par_display": "+8",
+  "made_cut": false,
+  "espn_id": 10944,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10944"
+  ]
+ },
+ {
+  "name": "Matt Wallace",
+  "country": "ENG",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   75,
+   77,
+   null,
+   null
+  ],
+  "total": 152,
+  "to_par": 8,
+  "to_par_display": "+8",
+  "made_cut": false,
+  "espn_id": 10548,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=10548"
+  ]
+ },
+ {
+  "name": "Paul Casey",
+  "country": "ENG",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   81,
+   73,
+   null,
+   null
+  ],
+  "total": 154,
+  "to_par": 10,
+  "to_par_display": "+10",
+  "made_cut": false,
+  "espn_id": 72,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=72"
+  ]
+ },
+ {
+  "name": "Michael Kim",
+  "country": "USA",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   76,
+   78,
+   null,
+   null
+  ],
+  "total": 154,
+  "to_par": 10,
+  "to_par_display": "+10",
+  "made_cut": false,
+  "espn_id": 8974,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=8974"
+  ]
+ },
+ {
+  "name": "Vijay Singh",
+  "country": "FIJ",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   80,
+   76,
+   null,
+   null
+  ],
+  "total": 156,
+  "to_par": 12,
+  "to_par_display": "+12",
+  "made_cut": false,
+  "espn_id": 392,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=392"
+  ]
+ },
+ {
+  "name": "Ian Woosnam",
+  "country": "WAL",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   80,
+   76,
+   null,
+   null
+  ],
+  "total": 156,
+  "to_par": 12,
+  "to_par_display": "+12",
+  "made_cut": false,
+  "espn_id": 463,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=463"
+  ]
+ },
+ {
+  "name": "Ángel Cabrera",
+  "country": "ARG",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   82,
+   75,
+   null,
+   null
+  ],
+  "total": 157,
+  "to_par": 13,
+  "to_par_display": "+13",
+  "made_cut": false,
+  "espn_id": 65,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=65"
+  ]
+ },
+ {
+  "name": "José María Olazábal",
+  "country": "ESP",
+  "amateur": false,
+  "position": "MC",
+  "rounds": [
+   78,
+   79,
+   null,
+   null
+  ],
+  "total": 157,
+  "to_par": 13,
+  "to_par_display": "+13",
+  "made_cut": false,
+  "espn_id": 329,
+  "sources": [
+   "https://en.wikipedia.org/wiki/2019_Masters_Tournament",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga&event=401056527",
+   "https://site.web.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard/401056527/playersummary?player=329"
+  ]
+ }
+]

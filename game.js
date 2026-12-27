@@ -41,6 +41,12 @@
   }
   // round 15: the U.S. Kids set is everyone's start; a save still on the House set moves to it once (clubs you bought stay)
   { const m15 = B.migrate15(save); if (m15) { if (!migrateNote) migrateNote = m15; persist(); } }
+  // career round: money is dollars. Coins become dollars once at the old rate (3 coins = $1); the career (tour, money, trophies)
+  // lives in save.career (career.js). The old tour's results (save.events) stay in the save
+  const CAR = window.Career;
+  if (!save.usd) { save.coins = Math.round((save.coins || 0) / 3); if (migrateNote && migrateNote.refund) migrateNote.refund = Math.round(migrateNote.refund / 3); save.usd = true; persist(); }
+  save.career = CAR.fix(save.career);
+  const fmtN = (v) => Math.round(v).toLocaleString('en-US'), money = (v) => (v < 0 ? '-$' : '$') + fmtN(Math.abs(v));
   // round 14: the bag the engine plays. A round keeps the clubs it started with (save.round.eq), so Continue resumes it as it was;
   // shopping between holes changes the bag for the next round. Club models are rebuilt when a club in a slot changes
   const bagKeyOf = (eq) => JSON.stringify([eq.ss, eq.ball || null, B.SLOTS.map((s) => { const c = B.slotClub(eq, s); if (!c) return 0; const o = Object.assign({}, c); delete o.paid; delete o.at; delete o.from; return o; })]);   // round 15: the whole build
@@ -7257,7 +7263,7 @@
     renderMenu(); showScreen('scrMenu');
   }
   function renderMenu() {
-    $('mCoins').textContent = save.coins;
+    $('mCoins').textContent = fmtN(save.coins);
     const st = totalStars();
     $('mStars').textContent = st;
     const r = save.round;
@@ -7365,7 +7371,7 @@
   const secH = (t, sub) => elx('div', 'sech', esc(t) + (sub ? ' <small>' + esc(sub) + '</small>' : ''));
   const flexName = (fk) => (fk === 'K' ? 'K-Flex' : fk === 'W' ? 'Wedge' : fk);
   const hex6 = (v) => '#' + (v >>> 0).toString(16).padStart(6, '0');
-  const coinHTML = '<span class="rk-coin"></span>';
+  const coinHTML = '<span class="rk-coin"></span>';   // career round: a gold coin with a $ on it (money is dollars)
 
   // ---- club pictures: the game's own model, drawn at the screen's sharpness with an ink outline, cached by build and size ----
   const PIC = {}, picQ = [];
@@ -7453,7 +7459,7 @@
     el.appendChild(elx('div', 'rk-nm', esc(bl.name)));
     el.appendChild(elx('div', 'rk-sub', esc(bl.maker + ' · ' + bl.tag)));
     el.appendChild(elx('div', 'rk-mini', barsHTML(ballStats(bl).slice(0, 3), null, true)));
-    el.appendChild(elx('div', 'rk-price', coinHTML + (bl.coins ? bl.coins : 'Free')));
+    el.appendChild(elx('div', 'rk-price', bl.prize ? 'Tour prize' : coinHTML + (bl.coins ? fmtN(bl.coins) : 'Free')));
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = 'ball:' + bl.id; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
@@ -7477,9 +7483,10 @@
     if (msg) bar.appendChild(elx('div', 'note', esc(msg)));
     if (inPlay) { buyB.innerHTML = '<span>In play</span>'; buyB.disabled = true; }
     else if (own) { buyB.innerHTML = '<span>Play this ball</span>'; buyB.onclick = (e) => { e.stopPropagation(); const err = B.useBall(eq, bl.id); if (!err) { persist(); if (!save.round) applyBag(); Snd.play('chime'); } renderShop(err || 'In play: ' + bl.name + '.'); }; }
+    else if (bl.prize) { const st = window.Career && Career.STOPS[Career.stopIdx(bl.prize)]; buyB.innerHTML = '<span>Win ' + esc(st ? st.event : 'it on the tour') + ' to get it</span>'; buyB.disabled = true; }   // career round: a prize, not for sale
     else {
-      if (save.coins < price) bar.appendChild(elx('div', 'note', 'You need ' + (price - save.coins) + ' more coins.'));
-      buyB.innerHTML = '<span>Buy ball</span><span class="pz">' + coinHTML + price + ' coins</span>'; buyB.disabled = save.coins < price;
+      if (save.coins < price) bar.appendChild(elx('div', 'note', 'You need ' + money(price - save.coins) + ' more.'));
+      buyB.innerHTML = '<span>Buy a dozen</span><span class="pz">' + coinHTML + fmtN(price) + '</span>'; buyB.disabled = save.coins < price;
       buyB.onclick = (e) => { e.stopPropagation(); const err = B.buyBall(save, bl.id); if (!err) { persist(); if (!save.round) applyBag(); Snd.init(); Snd.play('chime'); } renderShop(err || 'In play: ' + bl.name + '.'); };
     }
     if (save.round && !inPlay) bar.appendChild(elx('div', 'note', 'Your round in progress keeps the ball it started with.'));
@@ -7504,7 +7511,7 @@
     const s = h.slots[0]; return s === 'DR' ? 'Driver' : s === '3W' ? 'Fairway' : 'Hybrid';
   }
   function renderShop(msg) {
-    $('sCoins').textContent = save.coins;
+    $('sCoins').textContent = fmtN(save.coins);
     const club = SH.open && B.HEAD[SH.open];
     $('shopMakers').hidden = !!club; $('shopBrowse').hidden = !!club; $('shopClub').hidden = !club; $('sCase').hidden = !club;
     $('sBody').classList.toggle('club', !!club);
@@ -7614,14 +7621,14 @@
     const q = B.quote(eq, h, slots, build), bar = elx('div', 'rk-buybar'), buyB = elx('button', 'buy');
     const notes = [];
     if (q.slots.length > 1) notes.push('A set of two or more is 5% off.');
-    if (q.extra) notes.push('Includes ' + q.extra + ' coins for the shaft, grip or finish.');
-    if (q.slots.length && save.coins < q.price) notes.push('You need ' + (q.price - save.coins) + ' more coins.');
+    if (q.extra) notes.push('Includes ' + money(q.extra) + ' for the shaft, grip or finish.');
+    if (q.slots.length && save.coins < q.price) notes.push('You need ' + money(q.price - save.coins) + ' more.');
     if (msg) notes.push(msg);
     for (const t of notes) bar.appendChild(elx('div', 'note', esc(t)));
     if (!q.slots.length) { buyB.innerHTML = 'Pick the clubs'; buyB.disabled = true; }
     else {
       const what = q.slots.length > 1 ? q.slots.length + ' clubs' : (h.kind === 'wood' || h.kind === 'putter' ? kindName(h) : B.SLOT_NAME[showSlot(h, q.slots[0])] || showSlot(h, q.slots[0]));
-      buyB.innerHTML = '<span>Buy ' + esc(what) + '</span><span class="pz">' + coinHTML + (q.price ? q.price + ' coins' : 'free') + '</span>';
+      buyB.innerHTML = '<span>Buy ' + esc(what) + '</span><span class="pz">' + coinHTML + (q.price ? fmtN(q.price) : 'free') + '</span>';
       buyB.disabled = save.coins < q.price;
       buyB.onclick = (e) => {
         e.stopPropagation();
@@ -7663,7 +7670,7 @@
         x.appendChild(chipRow(opts.map((code) => { const p = B.parseWedge(code); return [p.loft + '° ' + p.code, sel.wb[sl] === code, () => { sel.wb[sl] = code; rr(); }]; }), true));
       }
     }
-    if (h.finishes && h.finishes.length > 1) { x.appendChild(secH('Finish')); x.appendChild(chipRow(h.finishes.map((f) => [f.name + (f.usd ? ' +' + B.coinsFor(f.usd) : ''), sel.fin === f.k, () => { sel.fin = f.k; rr(); }]), true)); }
+    if (h.finishes && h.finishes.length > 1) { x.appendChild(secH('Finish')); x.appendChild(chipRow(h.finishes.map((f) => [f.name + (f.usd ? ' +' + money(B.coinsFor(f.usd)) : ''), sel.fin === f.k, () => { sel.fin = f.k; rr(); }]), true)); }
     shaftSection(x, h, slot0, sel, rr, null);
     gripSection(x, h, sel, rr, null);
     if (h.kind === 'putter' && h.putter && h.putter.lengths) {
@@ -7695,7 +7702,7 @@
     x.appendChild(chipRow(Object.keys(sh.flexes).map((fk) => { const fi = B.fitInfo(sh.flexes[fk].flex, eq.ss); return [flexName(fk) + ' · ' + sh.flexes[fk].g + ' g', fk === fl, () => { if (owned) owned.pick(cur, fk); else { sel.flex = fk; rr(); } }, 'fit' + fi.level]; })));
     const fi = B.fitInfo(sh.flexes[fl] ? sh.flexes[fl].flex : 2, eq.ss), n2 = elx('div', '', fitChip(fi) + ' <span class="note">at your ' + Math.round(eq.ss) + ' mph</span>'); x.appendChild(n2);
   }
-  // grips: model, colourway (a swatch of its colours) and size; the price is the grip's own (plus 40 coins to fit it on a club you own)
+  // grips: model, colourway (a swatch of its colours) and size; the price is the grip's own (plus $10 to fit it on a club you own)
   function gripSection(x, h, sel, rr, owned) {
     const list = B.gripsFor(h), stock = h.kind === 'putter' ? 'stock-putter' : 'stock-swing', gid = sel.gr || stock, g = B.GRIP[gid];
     x.appendChild(secH('Grip', g && g.blurb ? g.blurb : ''));
@@ -7709,12 +7716,12 @@
     if (owned) {
       const row = elx('div', 'btnrow'), b = elx('button', 'buy ghost'), cost = B.regripPrice(gid);
       const same = owned.c.gr === sel.gr && owned.c.gc === sel.gc && (owned.c.gs || null) === (sel.gs || null);
-      b.textContent = same ? 'This grip is on the club' : 'Fit this grip · ' + cost + ' coins'; b.disabled = same || save.coins < cost;
+      b.textContent = same ? 'This grip is on the club' : 'Fit this grip · ' + money(cost); b.disabled = same || save.coins < cost;
       b.onclick = (e) => { e.stopPropagation(); owned.done(B.regrip(save, owned.c.uid, gid, sel.gc, sel.gs), 'Re-gripped.'); };
       row.appendChild(b); x.appendChild(row);
     }
   }
-  // round 15: tuning a club you own: the hosel and weights (free), bends (15 coins), shaft, grip and putter fitting
+  // round 15: tuning a club you own: the hosel and weights (free), bends ($5), shaft, grip and putter fitting
   function tuneSection(x, sl, c, done) {
     const eq = save.eq, h = B.HEAD[c.item], st = BG.sel[c.uid] || (BG.sel[c.uid] = { gr: c.gr || null, gc: c.gc || null, gs: c.gs || null, more: false });
     if (h.maker === 'house') return;
@@ -7736,20 +7743,20 @@
     const r = B.bendRange(h);
     if (r) {
       const bd = c.bd || { lo: 0, li: 0 }, steps = []; for (let v = -r; v <= r; v++) steps.push(v);
-      x.appendChild(secH('Bend (' + B.BEND + ' coins)', (h.forged ? 'forged: ±2°' : 'cast: ±1°') + ' · ' + (Math.round(L.lo * 10) / 10) + '° now'));
+      x.appendChild(secH('Bend (' + money(B.BEND) + ')', (h.forged ? 'forged: ±2°' : 'cast: ±1°') + ' · ' + (Math.round(L.lo * 10) / 10) + '° now'));
       x.appendChild(chipRow(steps.map((v) => [sgn(v) + ' loft', bd.lo === v, () => done(B.bend(save, c.uid, v, bd.li), 'Bent.')])));
       x.appendChild(chipRow(steps.map((v) => [v === 0 ? 'Standard lie' : sgn(v) + (v > 0 ? ' upright' : ' flat'), bd.li === v, () => done(B.bend(save, c.uid, bd.lo, v), 'Bent.')])));
     }
-    // shaft: any of its kind; a change is 60 coins plus the shaft's price when it isn't one of the head's stock shafts
+    // shaft: any of its kind; a change is $20 plus the shaft's price when it isn't one of the head's stock shafts
     shaftSection(x, h, sl, { shaft: c.shaft, flex: c.flex, get more() { return st.more; }, set more(v) { st.more = v; } }, rr, {
       c, flex: c.flex, pick: (id, fk) => { const sh = B.SHAFT[id]; done(B.reshaft(save, c.uid, id, fk || (sh.kind === 'putter' ? 'STD' : B.bestFlex(sh, eq.ss))), 'Re-shafted.'); },
     });
-    x.appendChild(elx('div', 'note', 'A shaft or flex change is ' + B.LABOR + ' coins, plus the shaft for one that isn’t stock.'));
+    x.appendChild(elx('div', 'note', 'A shaft or flex change is ' + money(B.LABOR) + ', plus the shaft for one that isn’t stock.'));
     gripSection(x, h, st, rr, { c, done, preview: () => {} });
     if (h.kind === 'putter') {
       const lab = h.putter && h.putter.fit === 'lab', price = B.fitPrice(h, c);
       x.appendChild(secH('Fitting', lab ? 'L.A.B. fits the lie angle to your stroke: the face stays square more of the time' : 'a fitted putter aims a touch truer'));
-      if (!c.pf) { const row = elx('div', 'btnrow'), b = elx('button', 'buy'); b.textContent = 'Get fitted · ' + (price ? price + ' coins' : 'free'); b.disabled = save.coins < price; b.onclick = (e) => { e.stopPropagation(); done(B.fitPutter(save, c.uid, c.pl, c.pn), 'Fitted.'); }; row.appendChild(b); x.appendChild(row); }
+      if (!c.pf) { const row = elx('div', 'btnrow'), b = elx('button', 'buy'); b.textContent = 'Get fitted · ' + (price ? money(price) : 'free'); b.disabled = save.coins < price; b.onclick = (e) => { e.stopPropagation(); done(B.fitPutter(save, c.uid, c.pl, c.pn), 'Fitted.'); }; row.appendChild(b); x.appendChild(row); }
       else x.appendChild(elx('div', 'note', 'Fitted.'));
       if (c.pf && h.putter && h.putter.lengths && h.putter.lengths.length > 1) x.appendChild(chipRow(h.putter.lengths.map((v) => [v + '"', (c.pl || 34) === v, () => done(B.fitPutter(save, c.uid, v, c.pn), 'Length set.')])));
     }
@@ -7759,7 +7766,7 @@
   const BG = { open: null, sel: {}, alt: false };
   function renderBag(msg) {
     const eq = save.eq, ss = eq.ss;
-    $('bCoins').textContent = save.coins;
+    $('bCoins').textContent = fmtN(save.coins);
     picReset();
     if (BG.open) { renderBagClub(BG.open, msg); return; }
     $('bSign').textContent = 'My Bag'; $('bCase').hidden = true; $('bagClub').hidden = true; $('bagMain').hidden = false; $('bSpeedRow').hidden = false;
@@ -7846,7 +7853,7 @@
       tuneSection(x, sl, c, done);   // round 15: hosel, weights, bends, shaft, grip, putter fitting
       const row = elx('div', 'btnrow');
       if (sl !== 'PT') row.appendChild(btn('Take out', () => done(B.unequip(eq, sl), 'In your locker.'), true));
-      if (sl !== 'PT' || spare.length) row.appendChild(btn('Sell · ' + B.sellValue(eq, c, save.stats.rounds) + ' coins', () => { if (sl === 'PT') B.equip(eq, spare[0].uid); done(B.sell(save, c.uid), 'Sold.'); }, true));
+      if (sl !== 'PT' || spare.length) row.appendChild(btn('Sell · ' + money(B.sellValue(eq, c, save.stats.rounds)), () => { if (sl === 'PT') B.equip(eq, spare[0].uid); done(B.sell(save, c.uid), 'Sold.'); }, true));
       x.appendChild(row);
     } else {
       $('bSign').textContent = B.SLOT_NAME[sl] || sl; $('bCase').hidden = true;
@@ -7877,22 +7884,22 @@
   function showNotice(n) {
     if (n.kind === 'new') {
       $('nTitle').textContent = 'Your first bag';
-      $('nText').textContent = 'You start with a U.S. Kids Golf UL7-63 set: driver, 4 hybrid, 6 and 8 irons, pitching and sand wedges, and a putter, at a 75 mph swing. Play to grow your speed, earn coins and prize money, and fill the empty slots in the Pro Shop. Your first U.S. Kids add-on is free.';
+      $('nText').textContent = 'You start with a U.S. Kids Golf UL7-63 set: driver, 4 hybrid, 6 and 8 irons, pitching and sand wedges, and a putter, at a 75 mph swing. Play to grow your speed, earn prize money, and fill the empty slots in the Pro Shop. Your first U.S. Kids add-on is free.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     } else if (n.kind === 'kids15') {   // round 15: the House set retired; everyone plays up from the kids set
       $('nTitle').textContent = 'Back to the kids set';
-      $('nText').textContent = 'Everyone now starts with the U.S. Kids Golf UL7-63 set at a 75 mph swing, so your House clubs are gone' + (n.kept ? ' and the clubs you bought stay in your bag' : '') + '. Your coins and results stay. Play to grow your speed and fill the bag from the Pro Shop: every club from Titleist, PING, TaylorMade, Callaway and L.A.B. Golf is there.';
+      $('nText').textContent = 'Everyone now starts with the U.S. Kids Golf UL7-63 set at a 75 mph swing, so your House clubs are gone' + (n.kept ? ' and the clubs you bought stay in your bag' : '') + '. Your money and results stay. Play to grow your speed and fill the bag from the Pro Shop: every club from Titleist, PING, TaylorMade, Callaway and L.A.B. Golf is there.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     } else {
       $('nTitle').textContent = 'Upgrades are now clubs';
-      $('nText').textContent = (n.refund ? 'Your upgrades became coins: +' + n.refund + ' (110% of what you spent). ' : '') + 'You start with the U.S. Kids Golf UL7-63 set at a 75 mph swing and grow into adult clubs. You keep your coins and results. Buy real clubs in the Pro Shop.';
+      $('nText').textContent = (n.refund ? 'Your upgrades became money: +' + money(n.refund) + ' (110% of what you spent). ' : '') + 'You start with the U.S. Kids Golf UL7-63 set at a 75 mph swing and grow into adult clubs. You keep your money and results. Buy real clubs in the Pro Shop.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     }
     showScreen('scrNotice');
   }
   $('nKeep').addEventListener('click', () => { Snd.init(); Snd.play('tick'); migrateNote = null; renderMenu(); showScreen('scrMenu'); });
   $('nKids').addEventListener('click', () => {
-    if (!confirm('Start over with the U.S. Kids set at 75 mph? The House set goes. Your coins and results stay.')) return;
+    if (!confirm('Start over with the U.S. Kids set at 75 mph? The House set goes. Your money and results stay.')) return;
     B.startKids(save); if (save.round) save.round.eq = B.snapshot(save.eq); persist(); applyBag(); Snd.init(); Snd.play('chime'); migrateNote = null; renderMenu(); showScreen('scrMenu');
   });
   $('bShop').addEventListener('click', () => { Snd.play('tick'); SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); });

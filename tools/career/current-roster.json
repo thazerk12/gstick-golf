@@ -1,0 +1,1195 @@
+{
+  "ranking_source": "Official World Golf Ranking",
+  "ranking_date": "2026-12-20",
+  "ranking_date_note": "Ranks 1-50 from the Dec 20, 2026 OWGR (golfpost.de). Ranks 51+ only available from the Dec 6, 2026 OWGR (ESPN); owgr_rank is null where the Dec 20 rank was not found, owgr_rank_dec6 holds the Dec 6 rank.",
+  "sources": [
+    "https://www.golfpost.de/live/rankings/owgr/",
+    "https://www.espn.com/golf/rankings/_/page",
+    "https://www.espn.com/golf/stats/player/_/season/2026"
+  ],
+  "majors_2026": {
+    "Masters": "Rory McIlroy",
+    "PGA Championship": "Aaron Rai",
+    "U.S. Open": "Wyndham Clark",
+    "The Open": "Ryan Fox"
+  },
+  "skill_note": "Scoring average is only filled for players in ESPN's 2026 top-50 PGA Tour money list; null elsewhere (LIV players have no PGA Tour stats).",
+  "country_note": "Ranking pages did not show nationality; countries are from general knowledge of these players, not a 2026 source.",
+  "top60": [
+    {
+      "name": "Scottie Scheffler",
+      "country": "USA",
+      "owgr_rank": 1,
+      "owgr_rank_dec6": 1,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 67.9
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "The American Express",
+        "FedEx St. Jude Championship",
+        "Tour Championship",
+        "Hero World Challenge (unofficial)"
+      ]
+    },
+    {
+      "name": "Rory McIlroy",
+      "country": "NIR",
+      "owgr_rank": 2,
+      "owgr_rank_dec6": 2,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [
+        "Masters"
+      ],
+      "notable_2026_wins": [
+        "Masters Tournament",
+        "DP World Tour Race to Dubai season title"
+      ]
+    },
+    {
+      "name": "Cameron Young",
+      "country": "USA",
+      "owgr_rank": 3,
+      "owgr_rank_dec6": 3,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "The Players Championship",
+        "Cadillac Championship (Doral)"
+      ]
+    },
+    {
+      "name": "Matt Fitzpatrick",
+      "country": "ENG",
+      "owgr_rank": 4,
+      "owgr_rank_dec6": 4,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Valspar Championship",
+        "RBC Heritage",
+        "Zurich Classic (with Alex Fitzpatrick)"
+      ]
+    },
+    {
+      "name": "Wyndham Clark",
+      "country": "USA",
+      "owgr_rank": 5,
+      "owgr_rank_dec6": 5,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [
+        "U.S. Open"
+      ],
+      "notable_2026_wins": [
+        "U.S. Open",
+        "CJ Cup Byron Nelson",
+        "BMW Championship"
+      ]
+    },
+    {
+      "name": "Jon Rahm",
+      "country": "ESP",
+      "owgr_rank": 6,
+      "owgr_rank_dec6": 6,
+      "tour_2026": "LIV",
+      "tour_note": "LIV wound down Nov 2026; DP World Tour for 2027",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "LIV Hong Kong",
+        "LIV Mexico City",
+        "LIV individual season title"
+      ]
+    },
+    {
+      "name": "Xander Schauffele",
+      "country": "USA",
+      "owgr_rank": 7,
+      "owgr_rank_dec6": 7,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.3
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Sam Burns",
+      "country": "USA",
+      "owgr_rank": 8,
+      "owgr_rank_dec6": 8,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.1
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Chris Gotterup",
+      "country": "USA",
+      "owgr_rank": 9,
+      "owgr_rank_dec6": 9,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.1
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Sony Open in Hawaii",
+        "WM Phoenix Open",
+        "John Deere Classic"
+      ]
+    },
+    {
+      "name": "Tommy Fleetwood",
+      "country": "ENG",
+      "owgr_rank": 10,
+      "owgr_rank_dec6": 10,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "J.J. Spaun",
+      "country": "USA",
+      "owgr_rank": 11,
+      "owgr_rank_dec6": 11,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Valero Texas Open"
+      ]
+    },
+    {
+      "name": "Russell Henley",
+      "country": "USA",
+      "owgr_rank": 12,
+      "owgr_rank_dec6": 12,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Charles Schwab Challenge"
+      ]
+    },
+    {
+      "name": "Si Woo Kim",
+      "country": "KOR",
+      "owgr_rank": 13,
+      "owgr_rank_dec6": 13,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Collin Morikawa",
+      "country": "USA",
+      "owgr_rank": 14,
+      "owgr_rank_dec6": 14,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 68.9
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "AT&T Pebble Beach Pro-Am"
+      ]
+    },
+    {
+      "name": "Viktor Hovland",
+      "country": "NOR",
+      "owgr_rank": 15,
+      "owgr_rank_dec6": 15,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.5
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Travelers Championship"
+      ]
+    },
+    {
+      "name": "Tyrrell Hatton",
+      "country": "ENG",
+      "owgr_rank": 16,
+      "owgr_rank_dec6": 16,
+      "tour_2026": "LIV",
+      "tour_note": "LIV wound down Nov 2026; DP World Tour for 2027",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "LIV Andalucia",
+        "DP World Tour Championship"
+      ]
+    },
+    {
+      "name": "Jacob Bridgeman",
+      "country": "USA",
+      "owgr_rank": 17,
+      "owgr_rank_dec6": 17,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "The Genesis Invitational",
+        "Biltmore Championship Asheville"
+      ]
+    },
+    {
+      "name": "Justin Rose",
+      "country": "ENG",
+      "owgr_rank": 18,
+      "owgr_rank_dec6": 18,
+      "tour_2026": "PGA Tour",
+      "tour_note": "Won 2026 Farmers Insurance Open; No. 18 in the world",
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.9
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Farmers Insurance Open"
+      ]
+    },
+    {
+      "name": "Michael Brennan",
+      "country": "USA",
+      "owgr_rank": 19,
+      "owgr_rank_dec6": 20,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.4
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Wyndham Championship",
+        "Baycurrent Classic"
+      ]
+    },
+    {
+      "name": "Aaron Rai",
+      "country": "ENG",
+      "owgr_rank": 20,
+      "owgr_rank_dec6": 19,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.0
+      },
+      "majors_2026": [
+        "PGA Championship"
+      ],
+      "notable_2026_wins": [
+        "PGA Championship"
+      ]
+    },
+    {
+      "name": "Ludvig Aberg",
+      "country": "SWE",
+      "owgr_rank": 21,
+      "owgr_rank_dec6": 21,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.3
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Robert MacIntyre",
+      "country": "SCO",
+      "owgr_rank": 22,
+      "owgr_rank_dec6": 22,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.5
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Ryan Gerard",
+      "country": "USA",
+      "owgr_rank": 23,
+      "owgr_rank_dec6": 23,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.1
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Ryan Fox",
+      "country": "NZL",
+      "owgr_rank": 24,
+      "owgr_rank_dec6": 24,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.0
+      },
+      "majors_2026": [
+        "The Open"
+      ],
+      "notable_2026_wins": [
+        "The Open Championship"
+      ]
+    },
+    {
+      "name": "Joaquin Niemann",
+      "country": "CHI",
+      "owgr_rank": 25,
+      "owgr_rank_dec6": 25,
+      "tour_2026": "LIV",
+      "tour_note": "LIV wound down Nov 2026; Limited DP World Tour invitations for 2027",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "LIV Korea",
+        "LIV New York"
+      ]
+    },
+    {
+      "name": "Alex Noren",
+      "country": "SWE",
+      "owgr_rank": 26,
+      "owgr_rank_dec6": 26,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Min Woo Lee",
+      "country": "AUS",
+      "owgr_rank": 27,
+      "owgr_rank_dec6": 27,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.5
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Tom Kim",
+      "country": "KOR",
+      "owgr_rank": 28,
+      "owgr_rank_dec6": 29,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 68.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Genesis Scottish Open"
+      ]
+    },
+    {
+      "name": "Ben Griffin",
+      "country": "USA",
+      "owgr_rank": 29,
+      "owgr_rank_dec6": 28,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.4
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Patrick Cantlay",
+      "country": "USA",
+      "owgr_rank": 30,
+      "owgr_rank_dec6": 30,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Hideki Matsuyama",
+      "country": "JPN",
+      "owgr_rank": 31,
+      "owgr_rank_dec6": 31,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.4
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Kristoffer Reitan",
+      "country": "NOR",
+      "owgr_rank": 32,
+      "owgr_rank_dec6": 32,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.3
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Truist Championship"
+      ]
+    },
+    {
+      "name": "Patrick Reed",
+      "country": "USA",
+      "owgr_rank": 33,
+      "owgr_rank_dec6": 33,
+      "tour_2026": "DP World / PGA Tour (left LIV Jan 2026)",
+      "tour_note": "Left LIV Jan 2026; eligible to return to PGA Tour from Sept 2026",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Eugenio Chacarra",
+      "country": "ESP",
+      "owgr_rank": 34,
+      "owgr_rank_dec6": 34,
+      "tour_2026": "DP World",
+      "tour_note": "2026 Race to Dubai runner-up; whether he was also on LIV in 2026 not verified",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Michael Thorbjornsen",
+      "country": "USA",
+      "owgr_rank": 35,
+      "owgr_rank_dec6": 35,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.6
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Rocket Classic"
+      ]
+    },
+    {
+      "name": "Justin Thomas",
+      "country": "USA",
+      "owgr_rank": 36,
+      "owgr_rank_dec6": 36,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Akshay Bhatia",
+      "country": "USA",
+      "owgr_rank": 37,
+      "owgr_rank_dec6": 37,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Arnold Palmer Invitational"
+      ]
+    },
+    {
+      "name": "J.T. Poston",
+      "country": "USA",
+      "owgr_rank": 38,
+      "owgr_rank_dec6": 38,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Memorial Tournament"
+      ]
+    },
+    {
+      "name": "Marco Penge",
+      "country": "ENG",
+      "owgr_rank": 39,
+      "owgr_rank_dec6": 40,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "The RSM Classic"
+      ]
+    },
+    {
+      "name": "Bryson DeChambeau",
+      "country": "USA",
+      "owgr_rank": 40,
+      "owgr_rank_dec6": 39,
+      "tour_2026": "LIV",
+      "tour_note": "LIV wound down Nov 2026; DP World Tour for 2027 (Category 1)",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "LIV Singapore",
+        "LIV South Africa"
+      ]
+    },
+    {
+      "name": "Gary Woodland",
+      "country": "USA",
+      "owgr_rank": 41,
+      "owgr_rank_dec6": 41,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Texas Children's Houston Open"
+      ]
+    },
+    {
+      "name": "Adam Scott",
+      "country": "AUS",
+      "owgr_rank": 42,
+      "owgr_rank_dec6": 44,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.6
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Shane Lowry",
+      "country": "IRL",
+      "owgr_rank": 43,
+      "owgr_rank_dec6": 42,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Nicolai Hojgaard",
+      "country": "DEN",
+      "owgr_rank": 44,
+      "owgr_rank_dec6": 46,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Kurt Kitayama",
+      "country": "USA",
+      "owgr_rank": 45,
+      "owgr_rank_dec6": 45,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.7
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Sepp Straka",
+      "country": "AUT",
+      "owgr_rank": 46,
+      "owgr_rank_dec6": 43,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Harris English",
+      "country": "USA",
+      "owgr_rank": 47,
+      "owgr_rank_dec6": 47,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Bud Cauley",
+      "country": "USA",
+      "owgr_rank": 48,
+      "owgr_rank_dec6": 48,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 70.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "RBC Canadian Open"
+      ]
+    },
+    {
+      "name": "David Puig",
+      "country": "ESP",
+      "owgr_rank": 49,
+      "owgr_rank_dec6": 50,
+      "tour_2026": "DP World / LIV (2026 LIV status not verified)",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Nedbank Golf Challenge"
+      ]
+    },
+    {
+      "name": "Austin Smotherman",
+      "country": "USA",
+      "owgr_rank": 50,
+      "owgr_rank_dec6": 51,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.7
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "Bank of Utah Championship",
+        "Butterfield Bermuda Championship"
+      ]
+    },
+    {
+      "name": "Alex Smalley",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 49,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.6
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Rickie Fowler",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 52,
+      "tour_2026": "PGA Tour",
+      "tour_note": "Dropped to 52 on Dec 6 after Puig's Nedbank win; missed year-end top 50, so no 2027 Masters invite yet (can still qualify by Mar 29). 17/22 cuts, 5 top-10s, T2 Truist, 33rd FedExCup. Had a minor balloon sinuplasty this offseason for recurring sinus infections.",
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.7
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Jackson Koivun",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 53,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "3M Open"
+      ]
+    },
+    {
+      "name": "Ben James",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 54,
+      "tour_2026": null,
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Lucas Herbert",
+      "country": "AUS",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 55,
+      "tour_2026": "LIV",
+      "tour_note": "LIV wound down Nov 2026; Limited DP World Tour invitations for 2027",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "LIV Virginia",
+        "LIV United Kingdom"
+      ]
+    },
+    {
+      "name": "Maverick McNealy",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 56,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.5
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Blades Brown",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 57,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": [
+        "World Wide Technology Championship"
+      ]
+    },
+    {
+      "name": "Casey Jarvis",
+      "country": "RSA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 58,
+      "tour_2026": null,
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Jake Knapp",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 59,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.0
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Keith Mitchell",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 60,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.2
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    }
+  ],
+  "required": [
+    {
+      "name": "Tiger Woods",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": null,
+      "tour_2026": "PGA Tour (part-time; Champions-eligible since turning 50)",
+      "tour_note": "Two back surgeries (incl. Oct 2025 lumbar disc replacement) and a ruptured Achilles since July 2024. Returned at the 2026 Hero World Challenge (Dec 3-6): finished last of the players who completed 72 holes, 300 total, never broke par; first 72-hole finish since the 2024 Masters. Has talked about mixing PGA Tour and Champions events in 2027; expected to try to play the 2027 Masters (lifetime invite). Not in OWGR top 200.",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    }
+  ],
+  "required_note": "Scheffler (1), McIlroy (2), Justin Rose (18) and Rickie Fowler (52 on Dec 6) are in top60.",
+  "recognizable_extras": [
+    {
+      "name": "Keegan Bradley",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 62,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Sungjae Im",
+      "country": "KOR",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 66,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": "2026 PGA Tour scoring average (ESPN)",
+        "value": 69.8
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Corey Conners",
+      "country": "CAN",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 73,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Jordan Spieth",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 74,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Brian Harman",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 77,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Max Homa",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 83,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Jason Day",
+      "country": "AUS",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 94,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Sahith Theegala",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 98,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Brooks Koepka",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 106,
+      "tour_2026": "PGA Tour",
+      "tour_note": "Left LIV, returned to PGA Tour via Returning Member Program for 2026",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Sergio Garcia",
+      "country": "ESP",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 151,
+      "tour_2026": "LIV",
+      "tour_note": "Joined DP World Tour for 2027 after LIV wind-down",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Lucas Glover",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 165,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Cameron Smith",
+      "country": "AUS",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 166,
+      "tour_2026": "LIV",
+      "tour_note": "Has limited DP World Tour invitations for 2027 after LIV wind-down",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Billy Horschel",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": 181,
+      "tour_2026": "PGA Tour",
+      "tour_note": null,
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Dustin Johnson",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": null,
+      "tour_2026": "LIV",
+      "tour_note": "Not in OWGR top 200 (Dec 6); exact rank not found. Limited DP World invitations for 2027",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Phil Mickelson",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": null,
+      "tour_2026": "LIV",
+      "tour_note": "Not in OWGR top 200 (Dec 6); exact rank not found. 2027 plans not verified",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    },
+    {
+      "name": "Bubba Watson",
+      "country": "USA",
+      "owgr_rank": null,
+      "owgr_rank_dec6": null,
+      "tour_2026": "LIV",
+      "tour_note": "Not in OWGR top 200 (Dec 6); exact rank not found. Limited DP World invitations for 2027",
+      "skill": {
+        "stat": null,
+        "value": null
+      },
+      "majors_2026": [],
+      "notable_2026_wins": []
+    }
+  ]
+}

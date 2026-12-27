@@ -1,0 +1,7 @@
+{
+  "_note": "G$tick Golf career roster. Add local players to 'local' any time: name, and skill 1-10 (higher is better). Tour and Masters fields come from research/current-roster.json and research/masters-2019-field.json.",
+  "local": [
+    { "name": "Keith Hays", "skill": null },
+    { "name": "Taylor Hays", "skill": null }
+  ]
+}
