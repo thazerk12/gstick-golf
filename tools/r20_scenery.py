@@ -118,6 +118,26 @@ def woods_mask(size, cell=12, hmin=6, share=0.35):
     sys.stderr.write('woods mask: %d x %d cells of %d m, %.0f%% woods\n' % (N, N, cell, 100 * bits.mean()))
     return {'cell': cell, 'n': N, 'b': base64.b64encode(packed.tobytes()).decode()}
 
+def woods_mask_box(size, cell=12, hmin=6, share=0.35, pad=480):
+    """woods_mask in the explicit { e0, n0, nx, ny, cell, b } shape (game.js woodsMaskAt indexes that shape by nx; the bare
+    { cell, n } shape reads one cell everywhere there, see FINDINGS), and reaching pad m past the survey so the land just past the
+    square follows the real woods too (within the canopy model's own 500 m margin)"""
+    import numpy as np, base64
+    meta = json.load(open(os.path.join(REF, key, 'meta.json')))['grid']
+    chm = np.load(os.path.join(REF, key, 'chm.npy')).astype(np.float32); n = meta['n']; c = meta['cell']
+    e0 = n0 = -pad; N = int(math.ceil((size + 2 * pad) / cell)); bits = np.zeros(N * N, np.uint8)
+    can = (chm >= hmin)
+    for j in range(N):
+        for i in range(N):
+            ea, eb, na, nb = e0 + i * cell, e0 + (i + 1) * cell, n0 + j * cell, n0 + (j + 1) * cell
+            c0, c1 = int((ea - meta['west']) / c), int(math.ceil((eb - meta['west']) / c))
+            r0, r1 = int(n - (nb - meta['south']) / c), int(math.ceil(n - (na - meta['south']) / c))
+            blk = can[max(0, r0):max(0, r1), max(0, c0):max(0, c1)]
+            if blk.size and blk.mean() >= share: bits[j * N + i] = 1
+    packed = np.packbits(bits, bitorder='little')
+    sys.stderr.write('woods mask: %d x %d cells of %d m from %d,%d, %.0f%% woods\n' % (N, N, cell, e0, n0, 100 * bits.mean()))
+    return {'e0': e0, 'n0': n0, 'nx': N, 'ny': N, 'cell': cell, 'b': base64.b64encode(packed.tobytes()).decode()}
+
 def strip_r20():
     d['trees'] = [t for t in d.get('trees', []) if t.get('r20') != 'azalea']
     he = d.get('holeEdits') or {}
@@ -210,4 +230,34 @@ if key == 'sage-valley':
     # 7. lakes a shade darker (research 4: dark pine-framed lakes, #4f9fb0 / #2b6c84)
     T['water'] = '#4f9fb0'; T['waterDeep'] = '#2b6c84'
     sys.stderr.write('sage-valley: %d azaleas, %d canopy trees\n' % (len(az), len(cn)))
+    save()
+
+if key == 'franklin-bridge':
+    # Taylor's own photo of 18 (scenery/photos/franklin-bridge-18-taylor.jpg) is the reference: a deep-green, full hardwood wall,
+    # small near-black conifers, darker fairways, a blue-grey pond that mirrors the sky. Round 18's crowns rendered pale lime.
+    C = course(); SIZE = C['size']
+    strip_r20()
+    T = d['theme']
+    leaves = ['#3f7a34', '#4a873c', '#376d30', '#548f45']
+    T['leaves'] = leaves; T['fairway'] = '#8cc355'; T['fairway2'] = '#83ba4f'; T['first'] = '#7aaf48'
+    T['water'] = '#5d8c9c'; T['waterDeep'] = '#355f6e'
+    T['fairway'] = '#86bd50'; T['fairway2'] = '#7db44a'
+    # the tree wall reads dark and close in the photo, not hazed: fog pushed out
+    d['light'].update(fogNear=600, fogFar=2400)
+    for r in d['trees']:
+        if r['kit'] == 'sycamore': r['foliage'] = ['#5a9346', '#4d863d']          # pale trunks stay; crowns no longer lime
+        elif r['kit'] == 'willow': r['foliage'] = ['#6a9a4c', '#5e8f44']
+        elif r['kit'] == 'oak-round': r['foliage'] = leaves
+        elif r['kit'] == 'cedar-column': r['foliage'] = ['#2f5a2e', '#2a502a']
+    for k in d['backTrees']['kits']:
+        if k['kit'] == 'oak-round': k['foliage'] = leaves
+        elif k['kit'] == 'sycamore': k['foliage'] = ['#5a9346', '#4d863d']
+        elif k['kit'] == 'cedar-column': k['foliage'] = ['#2f5a2e', '#2a502a']
+        elif k['kit'] == 'willow': k['foliage'] = ['#6a9a4c']
+    # the riverbank woods the survey's tree list missed (look.js truth: game cover near the holes 0.08, real 0.22; the Harpeth's
+    # wooded banks south and west of 18, 1-4 and 12-14), and past the holes the filled-in woods follow the real canopy
+    cn = canopy(['--hmin', '10', '--spacing', '1.25'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    d['woodsMask'] = woods_mask_box(SIZE)
+    sys.stderr.write('franklin-bridge: %d canopy trees\n' % len(cn))
     save()
