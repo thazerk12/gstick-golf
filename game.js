@@ -270,12 +270,22 @@
     const w = app.clientWidth || window.innerWidth, hh = app.clientHeight || window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
     if (w === VW && hh === VH && d === DPR) return;
     VW = w; VH = hh; DPR = d;
-    renderer.setPixelRatio(DPR);
+    renderer.setPixelRatio(DPR); if (typeof SHARP !== 'undefined') SHARP.on = false;
     renderer.setSize(VW, VH, false);
     camera.aspect = VW / VH; camera.updateProjectionMatrix();
     fxc.width = Math.round(VW * DPR); fxc.height = Math.round(VH * DPR);
     fx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (typeof sizeInfoDirty === 'function') sizeInfoDirty();
+  }
+  // round 24: the flyover, hole intros and cutscenes (nothing to aim or swing) draw at up to 2.5 pixels a point on a 3x phone
+  // (play stays at 2), so they're as sharp as the screen. If those frames run slow, it drops back to 2 for the session
+  const SHARP = { on: false, off: false, slow: 0, n: 0 };
+  function sharpStep(raw) {
+    const dev = window.devicePixelRatio || 1, want = !SHARP.off && dev > 2.2 && (G.mode === 'flyover' || G.mode === 'intro' || G.mode === 'cut') && !menuCovers();
+    if (want && PACE.P > 0) { SHARP.n++; if (raw > PACE.P * 1.6) SHARP.slow++; if (SHARP.n > 40 && SHARP.slow > SHARP.n * 0.25) SHARP.off = true; }
+    const on = want && !SHARP.off;
+    if (on === SHARP.on) return;
+    SHARP.on = on; renderer.setPixelRatio(on ? Math.min(dev, 2.5) : DPR); renderer.setSize(VW, VH, false);
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); });
@@ -1665,6 +1675,12 @@
   const matStruct = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   matStruct.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.22, 0.22, 0.2);\n#include <fog_fragment>'); };
   matStruct.customProgramCacheKey = () => 'struct18';
+  // round 24: windows and their trims sat 6 to 8 cm off the wall in the same mesh, so far away the depth buffer couldn't tell
+  // them apart and distant windows flickered. They're built in their own meshes now, drawn with a depth offset that scales
+  // with distance (trims a step in front of the wall, panes a step in front of the trims)
+  const WINB = { t: null, p: null };
+  const winMat = (f, u) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: u }); m.onBeforeCompile = matStruct.onBeforeCompile; m.customProgramCacheKey = () => 'struct18'; return m; };
+  const matWinT = winMat(-1, -4), matWinP = winMat(-2, -8);
   const matNet = new THREE.MeshBasicMaterial({ color: 0x2b2f2c, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
   const matRoad = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   const matEstate = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
@@ -1703,7 +1719,7 @@
     }
   }
   function windowsOn(B, fr, u, v, w, d, y0, h, floors, cWin, cTrim, shutter, sides, skipMid) {
-    const fl = Math.max(1, floors || Math.round(h / 3.4)), fh = h / fl;
+    const fl = Math.max(1, floors || Math.round(h / 3.4)), fh = h / fl, BT = WINB.t || B, BP = WINB.p || B;   // round 24: own layers
     const faces = [[0, d / 2, 1, 0, w], [0, -d / 2, -1, 0, w]];
     if (sides) faces.push([w / 2, 0, 0, 1, d], [-w / 2, 0, 0, -1, d]);
     for (const [cu, cv, nv, nu, len] of faces) {
@@ -1714,10 +1730,10 @@
         for (let f = 0; f < fl; f++) {
           const yb = y0 + f * fh + fh * 0.3, yt = yb + fh * 0.48, hw = Math.min(0.62, step * 0.25), off = 0.06;
           const Q = (a, yy) => (nu === 0 ? fr.pt(u + cu + t + a, v + cv + nv * off, yy) : fr.pt(u + cu + nu * off, v + cv + t + a, yy));
-          if (cTrim) B.quad(Q(-hw - 0.12, yb - 0.12), Q(hw + 0.12, yb - 0.12), Q(hw + 0.12, yt + 0.12), Q(-hw - 0.12, yt + 0.12), cTrim);
+          if (cTrim) BT.quad(Q(-hw - 0.12, yb - 0.12), Q(hw + 0.12, yb - 0.12), Q(hw + 0.12, yt + 0.12), Q(-hw - 0.12, yt + 0.12), cTrim);
           const Qi = (a, yy) => (nu === 0 ? fr.pt(u + cu + t + a, v + cv + nv * (off + 0.02), yy) : fr.pt(u + cu + nu * (off + 0.02), v + cv + t + a, yy));
-          B.quad(Qi(-hw, yb), Qi(hw, yb), Qi(hw, yt), Qi(-hw, yt), cWin);
-          if (shutter) for (const sd of [-1, 1]) B.quad(Qi(sd * hw + sd * 0.14, yb), Qi(sd * hw + sd * 0.56, yb), Qi(sd * hw + sd * 0.56, yt), Qi(sd * hw + sd * 0.14, yt), shutter);
+          BP.quad(Qi(-hw, yb), Qi(hw, yb), Qi(hw, yt), Qi(-hw, yt), cWin);
+          if (shutter) for (const sd of [-1, 1]) BP.quad(Qi(sd * hw + sd * 0.14, yb), Qi(sd * hw + sd * 0.56, yb), Qi(sd * hw + sd * 0.56, yt), Qi(sd * hw + sd * 0.14, yt), shutter);
         }
       }
     }
@@ -1786,7 +1802,7 @@
         const sgn = 1;
         for (let q = 0; q < k && nWin < 60; q++) for (let f = 0; f < fl; f++) {
           const t = (q + 0.5) * L / k, cx = a[0] + ux * t + nx * 0.07 * sgn, cz = a[2] + uz * t + nz * 0.07 * sgn, yb = gy + f * h / fl + 0.9, yt = yb + h / fl * 0.45, hw = 0.55;
-          B.quad([cx - ux * hw, yb, cz - uz * hw], [cx + ux * hw, yb, cz + uz * hw], [cx + ux * hw, yt, cz + uz * hw], [cx - ux * hw, yt, cz - uz * hw], cWin); nWin++;
+          (WINB.p || B).quad([cx - ux * hw, yb, cz - uz * hw], [cx + ux * hw, yb, cz + uz * hw], [cx + ux * hw, yt, cz + uz * hw], [cx - ux * hw, yt, cz - uz * hw], cWin); nWin++;
         }
       }
     }
@@ -2125,6 +2141,7 @@
     Object.assign(SCN, { key: hole.courseKey, S, size, GR, ground, light, R, th, co });
     const holder = new THREE.Group(); holder.matrixAutoUpdate = false;
     const B = new GB(), NB = new GB(), RB = new GB(), rnd = E.mulberry32((E.hashStr(hole.courseKey) ^ 0x18) >>> 0);
+    WINB.t = new GB(); WINB.p = new GB();   // round 24
     const waterY = (e, n) => { let best = null, bd = 80; for (const w of D.water) for (const v of w.lev) { const d = Math.hypot(v[0] - e, v[1] - n); if (d < bd) { bd = d; best = v[2]; } } return best; };
     const skip = light ? { houses: 1, town: 1, statue: 1 } : {};
     let nS = 0;
@@ -2154,8 +2171,9 @@
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
     }
     for (const c of S.carts || []) cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15);
-    for (const m of [...B.tiles(matStruct, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles
-    SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9;
+    for (const m of [...B.tiles(matStruct, 320), ...WINB.t.tiles(matWinT, 320), ...WINB.p.tiles(matWinP, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles (round 24: windows in their own)
+    const nWinTris = (WINB.t.p.length + WINB.p.p.length) / 9; WINB.t = WINB.p = null;
+    SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9 + nWinTris;
     // the paths and paint, kept for each hole's own ground picture
     SCN.paths = (S.paths || []).filter((p) => p && p.length >= 4);
     SCN.paint = (S.paint || []).filter((p) => p && p.p && p.p.length >= 6);
@@ -2269,7 +2287,8 @@
     g.putImageData(id, 0, 0); return cv;
   }
   function estateBuild(holder, R, S, th, size, ground, light) {
-    const D = R.d, px = light ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
+    // round 24: 4096 px (was 2048, about a metre a pixel, soft from the flyover's height) where the phone allows it
+    const D = R.d, px = light ? 1024 : (renderer.capabilities.maxTextureSize || 0) >= 4096 ? 4096 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
     const g = cv.getContext('2d'), k = px / size; g.setTransform(k, 0, 0, k, 0, size * k);   // course space (x, z) -> pixels
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.fillStyle = css(th.rough); g.fillRect(0, -size, size, size);
@@ -2313,7 +2332,7 @@
     g.globalAlpha = 0.55;
     for (const t of FT) { const ed = Math.min(t[0], t[1], size - t[0], size - t[1]); g.globalAlpha = 0.55 * clamp(ed / 160, 0, 1); g.fillStyle = css(new THREE.Color(t[5]).lerp(new THREE.Color(th.deep || th.rough), 0.5).multiplyScalar(0.72).getHex()); g.beginPath(); g.arc(t[0], -t[1], t[3] * 1.25, 0, 6.2832); g.fill(); }   // faded out toward the survey's edge, where the far land takes over
     g.globalAlpha = 1;
-    const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = Math.min(8, maxAniso); SCN.tex = tex; SCN.estateCanvas = cv;
+    const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = maxAniso; SCN.tex = tex; SCN.estateCanvas = cv;
     // the mesh: the survey's ground (a little under the hole's own, which sits on it), a coarser grid
     const cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
     const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
@@ -2719,7 +2738,7 @@
   function flyStart(hole) {
     FLY.P = flyBuild(hole); if (!FLY.P) return false;
     FLY.on = true; FLY.t = 0; FLY.hold = false; FLY.capShown = null; G.mode = 'flyover';
-    flyCaption(FLY.P.title, FLY.P.sub, true); $('btnSkip').hidden = false;
+    flyCaption(FLY.P.title, FLY.P.sub, true); $('btnSkip').hidden = false; hudVis();
     return true;
   }
   function flyCaption(t, s, big) {
@@ -2738,7 +2757,7 @@
   function flyEnd() {
     if (!FLY.on) return;
     FLY.on = false; flyCaption(null); $('btnSkip').hidden = true;
-    G.mode = 'intro'; G.timer = 0; G.fromFly = true; G.introP = FLY.P && FLY.P.intro && FLY.P.intro.h === G.hole ? FLY.P.intro : null;   // round 20
+    G.mode = 'intro'; hudVis(); G.timer = 0; G.fromFly = true; G.introP = FLY.P && FLY.P.intro && FLY.P.intro.h === G.hole ? FLY.P.intro : null;   // round 20
     const h = G.hole; if (!introCut(G.holeIdx)) showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
   }
   // career round: the first-tee cutscene before round 1 of a tour event plays here, on the built first hole (after the flyover,
@@ -7291,7 +7310,7 @@
     if (!aug) return { dur, fr, figs, cam: front, ev, cap };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
-    cad.plate = cutNamePlate(cad, String(save.career.name || 'YOU').toUpperCase());
+    cad.plate = cutNamePlate(cad, bibName(save.career));
     const back = cutFit(fr, (k) => cutKeys([[0, -1.4 - 3.6 * k, -1.5 - 0.4 * k, 1.6, 0, -0.2, 1.05, 44], [T, -1.4 - 3.1 * k, -1.4 - 0.3 * k, 1.55, 0, -0.15, 1.05, 44]]), [-1.4, -1.0]);
     cap.t0 = T + 0.4;
     return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap };
@@ -7326,7 +7345,7 @@
     tig.acts = [{ c: 'hold', t0: 0, t1: 4.4, fi: 0.01 }, { c: 'shake', t0: 5.8, t1: 7.0 }, { c: 'applaud', t0: 7.4, t1: 9.2 }];
     you.acts = [{ c: 'back', t0: 3.2, t1: 4.6 }, { c: 'shake', t0: 5.8, t1: 7.0 }, { c: 'cheer', t0: 7.3, t1: 9.2 }];
     cad.acts = [{ c: 'applaud', t0: 4.4, t1: 6.6 }];
-    cad.plate = cutNamePlate(cad, String(save.career.name || 'YOU').toUpperCase());
+    cad.plate = cutNamePlate(cad, bibName(save.career));
     ev.push({ t: 4.15, fn: () => { for (const m of you.jackets) m.visible = true; held.root.visible = false; CUT.pop = 0.3; crowdReact('cheer', fr.x, fr.z, { r: 400, fade: 500, min: 1, snd: 'cheer', gain: 1.0, then: 'applaud' }); } });
     // the held jacket: between Tiger's hands, then onto your back
     const _a = new V3(), _b = new V3();
@@ -7475,8 +7494,10 @@
     requestAnimationFrame(frame);
     if (G.manual) { last = now; return; }
     const raw = now - last;
-    const dt = Math.min(0.05, paceDt(raw) / 1000); last = now;
+    const dt = Math.max(0, Math.min(0.05, paceDt(raw) / 1000)); last = now;   // round 24: never a negative step (a clock reset from a tap handler ran time backwards)
     runFrame(dt, true);
+    if (DEV) markVis();   // round 24
+    sharpStep(raw);
     paceNote(dt);
     perfFrame(raw, now);
   }
@@ -7493,7 +7514,7 @@
     shaderTime.value += dt;
     const h = G.hole;
     if (!h) return;
-    if (G.paused) { updateCamera(dt); return; }
+    if (G.paused) { if (!MK.on) updateCamera(dt); return; }   // round 24: Mark it holds the view exactly where it was
     swayAmt.value = 0.35 + h.wind.speed * 0.12;
     updateClouds(dt);
     stepGeese(dt);   // round 18
@@ -7837,6 +7858,7 @@
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
+    if (MK.on || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || ''))) return;   // round 24: typing a note or a name
     if (CUT.on) { if ((e.key === 'Enter' || e.key === 'Escape') && CUT.pillOn) cutSkip(); else cutTap(); e.preventDefault(); return; }   // career round: keys show the Skip pill; Enter or Esc on it skips
     if (e.key === 'ArrowLeft') G.keys.left = true;
     else if (e.key === 'ArrowRight') G.keys.right = true;
@@ -8179,7 +8201,8 @@
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
   function hudVis() {
-    const on = hudOn, m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
+    const on = hudOn && G.mode !== 'flyover', m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
+    // round 24: no HUD over the course flyover (its caption sat on the bottom buttons and Skip on the hole card)
     const strip = on && !!(G.shot && G.shot.stats) && (m === 'flight' || m === 'settle');
     hudSet('hudTop', 'hidden', !(on && !look && !strip));
     hudSet('rangeCard', 'hidden', !(on && !look && !strip && isRange() && !G.paused));   // career round: the driving range's card
@@ -8350,7 +8373,7 @@
   }
 
   /* =================== screens =================== */
-  const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange'];
+  const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange', 'scrMarks'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
   function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
@@ -8409,6 +8432,23 @@
   };
   const quickDef = (course, nine) => ({ kind: 'quick', course, nine: nine || null, seed: 'quick-' + Date.now() + '-' + Math.floor(Math.random() * 1e6), tier: E.COURSES[course].tier || 6 });
   const yourName = () => save.career.name || 'You';
+  // round 24: the name in two parts. c.name stays the full name (the leaderboard, old saves); c.first / c.last are the parts.
+  // An old save with one name keeps it whole; the bib then shows its last word
+  const nameFirst = (c) => c.first != null ? c.first : String(c.name || '').trim().split(/\s+/).slice(0, -1).join(' ') || String(c.name || '').trim();
+  const nameLast = (c) => c.last != null ? c.last : (String(c.name || '').trim().split(/\s+/).length > 1 ? String(c.name).trim().split(/\s+/).pop() : '');
+  const bibName = (c) => String((c && (nameLast(c) || nameFirst(c))) || 'YOU').toUpperCase();
+  function nameInputs(row, c) {
+    const mk = (ph, v, ac) => { const i = elx('input'); i.placeholder = ph; i.maxLength = 16; i.value = v || ''; i.setAttribute('autocomplete', ac); i.setAttribute('autocapitalize', 'words'); i.spellcheck = false; row.appendChild(i); return i; };
+    const f = mk('First name', c ? nameFirst(c) : '', 'given-name'), l = mk('Last name', c ? nameLast(c) : '', 'family-name');
+    f.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); l.focus(); } });
+    return { f, l };
+  }
+  function nameSet(c, I) {
+    const f = (I.f.value || '').trim().replace(/\s+/g, ' ').slice(0, 16), l = (I.l.value || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+    if (!f) { I.f.focus && I.f.focus(); showToast('YOUR NAME', 'Type your first name for the leaderboard', 1400); return false; }
+    if (!l) { I.l.focus && I.l.focus(); showToast('LAST NAME', 'Your caddie wears your last name', 1400); return false; }
+    c.first = f; c.last = l; c.name = (f + ' ' + l).slice(0, 33); persist(); return true;
+  }
   const holeNo = (i) => { const h = G.round && G.round.holes[i]; return h && h.index != null ? h.index + 1 : i + 1; };
   const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const theEvent = (ev) => (/^the /i.test(ev) || /[’']/.test(ev) || !/(Open|Championship|Invitational|Classic)$/.test(ev) ? ev : 'the ' + ev);
@@ -8524,13 +8564,12 @@
     if (c.sponsor) { const T = CAR.TIERS[c.sponsor.tier]; p.appendChild(elx('div', 'tr-note', esc(CAR.BRAND_NAME[c.sponsor.brand] + ' (' + T.name.toLowerCase() + ') pays ' + money(T.per) + ' for playing' + (T.req ? ' with ' + T.req + ' of its clubs in your bag' : '') + '.'))); }
     if (best) p.appendChild(elx('div', 'tr-note', 'Replays pay half the prize money unless you beat your best finish here.'));
     let nameIn = null;
-    if (!c.name) {
-      const row = elx('div', 'tr-name'); nameIn = elx('input'); nameIn.placeholder = 'Your name on the leaderboard'; nameIn.maxLength = 20; nameIn.setAttribute('autocomplete', 'off');
-      row.appendChild(nameIn); p.appendChild(row);
+    if (!c.name) {   // round 24: first and last name (the leaderboard shows both, the caddie's bib the last)
+      const row = elx('div', 'tr-name'); nameIn = nameInputs(row); p.appendChild(row);
     }
     const go = elx('button', 'tr-btn', st === 'live' ? (c.ev.phase === 'playoff' ? 'Playoff' : 'Round ' + (c.ev.r + 1)) + ' · tee off' : 'Tee off');
     go.onclick = () => {
-      if (nameIn) { const n = (nameIn.value || '').trim().slice(0, 20); if (!n) { nameIn.focus && nameIn.focus(); showToast('YOUR NAME', 'Type it for the leaderboard', 1400); return; } c.name = n; persist(); }
+      if (nameIn && !nameSet(c, nameIn)) return;
       startStop(i);
     };
     p.appendChild(go);
@@ -8827,7 +8866,11 @@
     $('resEarn').innerHTML = earn.map((e) => '<div><span>' + esc(e[0]) + (e[2] > 1 ? ' ×' + e[2] : '') + '</span><b>' + (e[1] ? '+' + money(e[1]) : '') + '</b></div>').join('') + '<div><span>Wallet</span><b>' + money(save.coins) + '</b></div>' +
       (gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '');
     G.resNext = next ? next.go : null;
-    $('resNext').hidden = !next; if (next) $('resNext').textContent = next.label;
+    $('resNext').hidden = !next;
+    if (next) {   // round 24: a long event name ("Next: Tennessee Junior PGA Championship") takes the whole row and wraps, never runs off
+      const b = $('resNext'), m = /^Next: (.+)$/.exec(next.label);
+      b.innerHTML = m ? 'Next event<small>' + esc(m[1]) + '</small>' : esc(next.label); b.classList.toggle('two', !!m);
+    }
     $('resAgain').hidden = !final || !ev; $('resAgain').textContent = 'Play it again';
     G.resAgainStop = def.stop;
     showHUD(false);
@@ -9719,7 +9762,8 @@
     sel.value = String(Math.min(was, n)); }
   function renderDev() {
     $('tDevV').textContent = DEV ? 'On' : 'Off'; $('tDev').classList.toggle('on', DEV);
-    $('devBox').hidden = !DEV; $('devBadge').hidden = !DEV;
+    try { markCounts(); renderName(); } catch (e) { /* round 24: not set up yet at load */ }
+    $('devBox').hidden = !DEV; $('devBadge').hidden = !DEV; delete hudLast['devBadge.hidden'];
     if (!DEV) return;
     $('tDevSSV').textContent = devSSLabel();
     const cs = $('dvCourse');
@@ -9764,6 +9808,241 @@
     try { localStorage.removeItem(DEV_SAVE); } catch (e) { /* ignore */ }
     location.reload();
   });
+  /* ---- round 24: your name in Settings (first and last; the caddie's bib shows the last) ---- */
+  const nameBoxI = (() => { const b = $('nameBox'), sv = $('nameSave'), I = nameInputs(document.createElement('div')); b.insertBefore(I.l, sv); b.insertBefore(I.f, I.l); return I; })();
+  function renderName() { const c = save.career; $('tNameV').textContent = c && c.name ? c.name : 'Not set'; }
+  $('tName').addEventListener('click', () => {
+    Snd.play('tick'); const c = save.career; if (!c) return;
+    const b = $('nameBox'), open = b.hidden; b.hidden = !open;
+    if (open) { nameBoxI.f.value = nameFirst(c); nameBoxI.l.value = nameLast(c); }
+  });
+  $('nameSave').addEventListener('click', () => {
+    const c = save.career; if (!c) return;
+    if (!nameSet(c, nameBoxI)) return;
+    Snd.play('tick'); $('nameBox').hidden = true; renderName(); showToast('SAVED', c.name, 1200);
+  });
+
+  /* ---- round 24: Mark it (Developer mode). A red MARK button in any round stops the game where it is; you tap the spot and
+     type (or dictate) a note. Each note keeps the course, hole, the spot (hole and map metres, yards to the pin and from the
+     tee, the ground there), the camera, and a picture of the screen with the spot ringed. The notes live outside both saves
+     (gstick-marks-v1 for the words, IndexedDB gstick-marks for the pictures), so turning Developer mode off or resetting the
+     test save never loses them; Settings > Mark it notes shows, sends (share sheet or clipboard) and deletes them ---- */
+  const MARK_KEY = 'gstick-marks-v1', MARK_MAX = 200, MK = { on: false, was: null, hit: null, shot: null, tap: null };
+  const markList = () => { try { const v = JSON.parse(localStorage.getItem(MARK_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const markPut = (L) => { try { localStorage.setItem(MARK_KEY, JSON.stringify(L)); return true; } catch (e) { return false; } };
+  // the pictures: IndexedDB (big; localStorage is shared with the saves and stays small). Any failure just loses the picture
+  let mkDB = null;
+  function mkIDB() {
+    if (mkDB) return mkDB;
+    mkDB = new Promise((res) => {
+      setTimeout(() => res(null), 3000);   // review fix: some iOS builds never answer the open
+      try { const r = indexedDB.open('gstick-marks', 1); r.onupgradeneeded = () => r.result.createObjectStore('pics'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); }
+    });
+    return mkDB;
+  }
+  function mkPic(op, id, val) {
+    return mkIDB().then((db) => new Promise((res) => {
+      if (!db) return res(null);
+      try {
+        const tx = db.transaction('pics', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('pics');
+        const q = op === 'get' ? st.get(id) : op === 'put' ? st.put(val, id) : op === 'clear' ? st.clear() : st.delete(id);
+        q.onsuccess = () => res(op === 'get' ? q.result || null : true); q.onerror = () => res(null);
+      } catch (e) { res(null); }
+    }));
+  }
+  const mkUnit = () => (yd() ? 'yd' : 'm'), mkLen = (m) => Math.round(yd() ? m * 1.09361 : m);
+  const r2 = (v) => Math.round(v * 100) / 100;
+  // the screen as it is now: the 3D view drawn again this instant (the buffer isn't kept), then the overlay canvas on top
+  function markGrab() {
+    try {
+      sky.position.copy(camera.position); cullFrame(); renderer.render(scene, camera);
+      const k = Math.min(1, 900 / Math.max(VW, VH)), w = Math.round(VW * k), h = Math.round(VH * k), c = document.createElement('canvas');
+      c.width = w; c.height = h; const g = c.getContext('2d');
+      g.drawImage(glc, 0, 0, w, h); g.drawImage(fxc, 0, 0, w, h);
+      return c;
+    } catch (e) { return null; }
+  }
+  // where a tap lands: the ray from the camera through the tap, marched over the ground (then halved down to 2 cm)
+  function markPick(px, py) {
+    const h = G.hole; if (!h) return null;
+    const v = new V3((px / VW) * 2 - 1, -(py / VH) * 2 + 1, 0.5).unproject(camera), o = camera.position, d = v.sub(o).normalize();
+    const gy = (x, z) => { const y = h.height(x, z); return isFinite(y) ? y : -1e9; };
+    let t0 = 0, t = 0.25;
+    while (t < 4000) {
+      const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+      if (y <= gy(x, z)) { for (let i = 0; i < 30 && t - t0 > 0.02; i++) { const m = (t0 + t) / 2; if (o.y + d.y * m <= gy(o.x + d.x * m, o.z + d.z * m)) t = m; else t0 = m; } break; }
+      t0 = t; t += Math.max(0.25, t * 0.012);
+    }
+    if (t >= 4000) return { sky: true, dir: [r2(d.x), r2(d.y), r2(d.z)] };
+    const x = o.x + d.x * t, z = o.z + d.z * t;
+    return { x, y: gy(x, z), z, dist: t };
+  }
+  // what the spot is: hole and map metres, yards to the pin / from the tee / off the tee-to-pin line, the ground, a tree there
+  function markSpot(p) {
+    const h = G.hole; if (!p || p.sky) return p ? { sky: true, dir: p.dir } : null;
+    const pin = h.pin, L = Math.hypot(pin.x, pin.z) || 1, ux = pin.x / L, uz = pin.z / L, side = p.x * uz - p.z * ux;
+    const o = { x: r2(p.x), y: r2(p.y), z: r2(p.z), toPin: r2(Math.hypot(p.x - pin.x, p.z - pin.z)), fromTee: r2(Math.hypot(p.x, p.z)), along: r2(p.x * ux + p.z * uz), side: r2(side), camDist: r2(p.dist) };
+    try { const sf = h.surface(p.x, p.z); o.ground = E.SURF_NAMES ? E.SURF_NAMES[sf] : sf; } catch (e) { /* ignore */ }
+    try { if (h.real && h.real.toMap) { const m = h.real.toMap(p.x, p.z); o.map = [r2(m[0]), r2(m[1])]; } } catch (e) { /* ignore */ }
+    let tb = null, td = 8; for (const tr of h.trees || []) { const dd = Math.hypot(tr.x - p.x, tr.z - p.z); if (dd < td) { td = dd; tb = tr; } }
+    if (tb) o.tree = { d: r2(td), kit: tb.kit || tb.kind || tb.type || null };
+    return o;
+  }
+  function markWhereTxt(s) {
+    if (!s) return '';
+    if (s.sky) return 'the sky or far off the course';
+    const U = mkUnit(), sd = Math.abs(s.side) < 1 ? 'on the line' : mkLen(Math.abs(s.side)) + ' ' + U + (s.side > 0 ? ' left' : ' right');
+    return mkLen(s.toPin) + ' ' + U + ' to the pin · ' + mkLen(s.fromTee) + ' ' + U + ' from the tee · ' + sd + (s.ground ? ' · ' + String(s.ground).toLowerCase() : '');
+  }
+  const markCanOpen = () => DEV && !!G.round && !!G.hole && !MK.on && !G.paused && G.mode !== 'menu' && G.mode !== 'card' && $('scrResults').hidden && $('scrCard').hidden && !menuCovers();
+  function markVis() { hudSet('btnMark', 'hidden', !markCanOpen()); hudSet('devBadge', 'hidden', !DEV || !$('hudTop').hidden || !$('markLayer').hidden); }   // the tag sat on the hole card: in play the red MARK button says Developer mode
+  function markOpen() {
+    if (!markCanOpen()) return;
+    Snd.play('tick');
+    MK.shot = markGrab();   // before anything changes on screen
+    MK.on = true; MK.was = { hud: hudOn }; MK.hit = null; MK.tap = null; MK.tapR = null;
+    G.paused = true; G.swing = null; G.press = null; G.aimDrag = null; if (G.mode === 'swing') G.mode = 'aim';
+    MK.mode = G.mode;
+    showHUD(false); $('btnMark').hidden = true; hudLast['btnMark.hidden'] = true;
+    $('markDot').hidden = true; $('markSheet').hidden = true; $('markHint').hidden = false; $('markNote').value = '';
+    $('markWhere').textContent = roundTitle(G.def) + ' · hole ' + holeNo(G.holeIdx);
+    $('markLayer').hidden = false;
+  }
+  function markClose() {
+    MK.on = false; MK.shot = null; $('markLayer').hidden = true; $('markNote').blur();
+    G.paused = false; showHUD(MK.was ? MK.was.hud : true); if (hudOn) updateHUD(true);   // the frame clock kept running while marking
+  }
+  function markTap(px, py) {
+    MK.tap = [px, py]; MK.tapR = [r2(px / VW), r2(py / VH)]; MK.hit = markSpot(markPick(px, py));
+    const dot = $('markDot'); dot.style.left = px + 'px'; dot.style.top = py + 'px'; dot.hidden = false;
+    $('markHint').hidden = true; $('markSheet').hidden = false;
+    const h = G.hole;
+    $('markTitle').textContent = E.COURSES[h.course].name + ' · Hole ' + holeNo(G.holeIdx) + ' · par ' + h.par;
+    $('markInfo').textContent = markWhereTxt(MK.hit);
+    // the sheet sits at the top; a spot under it moves the sheet to the bottom
+    const sh = $('markSheet'); sh.style.top = ''; sh.style.bottom = '';
+    if (py < VH * 0.42) { sh.style.top = 'auto'; sh.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 14px)'; }
+    try { $('markNote').focus(); } catch (e) { /* ignore */ }   // inside the tap, so iOS brings the keyboard up
+  }
+  // the picture kept with the note: the screen, the spot ringed, as a JPEG
+  function markPicData() {
+    const c = MK.shot; if (!c) return null;
+    try {
+      if (MK.tap) {
+        const g = c.getContext('2d'), k = c.width / VW, x = MK.tap[0] * k, y = MK.tap[1] * k, r = Math.max(9, 16 * k);
+        g.lineWidth = Math.max(2.5, 4 * k); g.strokeStyle = '#F3ECD8'; g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = '#B94529'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#B94529'; g.beginPath(); g.arc(x, y, Math.max(2, 3 * k), 0, Math.PI * 2); g.fill();
+      }
+      return c.toDataURL('image/jpeg', 0.78);
+    } catch (e) { return null; }
+  }
+  function markSave() {
+    const note = ($('markNote').value || '').trim();
+    if (!note) { $('markNote').focus(); showToast('YOUR NOTE', 'Say what’s off or what should change', 1400); return; }
+    const L = markList(); if (L.length >= MARK_MAX) { showToast('NOTES FULL', 'Send and delete some notes first', 2200); return; }
+    const h = G.hole, now = new Date(), id = 'm' + now.getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    const cd = new V3(); camera.getWorldDirection(cd);
+    const rec = {
+      id, at: now.toISOString(), build: ($('verLabel') || {}).textContent || '', note,
+      course: h.courseKey || (E.COURSES[h.course] || {}).key, courseName: (E.COURSES[h.course] || {}).name, hole: holeNo(G.holeIdx), par: h.par, len: r2(h.len || Math.hypot(h.pin.x, h.pin.z)),
+      round: roundTitle(G.def), mode: MK.mode, shot: (G.strokes || 0) + 1,
+      spot: MK.hit, tap: MK.tapR || null,
+      cam: { pos: [r2(camera.position.x), r2(camera.position.y), r2(camera.position.z)], dir: [r2(cd.x), r2(cd.y), r2(cd.z)], fov: r2(camera.fov), preset: save.settings.cam || null },
+      ball: G.ball ? [r2(G.ball.x), r2(G.ball.y), r2(G.ball.z)] : null, pin: [r2(h.pin.x), r2(h.pin.y), r2(h.pin.z)],
+      screen: [VW, VH], pic: false,
+    };
+    const pic = markPicData(); rec.pic = !!pic;   // set now (the list shows it at once); taken off if the picture can't be kept
+    L.push(rec);
+    if (!markPut(L)) { showToast('NOT SAVED', 'This browser’s storage is full', 2200); return; }
+    if (pic) mkPic('put', id, pic).then((ok) => { if (!ok) { const L2 = markList(), r = L2.find((q) => q.id === id); if (r) { r.pic = false; markPut(L2); } } });
+    Snd.play('tick'); markClose(); showToast('MARKED', L.length + (L.length === 1 ? ' note' : ' notes') + ' · Settings > Mark it notes', 1700);
+  }
+  $('btnMark').addEventListener('click', (e) => { e.stopPropagation(); markOpen(); });
+  $('btnMark').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('markLayer').addEventListener('click', (e) => {   // review fix: a click (not pointerdown), so no follow-on click lands on the sheet
+    if (!MK.on || e.target.closest('.mk-sheet') || e.target.closest('.mk-hint')) return;
+    const r = app.getBoundingClientRect(); markTap(e.clientX - r.left, e.clientY - r.top);
+  });
+  $('markCancel0').addEventListener('click', () => { Snd.play('tick'); markClose(); });
+  $('markCancel').addEventListener('click', () => { Snd.play('tick'); markClose(); });
+  $('markRetap').addEventListener('click', () => { Snd.play('tick'); $('markNote').blur(); $('markSheet').hidden = true; $('markDot').hidden = true; $('markHint').hidden = false; });
+  $('markSave').addEventListener('click', markSave);
+
+  // the list: Settings > Mark it notes (menu) or Pause > Mark it notes (in a round)
+  let mkFrom = 'menu';
+  function markLine(r, i) {
+    const U = mkUnit(), s = r.spot, d = new Date(r.at);
+    const when = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    let t = '#' + (i + 1) + ' · ' + when + ' · ' + (r.courseName || r.course) + ' · Hole ' + r.hole + ' (par ' + r.par + ', ' + mkLen(r.len) + ' ' + U + ')' + ' · ' + r.mode + ', shot ' + r.shot + '\n';
+    t += 'Note: ' + r.note + '\n';
+    if (s && !s.sky) t += 'Spot: ' + markWhereTxt(s) + (s.tree ? ' · a tree ' + mkLen(s.tree.d) + ' ' + U + ' away' : '') + ' · hole x ' + s.x + ' z ' + s.z + ' y ' + s.y + (s.map ? ' · map e ' + s.map[0] + ' n ' + s.map[1] : '') + '\n';
+    else if (s && s.sky) t += 'Spot: sky or far off the course (camera ray ' + s.dir.join(', ') + ')\n';
+    t += 'Camera: at ' + r.cam.pos.join(', ') + ' looking ' + r.cam.dir.join(', ') + ' · fov ' + r.cam.fov + (r.ball ? ' · ball at ' + r.ball.join(', ') : '') + ' · ' + r.build + '\n';
+    return t;
+  }
+  function markText(L) {
+    return 'G$tick Golf · Mark it notes (' + L.length + ')\n\n' + L.map(markLine).join('\n') + '\nMARKS-JSON ' + JSON.stringify(L.map((r) => Object.assign({}, r, { pic: undefined })));
+  }
+  // review fix: Safari only opens the share sheet straight from a tap, so the files are made when the list opens (MKF)
+  const MKF = { files: null, n: -1 };
+  function dataFile(u, name) { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new File([a], name, { type: 'image/jpeg' }); }
+  function markFiles(L) {
+    MKF.files = null; const n = L.length; MKF.n = n;
+    Promise.all(L.map((r) => (r.pic ? mkPic('get', r.id) : Promise.resolve(null)))).then((P) => {
+      if (MKF.n !== n) return;
+      const F = []; P.forEach((u, i) => { if (u) try { F.push(dataFile(u, 'mark-' + (i + 1) + '-' + String(L[i].course || 'hole') + '-h' + L[i].hole + '.jpg')); } catch (e) { /* ignore */ } });
+      MKF.files = F;
+    });
+  }
+  function renderMarks() {
+    const L = markList(), box = $('mkList'); box.innerHTML = ''; markFiles(L);
+    $('mkCount').textContent = L.length; $('mkClear').hidden = !L.length; $('mkShare').disabled = !L.length; $('mkCopy').disabled = !L.length;
+    if (!L.length) { box.appendChild(elx('div', 'mk-empty', 'No notes yet. In any round in Developer mode, tap the red MARK button, tap the spot and say what’s off.')); return; }
+    L.slice().reverse().forEach((r) => {
+      const i = L.indexOf(r), it = elx('div', 'mk-item'), img = elx(r.pic ? 'img' : 'div', r.pic ? '' : 'mk-noimg'); img.alt = '';
+      if (r.pic) mkPic('get', r.id).then((u) => { if (u) img.src = u; });
+      const tx = elx('div', 'mk-tx'), s = r.spot;
+      tx.appendChild(elx('div', 'mk-h', esc('#' + (i + 1) + ' · ' + (r.courseName || r.course) + ' · Hole ' + r.hole)));
+      tx.appendChild(elx('div', 'mk-n', esc(r.note)));
+      tx.appendChild(elx('div', 'mk-d', esc(s && !s.sky ? markWhereTxt(s) : 'Off the course or the sky') + ' · ' + esc(r.mode)));
+      const del = elx('button', 'mk-del', 'Delete');
+      del.onclick = () => { if (!confirm('Delete note #' + (i + 1) + '?')) return; const L2 = markList().filter((q) => q.id !== r.id); markPut(L2); mkPic('del', r.id); Snd.play('tick'); renderMarks(); markCounts(); };
+      tx.appendChild(del); it.appendChild(img); it.appendChild(tx); box.appendChild(it);
+    });
+  }
+  function markCounts() { const n = markList().length; $('tMarksV').textContent = n; $('pMarksV').textContent = n; $('pMarks').hidden = !DEV; }
+  function openMarks(from) { mkFrom = from; Snd.play('tick'); renderMarks(); showScreen('scrMarks'); }
+  $('tMarks').addEventListener('click', () => { if (DEV) openMarks('menu'); });
+  $('pMarks').addEventListener('click', () => { if (DEV) openMarks('pause'); });
+  $('mkBack').addEventListener('click', () => {
+    Snd.play('tick');
+    if (mkFrom === 'pause' && G.round && G.paused) { renderPause(); showScreen('scrPause'); }
+    else { renderMenu(); showScreen('scrMenu'); $('mSetBox').hidden = false; renderDev(); }
+  });
+  function mkCopyText(t) {
+    const ok = () => showToast('COPIED', 'Paste them into the chat', 1600);
+    const old = () => { try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); const r = document.execCommand('copy'); a.remove(); if (r) ok(); else showToast('COULDN’T COPY', 'Try Send notes instead', 1800); } catch (e) { showToast('COULDN’T COPY', 'Try Send notes instead', 1800); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+  }
+  $('mkCopy').addEventListener('click', () => { const L = markList(); if (L.length) mkCopyText(markText(L)); });
+  $('mkShare').addEventListener('click', () => {
+    const L = markList(); if (!L.length) return;
+    const text = markText(L), T = 'G$tick Golf notes';
+    if (!navigator.share) { mkCopyText(text); return; }
+    let d = { title: T, text };
+    if (MKF.files && MKF.files.length && navigator.canShare) {
+      const tf = new File([text], 'mark-it-notes.txt', { type: 'text/plain' }), F = [tf].concat(MKF.files);
+      if (navigator.canShare({ title: T, text, files: F })) d = { title: T, text, files: F };
+      else if (navigator.canShare({ files: F })) d = { title: T, files: F };
+    }
+    navigator.share(d).catch((e) => { if (e && e.name === 'AbortError') return; mkCopyText(text); });
+  });
+  $('mkClear').addEventListener('click', () => {
+    if (!confirm('Delete all ' + markList().length + ' notes? Send them first if you haven’t.')) return;
+    markPut([]); mkPic('clear'); Snd.play('tick'); renderMarks(); markCounts();
+  });
+  markCounts(); renderName();
   $('pSound').addEventListener('click', () => toggleSetting('sound'));
   $('pGuide').addEventListener('click', () => toggleSetting('guide'));
   $('pPerf').addEventListener('click', () => toggleSetting('perf'));
@@ -9782,6 +10061,7 @@
     $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
     $('pScenV').textContent = save.settings.scenery === 'light' ? 'Light' : 'Full'; $('pFlyV').textContent = save.settings.flyover === false ? 'Off' : 'On';   // round 18
     sizeInfoDirty();
+    try { markCounts(); } catch (e) { /* round 24 */ }
   }
   function pause() {
     if (!G.round) return;
@@ -9891,4 +10171,5 @@
     puttBall: () => ({ k: FEEL.ballGreenK, now: G.ballScale }), tint: () => ({ tintA: greenTint.uTintA.value, tintH: greenTint.uTintH.value }), swingSteep: () => CV.stD || 0 };
   window.__tempo.ticks = TICK_API;   // round 22: target ticks
   window.__tempo.dev = { on: DEV, keys: { REAL_KEY, DEV_KEY, DEV_SAVE }, renderDev, DEV_MONEY };   // round 23
+  window.__tempo.mark = { MK, list: markList, text: markText, pick: markPick, open: markOpen, close: markClose, pic: mkPic, KEY: MARK_KEY, bibName, nameFirst, nameLast, SHARP, WINB, matWinT, matWinP };   // round 24
 })();
