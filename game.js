@@ -226,7 +226,12 @@
     $('loading').textContent = 'WEBGL IS NOT AVAILABLE IN THIS BROWSER';
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // round 26 (Taylor: a speed setting): Graphics trades sharpness for smoothness. Pixels a point in play and in the flyover /
+  // intro / cutscenes (on a 3x iPhone: Sharp 2.5 / 3, Balanced 2 / 2.5 = rounds 24-25, Smooth 1.5 / 1.5, about half the pixels of Balanced)
+  const GFX = { sharp: { play: 2.5, cut: 3 }, balanced: { play: 2, cut: 2.5 }, smooth: { play: 1.5, cut: 1.5 } }, GFX_ORDER = ['balanced', 'smooth', 'sharp'];
+  const gfxLabel = () => ({ sharp: 'Sharp', balanced: 'Balanced', smooth: 'Smooth' }[(save.settings && save.settings.gfx) || 'balanced'] || 'Balanced');
+  const gfxOf = () => GFX[(typeof save !== 'undefined' && save.settings && save.settings.gfx) || 'balanced'] || GFX.balanced;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfxOf().play));
   const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   // round 9: one colour grade for the whole course (a gentle S-curve and a little more colour), just before the fog
   THREE.ShaderChunk.fog_fragment = '{ vec3 gc = clamp(gl_FragColor.rgb, 0.0, 1.0); gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.12); float gl9 = dot(gc, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = clamp(mix(vec3(gl9), gc, 1.06), 0.0, 1.0); }\n' + THREE.ShaderChunk.fog_fragment;
@@ -267,7 +272,7 @@
   // window resize, orientation change and visualViewport changes
   let VW = 1, VH = 1, DPR = 1;
   function resize() {
-    const w = app.clientWidth || window.innerWidth, hh = app.clientHeight || window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = app.clientWidth || window.innerWidth, hh = app.clientHeight || window.innerHeight, d = Math.min(window.devicePixelRatio || 1, gfxOf().play);   // round 26: Graphics
     if (w === VW && hh === VH && d === DPR) return;
     VW = w; VH = hh; DPR = d;
     renderer.setPixelRatio(DPR); if (typeof SHARP !== 'undefined') SHARP.on = false;
@@ -281,11 +286,11 @@
   // (play stays at 2), so they're as sharp as the screen. If those frames run slow, it drops back to 2 for the session
   const SHARP = { on: false, off: false, slow: 0, n: 0 };
   function sharpStep(raw) {
-    const dev = window.devicePixelRatio || 1, want = !SHARP.off && dev > 2.2 && (G.mode === 'flyover' || G.mode === 'intro' || G.mode === 'cut') && !menuCovers();
+    const dev = window.devicePixelRatio || 1, gx = gfxOf(), want = !SHARP.off && gx.cut > gx.play && dev > gx.play + 0.2 && (G.mode === 'flyover' || G.mode === 'intro' || G.mode === 'cut') && !menuCovers();
     if (want && PACE.P > 0) { SHARP.n++; if (raw > PACE.P * 1.6) SHARP.slow++; if (SHARP.n > 40 && SHARP.slow > SHARP.n * 0.25) SHARP.off = true; }
     const on = want && !SHARP.off;
     if (on === SHARP.on) return;
-    SHARP.on = on; renderer.setPixelRatio(on ? Math.min(dev, 2.5) : DPR); renderer.setSize(VW, VH, false);
+    SHARP.on = on; renderer.setPixelRatio(on ? Math.min(dev, gx.cut) : DPR); renderer.setSize(VW, VH, false);
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); });
@@ -514,6 +519,7 @@
   // green height tint (drawing only): brightness x (1 + A*tanh((y - pinY)/H)), faded to 0 across the fringe by a vertex weight
   const greenTint = { uPinY: { value: 0 }, uTintA: { value: 0 }, uTintH: { value: 1 }, uRelief: { value: 1 } };
   // round 10: the course picture is about 15 cm a pixel, which blurs at your feet; round the ball it is painted again at NEAR.half * 200 / NEAR.px cm
+  const SHADOWS = { on: true };   // round 26: the structures' painted shadows (Graphics setting)
   const NEAR = { x: 1e9, z: 0, half: 20, px: 1024, cv: document.createElement('canvas'), rect: { value: new THREE.Vector4(1e9, 0, 1, 0) }, map: { value: null } };
   NEAR.cv.width = NEAR.cv.height = NEAR.px;
   function paintNear(x, z) {
@@ -1184,6 +1190,19 @@
         g.beginPath(); g.moveTo(p.x, p.z); g.lineTo(p.x + ux * kk * p.h * 0.75, p.z + uz * kk * p.h * 0.75); g.stroke();
       }
       blob(p.x, p.z, (p.t || 0.25) * 3 + 0.7, 0x0c1e08, 0.22);
+    }
+    // round 26: the course's structures and carts (sceneryCourse), thrown away from this hole's sun
+    if (hole.real && SCN.ready && SCN.shTris && SCN.shTris.length && SHADOWS.on) {
+      if (!SCN.shHole || SCN.shHole.hole !== hole || SCN.shHole.src !== SCN.shTris) {   // this hole's part, in the hole's frame, once
+        const T = SCN.shTris, B0 = hole.bounds, mg0 = 120, qq = { x: 0, z: 0 }, o = [];
+        for (let i = 0; i < T.length; i += 9) {
+          map2hole(hole, T[i], T[i + 1], qq); if (qq.x < B0.minX - mg0 || qq.x > B0.maxX + mg0 || qq.z < B0.minZ - mg0 || qq.z > B0.maxZ + mg0) continue;
+          o.push(qq.x, qq.z, T[i + 2]); for (const k of [3, 6]) { map2hole(hole, T[i + k], T[i + k + 1], qq); o.push(qq.x, qq.z, T[i + k + 2]); }
+        }
+        SCN.shHole = { hole, src: SCN.shTris, T: new Float32Array(o) };
+      }
+      const mg = 50;
+      paintShadowTris(g, SCN.shHole.T, (x, z, q) => { q[0] = x; q[1] = z; }, -sun.x / sy, -sun.z / sy, (x, z) => x > b.minX - mg && x < b.maxX + mg && z > b.minZ - mg && z < b.maxZ + mg, 'rgba(22,48,20,0.34)');
     }
 
     // very light large-scale mottling only (the pixel grain pass is gone: cleaner, less photographic)
@@ -2129,6 +2148,38 @@
   }
   /* ---- round 18: the course's own meshes, built once (structures, nets, roads beyond the survey, carts, the ground picture of the
      whole course, the land out to the horizon), and the lists each hole needs (paths, paint, far trees) ---- */
+  // round 26: shadows of the course's structures (buildings, bridges, walls, stands, towers, carts...), painted into the ground the
+  // way the trees' and the patrons' are: every triangle of a structure that stands above its base, kept as map points (e, n) with
+  // their height over the structure's lowest point; each ground picture throws them away from its own sun and fills them as one
+  // shape (all wound the same way, so overlaps don't darken)
+  function shadowTris(P, ranges) {
+    const out = [];
+    for (let r = 0; r < ranges.length; r += 2) {
+      const a = ranges[r], b = ranges[r + 1]; let y0 = 1e9;
+      for (let i = a; i < b; i += 3) y0 = Math.min(y0, P[i + 1]);
+      for (let i = a; i < b; i += 9) {
+        const h0 = P[i + 1] - y0, h1 = P[i + 4] - y0, h2 = P[i + 7] - y0;
+        if (Math.max(h0, h1, h2) < 0.35) continue;   // flat on the ground: no shadow worth drawing
+        out.push(P[i], -P[i + 2], h0, P[i + 3], -P[i + 5], h1, P[i + 6], -P[i + 8], h2);
+      }
+    }
+    return new Float32Array(out);
+  }
+  // fill the structures' shadows on a 2D context already set to draw in (x, y) = to(e, n) units: dx, dy = the shadow's step per metre
+  // of height in those units; keep(x, y) culls a triangle by its first corner
+  function paintShadowTris(g, T, to, dx, dy, keep, col) {
+    if (!T || !T.length) return 0;
+    const q = [0, 0], A = [0, 0, 0, 0, 0, 0]; let n = 0;
+    g.beginPath();
+    for (let i = 0; i < T.length; i += 9) {
+      for (let k = 0; k < 3; k++) { to(T[i + k * 3], T[i + k * 3 + 1], q); const h = T[i + k * 3 + 2]; A[k * 2] = q[0] + dx * h; A[k * 2 + 1] = q[1] + dy * h; }
+      if (keep && !keep(A[0], A[1])) continue;
+      const cr = (A[2] - A[0]) * (A[5] - A[1]) - (A[3] - A[1]) * (A[4] - A[0]); if (Math.abs(cr) < 1e-6) continue;
+      g.moveTo(A[0], A[1]); if (cr > 0) { g.lineTo(A[2], A[3]); g.lineTo(A[4], A[5]); } else { g.lineTo(A[4], A[5]); g.lineTo(A[2], A[3]); } g.closePath(); n++;
+    }
+    if (n) { g.fillStyle = col; g.fill('nonzero'); }
+    return n;
+  }
   function sceneryDispose() {
     for (const g of SCN.geos) { SHARED.delete(g); g.dispose(); }
     SCN.geos = []; if (SCN.tex) SCN.tex.dispose(); SCN.tex = null; SCN.holder = null; SCN.ready = false; SCN.key = null; SCN.S = null;
@@ -2145,10 +2196,10 @@
     WINB.t = new GB(); WINB.p = new GB();   // round 24
     const waterY = (e, n) => { let best = null, bd = 80; for (const w of D.water) for (const v of w.lev) { const d = Math.hypot(v[0] - e, v[1] - n); if (d < bd) { bd = d; best = v[2]; } } return best; };
     const skip = light ? { houses: 1, town: 1, statue: 1 } : {};
-    let nS = 0;
+    let nS = 0; const shR = [];
     for (const s of S.structures || []) {
       if (skip[s.kind] || light && s.kind === 'footprint' && !s.name && (s.h || 6) < 9) continue;
-      const p0 = B.p.length + RB.p.length;
+      const p0 = B.p.length + RB.p.length, b0 = B.p.length;
       try {
         switch (s.kind) {
           case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
@@ -2169,9 +2220,11 @@
           default: break;
         }
         nS++; (SCN.kindTris = SCN.kindTris || {})[s.kind] = (SCN.kindTris[s.kind] || 0) + (B.p.length + RB.p.length - p0) / 9;
+        if (s.kind !== 'road' && s.kind !== 'plaza' && B.p.length > b0) shR.push(b0, B.p.length);   // round 26: casts a shadow
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
     }
-    for (const c of S.carts || []) cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15);
+    for (const c of S.carts || []) { const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
+    SCN.shTris = shadowTris(B.p, shR); SCN.shHole = null;   // round 26: buildings, bridges, walls, stands and carts cast shadows
     for (const m of [...B.tiles(matStruct, 320), ...WINB.t.tiles(matWinT, 320), ...WINB.p.tiles(matWinP, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles (round 24: windows in their own)
     const nWinTris = (WINB.t.p.length + WINB.p.p.length) / 9; WINB.t = WINB.p = null;
     SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9 + nWinTris;
@@ -2328,6 +2381,7 @@
     g.fillStyle = 'rgba(22,52,20,0.26)';
     const FT = (SCN.fill && SCN.fill.trees) || [];
     for (const L of [R.trees2, FT]) for (const t of L) { const r = Math.min(t[3], 8), o = t[2] * 0.45; g.beginPath(); g.ellipse(t[0] + sx * o, -t[1] + sz * o, r, r * 0.85, 0, 0, 6.2832); g.fill(); }
+    paintShadowTris(g, SCN.shTris, (e, n, q) => { q[0] = e; q[1] = -n; }, sx * 1.3, sz * 1.3, null, 'rgba(22,40,20,0.3)');   // round 26: the structures' (the sun at about 37 degrees)
     // round 20: under the filled-in woods the ground is the woods' own (shaded, a little of the crowns' colour), so from afar, where
     // only the nearest of them stand as trees, the woods still read as woods
     g.globalAlpha = 0.55;
@@ -8571,6 +8625,7 @@
     $('tSoundV').textContent = save.settings.sound ? 'On' : 'Off';
     $('tUnitsV').textContent = yd() ? 'Yards' : 'Meters';
     $('tGuideV').textContent = save.settings.guide ? 'On' : 'Off';
+    if ($('tGfxV')) $('tGfxV').textContent = gfxLabel();   // round 26
     renderDev();   // round 23
   }
 
@@ -9894,6 +9949,7 @@
     if (k === 'crowd') { const o = ['full', 'light', 'off'], c = o.indexOf(save.settings.crowd); save.settings.crowd = o[(c + 1 + o.length) % o.length]; if (G.hole && world.group) { if (CR.far || save.settings.crowd !== 'off') crowdRebuild(); } }   // round 17
     if (k === 'scenery') { save.settings.scenery = save.settings.scenery === 'light' ? 'full' : 'light'; if (G.hole && world.group && G.hole.real) { sceneryDispose(); buildWorld(G.hole); paintNear(G.ball.x, G.ball.z); } }   // round 18
     if (k === 'flyover') save.settings.flyover = save.settings.flyover === false;
+    if (k === 'gfx') { const c = GFX_ORDER.indexOf(save.settings.gfx || 'balanced'); save.settings.gfx = GFX_ORDER[(c + 1) % GFX_ORDER.length]; DPR = -1; SHARP.on = false; SHARP.off = false; SHARP.n = SHARP.slow = 0; resize(); }   // round 26: Graphics
     if (k === 'chatter') { const o = ['cam', 'bubbles', 'off'], c = Bub.mode(); save.settings.chatter = o[(o.indexOf(c) + 1) % 3]; if (save.settings.chatter === 'off') Bub.camEnd(); }   // round 17.2: Crowd cam / Bubbles / Off
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
@@ -10204,6 +10260,7 @@
   $('pChat').addEventListener('click', () => toggleSetting('chatter'));
   $('pScen').addEventListener('click', () => toggleSetting('scenery'));   // round 18
   $('pFly').addEventListener('click', () => toggleSetting('flyover'));
+  for (const id of ['pGfx', 'tGfx']) { const b = $(id); if (b) b.addEventListener('click', () => { Snd.play('tick'); toggleSetting('gfx'); }); }   // round 26
 
   // pause
   let quitArm = false;
@@ -10214,6 +10271,7 @@
     $('pCrowdV').textContent = { full: 'Full', light: 'Light', off: 'Off' }[save.settings.crowd] || 'Full';   // round 17
     $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
     $('pScenV').textContent = save.settings.scenery === 'light' ? 'Light' : 'Full'; $('pFlyV').textContent = save.settings.flyover === false ? 'Off' : 'On';   // round 18
+    $('pGfxV').textContent = gfxLabel();   // round 26
     sizeInfoDirty();
     try { markCounts(); } catch (e) { /* round 24 */ }
   }

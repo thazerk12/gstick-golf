@@ -37,7 +37,16 @@ fs.mkdirSync(OUT, { recursive: true });
           // high: 120 m above the tee looking down the hole (as the flyover / hole intro sees it); wide: low, looking sideways off the hole
           const a = pts[0], b = pts[pts.length - 1], len = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
           const gy = T.hFast(a.x, a.z);
-          if (v === 'flight' || v.startsWith('pano')) {
+          if (v === 'bld') {   // round 26: above the structure nearest the pin, to see its shadow
+            const S = T.scn(), q = { x: 0, z: 0 }; let best = null, bd = 600;
+            for (const st of (S.S && S.S.structures) || []) {
+              if (!/building|clubhouse|footprint|bridge|grandstand|shelter|tower/.test(st.kind)) continue;
+              let e = st.e, n = st.n; if (e == null && st.p) { e = 0; n = 0; const m = st.p.length / 2; for (let k = 0; k < st.p.length; k += 2) { e += st.p[k] / m; n += st.p[k + 1] / m; } }
+              if (e == null) continue; T.map2hole(h, e, n, q); const d = Math.hypot(q.x - h.pin.x, q.z - h.pin.z); if (d < bd) { bd = d; best = [q.x, q.z]; }
+            }
+            if (!best) return { png: '', hy: 0 };
+            const gy = T.hFast(best[0], best[1]); cam.position.set(best[0] + 40, gy + 50, best[1] + 40); cam.lookAt(best[0], gy, best[1]);
+          } else if (v === 'flight' || v.startsWith('pano')) {
             const want = Math.max(20, Ls - 115); let i = 0; while (i < pts.length - 1 && pts[i + 1].s < want) i++;
             const P = pts[i], gy0 = T.hFast(P.x, P.z), ax = h.pin.x - P.x, az = h.pin.z - P.z, al = Math.hypot(ax, az), ux = ax / al, uz = az / al;
             let yaw = 0; if (v.startsWith('pano')) yaw = +v.slice(4) * Math.PI / 180;
@@ -49,6 +58,7 @@ fs.mkdirSync(OUT, { recursive: true });
           if (T.cullFrame) try { T.cullFrame(cam); } catch (e) {} T.renderer.render(T.scene, cam);
           const p = H.grab(); G.mode = 'aim'; return p;
         }, [v, HIDE, PRE]);
+        if (!r.png) continue;
         const f = path.join(OUT, `${PREFIX}${c.key}_h${hn}_${v}.png`); fs.writeFileSync(f, Buffer.from(r.png, 'base64')); res.push({ f, hy: r.hy });
       }
       console.log(c.key, hn, 'ok');
