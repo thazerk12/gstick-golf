@@ -224,6 +224,21 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #flyCap .fc-t { display: inline-block; background: var(--cream); color: var(--green); font-family: var(--f-body); font-weight: 800; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
 #flyCap.big .fc-t { font-size: 26px; padding: 10px 14px; }
 #flyCap .fc-s { margin-top: 6px; color: var(--cream); font-family: var(--f-body); font-weight: 600; font-size: 13px; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+/* career round: cutscenes. Letterbox bars, a TV caption card, and the Skip pill that a tap brings up for 3 s (only the pill skips) */
+#cutLayer { position: absolute; inset: 0; z-index: 30; touch-action: none; -webkit-user-select: none; user-select: none; }
+#cutLayer .cut-bar { position: absolute; left: 0; right: 0; height: 9%; background: #000; transition: transform 0.45s ease-out; }
+#cutLayer .cut-bar.top { top: 0; transform: translateY(-100%); }
+#cutLayer .cut-bar.bot { bottom: 0; transform: translateY(100%); }
+#cutLayer.on .cut-bar { transform: none; }
+#cutCap { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 88px; bottom: calc(9% + 14px); max-width: 300px; background: rgba(22, 46, 32, 0.92); border-radius: 10px; padding: 10px 14px 11px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; box-shadow: 0 3px 14px rgba(0,0,0,0.25); }
+#cutCap.on { opacity: 1; transform: none; }
+#cutCap .cc-t { color: var(--yellow); font: 800 13px var(--f-body); letter-spacing: 0.05em; text-transform: uppercase; }
+#cutCap .cc-s { color: var(--cream); font: 600 13px var(--f-body); margin-top: 3px; }
+#cutCap .cc-s:empty { display: none; }
+#cutCap .cc-n { color: #fff; font: 800 16px var(--f-body); margin-top: 4px; }
+#cutSkip { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(calc(4.5% - 18px), calc(env(safe-area-inset-bottom, 0px) + 6px)); height: 36px; padding: 0 12px 0 16px; display: inline-flex; align-items: center; gap: 8px; background: rgba(36, 52, 40, 0.94); color: var(--cream); border: 1.5px solid rgba(243, 236, 216, 0.75); border-radius: 18px; font: 700 15px var(--f-body); opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+#cutSkip.on { opacity: 1; transform: none; pointer-events: auto; }
+#cutSkip svg { width: 16px; height: 16px; }
 #btnSkip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: max(14px, env(safe-area-inset-right, 0px)); background: rgba(31,58,42,0.72); color: var(--cream); border: 0; border-radius: 18px; padding: 8px 16px; font-family: var(--f-body); font-weight: 700; font-size: 14px; }
 #verLabel { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); font-family: var(--f-body); font-size: 11px; font-weight: 600; color: var(--cream2); pointer-events: none; }
 @media (min-width: 760px) { .panel { margin-left: clamp(0px, 6vw, 96px); } }
@@ -871,6 +886,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   <!-- MENU (round 14.1: the clubhouse window) -->
   <div id="flyCap"><div class="fc-t" id="flyT"></div><div class="fc-s" id="flyS"></div></div>
   <button id="btnSkip" hidden>Skip</button>
+  <div id="cutLayer" hidden>
+    <div class="cut-bar top"></div><div class="cut-bar bot"></div>
+    <div id="cutCap"><div class="cc-t" id="cutT"></div><div class="cc-s" id="cutS"></div><div class="cc-n" id="cutN"></div></div>
+    <button id="cutSkip" class="cut-skip" aria-label="Skip the scene">Skip<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l8.5-6.5z M12.5 5.5v13l8.5-6.5z"/></svg></button>
+  </div>
   <div class="screen" id="scrMenu" hidden>
     <div class="cm">
       <div class="cm-top">
