@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Round 20 (course looks): the data edits to scenery/<key>.js for Augusta National and Sage Valley, as one repeatable script.
+
+  python3 tools/r20_scenery.py augusta|sage-valley [REFCACHE]
+REFCACHE: look_ref.py's cache (default /mnt/project-files/gstick-golf/round-20/eyes/refcache); it gives the canopy height model
+(tools/canopy_fill.py) and the OpenStreetMap outlines (via Overture) for the Par 3 course. Re-running starts again from the file as it
+was at the start of round 20's course looks (git BASE below), so it gives the same file every time.
+"""
+import sys, json, math, subprocess, os, re
+
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
+key = sys.argv[1]; REF = sys.argv[2] if len(sys.argv) > 2 else '/mnt/project-files/gstick-golf/round-20/eyes/refcache'
+SC = os.path.join(REPO, 'scenery', key + '.js')
+COURSE = os.path.join(REPO, 'augusta.js' if key == 'augusta' else 'courses/%s.js' % key)
+
+# always from the starting point of round 20 (the file as merged before this round's course looks), so a re-run is the same
+BASE = '78f501d'
+src = subprocess.run(['git', '-C', REPO, 'show', '%s:scenery/%s.js' % (BASE, key)], capture_output=True, text=True, check=True).stdout
+open(SC, 'w').write(src)
+m = re.search(r'const d = (\{.*\});\n  if \(typeof module', src, re.S)
+d = json.loads(m.group(1))
+
+def h01(x, y):
+    v = math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - math.floor(v)
+
+def save():
+    js = json.dumps(d, separators=(',', ':'))
+    open(SC, 'w').write(src[:m.start(1)] + js + src[m.end(1):])
+
+def course():
+    js = r"""const P = require('path'), d = require(P.resolve(process.argv[1]));
+    console.log(JSON.stringify({ feat: d.fair.concat(d.greens, d.tees).map((p) => p.map((v) => v / 10)), bunk: d.bunkers.map((p) => p.map((v) => v / 10)),
+      water: d.water.map((w) => w.p.map((v) => v / 10)), lines: d.holes.map((h) => h.line), size: d.grid.n * d.grid.cell }));"""
+    return json.loads(subprocess.run(['node', '-e', js, COURSE], capture_output=True, text=True, check=True).stdout)
+
+def seg_d(P, x, y):
+    b = 1e9
+    for i in range(0, len(P), 2):
+        j = (i + 2) % len(P); ax, ay, dx, dy = P[i], P[i + 1], P[j] - P[i], P[j + 1] - P[i + 1]
+        t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1); t = max(0, min(1, t))
+        b = min(b, math.hypot(x - ax - t * dx, y - ay - t * dy))
+    return b
+
+def inside(P, x, y):
+    c = False; j = len(P) - 2
+    for i in range(0, len(P), 2):
+        if (P[i + 1] > y) != (P[j + 1] > y) and x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]: c = not c
+        j = i
+    return c
+
+def clear_of(C, x, y, feat=4.0, bunk=2.5, water=2.0):
+    for P in C['feat']:
+        if inside(P, x, y) or seg_d(P, x, y) < feat: return False
+    for P in C['bunk']:
+        if inside(P, x, y) or seg_d(P, x, y) < bunk: return False
+    for P in C['water']:
+        if inside(P, x, y) or seg_d(P, x, y) < water: return False
+    return True
+
+def canopy(extra=()):
+    out = subprocess.run(['python3', os.path.join(HERE, 'canopy_fill.py'), key, COURSE, SC, os.path.join(REF, key)] + list(extra), capture_output=True, text=True, check=True)
+    sys.stderr.write(out.stderr); return json.loads(out.stdout)
+
+# azalea colours (scenery research): magenta, hot pink, coral, pale pink, white; each its own height band so a tree rule can give it
+# its bloom (the survey's trees are all over 2.6 m, so nothing surveyed falls in these bands)
+AZ = [('#e0457b', 1.5), ('#f06ba8', 1.7), ('#f27a6a', 1.9), ('#f7b3c8', 2.1), ('#f3eeee', 2.3)]
+def az_rules():
+    R = []
+    for col, h in AZ:
+        c = [int(col[i:i + 2], 16) for i in (1, 3, 5)]; g = (58, 96, 50)
+        fol = '#%02x%02x%02x' % tuple(int(c[k] * 0.42 + g[k] * 0.58) for k in range(3))   # the shrub under the blooms: leaves toned toward the bloom
+        R.append({'kit': 'gorse', 'when': {'hMin': h - 0.09, 'hMax': h + 0.09}, 'bloom': col, 'foliage': [fol], 'trunk': '#4a3a2c', 'r20': 'azalea'})
+    return R
+
+def azaleas_from_beds(C, beds):
+    """each flower bed (a flat oval in round 18) as a bank of azalea shrubs standing in it: 1-1.9 m wide mounds ~2.4 m apart"""
+    out = []
+    for b in beds:
+        P = b['p']; xs, ys = P[0::2], P[1::2]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        ci = [i for i, (col, h) in enumerate(AZ) if col == b['colour']]
+        st = 2.4; y = y0 + st / 2; row = 0
+        while y < y1:
+            x = x0 + st / 2 + (st / 2 if row & 1 else 0)
+            while x < x1:
+                jx, jy = x + (h01(x, y) - 0.5) * 1.2, y + (h01(y, x) - 0.5) * 1.2
+                if inside(P, jx, jy) and clear_of(C, jx, jy):
+                    k = ci[0] if ci and h01(jx * 3, jy) < 0.7 else int(h01(jy, jx * 7) * 4)   # mostly the bed's colour, a few others
+                    r = 0.95 + 0.6 * h01(jx * 1.7, jy * 2.3)
+                    out.append([round(jx, 1), round(jy, 1), AZ[k][1], round(r, 2), 0])
+                x += st
+            y += st * 0.87; row += 1
+    return out
+
+def beds_to_azaleas(C, remap):
+    beds = [p for p in d['paint'] if remap.get(p['colour'], p['colour']) in [c for c, _ in AZ]]
+    for p in beds: p['colour'] = remap.get(p['colour'], p['colour'])
+    az = azaleas_from_beds(C, beds)
+    for p in beds: p['colour'] = '#6a4630'; p['edge'] = '#5a3c2a'
+    d['trees'] = az_rules() + d['trees']
+    return az
+
+def woods_mask(size, cell=12, hmin=6, share=0.35):
+    """where the real canopy stands (Meta / WRI canopy height >= hmin m over share of a cell), as game.js surroundBuild's
+    woodsMask: the filled-in woods round the course then follow the real woods instead of a noise field"""
+    import numpy as np, base64
+    meta = json.load(open(os.path.join(REF, key, 'meta.json')))['grid']
+    chm = np.load(os.path.join(REF, key, 'chm.npy')).astype(np.float32); n = meta['n']; c = meta['cell']
+    N = int(math.ceil(size / cell)); bits = np.zeros(N * N, np.uint8)
+    can = (chm >= hmin)
+    for j in range(N):
+        for i in range(N):
+            e0, e1, n0, n1 = i * cell, (i + 1) * cell, j * cell, (j + 1) * cell
+            c0, c1 = int((e0 - meta['west']) / c), int(math.ceil((e1 - meta['west']) / c))
+            r0, r1 = int(n - (n1 - meta['south']) / c), int(math.ceil(n - (n0 - meta['south']) / c))
+            blk = can[max(0, r0):max(0, r1), max(0, c0):max(0, c1)]
+            if blk.size and blk.mean() >= share: bits[j * N + i] = 1
+    packed = np.packbits(bits, bitorder='little')
+    sys.stderr.write('woods mask: %d x %d cells of %d m, %.0f%% woods\n' % (N, N, cell, 100 * bits.mean()))
+    return {'cell': cell, 'n': N, 'b': base64.b64encode(packed.tobytes()).decode()}
+
+def strip_r20():
+    d['trees'] = [t for t in d.get('trees', []) if t.get('r20') != 'azalea']
+    he = d.get('holeEdits') or {}
+    for k in ('canopy', 'azaleas'): he.pop(k, None)
+    d.pop('woodsMask', None)
+    if not he: d.pop('holeEdits', None)
+    d['paint'] = [p for p in d.get('paint', []) if not p.get('r20')]
+
+def osm_paint(boxes, kinds):
+    """greens, tees, bunkers and lawns from OpenStreetMap (via Overture, cached by look_ref.py) whose middle is inside one of boxes"""
+    o = json.load(open(os.path.join(REF, key, 'osm.json'))); out = []
+    for f in o:
+        if f['cls'] not in kinds: continue
+        p = f['p'][0]; xs, ys = p[0:-2:2], p[1:-2:2]
+        if len(xs) < 3: continue
+        e, n = sum(xs) / len(xs), sum(ys) / len(ys)
+        if not any(b[0] <= e <= b[1] and b[2] <= n <= b[3] for b in boxes): continue
+        q = [round(v, 1) for v in p[:-2]]
+        out.append((kinds[f['cls']], q))
+    order = {'lawn': 0, 'fairway': 1, 'tee': 2, 'green': 3, 'sand': 4}
+    out.sort(key=lambda t: order[t[0][0]])
+    return [dict(p=q, colour=k[1], edge=k[2], r20=1) for k, q in out]
+
+
+if key == 'augusta':
+    C = course(); SIZE = C['size']
+    strip_r20()
+    T = d['theme']
+    # 1. no checkerboard: Augusta's fairways are mown green to tee, one even tone (scenery research 2.1 / 4.1); fairway2 is the
+    #    checker's second colour, so it matches the fairway, with the first cut barely darker
+    T['fairway'] = '#8fcb5a'; T['fairway2'] = '#8cc858'; T['first'] = '#84c053'
+    # 2. pines darker and bluer (loblolly, research: #4d8f45 family; round 18's read young and bright)
+    pines = ['#4a8a44', '#55954a', '#427d40']; T['pine'] = pines
+    for r in d['trees']:
+        if r['kit'] == 'pine-tall': r['foliage'] = pines
+    d['backTrees']['kits'][0]['foliage'] = pines
+    # 3. pine straw: rust brown, as photographed (research: #b8743f lit, #8f5a33 in shade). The game tones the native band 40% and
+    #    the woods floor 50% toward the rough (nativeC / themeFor), which turned round 18's #bd7d48 olive-khaki; these values land
+    #    on ~#a0643a (band) and ~#94603a (woods floor) after that toning
+    # the game leans the native band 40% and the woods floor 50% toward the rough by default (nativeC / themeFor), which turned
+    #    round 18's #bd7d48 olive-khaki; round 20's `tone` / `woodsTone` (game.js, default as before) lets the file keep its straw
+    d['native'].update(colour='#a3653b', alt='#8f5833', tone=0.12); d['woods'] = '#9a5f38'; d['woodsTone'] = 0.12
+    T['straw'] = '#a5683d'
+    # 4. the flower beds: round 18's flat pink ovals (Taylor's "hot pink ovals") become banks of 3D azalea shrubs standing in a
+    #    dark mulch bed; Founders Circle's yellow bed (a real flat bed of flowers) and the Par 3 ponds stay
+    az = beds_to_azaleas(C, {'#c9559a': '#e0457b'})
+    # 5. the woods the survey's tree list missed (canopy_fill.py, Meta / WRI canopy height)
+    cn = canopy()
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': az})
+    # 5b. and past the holes, the land's woods where the real woods are (Augusta Country Club's pines south of Amen Corner, the
+    #     woods round the Par 3 course; lawns, the range and parking open)
+    d['woodsMask'] = woods_mask(SIZE)
+    # 6. the Par 3 course (nine holes over Ike's Pond and DeSoto Springs Pond) and the members' short game area east of the
+    #    clubhouse, from OpenStreetMap: they were plain lawn
+    G = {'green': ('green', '#a6da6a', '#90ca56'), 'tee': ('tee', '#97d05c', '#86c252'), 'bunker': ('sand', '#fbfaf4', '#d8d2bf'),
+         'fairway': ('fairway', '#8fcb5a', '#84c053')}
+    d['paint'] += osm_paint([(1215, 1500, 820, 1200)], G)
+    # 7. past the surveyed square: a pine wall, not a pale lawn with a tree every 100 m (look.js overheads and the flyover: "flat
+    #    untextured land past the edge"; research 2: "pines, pines, pines... the skyline is a pine-top line", loblolly 25-35 m).
+    #    More, taller back trees, and the far land toned toward the woods' shade so what shows between them reads as canopy
+    d['backTrees'].update(n=3200, h=[24, 36], clump=-0.4); d['light'].update(fogNear=600, fogFar=2600)
+    T['land'] = '#3f7438'; T['far'] = '#44803f'
+    sys.stderr.write('augusta: %d azaleas, %d canopy trees, %d paint\n' % (len(az), len(cn), len(d['paint'])))
+    save()
+
+if key == 'sage-valley':
+    C = course(); SIZE = C['size']
+    strip_r20()
+    T = d['theme']
+    # 1. stripes along the line, no checkerboard (research 2: "Augusta-style... no checkerboard")
+    T['fairway2'] = '#90c756'
+    # 2. pine straw that reads as straw (research: #b9824f lit, #9a6c42 in shade), not olive (the 40-50% toning toward the rough)
+    d['native'].update(colour='#a86f42', alt='#946038', tone=0.12); d['woods'] = '#9c6640'; d['woodsTone'] = 0.12
+    # 3. pines a shade darker (research palette #4f8f46 #5c9b4e #437f3e #68a250)
+    pines = ['#4c8c45', '#58964c', '#427d3d', '#62a04f']; T['pine'] = pines
+    for r in d['trees']:
+        if r['kit'] == 'pine-tall': r['foliage'] = pines
+    d['backTrees']['kits'][0]['foliage'] = pines
+    # 4. the flower beds by the tees and round the clubhouse: azalea banks (pinks, magenta, white) instead of flat ovals; the
+    #    research's lavender redbud pink #c86aa8 and #c93a7a magenta become the nearest azalea colours
+    az = beds_to_azaleas(C, {'#c86aa8': '#f06ba8', '#c93a7a': '#e0457b', '#e2569a': '#e0457b', '#f08cbc': '#f06ba8', '#fbfaf4': '#f3eeee'})
+    # 5. the canopy the survey's tree list leaves out
+    cn = canopy()
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': az})
+    d['woodsMask'] = woods_mask(SIZE)
+    sys.stderr.write('sage-valley: %d azaleas, %d canopy trees\n' % (len(az), len(cn)))
+    save()
