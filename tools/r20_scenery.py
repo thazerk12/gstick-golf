@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Round 20 (course looks): the data edits to scenery/<key>.js for Augusta National and Sage Valley, as one repeatable script.
+"""Round 20 (course looks): the data edits to scenery/<key>.js, one repeatable script per course (Augusta National, Sage Valley,
+and the later courses below; the coast courses then run tools/r20_coast.py).
 
-  python3 tools/r20_scenery.py augusta|sage-valley [REFCACHE]
+  python3 tools/r20_scenery.py KEY [REFCACHE]
 REFCACHE: look_ref.py's cache (default /mnt/project-files/gstick-golf/round-20/eyes/refcache); it gives the canopy height model
 (tools/canopy_fill.py) and the OpenStreetMap outlines (via Overture) for the Par 3 course. Re-running starts again from the file as it
 was at the start of round 20's course looks (git BASE below), so it gives the same file every time.
@@ -210,4 +211,113 @@ if key == 'sage-valley':
     # 7. lakes a shade darker (research 4: dark pine-framed lakes, #4f9fb0 / #2b6c84)
     T['water'] = '#4f9fb0'; T['waterDeep'] = '#2b6c84'
     sys.stderr.write('sage-valley: %d azaleas, %d canopy trees\n' % (len(az), len(cn)))
+    save()
+
+if key == 'pebble-beach':
+    C = course(); strip_r20()
+    # the woods the survey's tree list missed (look.js truth: tree cover near the holes 0.17 game vs 0.29 real); the file's rules
+    # give them cypress near the shore, Monterey pine inland, eucalyptus on the hill behind 2 and 15
+    cn = canopy(['--spacing', '1.0', '--hmin', '8'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('pebble-beach: %d canopy trees\n' % len(cn))
+    save()
+
+if key == 'cypress-point':
+    C = course(); strip_r20()
+    # the woods the survey's tree list missed (look.js truth: 12% of the ground near the holes under real canopy with no tree
+    # drawn): the Monterey pine forest of 3-6 and 10-11 and the cypress near the sea, by the file's own rules
+    cn = canopy(['--spacing', '1.0', '--hmin', '8'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('cypress-point: %d canopy trees\n' % len(cn))
+    save()
+
+if key == 'sawgrass-stadium':
+    C = course(); SIZE = C['size']; strip_r20()
+    T = d['theme']
+    # 1. pine straw that reads as rust (research: "#a5633a, the course's second colour after green... the aerials are half rust");
+    #    the game leans the native band 40% and the woods floor 50% toward the rough by default, which turned it olive-brown
+    d['native'].update(colour='#a5633a', alt='#93583a', tone=0.12); d['woods'] = '#9c5c36'; d['woodsTone'] = 0.3; T['straw'] = '#a5633a'
+    #    (the woods floor leans 30% to the rough: rust at 0.12 turned the high views mostly orange, where the canopy shows green)
+    # 2. lengthwise stripes, not a checker (research 2: "straight lengthwise fairway stripes... not checkerboard"); rough darker and
+    #    bluer than the fairway (overseed: "strong contrast in every photo")
+    T['fairway2'] = '#8fc952'; T['rough'] = '#5f9a3c'; T['rough2'] = '#589238'; T['deep'] = '#4c7d33'
+    # 3. lakes darker and greener (research: tea-olive in shade, #3d6a7c / #29475a; the game's were Caribbean teal)
+    T['water'] = '#3f7884'; T['waterDeep'] = '#2a4f5e'
+    # 4. the woods the survey's tree list missed, and past the holes the land's woods where the real woods are
+    cn = canopy(['--spacing', '1.0', '--hmin', '10'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    d['woodsMask'] = woods_mask(SIZE)
+    # 5. past the surveyed square: a pine wall (research 4.1: "a near tree wall... canopy tops 20-30 m with pine crowns poking above;
+    #    nothing above the treeline"), far land toned to the woods
+    d['backTrees'].update(n=2800, h=[20, 30], clump=-0.4)
+    T['land'] = '#3f6338'; T['far'] = '#46683e'; d['light'].update(fogNear=550, fogFar=2400)
+    sys.stderr.write('sawgrass-stadium: %d canopy trees\n' % len(cn))
+    save()
+
+if key in ('torrey-south', 'torrey-north'):
+    C = course(); strip_r20()
+    # the Torrey pines and eucalyptus the survey's tree list missed (short, wind-shaped crowns: from 6 m); the file's rules give
+    # them their kits (torrey-pine by the cliff and for wide crowns, eucalyptus for the tall narrow ones)
+    cn = canopy(['--spacing', '1.0', '--hmin', '6'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('%s: %d canopy trees\n' % (key, len(cn)))
+    save()
+
+if key == 'santaluz':
+    C = course(); SIZE = C['size']; strip_r20()
+    T = d['theme']
+    # 1. stripes, not checkers (research 4.9): fairway2 within a shade of the fairway
+    T['fairway2'] = '#90bd4d'
+    # 2. the oaks along the draws and the eucalyptus groves the survey's tree list missed (low wide oaks: from 5 m)
+    cn = canopy(['--spacing', '1.0', '--hmin', '5'])
+    # 3. sage mounds in the gold native grass (research 4.2: "grey-green sage mounds (#8f9476) scattered in it, denser on steep
+    #    slopes... this one change does most of the work"; look.js: 45% of 14's high view flat tan): low shrubs 1-1.6 m, in clumps,
+    #    in the native band 26-90 m off the fairways, greens and tees, clear of bunkers and water
+    import numpy as np, cv2
+    cell = 2.0; N = int(SIZE / cell); fm = np.zeros((N, N), np.uint8); bw = np.zeros((N, N), np.uint8)
+    for P in C['feat']: cv2.fillPoly(fm, [np.round(np.array(P).reshape(-1, 2) / cell).astype(np.int32)], 1)
+    for P in C['bunk'] + C['water']: cv2.fillPoly(bw, [np.round(np.array(P).reshape(-1, 2) / cell).astype(np.int32)], 1)
+    df = cv2.distanceTransform(1 - fm, cv2.DIST_L2, 5) * cell; db = cv2.distanceTransform(1 - bw, cv2.DIST_L2, 5) * cell
+    SG = [('#8f9476', 1.05), ('#a3a58a', 1.25), ('#7a8460', 1.45)]
+    sage = []; st = 15.0; y = st / 2; row = 0
+    while y < SIZE:
+        x = st / 2 + (st / 2 if row & 1 else 0)
+        while x < SIZE:
+            jx, jy = x + (h01(x, y) - 0.5) * 7, y + (h01(y, x) - 0.5) * 7
+            i, j = int(jx / cell), int(jy / cell)
+            if 0 <= i < N and 0 <= j < N and 26 <= df[j, i] <= 90 and db[j, i] > 4:
+                clump = math.sin(jx * 0.021 + 1.3) * math.sin(jy * 0.017 + 0.4) + 0.6 * math.sin((jx + jy) * 0.043)
+                if clump > 0.2:
+                    k = int(h01(jx * 3.1, jy) * 3); sage.append([round(jx, 1), round(jy, 1), SG[k][1], round(0.9 + 0.7 * h01(jy, jx * 1.9), 2), 0])
+            x += st
+        y += st * 0.87; row += 1
+    d['trees'] = [{'kit': 'shrub', 'when': {'hMin': h - 0.09, 'hMax': h + 0.09}, 'foliage': [c], 'trunk': '#6b6350', 'r20': 'azalea'} for c, h in SG] + d['trees']
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': sage})
+    sys.stderr.write('santaluz: %d canopy trees, %d sage mounds\n' % (len(cn), len(sage)))
+    save()
+
+if key == 'grey-oaks-palm':
+    C = course(); strip_r20()
+    # 1. tall crowns are palms and oaks, not pines (research 5.2: "under the current rule, 26% of the surveyed crowns (over 13 m)
+    #    would turn into pines... only crowns inside the woods outlines and over 13 m are slash pines"; a narrow crown (r < 4 m) is
+    #    a palm: coconut near water, royal if taller than 14 m, sabal elsewhere; wide crowns are live oaks). The round 18 rules
+    #    also made every crown over 15 m by 9, 14 and 17 a pine, which stood bare dark trunks by the greens and in the waste sand
+    R = d['trees']; byk = lambda k, i=0: [r for r in R if r['kit'] == k][i]
+    royal, pine, coco, sabal, fan, oak = byk('palm-royal'), byk('pine-tall'), byk('palm-coconut'), byk('palm-sabal'), byk('palm-fan'), byk('live-oak')
+    club = R[0]
+    d['trees'] = [club,
+                  dict(royal, when={'holes': [10, 11, 18], 'hMin': 13, 'rMax': 4.5}, share=0.7),
+                  dict(pine, when={'inWoods': True, 'hMin': 13}, share=0.8),
+                  dict(coco, when={'nearWater': 30, 'rMax': 4, 'hMax': 16}, share=0.7),
+                  dict(royal, when={'hMin': 14, 'rMax': 4}, share=0.8),
+                  dict(sabal, when={'rMax': 4}, share=0.85),
+                  dict(fan, when={'rMax': 4.5, 'hMax': 18}, share=0.5),
+                  dict(oak, when={'rMin': 5}, share=0.9),
+                  [r for r in R if r['kit'] == 'oak-round'][0]]
+    # 2. the woods the survey's tree list missed (canopy height model), and the land past the holes as canopy where it is
+    cn = canopy(['--spacing', '1.0', '--hmin', '8'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    # 3. light: research 5.10 (fog 450-2,200 m, pale blue-white)
+    d['light'].update(fogNear=450, fogFar=2200)
+    sys.stderr.write('grey-oaks-palm: %d canopy trees\n' % len(cn))
     save()
