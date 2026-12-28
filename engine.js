@@ -1340,6 +1340,13 @@
     for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (puttSpeedLine(hole, x, z, aim, m) < v0) lo = m; else hi = m; }
     return { plays: (lo + hi) / 2, rise: hole.height(tx, tz) - hole.height(x, z), dist: L, speed: v0 };
   }
+  // round 25: how a putt reads by eye: slope = the share of extra roll the rise to the hole asks for (+ uphill, 0.2 = plays 20% longer;
+  // the same sum as puttPlays, without the fringe), and the length of the line off the green (fringe, collar)
+  function puttRead(hole, x, z, tx, tz) {
+    const L = Math.hypot(tx - x, tz - z) || 1e-3, rise = hole.height(tx, tz) - hole.height(x, z), n = Math.max(1, Math.ceil(L / 0.1));
+    let off = 0; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; if (hole.surface(x + (tx - x) * u, z + (tz - z) * u) !== S.GREEN) off += L / n; }
+    return { slope: (5 / 7) * rise / (hole.greenRoll * L), rise, dist: L, off };
+  }
   const PUTT_SCALES = [3, 6, 10, 16, 24, 34];
   function puttMax(dist) { for (const m of PUTT_SCALES) if (m >= dist * 1.3 + 0.4) return m; return 44; }
 
@@ -1502,7 +1509,7 @@
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, SHAPE, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
+    ROLL, TREE, SHAPE, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

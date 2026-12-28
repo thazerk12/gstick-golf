@@ -3502,6 +3502,14 @@
     // putting (round 6): one curve. Flat roll = dMax x p^2 m, p = pull / swingLen (to the 1.12 cap); E.puttSpeed turns it into
     // the ball speed for this green's stimp. No tempo penalty on putts
     putt: { dMax: 24 },
+    // round 25 (Taylor, Dec 28: "a little more feel based and less just like looking at the numbers"): putts by feel. No roll or
+    // "plays" numbers on the pull, no putt target dashes, the green read in words; the putter has weight like round 22's clubs: the
+    // head trails the thumb on a slower spring (omega, zeta; tops about 0.3 s after the thumb parks), swings through on a slower
+    // spring (downOmega), meets the ball a beat after the flick (commit s) and follows through longer (followTf). A stroke flicked
+    // before the head has got back keeps less pace: under load.free of the pull's reach, the pull is cut toward load.min (at load.low).
+    // Same curve and physics as before, the same every round. on: false = round 22's putting
+    puttFeel: { on: true, omega: 10, zeta: 0.9, downOmega: 12, commit: { min: 0.06, max: 0.12 }, followTf: 0.7,
+      load: { free: 0.9, low: 0.5, min: 0.9 }, read: { flat: 0.05, slight: 0.15, steep: 0.35, offMin: 0.5 } },
     // flight strip (round 6): clubhead speed = launch ball speed / smash (by club class)
     stats: { smash: { driver: 1.48, wood: 1.45, hybrid: 1.40, iron: 1.35, wedge: 1.25 } },
     // round 12: shot callouts (CALLOUTS holds the lines). slice / hook are the shot's own label; pure (12.2) is a PURE label (which itself now
@@ -4051,7 +4059,8 @@
         const HV = FEEL.heavy, hv = heavyOn();
         {
           const kc = hv ? (HV.k[sp.type === 'wood' ? 'wood' : sp.wedge ? 'wedge' : 'iron'] || 1) : 1;
-          const w = hv ? HV.omega * kc : sp.type === 'putter' ? FEEL.back.putterOmega : FEEL.back.omega, z = hv ? HV.zeta : FEEL.back.zeta, ff = hv ? 0 : FEEL.back.ff;
+          const pf = sp.type === 'putter' && FEEL.puttFeel.on, PF = FEEL.puttFeel;   // round 25: the putter's own weight
+          const w = hv ? HV.omega * kc : pf ? PF.omega : sp.type === 'putter' ? FEEL.back.putterOmega : FEEL.back.omega, z = hv ? HV.zeta : pf ? PF.zeta : FEEL.back.zeta, ff = hv || pf ? 0 : FEEL.back.ff;
           CV.tg += (CV.tgV || 0) * dt; CV.tgV2 += ((CV.tgV || 0) - CV.tgV2) * (1 - Math.exp(-dt / FEEL.back.ffTau));
           const v0 = CV.v;
           CV.v += (w * w * (CV.tg - CV.a) + 2 * z * w * (CV.tgV2 * ff - CV.v)) * dt; CV.a += CV.v * dt;
@@ -4071,7 +4080,7 @@
         if (sp.type === 'putter') {
           if (s.phase === 'back') { CV.phase = 'back'; break; }
           const frac = clamp((s.y - s.y0) / Math.max(1, s.maxDy), 0, 1);
-          springTo(CV.aS * Math.pow(frac, FEEL.down.putterExp), FEEL.down.putterOmega, dt);
+          springTo(CV.aS * Math.pow(frac, FEEL.down.putterExp), FEEL.puttFeel.on ? FEEL.puttFeel.downOmega : FEEL.down.putterOmega, dt);   // round 25: slower through
           CV.b = CV.bS * Math.pow(clamp(CV.a / CV.aS, 0, 1), FEEL.down.lagExp);
           break;
         }
@@ -4143,10 +4152,21 @@
   // round 22 review: a flick that turns and crosses the start line inside one frame commits straight from the backswing; with the heavy
   // club it still takes the downswing floor and counts its load
   function clubCommit() {
+    puttLoad();   // round 25
     const hb = heavyOn() && CV.phase === 'back';
     if (hb && CV.tgRev == null) CV.tgRev = CV.tg;
     clubCommit0();
     if (hb && CV.Tc < downPar('floor')) { const C = FEEL.commit; CV.Tc = downPar('floor'); CV.v0 = clamp(CV.v, -2.5 * CV.aS / CV.Tc, 0); CV.v1 = -C.v1Gain * CV.aS / CV.Tc - C.v1Add; }
+  }
+  // round 25: a putt flicked before the putter head got back keeps less pace (FEEL.puttFeel.load). Reach = the head's furthest angle /
+  // the pull's target at the turn. Applied at the flick, so the stroke the club then makes is the one the ball gets
+  function puttLoad() {
+    const P = G.pendingShot, PF = FEEL.puttFeel;
+    if (!P || !PF.on || !CV.spec || CV.spec.type !== 'putter' || P.loadK != null) return;
+    const tg = CV.tgRev != null ? CV.tgRev : CV.tg, Lq = PF.load;
+    if (!(tg > 0.5)) return;
+    const sh = clamp((CV.aPeak || 0) / tg, 0, 1), k = 1 - (1 - Lq.min) * clamp((Lq.free - sh) / (Lq.free - Lq.low), 0, 1);
+    P.power *= k; P.loadK = k; P.load = sh; if (G.logIn) { G.logIn.load = +sh.toFixed(3); G.logIn.loadK = +k.toFixed(3); }
   }
   function clubCommit0() {
     const sp = CV.spec, fromDown = CV.phase === 'down';
@@ -4155,7 +4175,7 @@
     const PC = FEEL.putterCommit, C = FEEL.commit;
     if (sp.type === 'putter') {
       const P = G.pendingShot, vHit = P ? E.puttSpeed(G.hole, puttRoll(P.power)) / PC.smash / (sp.rArm + sp.Ls) / D2R : 0, v0 = Math.max(0, -CV.v);   // deg/s
-      CV.Tc = clamp(2 * CV.aS / Math.max(v0 + vHit, 1), PC.min, PC.max); CV.v0 = -Math.min(v0, 2 * CV.aS / CV.Tc); CV.v1 = -(2 * CV.aS / CV.Tc + CV.v0); return;
+      const PW = FEEL.puttFeel.on ? FEEL.puttFeel.commit : PC; CV.Tc = clamp(2 * CV.aS / Math.max(v0 + vHit, 1), PW.min, PW.max);   // round 25: a beat after the flick CV.v0 = -Math.min(v0, 2 * CV.aS / CV.Tc); CV.v1 = -(2 * CV.aS / CV.Tc + CV.v0); return;
     }
     else {
       // from the downswing the club keeps its speed into the ball, rising by impactGain; a gap too big for that within
@@ -4187,7 +4207,7 @@
     const sp = CV.spec, pw = Math.min(power, 1);
     CV.phase = 'follow'; CV.t = 0; CV.thF = 0;
     const F = FEEL.follow;
-    if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = F.putterTf; CV.nF = clamp(Math.abs(CV.v1) * CV.Tf / CV.aFin, F.putterN, F.putterNMax); }
+    if (sp.type === 'putter') { CV.aFin = Math.max(4, Math.max(CV.aS, 3) * F.putterOver); CV.bFin = 0; CV.Tf = FEEL.puttFeel.on ? FEEL.puttFeel.followTf : F.putterTf; CV.nF = clamp(Math.abs(CV.v1) * CV.Tf / CV.aFin, F.putterN, F.putterNMax); }
     else {
       CV.aFin = sp.aFin * (0.5 + 0.5 * pw); CV.bFin = sp.bFin * (0.6 + 0.4 * pw);
       // round 16: the follow-through starts at the club's own speed (arm + wrists) over the last frame before contact
@@ -4651,6 +4671,18 @@
     if (playsMemo && playsMemo.h === h && playsMemo.x === b.x && playsMemo.z === b.z) return playsMemo.r;
     const r = E.puttPlays(h, b.x, b.z, h.pin.x, h.pin.z);
     playsMemo = { h, x: b.x, z: b.z, r }; return r;
+  }
+  // round 25: the green read by eye, in words: "Flat", "Slightly uphill", "Downhill", "Steeply downhill", plus "· fringe" when the
+  // line crosses more than read.offMin m off the green. Memoised per ball position like puttPlays
+  let readMemo = null;
+  function puttReadWords() {
+    const b = G.ball, h = G.hole; if (!h || !b) return '';
+    const lie = h.surface(b.x, b.z); if (lie !== S.GREEN && lie !== S.FRINGE) return '';
+    if (readMemo && readMemo.h === h && readMemo.x === b.x && readMemo.z === b.z) return readMemo.w;
+    const r = E.puttRead(h, b.x, b.z, h.pin.x, h.pin.z), R = FEEL.puttFeel.read, a = Math.abs(r.slope), dir = r.slope > 0 ? 'uphill' : 'downhill';
+    let w = a < R.flat ? 'Flat' : a < R.slight ? 'Slightly ' + dir : a < R.steep ? dir[0].toUpperCase() + dir.slice(1) : 'Steeply ' + dir;
+    if (lie === S.GREEN && r.off > R.offMin) w += ' · fringe';
+    readMemo = { h, x: b.x, z: b.z, w }; return w;
   }
   // the rise to the hole for the cards: whole inches (metric: cm), with an arrow; '' when under half an inch
   function fmtRise(m) {
@@ -8047,6 +8079,7 @@
   function tickTarget() {
     if (!G.hole || !G.ball) return null;
     if (isPutter()) {
+      if (FEEL.puttFeel.on) return null;   // round 25: putts by feel, no target dashes (chips keep theirs)
       const pl = puttPlays(); if (!pl) return null;
       const f = puttPull(pl.plays); return f > 0 && f <= 1.12 ? { kind: 'putt', f, d: pl.dist, plays: pl.plays } : null;
     }
@@ -8222,6 +8255,7 @@
     const st = G.shot && G.shot.stats; if (!st) return;
     for (const id of ['stBack', 'stTempo']) hudSet(id, 'hidden', st.putt);
     hudSet('stSpeed', 'hidden', true);   // career round (Taylor): no mph on screen; the strip keeps power, path and tempo
+    hudSet('stPower', 'hidden', !!(st.putt && FEEL.puttFeel.on));   // round 25: no stroke number on a putt
     if (st.putt) hudSet('stPowerV', 'html', unitHtml(fmtFt(st.roll)));
     else {
       hudSet('stPowerV', 'html', Math.round(st.power) + '<small>%</small>');
@@ -8250,7 +8284,7 @@
   const CLUB_SHORT = { DR: 'D', PT: 'P' };
   // round 5: power in the lie card while swinging (every frame; DOM writes only when a value changes); back to the lie at contact
   function updatePowerCard() {
-    const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot));
+    const on = !!(G.round && G.hole) && ((G.mode === 'swing' && G.swing) || (G.mode === 'impact' && G.pendingShot) || (G.hold && G.shot)) && !(FEEL.puttFeel.on && E.CLUBS[G.club] && E.CLUBS[G.club].putter);   // round 25: no roll number on a putt
     // round 19: a putt's readout ("20 ft" over "roll · plays 11 ft") stacks in two lines; on one line it ran under the hole card
     hudSet('lieChip', 'class', 'card info' + (on ? ' power' : '') + (on && E.CLUBS[G.club] && E.CLUBS[G.club].putter ? ' putt' : ''));
     hudSet('liePw', 'hidden', !on);
@@ -8291,7 +8325,8 @@
     else if (G.lie === S.SAND) { if (E.CLUBS[G.club].sand) { pen = '−12%'; det = 'with wedge'; } else { pen = '−38%'; det = 'distance'; } }
     else if (G.lie === S.GREEN) det = 'Stimp ' + h.stimp.toFixed(1);
     // round 16.2: with the putter out on the green or fringe: what the putt plays like and the rise or fall to the hole
-    if ((G.lie === S.GREEN || G.lie === S.FRINGE) && E.CLUBS[G.club].putter && G.mode !== 'flight' && G.mode !== 'settle') { const pl = puttPlays(); if (pl) det = 'Plays ' + fmtFt(pl.plays) + (fmtRise(pl.rise) ? ' ' + fmtRise(pl.rise) : ''); }
+    if ((G.lie === S.GREEN || G.lie === S.FRINGE) && E.CLUBS[G.club].putter && G.mode !== 'flight' && G.mode !== 'settle' && FEEL.puttFeel.on) { const rd = puttReadWords(); if (rd) det = rd; }   // round 25: the read in words
+    else if ((G.lie === S.GREEN || G.lie === S.FRINGE) && E.CLUBS[G.club].putter && G.mode !== 'flight' && G.mode !== 'settle') { const pl = puttPlays(); if (pl) det = 'Plays ' + fmtFt(pl.plays) + (fmtRise(pl.rise) ? ' ' + fmtRise(pl.rise) : ''); }
     hudSet('lieTxt', 'text', E.SURF_NAMES[G.lie]);
     hudSet('lieDet', 'text', det); hudSet('lieDet', 'hidden', !det);
     hudSet('liePen', 'text', pen); hudSet('liePen', 'hidden', !pen);
@@ -10150,7 +10185,7 @@
   { const M = { matBall, matShadow, matRing, matFlag, matPole, matFerrule, matTrace, matBeam, matTerrain, matGreen, matBack, matPeak, matFar, matInst, matLeaf, matPine, matShrub, matPalm, matWood, matGrid, matCupWall, matCupBottom, matCupMask, matDivot, matWater, matBackTree, matStruct, matNet, matRoad, matEstate, matFarLand, matFarTree, matGoose, matCloud, matDivotV, matCrater, matMark, matScuff, matLie, matClub, matPatronFar, matPatronNear, matRope, skyMat }; for (const k in M) if (M[k] && !M[k].name) M[k].name = k; }
   window.__tempo = { CAR, startStop, careerRoundDone, renderTour, renderStop, renderCourses, renderTrophies, showLetter, showJacket, boardHTML, payBonus, finishHole, quickDef, careerDef, TR, holeNo,   // career round
     startRange, rangeSession: () => RNG, rangeDone, rangeSheet, rangeTargets: () => RNG.targets,   // career round: the driving range
-    puttPlays, ballBlur, updateHUD, clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
+    puttPlays, puttReadWords, ballBlur, updateHUD, clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
     state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),
       touchDt: G.swing ? G.swing.touchDt : null, ipAlpha: G.ipAlpha, ballDrawn: { x: G.bd.x, y: G.bd.y, z: G.bd.z },
