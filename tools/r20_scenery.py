@@ -119,6 +119,26 @@ def woods_mask(size, cell=12, hmin=6, share=0.35):
     sys.stderr.write('woods mask: %d x %d cells of %d m, %.0f%% woods\n' % (N, N, cell, 100 * bits.mean()))
     return {'cell': cell, 'n': N, 'b': base64.b64encode(packed.tobytes()).decode()}
 
+def woods_mask_box(size, cell=12, hmin=6, share=0.35, pad=480):
+    """woods_mask in the explicit { e0, n0, nx, ny, cell, b } shape (game.js woodsMaskAt indexes that shape by nx; the bare
+    { cell, n } shape reads one cell everywhere there, see FINDINGS), and reaching pad m past the survey so the land just past the
+    square follows the real woods too (within the canopy model's own 500 m margin)"""
+    import numpy as np, base64
+    meta = json.load(open(os.path.join(REF, key, 'meta.json')))['grid']
+    chm = np.load(os.path.join(REF, key, 'chm.npy')).astype(np.float32); n = meta['n']; c = meta['cell']
+    e0 = n0 = -pad; N = int(math.ceil((size + 2 * pad) / cell)); bits = np.zeros(N * N, np.uint8)
+    can = (chm >= hmin)
+    for j in range(N):
+        for i in range(N):
+            ea, eb, na, nb = e0 + i * cell, e0 + (i + 1) * cell, n0 + j * cell, n0 + (j + 1) * cell
+            c0, c1 = int((ea - meta['west']) / c), int(math.ceil((eb - meta['west']) / c))
+            r0, r1 = int(n - (nb - meta['south']) / c), int(math.ceil(n - (na - meta['south']) / c))
+            blk = can[max(0, r0):max(0, r1), max(0, c0):max(0, c1)]
+            if blk.size and blk.mean() >= share: bits[j * N + i] = 1
+    packed = np.packbits(bits, bitorder='little')
+    sys.stderr.write('woods mask: %d x %d cells of %d m from %d,%d, %.0f%% woods\n' % (N, N, cell, e0, n0, 100 * bits.mean()))
+    return {'e0': e0, 'n0': n0, 'nx': N, 'ny': N, 'cell': cell, 'b': base64.b64encode(packed.tobytes()).decode()}
+
 def strip_r20():
     d['trees'] = [t for t in d.get('trees', []) if t.get('r20') != 'azalea']
     he = d.get('holeEdits') or {}
@@ -320,4 +340,164 @@ if key == 'grey-oaks-palm':
     # 3. light: research 5.10 (fog 450-2,200 m, pale blue-white)
     d['light'].update(fogNear=450, fogFar=2200)
     sys.stderr.write('grey-oaks-palm: %d canopy trees\n' % len(cn))
+if key == 'franklin-bridge':
+    # Taylor's own photo of 18 (scenery/photos/franklin-bridge-18-taylor.jpg) is the reference: a deep-green, full hardwood wall,
+    # small near-black conifers, darker fairways, a blue-grey pond that mirrors the sky. Round 18's crowns rendered pale lime.
+    C = course(); SIZE = C['size']
+    strip_r20()
+    T = d['theme']
+    leaves = ['#3f7a34', '#4a873c', '#376d30', '#548f45']
+    T['leaves'] = leaves; T['fairway'] = '#8cc355'; T['fairway2'] = '#83ba4f'; T['first'] = '#7aaf48'
+    T['water'] = '#5d8c9c'; T['waterDeep'] = '#355f6e'
+    T['fairway'] = '#86bd50'; T['fairway2'] = '#7db44a'
+    # the tree wall reads dark and close in the photo, not hazed: fog pushed out
+    d['light'].update(fogNear=600, fogFar=2400)
+    for r in d['trees']:
+        if r['kit'] == 'sycamore': r['foliage'] = ['#5a9346', '#4d863d']          # pale trunks stay; crowns no longer lime
+        elif r['kit'] == 'willow': r['foliage'] = ['#6a9a4c', '#5e8f44']
+        elif r['kit'] == 'oak-round': r['foliage'] = leaves
+        elif r['kit'] == 'cedar-column': r['foliage'] = ['#2f5a2e', '#2a502a']
+    for k in d['backTrees']['kits']:
+        if k['kit'] == 'oak-round': k['foliage'] = leaves
+        elif k['kit'] == 'sycamore': k['foliage'] = ['#5a9346', '#4d863d']
+        elif k['kit'] == 'cedar-column': k['foliage'] = ['#2f5a2e', '#2a502a']
+        elif k['kit'] == 'willow': k['foliage'] = ['#6a9a4c']
+    # the riverbank woods the survey's tree list missed (look.js truth: game cover near the holes 0.08, real 0.22; the Harpeth's
+    # wooded banks south and west of 18, 1-4 and 12-14), and past the holes the filled-in woods follow the real canopy
+    cn = canopy(['--hmin', '10', '--spacing', '1.25'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    d['woodsMask'] = woods_mask_box(SIZE)
+    sys.stderr.write('franklin-bridge: %d canopy trees\n' % len(cn))
+    save()
+
+if key in ('legends-north', 'legends-south'):
+    # suburban Middle Tennessee parkland in high summer, the same season as Franklin Bridge and the Little Course
+    C = course(); SIZE = C['size']
+    strip_r20()
+    # 1. no autumn crowns in a summer course: round 18's 6% of orange / red oaks (the research's "October" idea, meant as an
+    #    option) read as stray colour among green grass and green trees (look.js sheets: orange and red blobs on 1, 6, 12)
+    d['trees'] = [r for r in d['trees'] if not (r['kit'] == 'oak-round' and r.get('foliage', [''])[0] == '#c98a34')]
+    # 2. the small flowering trees: no flat pink bloom blobs (look.js: "a flowering tree drawn as a flat-coloured blob" on 1's
+    #    green view and in 74 opening frames); in July the redbuds and dogwoods are green
+    for r in d['trees']:
+        if r['kit'] == 'flowering': r.pop('bloom', None); r['foliage'] = ['#5a9842', '#4f8c3c']
+    # 3. the clubhouse flower beds (real: red and pink annuals) toned from hot pink to the deep red / rose of bedding plants
+    #    (look.js after a first try at toning them: still flat pink strips by the clubhouse) -> as at Augusta, the beds become dark
+    #    mulch with low flowering shrubs standing in them (red / rose), so they read as plants, not paint
+    az = beds_to_azaleas(C, {'#c8384a': '#e0457b', '#e05a86': '#f06ba8'})
+    # 4. hardwoods a shade deeper, like Taylor's Franklin Bridge photo (same county, same trees)
+    leaves = ['#4b8a3a', '#558f40', '#437d35', '#5c9645', '#4c8239']
+    d['theme']['leaves'] = leaves
+    for r in d['trees']:
+        if r['kit'] == 'oak-round': r['foliage'] = leaves
+    d['backTrees']['kits'][0]['foliage'] = leaves
+    # 5. the woods the survey's list missed near the holes, and the land past them following the real canopy
+    cn = canopy(['--hmin', '10', '--spacing', '1.25'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': az})
+    d['woodsMask'] = woods_mask_box(SIZE)
+    sys.stderr.write('%s: %d canopy trees, %d bed shrubs\n' % (key, len(cn), len(az)))
+    save()
+
+def split_footprint(s, parts, heights, facing_pt, wall=None):
+    """one long footprint (an OSM outline) as `parts` blocks cut across its long axis, each its own oriented rectangle with a hip
+    roof and its own height, the polygon started on the side facing facing_pt so the game's windows (60 a building, from the first
+    edge) land on the face the player sees"""
+    P = s['p']; xs, ys = P[0::2], P[1::2]; n = len(xs); ce, cn = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - ce) ** 2 for x in xs); syy = sum((y - cn) ** 2 for y in ys); sxy = sum((x - ce) * (y - cn) for x, y in zip(xs, ys))
+    th = 0.5 * math.atan2(2 * sxy, sxx - syy); ax = (math.cos(th), math.sin(th)); pp = (-ax[1], ax[0])
+    A = [(x - ce) * ax[0] + (y - cn) * ax[1] for x, y in zip(xs, ys)]; Q = [(x - ce) * pp[0] + (y - cn) * pp[1] for x, y in zip(xs, ys)]
+    a0, a1 = min(A), max(A); fq = (facing_pt[0] - ce) * pp[0] + (facing_pt[1] - cn) * pp[1]
+    out = []
+    for k in range(parts):
+        s0, s1 = a0 + (a1 - a0) * k / parts, a0 + (a1 - a0) * (k + 1) / parts
+        qs = [q for a, q in zip(A, Q) if s0 - 6 <= a <= s1 + 6] or Q
+        q0, q1 = min(qs), max(qs)
+        if q1 - q0 > 45: q0, q1 = (q1 - 40, q1) if fq > 0 else (q0, q0 + 40)
+        pt = lambda a, q: [round(ce + a * ax[0] + q * pp[0], 1), round(cn + a * ax[1] + q * pp[1], 1)]
+        # corners, anticlockwise in the map frame, first edge along the facing side
+        if fq > 0: R = [pt(s0, q1), pt(s0, q0), pt(s1, q0), pt(s1, q1)]; R = [R[3], R[0], R[1], R[2]]
+        else: R = [pt(s0, q0), pt(s1, q0), pt(s1, q1), pt(s0, q1)]
+        ar = sum(R[i][0] * R[(i + 1) % 4][1] - R[(i + 1) % 4][0] * R[i][1] for i in range(4))
+        if ar < 0: R = [R[1], R[0], R[3], R[2]]
+        b = dict(s); b['p'] = [v for c in R for v in c]; b['h'] = heights[k]; b['roof'] = 'hip'; b['roofH'] = 3; b['windows'] = True
+        # every block keeps the outline's name: the game draws windows only on named buildings or ones 10 m+, and its light mode
+        # drops unnamed ones under 9 m; an unnamed outline gets a plain label for the same reason
+        b['name'] = s.get('name') or 'Links building'
+        if wall: b['colours'] = dict(s.get('colours') or {}, **wall)
+        out.append(b)
+    return out
+
+if key == 'old-course':
+    C = course(); SIZE = C['size']
+    strip_r20()
+    # 1. The Old Course Hotel: one 230 m long, 22 m tall flat-walled outline with a flat roof (more than 24 corners, so no hip) and,
+    #    the game drawing at most 60 windows a building, almost no windows: from 2 and 17 it read as a long blank beige wall
+    #    (round 20 play notes). Overture gives it 12 m; the real hotel is five storeys under a slate roof, stepping down at the ends.
+    #    Now six blocks along its length, 9-16 m, hip roofs, windows on the course side (toward the Road Hole)
+    H = [s for s in d['structures'] if s.get('name') == 'The Old Course Hotel']
+    if H:
+        h = H[0]; i = d['structures'].index(h)
+        blocks = split_footprint(h, 6, [10, 14, 16, 16, 14, 9], (1146, 442), wall={'wall': '#e9e1cd', 'roof': '#555b5a', 'window': '#3a4149'})
+        d['structures'][i:i + 1] = blocks
+    # 1b. every other long low outline (60 m+: the Links Practice Centre behind 2's green, the greenkeeping sheds, the long
+    #     clubhouse blocks) the same way: blocks of ~35 m with their windows on the side facing the nearest Old Course hole, so a
+    #     row of them reads as buildings, not one blank wall (it showed behind 2's green as a flat beige band, windows only at one end)
+    lines = [h['line'] for h in json.loads(subprocess.run(['node', '-e', "console.log(JSON.stringify(require(require('path').resolve(process.argv[1])).holes.map((h)=>({line:h.line}))))", COURSE], capture_output=True, text=True, check=True).stdout)]
+    def nearest_line_pt(e, n):
+        best = None
+        for L in lines:
+            for i in range(0, len(L), 2):
+                dd = (L[i] - e) ** 2 + (L[i + 1] - n) ** 2
+                if best is None or dd < best[0]: best = (dd, (L[i], L[i + 1]))
+        return best[1]
+    keep_whole = ('Hamilton Grand', 'The Royal and Ancient clubhouse')
+    out = []; nsplit = 0
+    for st in d['structures']:
+        if st.get('kind') == 'footprint' and st.get('name') not in keep_whole and not (st.get('colours') or {}).get('wall') == '#e9e1cd':
+            xs, ys = st['p'][0::2], st['p'][1::2]; L = max(max(xs) - min(xs), max(ys) - min(ys))
+            if L >= 60 and (st.get('h') or 6) >= 5:
+                k = int(math.ceil(L / 35)); h0 = st.get('h') or 6
+                hs = [round(h0 + (0.8 if i % 2 else -0.4), 1) for i in range(k)]
+                out += split_footprint(st, k, hs, nearest_line_pt(sum(xs) / len(xs), sum(ys) / len(ys))); nsplit += 1; continue
+        out.append(st)
+    d['structures'] = out
+    sys.stderr.write('old-course: %d more long outlines split\n' % nsplit)
+    # 2. The neighbouring links (New, Jubilee, Eden, Strathtyrum, the Balgove) were plain tan land round the Old Course (look.js:
+    #    "flat untextured tan ground" over half of every overhead; truth: tan where the real place is green). Their fairways,
+    #    greens, tees and bunkers from OpenStreetMap, painted in the Old Course's own colours, away from the Old Course's own shapes
+    T = d['theme']
+    G = {'fairway': ('fairway', T['fairway'], T['first']), 'green': ('green', T['green'], T['fringe']), 'tee': ('tee', T['tee'], T['first']),
+         'bunker': ('sand', T['sand'], T['sandRim'])}
+    allp = osm_paint([(-200, SIZE + 200, -200, SIZE + 200)], G)
+    own = C['feat'] + C['bunk']
+    def near_own(q):
+        xs, ys = q[0::2], q[1::2]; e, n = sum(xs) / len(xs), sum(ys) / len(ys)
+        return any(inside(P, e, n) or seg_d(P, e, n) < 25 for P in own)
+    keep = [p for p in allp if not near_own(p['p'])]
+    d['paint'] += keep
+    sys.stderr.write('old-course: hotel in %d blocks, %d neighbouring links shapes painted (of %d OSM)\n' % (len(blocks) if H else 0, len(keep), len(allp)))
+    save()
+
+if key in ('royal-melbourne-west', 'royal-melbourne-composite'):
+    # a heath-and-sand island in a leafy bayside suburb (research 1 and 4). look.js truth: tree cover near the holes 0.04 in the game
+    # against 0.18 real (Meta canopy), and the suburb's rows of orange-brick, tile-roofed houses stood in the open, seen from the
+    # tees (6W) as a bright orange band; real streets are gum- and paperbark-lined, roofs glimpsed through trees
+    C = course(); SIZE = C['size']
+    strip_r20()
+    # 1. the gums and tea-tree the survey's list missed near the holes (the course's own copses: the 3E manna gums, the 6W heath
+    #    corner), and the land past them following the real canopy
+    cn = canopy(['--hmin', '7', '--spacing', '1.1'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    # no woods mask here: the suburb's real canopy (Meta) is gardens and street trees, under 35% of almost every 12 m cell (16% of
+    # cells even at 15% of 5 m+), so a mask left the suburb open and look.js's flat ground went up (overheads 31-32% -> 34-39%);
+    # the game's own woods fill (half the land) stays
+    # 2. the suburb: twice the street and garden trees, and the brightest orange brick toned to the red-brown of 1950s-70s
+    #    Melbourne brick veneer (the research's palette had three orange walls of five)
+    nh = 0
+    for s in d['structures']:
+        if s.get('kind') == 'houses':
+            s['trees'] = min(int(s.get('n') or 0) * 2, int(round((s.get('trees') or 0) * 2))) or s.get('trees'); nh += 1
+            C2 = s.get('colours') or {}
+            C2['walls'] = ['#a8735c' if w == '#c98f6e' else '#9a5f4b' if w == '#b9775a' else w for w in C2.get('walls', [])]
+    sys.stderr.write('%s: %d canopy trees, %d house rows\n' % (key, len(cn), nh))
     save()

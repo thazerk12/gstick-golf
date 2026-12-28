@@ -6,3 +6,4 @@ tempo-golf.html
 test/sounds/
 test/shots*/
 test/out/
+__pycache__/

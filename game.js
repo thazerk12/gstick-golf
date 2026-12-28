@@ -150,7 +150,7 @@
     skyTop: 0x6a9cc6, fog: 0xdde5e8, sunI: 0.68, fairway: 0xa9c868, fairway2: 0x9fbf5f, rough: 0xb4ae6c, rough2: 0xa9a463, deep: 0x8f8c52,
     sand: 0xe9d6a2, sandRim: 0xbfa477, straw: 0x7d7a40, bed: 0x45615c, water: 0x5f8e9c, waterDeep: 0x3d6774,
     pine: [0x4c6a3a, 0x56743f], leaves: [0x6a8040, 0x75894a], hill: 0x9fa475, hill2: 0xb1b49c, ridgeTop: 0xb7b882, far: 0x5f8496, land: 0x8f9a60,
-    style: 'coast', coast: { lines: [{ e: 1790, n: 650, brg: 123 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay; the Eden estuary
+    style: 'coast', coast: { lines: [{ e: 2597, n: 0, brg: 52 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay (round 20: was e 1790 n 650 brg 123, which put the town under the sea; one line can't follow the bay round the town, so it runs along the shore just clear of every building: OSM sea cells right 3146 -> 5150, sea drawn on land 1412 -> 498); the Eden estuary
     backTrees: { n: 700, pine: 0, h: [1.4, 2.6], clump: 0.05 },   // round 13.1: gorse, not trees
     flag: { bg: 0xffffff, ink: 0x1f3a2a, byHole: (n) => (n >= 10 && n <= 17 ? { bg: 0xc0322b, ink: 0xffffff } : null) },
   });
@@ -1492,10 +1492,11 @@
     const fol = SB && SB.kits ? [].concat(...SB.kits.map((k) => (k.foliage || []).map((c) => hexN(c)))) : null;
     const b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = S18 ? 1900 : Math.min(R * 0.85, 1250), F = hole.real.frame;
     const inHole = S18 ? (x, z) => SCN.GR.inSurvey(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN, -12) : (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
-    const P = { blob: [], cone: [], stick: [] };
+    const P = { blob: [], cone: [], stick: [] }, WM = S18 ? woodsMaskAt(SCN.S) : null;
     for (let tries = 0, n = 0; tries < BT.n * 6 && n < BT.n; tries++) {
       const a = rnd() * 6.2832, r = Math.sqrt(lerp(0.0, 1, rnd())) * r1, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-      if (inHole(x, z) || nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump) continue;
+      const wm = WM ? WM(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN) : -1;   // round 20: the real woods near the survey
+      if (inHole(x, z) || (wm === 0 && rnd() < 0.9) || (wm < 0 && nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump)) continue;
       if (seaAt && seaAt(x, z)) continue;
       if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && landAt(x, z) < (th.coast.y || 0) + 4)) continue; }
       if (SB && SB.kits && SB.kits.length) {   // round 20: each tree its own kit and colours; tall pines as a crown on a trunk, not a spike
@@ -2149,6 +2150,14 @@
      house rows, water, sea, cart paths or where the survey has its own trees), as canopy in the course picture and the nearest of
      them as far trees. Per course (scenery research, scenery/*.md): how much of that land is woods, and how much is native
      ground (chaparral, heath, links) rather than lawn ---- */
+  // round 20: the real woods (a scenery file's `woodsMask`, from canopy height; tools/woods_mask.py): 1 woods, 0 open, -1 off the mask
+  function woodsMaskAt(S) {
+    const W = S && S.woodsMask; if (!W || !W.b) return null;
+    if (!W.a) { const s = atob(W.b); W.a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) W.a[i] = s.charCodeAt(i); }
+    // two shapes of mask: { e0, n0, nx, ny, cell, b } (Little Course tools) or { cell, n, b } from the map's 0,0 (tools/canopy_fill.py --mask)
+    const e0 = W.e0 || 0, n0 = W.n0 || 0, nx = W.nx || W.n, ny = W.ny || W.n;
+    return (e, n) => { const i = Math.floor((e - e0) / W.cell), j = Math.floor((n - n0) / W.cell); if (i < 0 || j < 0 || i >= nx || j >= ny) return -1; const b = j * nx + i; return (W.a[b >> 3] >> (b & 7)) & 1; };
+  }
   const SURROUND = {
     augusta: { woods: 0.6, straw: true },          // a wall of tall pines all round; lawns, parking and Washington Road
     'sage-valley': { woods: 0.78, straw: true },   // pine forest
@@ -2192,14 +2201,9 @@
     const wc = document.createElement('canvas'); wc.width = wc.height = M; const wg = wc.getContext('2d'); wg.fillStyle = '#000'; wg.fillRect(0, 0, M, M);
     wg.setTransform(k, 0, 0, k, 0, size * k); wg.fillStyle = '#fff'; wg.fill(mapPath(D.woods, 0.1)); const wm = wg.getImageData(0, 0, M, M).data;
     const inWoods = (e, n) => { const i = Math.floor(e * k), j = Math.floor((size - n) * k); return i >= 0 && j >= 0 && i < M && j < M && wm[(j * M + i) * 4] > 128; };
-    // round 20: a course file's `woodsMask` (where the real canopy stands, from the canopy height model: tools/canopy_fill.py
-    // --mask) decides instead of the noise when it has one: { cell (m), n (cells a side, from the map's 0,0), b (base64, 1 bit a
-    // cell, row by row from the south-west) }
-    const WMk = S.woodsMask, WMb = WMk ? Uint8Array.from(atob(WMk.b), (ch) => ch.charCodeAt(0)) : null;
-    const wmAt = (e, n) => { const i = Math.floor(e / WMk.cell), j = Math.floor(n / WMk.cell); if (i < 0 || j < 0 || i >= WMk.n || j >= WMk.n) return false; const q = j * WMk.n + i; return (WMb[q >> 3] >> (q & 7) & 1) === 1; };
-    const rnd = E.mulberry32((E.hashStr(SCN.key) ^ 0x7ee5) >>> 0), trees = [], sp = 13;
+    const rnd = E.mulberry32((E.hashStr(SCN.key) ^ 0x7ee5) >>> 0), trees = [], sp = 13, WM = woodsMaskAt(S);
     for (let n = sp / 2; n < size; n += sp) for (let e = sp / 2; e < size; e += sp) {
-      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = WMb ? wmAt(x, y) : wf(x, y) > thr || inWoods(x, y), r0 = rnd();
+      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = (WM ? WM(x, y) === 1 : wf(x, y) > thr) || inWoods(x, y), r0 = rnd();
       if (r0 > (inW ? 0.85 : 0.05) || !free(x, y) || GR.seaAtFar(x, y) || (co && co.h != null && ground(x, y) < co.h + 1)) continue;
       let u = rnd(), K = kits[0]; for (const q of kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
       const h = lerp(HH[0], HH[1], rnd()) * (inW ? 1 : 0.85), kit = K.kit || 'oak-round', fol = K.foliage && K.foliage.length ? K.foliage : (/pine|cedar/.test(kit) ? th.pine : th.leaves);
