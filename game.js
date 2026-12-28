@@ -6483,9 +6483,12 @@
 
   // ---- the figures: the patrons' eleven bones (PAT.PIVOT), one mesh per bone, vertex colours, one shared material
   const CUT_PARENT = [-1, 0, 1, 1, 3, 1, 5, 0, 0, 7, 8];
-  let matCut = null;
+  const matCut = new THREE.MeshLambertMaterial({ vertexColors: true }); matCut.name = 'matCut';
+  { // a hidden probe so the world's compile() builds matCut's shader up front, not in a scene's first frame
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); g.computeVertexNormals();
+    const pr = new THREE.Mesh(g, matCut); pr.visible = false; scene.add(pr);
+  }
   function cutFigure(o, extra) {
-    if (!matCut) { matCut = new THREE.MeshLambertMaterial({ vertexColors: true }); matCut.name = 'matCut'; }
     const C = o.col, W = o.w || 1, H = o.h || 1, BE = o.belly || 1, parts = [], jk = [];
     for (let b = 0; b < 11; b++) { parts.push({ p: [], c: [] }); jk.push({ p: [], c: [] }); }
     let out = parts, tris = 0;
@@ -7863,7 +7866,7 @@
     box.appendChild(p);
   }
   function startStop(i) {
-    const c = save.career; let ev = c.ev;
+    const c = save.career; let ev = c.ev; G.introStop = null;
     if (ev && ev.stop !== i) { if (!confirm('Withdraw from ' + CS[ev.stop].event + '? Your rounds there won’t count.')) return; ev = c.ev = null; }
     if (!ev) { ev = c.ev = CAR.startEvent(i, Date.now().toString(36), c.mode); persist(); }
     if (ev.phase === 'playoff') { beginRound(careerDef(i, ev.r, { playoff: true, only: [ev.po.holes[ev.po.k % ev.po.holes.length]] })); return; }
