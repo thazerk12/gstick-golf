@@ -253,3 +253,12 @@ if key == 'sawgrass-stadium':
     T['land'] = '#3f6338'; T['far'] = '#46683e'; d['light'].update(fogNear=550, fogFar=2400)
     sys.stderr.write('sawgrass-stadium: %d canopy trees\n' % len(cn))
     save()
+
+if key in ('torrey-south', 'torrey-north'):
+    C = course(); strip_r20()
+    # the Torrey pines and eucalyptus the survey's tree list missed (short, wind-shaped crowns: from 6 m); the file's rules give
+    # them their kits (torrey-pine by the cliff and for wide crowns, eucalyptus for the tall narrow ones)
+    cn = canopy(['--spacing', '1.0', '--hmin', '6'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('%s: %d canopy trees\n' % (key, len(cn)))
+    save()

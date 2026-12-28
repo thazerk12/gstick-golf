@@ -30,11 +30,16 @@ CFG = {
                          sand='#efe3c4', seawall='The seawall on 18', farSea=(140, 260, 1.6)),
     'sawgrass-stadium': dict(sea=None, bulkheads=('Timber bulkhead', '17 island green bulkhead', 'Tree island bulkhead'),
                              lowStructs=dict(greens=(16, 17, 18), r=130, h=4.5), dropNear=dict(green=17, r=90)),
+    # Torrey Pines: run after tools/dem_fill.py (the lidar gaps west of the course filled from the 30 m model: the beach and the
+    # bluff's foot); sandstone bluffs (research: buff #dccaa6 faces, a red-brown top band #a8683f), Torrey Pines State Beach sand
+    'torrey-south': dict(sea=0.0, junk=[], cliff=35, rock='#d6c39d', rock2='#a8683f', sand='#e2d4b0', fromFile=True, beachLift=None, farSea=(180, 340, 1.6)),
+    'torrey-north': dict(sea=0.0, junk=[], cliff=35, rock='#d6c39d', rock2='#a8683f', sand='#e2d4b0', fromFile=True, beachLift=None, farSea=(180, 340, 1.6)),
     'cypress-point': dict(sea=0.35, junk=[(0, 230, 870, 1270, 12)], cliff=32, rock='#9a8f80', rock2='#77705f', native='#b3a56e', sand='#f3ead2', farSea=(220, 10, 1.5)),
 }[key]
 
 # ---- the course file, from BASE ----
-src = subprocess.run(['git', '-C', REPO, 'show', '%s:courses/%s.js' % (BASE, key)], capture_output=True, text=True, check=True).stdout
+src = open(CF).read() if CFG.get('fromFile') else \
+    subprocess.run(['git', '-C', REPO, 'show', '%s:courses/%s.js' % (BASE, key)], capture_output=True, text=True, check=True).stdout
 gm = re.search(r'"grid":\{"n":(\d+),"cell":([\d.]+),"h0":([-\d.e]+),"unit":([\d.]+),"b":"([^"]+)"', src)
 n, cell, h0, unit = int(gm.group(1)), float(gm.group(2)), float(gm.group(3)), float(gm.group(4))
 st = np.frombuffer(base64.b64decode(gm.group(5)), np.int8).astype(np.int64).reshape(n, n)
@@ -70,9 +75,10 @@ if SEA:
     Hn[junk] = np.minimum(Hn[junk], C['sea']); rep['sea cells flattened'] = int((junk & (H > C['sea'] + 0.15)).sum())
     # 2. beaches
     land = (Hn >= 2.5).astype(np.uint8); nearland = cv2.dilate(land, np.ones((31, 31), np.uint8)) > 0
-    beach = (Hn >= 0.45) & (Hn < 3.0) & (br > 300) & (S2[..., 0] >= S2[..., 2]) & nearland & (feat == 0)
+    beach = (Hn >= 0.45) & (Hn < (3.0 if C.get('beachLift', 1.9) else 8.0)) & (br > 300) & (S2[..., 0] >= S2[..., 2]) & nearland & (feat == 0)
     beach = cv2.morphologyEx(beach.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)) > 0
-    Hn[beach] = np.maximum(Hn[beach], 1.9); rep['beach ha'] = round(beach.sum() * cell * cell / 1e4, 2)
+    if C.get('beachLift', 1.9): Hn[beach] = np.maximum(Hn[beach], C.get('beachLift', 1.9))
+    rep['beach ha'] = round(beach.sum() * cell * cell / 1e4, 2)
     # 3. cliffs (from the fixed heights)
     gy, gx = np.gradient(Hn, cell); sl = np.degrees(np.arctan(np.hypot(gx, gy)))
     sea = (Hn < 0.45).astype(np.uint8); nearsea = cv2.dilate(sea, np.ones((81, 81), np.uint8)) > 0
