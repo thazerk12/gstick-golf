@@ -236,7 +236,8 @@ if key == 'sawgrass-stadium':
     T = d['theme']
     # 1. pine straw that reads as rust (research: "#a5633a, the course's second colour after green... the aerials are half rust");
     #    the game leans the native band 40% and the woods floor 50% toward the rough by default, which turned it olive-brown
-    d['native'].update(colour='#a5633a', alt='#93583a', tone=0.12); d['woods'] = '#9c5c36'; d['woodsTone'] = 0.12; T['straw'] = '#a5633a'
+    d['native'].update(colour='#a5633a', alt='#93583a', tone=0.12); d['woods'] = '#9c5c36'; d['woodsTone'] = 0.3; T['straw'] = '#a5633a'
+    #    (the woods floor leans 30% to the rough: rust at 0.12 turned the high views mostly orange, where the canopy shows green)
     # 2. lengthwise stripes, not a checker (research 2: "straight lengthwise fairway stripes... not checkerboard"); rough darker and
     #    bluer than the fairway (overseed: "strong contrast in every photo")
     T['fairway2'] = '#8fc952'; T['rough'] = '#5f9a3c'; T['rough2'] = '#589238'; T['deep'] = '#4c7d33'
