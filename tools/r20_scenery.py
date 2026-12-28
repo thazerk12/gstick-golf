@@ -380,7 +380,9 @@ if key in ('royal-melbourne-west', 'royal-melbourne-composite'):
     #    corner), and the land past them following the real canopy
     cn = canopy(['--hmin', '7', '--spacing', '1.1'])
     d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
-    d['woodsMask'] = woods_mask_box(SIZE)
+    # no woods mask here: the suburb's real canopy (Meta) is gardens and street trees, under 35% of almost every 12 m cell (16% of
+    # cells even at 15% of 5 m+), so a mask left the suburb open and look.js's flat ground went up (overheads 31-32% -> 34-39%);
+    # the game's own woods fill (half the land) stays
     # 2. the suburb: twice the street and garden trees, and the brightest orange brick toned to the red-brown of 1950s-70s
     #    Melbourne brick veneer (the research's palette had three orange walls of five)
     nh = 0
