@@ -6920,44 +6920,94 @@
       for (const id of ['toast', 'banner']) { const e = $(id); if (e && e.classList.contains('show')) { const r = e.getBoundingClientRect(); if (r.height > 0 && r.height < VH * 0.4 && r.top < VH * 0.5) y = Math.max(y, r.bottom + 8); } }
       return y;
     }
+    // ---- round 26 (Taylor: "sometimes it like pops up over their head, like overlapping the person ... a little bit cleaner, a
+    // little bit more polished"; earlier: next to the people): the bubble sits BESIDE the speaker's head, comic style, never over
+    // their head or body. figAt gives the speaker's figure on screen: the head top (1.78 h), the mouth (1.58 h) and a hull that
+    // takes in the arms (a cheer raises the hands to about 2.05 h and 0.5 h out; a point keeps them within 0.32 h). fits tries
+    // the side of the head toward the screen's middle, then the other side (each in the normal box, then a narrower, taller one),
+    // then above the hull with a clear gap, and scores them by order, by other patrons' heads covered and by how far the box had
+    // to move from its ideal spot; the side once chosen is kept while it still fits (no jumping), and draw eases the box's offset
+    // from the head so a clamp never snaps it
     const _h = new V3();
     function headAt(p) { _h.set(p.x, p.y + 1.78 * p.h, p.z).project(camera); return _h.z < 1 && _h.z > -1 ? [(_h.x * 0.5 + 0.5) * VW, (0.5 - _h.y * 0.5) * VH] : null; }
-    function fits(hx, hy, w, h, avoid, cam) {
-      const top = bandTop(), bot = VH - safeBottom() - 90;
-      if (hx < 12 || hx > VW - 12 || hy > bot || hy < 0) return null;
-      const bx = clamp(hx - w / 2, 12, VW - 12 - w);
-      // above the head; or, when the head sits up in the card band (the holed camera looks down at the cup), below it with a
-      // longer tail up to the head (at most 150 px)
-      let by = hy - 8 - h, below = false;
-      if (by < top) { by = Math.max(top, hy + 8); below = true; if (by - hy > 150 || by + h > bot) return null; }
-      const bs = cam ? null : ballScreen(); if (bs && Math.hypot(bs[0] - hx, bs[1] - hy) < 60) return null;
-      if (bs && bs[0] > bx - 30 && bs[0] < bx + w + 30 && bs[1] > by - 30 && bs[1] < hy + 30) return null;
-      const dl = cam ? null : G.distLabel; if (dl && dl.x != null && Math.abs(dl.x - hx) < w / 2 + 50 && Math.abs(dl.y - (by + h / 2)) < h / 2 + 30) return null;
-      for (const a of avoid) if (bx < a.x + a.w + 6 && bx + w + 6 > a.x && by < a.y + a.h + 6 && by + h + 6 > a.y) return null;
-      return { x: bx, y: by, below };
+    const shown = (p) => { const e = p.m && p.m.elements; return !e || e[0] * e[0] + e[1] * e[1] + e[2] * e[2] > 1e-4; };   // not hidden out of the address line
+    function figAt(p, big) {
+      _h.set(p.x, p.y + 1.78 * p.h, p.z).applyMatrix4(camera.matrixWorldInverse); const dep = -_h.z; if (dep < 0.05) return null;
+      _h.applyMatrix4(camera.projectionMatrix); if (!(_h.z < 1 && _h.z > -1)) return null;
+      const hx = (_h.x * 0.5 + 0.5) * VW, hy = (0.5 - _h.y * 0.5) * VH, s = p.h * VH / (2 * Math.tan(camera.fov * D2R / 2) * dep);   // px a model metre
+      const hw = Math.max(3, (big ? 0.5 : 0.32) * s);
+      return { hx, hy, s, my: hy + 0.2 * s, x0: hx - hw, x1: hx + hw, y0: hy - Math.max(2, (big ? 0.28 : 0.05) * s), y1: hy + 1.78 * s };
     }
-    function layout(line) {
+    // other patrons' heads on screen (for the score), the speaker left out
+    function headsNear(except) {
+      const out = [], c = camera.position;
+      for (let i = 0; i < CR.drawN; i++) { if (i === except || CR.fixed.has(i)) continue; const p = CR.list[i]; if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 > 4900 || !shown(p)) continue; const hp = headAt(p); if (hp && hp[0] > -20 && hp[0] < VW + 20 && hp[1] > -20 && hp[1] < VH + 20) out.push(hp); }
+      return out;
+    }
+    function fits(F, lays, avoid, cam, keep, heads) {
+      const top = bandTop(), bot = VH - safeBottom() - 90;
+      if (!F || F.hx < 12 || F.hx > VW - 12 || F.hy > bot || F.hy < 0) return null;
+      const bs = cam ? null : ballScreen(); if (bs && Math.hypot(bs[0] - F.hx, bs[1] - F.hy) < 60) return null;
+      const dl = cam ? null : G.distLabel, gx = clamp(0.04 * F.s, 6, 12);
+      const ok = (x, y, w, h) => {
+        if (x < 12 || x + w > VW - 12 || y < top || y + h > bot) return false;
+        if (x < F.x1 + 2 && x + w > F.x0 - 2 && y < F.y1 + 2 && y + h > F.y0 - 2) return false;   // the speaker
+        for (const a of avoid) if (x < a.x + a.w + 6 && x + w + 6 > a.x && y < a.y + a.h + 6 && y + h + 6 > a.y) return false;
+        // the ball clear of the box and of the tail's reach to the head; the distance label clear of the box
+        if (bs && bs[0] > Math.min(x, F.hx) - 24 && bs[0] < Math.max(x + w, F.hx) + 24 && bs[1] > Math.min(y, F.hy) - 24 && bs[1] < Math.max(y + h, F.my) + 24) return false;
+        if (dl && dl.x != null && dl.box && dl.box[0] < x + w + 12 && dl.box[2] > x - 12 && dl.box[1] < y + h + 12 && dl.box[3] > y - 12) return false;
+        return true;
+      };
+      const tryKind = (kind, Ls) => {
+        if (kind === 'above') {
+          const L = Ls[0], w = L.w, h = L.h, x = clamp(F.hx - w / 2, 12, VW - 12 - w), y = F.y0 - 8 - h;
+          return ok(x, y, w, h) ? { x, y, kind, lay: L, shift: Math.abs(x - (F.hx - w / 2)) } : null;
+        }
+        for (const L of Ls) {
+          const w = L.w, h = L.h, x = kind === 'R' ? F.x1 + gx : F.x0 - gx - w, y0 = F.hy - 0.6 * h, y = clamp(y0, top, bot - h);
+          if (Math.abs(y - y0) > 120) continue;
+          if (ok(x, y, w, h)) return { x, y, kind, lay: L, shift: Math.abs(y - y0) };
+        }
+        return null;
+      };
+      if (keep) { const r = tryKind(keep.kind, [keep.lay]); if (r) return r; }
+      const order = F.hx < VW / 2 ? ['R', 'L', 'above'] : ['L', 'R', 'above'];
+      let best = null, bsc = 1e9;
+      order.forEach((k, o) => {
+        const r = tryKind(k, k === 'above' ? [lays[0]] : lays); if (!r) return;
+        let n = 0; if (heads) for (const hp of heads) if (hp[0] > r.x - 2 && hp[0] < r.x + r.lay.w + 2 && hp[1] > r.y - 2 && hp[1] < r.y + r.lay.h + 6) n++;
+        const sc = o + 1.5 * Math.min(n, 4) + r.shift / 80 + (r.lay !== lays[0] ? 0.3 : 0);
+        if (sc < bsc) { bsc = sc; best = r; }
+      });
+      return best;
+    }
+    // the box for a line: the normal one (lines up to 150 px, two at most, as before) and a narrower one for beside a big head
+    // (up to 106 px a line, four lines at most; null when a word won't fit)
+    function layout(line, maxW, maxL) {
       fx.font = '600 13px Archivo, system-ui, sans-serif';
       const words = line.split(' '), lines = []; let s = '';
-      for (const w of words) { const t = s ? s + ' ' + w : w; if (fx.measureText(t).width > 150 && s) { lines.push(s); s = w; } else s = t; }
+      for (const w of words) { const t = s ? s + ' ' + w : w; if (fx.measureText(t).width > (maxW || 150) && s) { lines.push(s); s = w; } else s = t; }
       if (s) lines.push(s);
-      const L = lines.slice(0, 2), w = Math.min(168, Math.ceil(Math.max(...L.map((t) => fx.measureText(t).width))) + 18), h = L.length * 16 + 12;
+      if (maxL && (lines.length > maxL || Math.max(...lines.map((t) => fx.measureText(t).width)) > maxW + 8)) return null;
+      const L = lines.slice(0, maxL || 2), w = Math.min(168, Math.ceil(Math.max(...L.map((t) => fx.measureText(t).width))) + 18), h = L.length * 16 + 12;
       return { lines: L, w, h };
     }
+    function lays(line) { const a = layout(line), b = layout(line, 106, 4); return b && b.w < a.w - 20 ? [a, b] : [a]; }
     function speak(q, only) {
       if (G.mode === 'swing' || G.paused || G.mode === 'card' || G.mode === 'menu' || !CR.drawN) return false;
       if (st.shown.has(txt(q.line))) { q.line = pick(q.key, q.big); if (!q.line) return false; }   // picked earlier, shown since
       why.head = 0; why.fit = 0; why.tries = (why.tries || 0) + 1;
       camera.updateMatrixWorld();
-      const lay = layout(txt(q.line)), avoid = cur.map((c) => c.box).filter(Boolean), c = camera.position, cand = [];
+      const Ls = lays(txt(q.line)), lay = Ls[0], avoid = cur.map((c) => c.box).filter(Boolean), c = camera.position, cand = [], big = !!q.big;
       const half = q.second && cur.length ? (cur[cur.length - 1].hx < VW / 2 ? 1 : -1) : 0;
       for (let i = 0; i < CR.drawN; i++) {
         if (CR.fixed.has(i) || (only != null && i !== only)) continue;
         const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > 4900 || (d < 9 && only == null)) continue;
-        const hp = headAt(p); if (!hp) { why.head++; continue; }
-        if (half && (hp[0] - VW / 2) * half < 0) continue;
-        const f = fits(hp[0], hp[1], lay.w, lay.h, avoid, !!G.crowdCam); if (!f) { why.fit++; why.last = hp.map(Math.round); continue; }
-        cand.push([d, i, hp, f]);
+        if (!shown(p)) continue;   // round 26: hidden out of the address line
+        const F = figAt(p, big); if (!F) { why.head++; continue; }
+        if (half && (F.hx - VW / 2) * half < 0) continue;
+        const f = fits(F, Ls, avoid, !!G.crowdCam); if (!f) { why.fit++; why.last = [Math.round(F.hx), Math.round(F.hy)]; continue; }
+        cand.push([d, i, F, f]);
       }
       if (!cand.length && only != null) return false;
       if (!cand.length) {
@@ -6973,9 +7023,11 @@
         cand.push([bd, bi, null, { x: x0, y: top, edge: side }]);
       }
       cand.sort((a, b) => a[0] - b[0]);
-      const [, i, hp, f] = cand[Math.floor(Math.random() * Math.min(3, cand.length))], t = txt(q.line), p = CR.list[i];
-      const dur = showT(t);   // round 20: longer for longer lines (it was min(3.2, 1.6 + 0.04 x length))
-      cur.push({ t0: G.time, dur, read: readT(t), i, lay, hx: hp ? hp[0] : f.x + (f.edge > 0 ? lay.w : 0), hy: hp ? hp[1] : null, below: f.below, edge: f.edge || 0, box: { x: f.x, y: f.y, w: lay.w, h: lay.h }, out: null });
+      const [, i, F] = cand[Math.floor(Math.random() * Math.min(3, cand.length))], t = txt(q.line), p = CR.list[i];
+      // round 26: for the one who speaks, the spot is chosen again with the other patrons' heads counted (the cheapest first)
+      let f = cand.find((x) => x[1] === i)[3]; if (F) f = fits(F, Ls, avoid, !!G.crowdCam, null, headsNear(i)) || f;
+      const L = f.lay || lay, dur = showT(t);   // round 20: longer for longer lines (it was min(3.2, 1.6 + 0.04 x length))
+      cur.push({ t0: G.time, dur, read: readT(t), i, big, lay: L, kind: f.kind || null, hx: F ? F.hx : f.x + (f.edge > 0 ? L.w : 0), hy: F ? F.hy : null, F, edge: f.edge || 0, box: { x: f.x, y: f.y, w: L.w, h: L.h }, ox: F ? f.x - F.hx : 0, oy: F ? f.y - F.hy : 0, lt: G.time, pop: G.time, out: null });
       st.shown.add(t); remember(t); st.count++; st.holeN++; st.lastT = G.time; if (tagsOf(q.line).indexOf('event') >= 0) st.events++;
       p.act = [CLIPS.indexOf(q.big ? 'cheer' : 'point'), shaderTime.value, 1];
       const j = CR.nearIdx.indexOf(i); if (j >= 0) { CR.near.geometry.attributes.iAct.setXYZ(j, p.act[0], p.act[1], 1); CR.near.geometry.attributes.iAct.needsUpdate = true; }
@@ -7052,47 +7104,93 @@
       let top = null; for (let k = 0; k < cur.length; k++) if (!cur[k].out && cur[k].box) top = cur[k];
       const want = !!top && !G.paused && !CUT.on && !!G.hole && G.mode !== 'menu' && G.mode !== 'card' && G.mode !== 'cut';
       if (want) {
-        const B = top.box, w = 74, h = 30;
-        let x = G.crowdCam ? VW - w - 16 : clamp(B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
+        const B = top.box, w = 74, h = 30;   // round 26: under the box's outer end (away from the speaker)
+        let x = G.crowdCam ? VW - w - 16 : clamp(top.kind === 'L' ? B.x : B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
         if (!G.crowdCam && y + h > VH - safeBottom() - 8) y = Math.max(8, B.y - h - 8);
         x = Math.round(x); y = Math.round(y);
         if (x !== pill.x || y !== pill.y) { pill.x = x; pill.y = y; el.style.left = x + 'px'; el.style.top = y + 'px'; }
       }
       if (want !== pill.on) { pill.on = want; el.classList.toggle('on', want); }
     }
+    // round 26: the tail, from the box's edge nearest the speaker's mouth toward it, ending just off the speaker's face
+    // (min 7 px, max 110 px); base on the bottom edge by the inner corner when the mouth is lower than the box, else on the side
+    function tailOf(c, B) {
+      const F = c.F; if (!F) return null;
+      const mx = F.hx, my = F.my; let bx, by, ex = 1, ey = 0;
+      if (my > B.y + B.h - 6) { bx = clamp(mx, B.x + 16, B.x + B.w - 16); by = B.y + B.h - 1; }
+      else if (my < B.y + 6) { bx = clamp(mx, B.x + 16, B.x + B.w - 16); by = B.y + 1; }
+      else { bx = mx < B.x + B.w / 2 ? B.x + 1 : B.x + B.w - 1; by = clamp(my, B.y + 11, B.y + B.h - 11); ex = 0; ey = 1; }
+      const dx = bx - mx, dy = by - my, D = Math.hypot(dx, dy) || 1;
+      let t = 1;
+      // above: the space over the head is open (a cheer's hands are out to the sides), so the tail runs down to just over the head
+      if (c.kind === 'above') { const ay = Math.min(F.hy - 5, by + 110); return tailPts(bx, by, bx + clamp(F.hx - bx, -12, 12), Math.max(by + 7, ay), 1, 0); }
+      // beside: the tail points at the mouth and stops just off the face (it may cross a raised arm; the box never does)
+      const fw = Math.max(2, 0.2 * F.s) + 3, fy0 = F.hy - 0.05 * F.s - 3, fy1 = F.hy + 0.34 * F.s + 3;
+      if (dx > 0) t = Math.min(t, (mx + fw - mx) / dx); else if (dx < 0) t = Math.min(t, (mx - fw - mx) / dx);
+      if (dy > 0) t = Math.min(t, (fy1 - my) / dy); else if (dy < 0) t = Math.min(t, (fy0 - my) / dy);
+      const L = clamp((1 - clamp(t, 0, 1)) * D, 7, 110);
+      return tailPts(bx, by, bx - dx / D * L, by - dy / D * L, ex, ey);
+    }
+    function tailPts(bx, by, ax, ay, ex, ey) {
+      const L = Math.hypot(ax - bx, ay - by) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
+      const wb = clamp(4 + L * 0.08, 5, 9), bend = 0.1 * L * (ax < bx ? 1 : -1), nx = -uy, ny = ux;
+      return { bx, by, ax, ay, b1x: bx - ex * wb, b1y: by - ey * wb, b2x: bx + ex * wb, b2y: by + ey * wb,
+        c1x: (bx - ex * wb + ax) / 2 + nx * bend, c1y: (by - ey * wb + ay) / 2 + ny * bend, c2x: (bx + ex * wb + ax) / 2 + nx * bend, c2y: (by + ey * wb + ay) / 2 + ny * bend };
+    }
+    const backOut = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;   // a small overshoot (about 4%)
     function draw() {
       if (!cur.length) return;
-      const PL = PALETTE;
+      const PL = PALETTE, cam = !!G.crowdCam;
       for (let k = cur.length - 1; k >= 0; k--) {
-        const c = cur[k], p = CR.list[c.i], age = G.time - c.t0;
+        const c = cur[k], p = CR.list[c.i], age = G.time - c.t0, dt = Math.max(0, G.time - (c.lt || G.time)); c.lt = G.time;
         if (!p) { cur.splice(k, 1); continue; }
         if (!c.out && age > c.dur) c.out = G.time;   // (round 20: a tap shortens dur to read)
-        const hp = c.edge ? null : headAt(p);
-        if (c.edge) { /* a voice from the gallery: the box stays put */ }
-        else if (hp && !c.out) { const f = fits(hp[0], hp[1], c.lay.w, c.lay.h, cur.filter((o) => o !== c).map((o) => o.box), !!G.crowdCam); if (!f) c.out = G.time; else { c.box.x = f.x; c.box.y = f.y; c.below = f.below; c.hx = hp[0]; c.hy = hp[1]; } }
-        else if (!hp && !c.out) c.out = G.time;
-        const fin = clamp(age / 0.12, 0, 1), fo = c.out ? 1 - clamp((G.time - c.out) / 0.2, 0, 1) : 1;
+        if (c.edge) {
+          // a voice from the gallery: the box stays at its edge; round 26: it eases down clear of a banner that comes up over it
+          // (the hole-out's), below any earlier box on its side
+          if (!c.out) {
+            let y = Math.max(c.box.y, bandTop() + 6);
+            for (const o of cur) if (o !== c && o.box && o.t0 <= c.t0 && o.box.x < c.box.x + c.box.w + 6 && o.box.x + o.box.w + 6 > c.box.x && y < o.box.y + o.box.h + 6 && y + c.box.h + 6 > o.box.y) y = o.box.y + o.box.h + 10;
+            if (y + c.box.h > VH - safeBottom() - 90) c.out = G.time; else c.box.y += (y - c.box.y) * (1 - Math.exp(-dt * 20));
+          }
+        }
+        else if (!c.out) {
+          // round 26: the same side while it still fits; a new side only when it doesn't (with a fresh pop there, never a slide
+          // across the head); the box rides with the head, its offset eased
+          const F = figAt(p, c.big), others = cur.filter((o) => o !== c).map((o) => o.box);
+          let f = F ? fits(F, [c.lay], others, cam, c.kind ? { kind: c.kind, lay: c.lay } : null) : null;
+          if (f && f.kind !== c.kind) f = fits(F, lays(c.lay.lines.join(' ')), others, cam, null, headsNear(c.i)) || f;
+          if (!f) c.out = G.time;
+          else {
+            if (f.kind !== c.kind || f.lay !== c.lay) { c.kind = f.kind; c.lay = f.lay; c.box.w = f.lay.w; c.box.h = f.lay.h; c.ox = f.x - F.hx; c.oy = f.y - F.hy; c.pop = G.time; }
+            else { const e = 1 - Math.exp(-dt * 14); c.ox += (f.x - F.hx - c.ox) * e; c.oy += (f.y - F.hy - c.oy) * e; }
+            c.box.x = clamp(F.hx + c.ox, 12, VW - 12 - c.box.w); c.box.y = clamp(F.hy + c.oy, Math.min(f.y, bandTop()), VH - safeBottom() - 90 - c.box.h);
+            c.F = F; c.hx = F.hx; c.hy = F.hy;
+          }
+        }
+        const pa = G.time - (c.pop != null ? c.pop : c.t0), fin = clamp(pa / 0.2, 0, 1), fo = c.out ? 1 - clamp((G.time - c.out) / 0.2, 0, 1) : 1;
         if (fo <= 0) { cur.splice(k, 1); continue; }
-        const a = Math.min(fin, fo), sc = 0.9 + 0.1 * fin, B = c.box;
+        const a = Math.min(clamp(pa / 0.1, 0, 1), fo), sc = (0.82 + 0.18 * backOut(fin)) * (0.96 + 0.04 * fo), B = c.box;
+        const T = c.edge ? null : tailOf(c, B), px = T ? T.bx : B.x + B.w / 2, py = T ? T.by : B.y + B.h;
         fx.save();
         fx.globalAlpha = a;
-        const cx = B.x + B.w / 2, cy = B.y + B.h;
-        fx.translate(cx, cy); fx.scale(sc, sc); fx.translate(-cx, -cy);
-        fx.fillStyle = rgba(PL.cream, 0.96); fx.shadowColor = rgba(PL.green, 0.25); fx.shadowBlur = 4;
-        roundRect(B.x, B.y, B.w, B.h, 9); fx.fill();
-        // the tail, to the head
-        const tx = clamp(c.hx != null ? c.hx : cx, B.x + 12, B.x + B.w - 12), hx2 = c.hx != null ? c.hx : tx;
-        fx.beginPath();
-        if (c.edge) { const ex = c.edge > 0 ? B.x + B.w : B.x, ey = B.y + B.h / 2; fx.moveTo(ex - 0.5 * c.edge, ey - 6); fx.lineTo(ex + 9 * c.edge, ey - 1); fx.lineTo(ex - 0.5 * c.edge, ey + 4); }
-        else if (c.below) { const hy2 = (c.hy != null ? c.hy : B.y - 8) + 4, w2 = clamp((B.y - hy2) * 0.12, 4, 6); fx.moveTo(tx - w2, B.y + 0.5); fx.lineTo(hx2, hy2); fx.lineTo(tx + w2, B.y + 0.5); }
-        else { fx.moveTo(tx - 6, B.y + B.h - 0.5); fx.lineTo(hx2, Math.min(B.y + B.h + 6, (c.hy || B.y + B.h + 8) - 2)); fx.lineTo(tx + 6, B.y + B.h - 0.5); }
-        fx.closePath(); fx.fill();
-        fx.shadowBlur = 0; fx.fillStyle = css(PL.green); fx.font = '600 13px Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
+        fx.translate(px, py); fx.scale(sc, sc); fx.translate(-px, -py);
+        const shape = () => {
+          roundRect(B.x, B.y, B.w, B.h, 10); fx.fill();
+          fx.beginPath();
+          if (c.edge) { const ex = c.edge > 0 ? B.x + B.w : B.x, ey = B.y + B.h / 2; fx.moveTo(ex - 0.5 * c.edge, ey - 6); fx.lineTo(ex + 9 * c.edge, ey - 1); fx.lineTo(ex - 0.5 * c.edge, ey + 4); }
+          else if (T) { fx.moveTo(T.b1x, T.b1y); fx.quadraticCurveTo(T.c1x, T.c1y, T.ax, T.ay); fx.quadraticCurveTo(T.c2x, T.c2y, T.b2x, T.b2y); }
+          fx.closePath(); fx.fill();
+        };
+        // one soft shadow under the box and tail together, then the box and tail again on top (no seam where they meet)
+        fx.fillStyle = rgba(PL.cream, 0.97); fx.shadowColor = rgba(PL.green, 0.28); fx.shadowBlur = 7; fx.shadowOffsetY = 2; shape();
+        fx.shadowColor = 'rgba(0,0,0,0)'; fx.shadowBlur = 0; fx.shadowOffsetY = 0; shape();
+        fx.fillStyle = css(PL.green); fx.font = '600 13px Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
         c.lay.lines.forEach((t, j) => fx.fillText(t, B.x + 9, B.y + 6 + 8 + j * 16));
         fx.restore();
       }
     }
-    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, pillSync, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur })), queue: queue.length }), strokeKey, pick, layers, why };
+    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, pillSync, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur, i: c.i, kind: c.kind, edge: c.edge })), queue: queue.length }), strokeKey, pick, layers, why };
   })();
 
   { const ls = $('lineSkip'); if (ls) { ls.addEventListener('pointerdown', (e) => e.stopPropagation()); ls.addEventListener('click', (e) => { e.stopPropagation(); Snd.play('tick'); Bub.skip(); }); } }   // career round: the patron-line Skip pill
