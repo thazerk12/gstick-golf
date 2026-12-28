@@ -6691,23 +6691,23 @@
       you.keys = [{ t: 0, f: -0.35, s: -0.85, yaw: cutYaw(fr, 1, 0.25) }];
       you.acts = [{ c: 'wave', t0: 1.7, t1: 3.3 }, { c: 'nod', t0: 3.4, t1: 4.2 }];
       ev.push({ t: 1.8, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 80, min: 0.3, snd: 'applause', gain: 0.45 }) });
-      const cam = cutFit(fr, (k) => cutOrbit([-0.35, -0.75, 1.1], 0.45, 4.2 * k, -0.25, 3.5 * k, 1.55, 1.45, 38, 0, 5), [-0.35, -0.85]);
+      const cam = cutFit(fr, (k) => cutOrbit([-0.35, -0.85, 0.95], 0.45, 4.3 * k, -0.25, 3.7 * k, 1.55, 1.45, 44, 0, 5), [-0.35, -0.85]);
       return { dur: 5.0, fr, figs, cam, ev, cap };
     }
     const pro = cutFigure(P); figs.push(pro);
     // Augusta opens on a shot from behind your caddie (your name on the jumpsuit), then the same front orbit as everywhere
-    const T = aug ? 2.8 : 0, dur = aug ? 8.0 : 7.0, tip = T + (aug ? 1.0 : 2.2), F0 = cutYaw(fr, 1, -0.3), F1 = cutYaw(fr, 0.7, -1), Y0 = cutYaw(fr, 1, 0.2);
-    pro.keys = [{ t: 0, f: -0.25, s: 1.05, yaw: F0 }, { t: tip - 0.7, f: -0.25, s: 1.05, yaw: F0 }, { t: tip, f: -0.25, s: 1.05, yaw: F1 }, { t: tip + 1.7, f: -0.25, s: 1.05, yaw: F1 }, { t: tip + 2.4, f: -0.25, s: 1.05, yaw: F0 }];
+    const T = aug ? 2.8 : 0, dur = aug ? 8.0 : 7.0, tip = T + (aug ? 1.0 : 2.2), F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
+    pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: tip - 0.7, f: -0.25, s: 0.62, yaw: F0 }, { t: tip, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 1.7, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 2.4, f: -0.25, s: 0.62, yaw: F0 }];
     pro.acts = [{ c: P.hat ? 'tip' : 'wave', t0: tip + 0.1, t1: tip + 1.6 }];
-    you.keys = [{ t: 0, f: -0.5, s: -0.95, yaw: Y0 }, { t: tip + 0.9, f: -0.5, s: -0.95, yaw: Y0 }, { t: tip + 1.5, f: -0.5, s: -0.95, yaw: cutYaw(fr, 0.6, 1) }];
+    you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 0.9, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 1.5, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }];
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3 }];
     ev.push({ t: tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
-    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0.05, 1.15], 0.36, 5.4 * k, -0.27, 4.5 * k, 1.6, 1.5, 38, T, dur), [-0.35, 0.05]);
+    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, 4.9 * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
     if (!aug) return { dur, fr, figs, cam: front, ev, cap };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
-    cad.keys = [{ t: 0, f: -1.45, s: -1.75, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
+    cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
     cad.plate = cutNamePlate(cad, String(save.career.name || 'YOU').toUpperCase());
-    const back = cutFit(fr, (k) => cutKeys([[0, -1.45 - 2.9 * k, -1.95 - 0.5 * k, 1.55, 0.2, -0.6, 1.25, 40], [T, -1.45 - 2.4 * k, -1.85 - 0.45 * k, 1.5, 0.2, -0.5, 1.25, 40]]), [-1.45, -1.75]);
+    const back = cutFit(fr, (k) => cutKeys([[0, -1.4 - 3.6 * k, -1.5 - 0.4 * k, 1.6, 0, -0.2, 1.05, 44], [T, -1.4 - 3.1 * k, -1.4 - 0.3 * k, 1.55, 0, -0.15, 1.05, 44]]), [-1.4, -1.0]);
     cap.t0 = T + 0.4;
     return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap };
   };
@@ -6724,7 +6724,7 @@
     pro.acts = [{ c: 'shake', t0: 3.95, t1: 5.3 }, { c: P.hat ? 'tip' : 'wave', t0: 5.7, t1: 7.1 }];
     ev.push({ t: 4.0, fn: () => crowdReact(info.won ? 'cheer' : 'applaud', fr.x, fr.z, { r: 60, fade: 120, min: 0.4, snd: info.won ? 'cheer' : 'applause', gain: info.won ? 0.9 : 0.7, then: info.won ? 'applaud' : null }) });
     // the camera backs away ahead of them as they walk, then holds on the handshake
-    const cam0 = cutFit(fr, (k) => cutKeys([[0, 3 + 5 * k, 1.4 * k, 1.55, 0, 0, 1.15, 38], [7.6, 3 + 3.2 * k, 2.4 * k, 1.45, 3, 0, 1.15, 38]]), [1.5, 0]);
+    const cam0 = cutFit(fr, (k) => cutKeys([[0, 3 + 5 * k, 1.4 * k, 1.55, 0, 0, 1.05, 42], [7.6, 3 + 3.4 * k, 2.4 * k, 1.45, 3, 0, 1.05, 42]]), [1.5, 0]);
     const cam = (t) => { const q = cam0(t); q[3] = t < 3.3 ? -1 + 4 * cutEase((t - 0.3) / 3) : 3; return q; };
     const nm = yourName();
     return { dur: 7.6, fr, figs, cam, ev, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
@@ -6732,12 +6732,12 @@
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
     const h = G.hole, pin = h.pin, axis = Math.atan2(pin.x, pin.z);
-    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [1.2, -1.9]], [[4.2, -2.6], [3.2, -1.2]]);
+    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [1.9, -1.45]], [[4.2, -2.6], [3.2, -1.2]]);
     const fr = cutFrame(pin.x, pin.z, ang), you = cutFigure(CUT_YOU, { jacket: true }), tig = cutFigure(CUT_PRO.tiger), cad = cutFigure(CUT_CADDIE), ev = [];
     const held = cutHeldJacket(), figs = [you, tig, cad], fwd = cutYaw(fr, 1, 0);
     you.keys = [{ t: 0, f: 0, s: 0, yaw: fwd }, { t: 5.5, f: 0, s: 0, yaw: fwd }, { t: 5.9, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.0, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.4, f: 0, s: 0, yaw: fwd }];
     tig.keys = [{ t: 0, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 1.5, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 3.0, f: -0.62, s: 0.2, yaw: fwd }, { t: 4.4, f: -0.62, s: 0.2, yaw: fwd }, { t: 5.5, f: 0, s: 0.92, yaw: cutYaw(fr, 0, -1) }, { t: 7.0, f: 0, s: 0.92, yaw: cutYaw(fr, 0, -1) }, { t: 7.4, f: 0.05, s: 0.9, yaw: cutYaw(fr, 1, -0.4) }];
-    cad.keys = [{ t: 0, f: 1.25, s: -1.9, yaw: cutYaw(fr, -1, 0.75) }];
+    cad.keys = [{ t: 0, f: 1.9, s: -1.45, yaw: cutYaw(fr, -1.9, 1.45) }];
     tig.acts = [{ c: 'hold', t0: 0, t1: 4.4, fi: 0.01 }, { c: 'shake', t0: 5.8, t1: 7.0 }, { c: 'applaud', t0: 7.4, t1: 9.2 }];
     you.acts = [{ c: 'back', t0: 3.2, t1: 4.6 }, { c: 'shake', t0: 5.8, t1: 7.0 }, { c: 'cheer', t0: 7.3, t1: 9.2 }];
     cad.acts = [{ c: 'applaud', t0: 4.4, t1: 6.6 }];
@@ -6756,7 +6756,7 @@
       held.root.rotation.y = tig.root.rotation.y + dy * k;
     };
     // over your caddie's shoulder (the name), in on the jacket going on, then round to you and Tiger
-    const cam = cutFit(fr, (k) => cutKeys([[0, 1.25 + 3.0 * k, -1.9 - 0.8 * k, 1.5, 0, 0.35, 1.3, 40], [3.0, 1.25 + 2.6 * k, -1.9 - 0.6 * k, 1.5, 0, 0.3, 1.3, 40], [5.6, 0.6 + 2.4 * k, -1.0 * k, 1.55, 0, 0.3, 1.3, 38], [9.0, 0.4 + 2.9 * k, 0.4, 1.45, 0, 0.45, 1.25, 38]]), [0, 0.3]);
+    const cam = cutFit(fr, (k) => cutKeys([[0, 1.25 + 3.0 * k, -1.9 - 0.8 * k, 1.5, 0, 0.35, 1.3, 44], [3.0, 1.25 + 2.6 * k, -1.9 - 0.6 * k, 1.5, 0, 0.3, 1.3, 42], [5.6, 0.6 + 2.4 * k, -1.0 * k, 1.55, 0, 0.3, 1.3, 38], [9.0, 0.4 + 2.9 * k, 0.4, 1.45, 0, 0.45, 1.25, 38]]), [0, 0.3]);
     return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
   };
 
