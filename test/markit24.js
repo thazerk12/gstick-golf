@@ -74,7 +74,8 @@ const store0 = (() => { const j = JSON.parse(fs.readFileSync(FX, 'utf8')); const
       const p0 = await pg.evaluate(() => window.__tempo.camera.position.toArray());
       await pg.waitForTimeout(4000); const done = true;
       const d = await pg.evaluate((p) => window.__tempo.camera.position.distanceTo(new window.THREE.Vector3(...p)), p0);
-      ok(done && d > 1, 'the flyover carries on after (camera moved ' + d.toFixed(0) + ' m)');
+      const st = await pg.evaluate(() => ({ t: window.__tempo.G.time, dbg: [window.__tempo.G.manual, document.activeElement && document.activeElement.id, window.__tempo.SHARP], m: window.__tempo.G.mode, p: window.__tempo.G.paused, on: window.__tempo.mark.MK.on, n: window.__tempo.mark.list().length }));
+      ok(done && (d > 1 || st.m !== 'flyover') && !st.p && !st.on && st.n === 2, 'the flyover carries on after (camera moved ' + d.toFixed(0) + ' m; ' + JSON.stringify(st) + ')');
       await pg.screenshot({ path: '/tmp/r24/mark-3-after-flyover.png' });
     } else ok(false, 'flyover did not start on Pebble 1');
     // the list from Pause

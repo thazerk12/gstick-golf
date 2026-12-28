@@ -451,7 +451,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 /* round 24: no button label runs off the screen: buttons may shrink and wrap; the results' Next event button names the event
    on a second line and takes the whole row */
 .ctarow > * { min-width: 0; }
-.ctarow .cta { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+.ctarow .cta { white-space: normal; text-wrap: balance; }
+#resNext small { overflow-wrap: anywhere; }
 #scrResults #resNext.two { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; }
 #scrResults #resNext small { font-size: 13px; font-weight: 700; opacity: 0.85; letter-spacing: 0.01em; }
 #scrResults .bigscore .v { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 88px; line-height: 0.9; color: var(--green); }
@@ -832,6 +833,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 #btnMark:active { transform: translateY(calc(-50% + 2px)); box-shadow: 0 1px 0 #13221a; }
 #markLayer { position: absolute; inset: 0; z-index: 96; touch-action: none; -webkit-user-select: none; user-select: none; background: rgba(19, 34, 26, 0.12); }
 #markLayer[hidden] { display: none; }
+#toast { z-index: 97; }   /* round 24: above the Mark it layer */
 #markDot { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 3px solid #B94529; border-radius: 50%; box-shadow: 0 0 0 2px #F3ECD8, inset 0 0 0 2px #F3ECD8; pointer-events: none; }
 #markDot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #B94529; }
 #markDot[hidden] { display: none; }

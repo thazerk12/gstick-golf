@@ -7494,7 +7494,7 @@
     requestAnimationFrame(frame);
     if (G.manual) { last = now; return; }
     const raw = now - last;
-    const dt = Math.min(0.05, paceDt(raw) / 1000); last = now;
+    const dt = Math.max(0, Math.min(0.05, paceDt(raw) / 1000)); last = now;   // round 24: never a negative step (a clock reset from a tap handler ran time backwards)
     runFrame(dt, true);
     if (DEV) markVis();   // round 24
     sharpStep(raw);
@@ -9763,7 +9763,7 @@
   function renderDev() {
     $('tDevV').textContent = DEV ? 'On' : 'Off'; $('tDev').classList.toggle('on', DEV);
     try { markCounts(); renderName(); } catch (e) { /* round 24: not set up yet at load */ }
-    $('devBox').hidden = !DEV; $('devBadge').hidden = !DEV;
+    $('devBox').hidden = !DEV; $('devBadge').hidden = !DEV; delete hudLast['devBadge.hidden'];
     if (!DEV) return;
     $('tDevSSV').textContent = devSSLabel();
     const cs = $('dvCourse');
@@ -9835,6 +9835,7 @@
   function mkIDB() {
     if (mkDB) return mkDB;
     mkDB = new Promise((res) => {
+      setTimeout(() => res(null), 3000);   // review fix: some iOS builds never answer the open
       try { const r = indexedDB.open('gstick-marks', 1); r.onupgradeneeded = () => r.result.createObjectStore('pics'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); }
     });
     return mkDB;
@@ -9899,7 +9900,7 @@
     if (!markCanOpen()) return;
     Snd.play('tick');
     MK.shot = markGrab();   // before anything changes on screen
-    MK.on = true; MK.was = { hud: hudOn }; MK.hit = null; MK.tap = null;
+    MK.on = true; MK.was = { hud: hudOn }; MK.hit = null; MK.tap = null; MK.tapR = null;
     G.paused = true; G.swing = null; G.press = null; G.aimDrag = null; if (G.mode === 'swing') G.mode = 'aim';
     MK.mode = G.mode;
     showHUD(false); $('btnMark').hidden = true; hudLast['btnMark.hidden'] = true;
@@ -9909,10 +9910,10 @@
   }
   function markClose() {
     MK.on = false; MK.shot = null; $('markLayer').hidden = true; $('markNote').blur();
-    G.paused = false; showHUD(MK.was ? MK.was.hud : true); if (hudOn) updateHUD(true); last = performance.now();
+    G.paused = false; showHUD(MK.was ? MK.was.hud : true); if (hudOn) updateHUD(true);   // the frame clock kept running while marking
   }
   function markTap(px, py) {
-    MK.tap = [px, py]; MK.hit = markSpot(markPick(px, py));
+    MK.tap = [px, py]; MK.tapR = [r2(px / VW), r2(py / VH)]; MK.hit = markSpot(markPick(px, py));
     const dot = $('markDot'); dot.style.left = px + 'px'; dot.style.top = py + 'px'; dot.hidden = false;
     $('markHint').hidden = true; $('markSheet').hidden = false;
     const h = G.hole;
@@ -9921,7 +9922,7 @@
     // the sheet sits at the top; a spot under it moves the sheet to the bottom
     const sh = $('markSheet'); sh.style.top = ''; sh.style.bottom = '';
     if (py < VH * 0.42) { sh.style.top = 'auto'; sh.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 14px)'; }
-    setTimeout(() => { try { $('markNote').focus(); } catch (e) { /* ignore */ } }, 30);
+    try { $('markNote').focus(); } catch (e) { /* ignore */ }   // inside the tap, so iOS brings the keyboard up
   }
   // the picture kept with the note: the screen, the spot ringed, as a JPEG
   function markPicData() {
@@ -9946,7 +9947,7 @@
       id, at: now.toISOString(), build: ($('verLabel') || {}).textContent || '', note,
       course: h.courseKey || (E.COURSES[h.course] || {}).key, courseName: (E.COURSES[h.course] || {}).name, hole: holeNo(G.holeIdx), par: h.par, len: r2(h.len || Math.hypot(h.pin.x, h.pin.z)),
       round: roundTitle(G.def), mode: MK.mode, shot: (G.strokes || 0) + 1,
-      spot: MK.hit, tap: MK.tap ? [r2(MK.tap[0] / VW), r2(MK.tap[1] / VH)] : null,
+      spot: MK.hit, tap: MK.tapR || null,
       cam: { pos: [r2(camera.position.x), r2(camera.position.y), r2(camera.position.z)], dir: [r2(cd.x), r2(cd.y), r2(cd.z)], fov: r2(camera.fov), preset: save.settings.cam || null },
       ball: G.ball ? [r2(G.ball.x), r2(G.ball.y), r2(G.ball.z)] : null, pin: [r2(h.pin.x), r2(h.pin.y), r2(h.pin.z)],
       screen: [VW, VH], pic: false,
@@ -9959,9 +9960,9 @@
   }
   $('btnMark').addEventListener('click', (e) => { e.stopPropagation(); markOpen(); });
   $('btnMark').addEventListener('pointerdown', (e) => e.stopPropagation());
-  $('markLayer').addEventListener('pointerdown', (e) => {
+  $('markLayer').addEventListener('click', (e) => {   // review fix: a click (not pointerdown), so no follow-on click lands on the sheet
     if (!MK.on || e.target.closest('.mk-sheet') || e.target.closest('.mk-hint')) return;
-    e.preventDefault(); markTap(e.clientX - app.getBoundingClientRect().left, e.clientY - app.getBoundingClientRect().top);
+    const r = app.getBoundingClientRect(); markTap(e.clientX - r.left, e.clientY - r.top);
   });
   $('markCancel0').addEventListener('click', () => { Snd.play('tick'); markClose(); });
   $('markCancel').addEventListener('click', () => { Snd.play('tick'); markClose(); });
@@ -9983,8 +9984,19 @@
   function markText(L) {
     return 'G$tick Golf · Mark it notes (' + L.length + ')\n\n' + L.map(markLine).join('\n') + '\nMARKS-JSON ' + JSON.stringify(L.map((r) => Object.assign({}, r, { pic: undefined })));
   }
+  // review fix: Safari only opens the share sheet straight from a tap, so the files are made when the list opens (MKF)
+  const MKF = { files: null, n: -1 };
+  function dataFile(u, name) { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new File([a], name, { type: 'image/jpeg' }); }
+  function markFiles(L) {
+    MKF.files = null; const n = L.length; MKF.n = n;
+    Promise.all(L.map((r) => (r.pic ? mkPic('get', r.id) : Promise.resolve(null)))).then((P) => {
+      if (MKF.n !== n) return;
+      const F = []; P.forEach((u, i) => { if (u) try { F.push(dataFile(u, 'mark-' + (i + 1) + '-' + String(L[i].course || 'hole') + '-h' + L[i].hole + '.jpg')); } catch (e) { /* ignore */ } });
+      MKF.files = F;
+    });
+  }
   function renderMarks() {
-    const L = markList(), box = $('mkList'); box.innerHTML = '';
+    const L = markList(), box = $('mkList'); box.innerHTML = ''; markFiles(L);
     $('mkCount').textContent = L.length; $('mkClear').hidden = !L.length; $('mkShare').disabled = !L.length; $('mkCopy').disabled = !L.length;
     if (!L.length) { box.appendChild(elx('div', 'mk-empty', 'No notes yet. In any round in Developer mode, tap the red MARK button, tap the spot and say what’s off.')); return; }
     L.slice().reverse().forEach((r) => {
@@ -10014,23 +10026,17 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
   }
   $('mkCopy').addEventListener('click', () => { const L = markList(); if (L.length) mkCopyText(markText(L)); });
-  function dataFile(u, name) { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new File([a], name, { type: 'image/jpeg' }); }
   $('mkShare').addEventListener('click', () => {
     const L = markList(); if (!L.length) return;
-    const text = markText(L);
-    Promise.all(L.map((r) => (r.pic ? mkPic('get', r.id) : Promise.resolve(null)))).then((P) => {
-      const files = []; P.forEach((u, i) => { if (u) try { files.push(dataFile(u, 'mark-' + (i + 1) + '-' + String(L[i].course || 'hole') + '-h' + L[i].hole + '.jpg')); } catch (e) { /* ignore */ } });
-      const tf = new File([text], 'mark-it-notes.txt', { type: 'text/plain' });
-      const tries = [];
-      if (files.length) tries.push({ title: 'G$tick Golf notes', text, files: [tf].concat(files) }, { title: 'G$tick Golf notes', files: [tf].concat(files) });
-      tries.push({ title: 'G$tick Golf notes', text });
-      const go = (k) => {
-        if (k >= tries.length || !navigator.share) { mkCopyText(text); return; }
-        const d = tries[k]; if (d.files && navigator.canShare && !navigator.canShare({ files: d.files })) return go(k + 1);
-        navigator.share(d).catch((e) => { if (e && e.name === 'AbortError') return; go(k + 1); });
-      };
-      go(0);
-    });
+    const text = markText(L), T = 'G$tick Golf notes';
+    if (!navigator.share) { mkCopyText(text); return; }
+    let d = { title: T, text };
+    if (MKF.files && MKF.files.length && navigator.canShare) {
+      const tf = new File([text], 'mark-it-notes.txt', { type: 'text/plain' }), F = [tf].concat(MKF.files);
+      if (navigator.canShare({ title: T, text, files: F })) d = { title: T, text, files: F };
+      else if (navigator.canShare({ files: F })) d = { title: T, files: F };
+    }
+    navigator.share(d).catch((e) => { if (e && e.name === 'AbortError') return; mkCopyText(text); });
   });
   $('mkClear').addEventListener('click', () => {
     if (!confirm('Delete all ' + markList().length + ' notes? Send them first if you haven’t.')) return;
