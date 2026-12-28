@@ -100,7 +100,7 @@ function boot(site, opts = {}) {
   // round 17: opts.gl (a headless-gl context, test/rig17) gives the game a real WebGL1 renderer: real shader compiles and pictures
   if (opts.gl) { const Real = T3.WebGLRenderer, gl = opts.gl; T3.WebGLRenderer = function (p) { const cv = canvasEl(); cv.width = opts.glW || W; cv.height = opts.glH || H; try { Object.defineProperty(gl, 'canvas', { value: cv, configurable: true }); } catch (e) { gl.canvas = cv; } const r = new Real(Object.assign({}, p, { canvas: cv, context: gl })); r.setPixelRatio = () => {}; const ss = r.setSize.bind(r); r.setSize = (w, h) => ss(opts.glW || w, opts.glH || h, false); r.setSize(W, H); return r; }; }
   else T3.WebGLRenderer = function () { return { domElement: canvasEl(), capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 8, isWebGL2: true }, extensions: { get: () => null }, setPixelRatio() {}, getPixelRatio: () => 2, setSize() {}, setClearColor() {}, setClearAlpha() {}, render() {}, compile() {}, dispose() {}, getContext: () => ({}), info: { render: { triangles: 0, calls: 0 }, memory: { geometries: 0, textures: 0 } }, shadowMap: {}, outputEncoding: 0, toneMapping: 0 }; };
-  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'crowd_bank.js', 'augusta.js']) if (fs.existsSync(path.join(site, f))) run(f);   // round 17: crowd_bank.js
+  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'career_data.js', 'career.js', 'trophies.js', 'crowd_bank.js', 'augusta.js']) if (fs.existsSync(path.join(site, f))) run(f);   // round 17: crowd_bank.js
   win.COURSE_FILES = {};
   run('game.js');
   if (!win.__tempo) throw new Error('game did not start');
