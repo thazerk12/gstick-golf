@@ -200,8 +200,14 @@ if key == 'sage-valley':
     #    research's lavender redbud pink #c86aa8 and #c93a7a magenta become the nearest azalea colours
     az = beds_to_azaleas(C, {'#c86aa8': '#f06ba8', '#c93a7a': '#e0457b', '#e2569a': '#e0457b', '#f08cbc': '#f06ba8', '#fbfaf4': '#f3eeee'})
     # 5. the canopy the survey's tree list leaves out
-    cn = canopy()
+    cn = canopy(['--spacing', '1.15', '--hmin', '12', '--band', '130'])   # fewer than Augusta: the survey has 7,340 crowns and Helene (2024) thinned the woods since; research: don't add many
     d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': az})
     d['woodsMask'] = woods_mask(SIZE)
+    # 6. past the surveyed square: the next hill's pine tops (research: "the visible horizon everywhere is tree tops on the next
+    #    hill"), not a pale haze with ghost trees: more, taller back trees, far land toned to the woods, fog a little further out
+    d['backTrees'].update(n=2800, h=[22, 32], clump=-0.4)
+    T['land'] = '#44783c'; T['far'] = '#477c40'; d['light'].update(fogNear=550, fogFar=2300)
+    # 7. lakes a shade darker (research 4: dark pine-framed lakes, #4f9fb0 / #2b6c84)
+    T['water'] = '#4f9fb0'; T['waterDeep'] = '#2b6c84'
     sys.stderr.write('sage-valley: %d azaleas, %d canopy trees\n' % (len(az), len(cn)))
     save()
