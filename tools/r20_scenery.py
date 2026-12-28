@@ -188,7 +188,7 @@ if key == 'sage-valley':
     strip_r20()
     T = d['theme']
     # 1. stripes along the line, no checkerboard (research 2: "Augusta-style... no checkerboard")
-    T['fairway2'] = '#90c756'
+    T['fairway2'] = '#94cb58'   # within 2 levels of the fairway: the crosswise bands (the checker) all but gone, the lengthwise stripes stay
     # 2. pine straw that reads as straw (research: #b9824f lit, #9a6c42 in shade), not olive (the 40-50% toning toward the rough)
     d['native'].update(colour='#a86f42', alt='#946038', tone=0.12); d['woods'] = '#9c6640'; d['woodsTone'] = 0.12
     # 3. pines a shade darker (research palette #4f8f46 #5c9b4e #437f3e #68a250)
