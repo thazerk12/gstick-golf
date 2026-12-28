@@ -817,7 +817,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-set .tog { justify-content: space-between; width: 100%; height: 48px; padding: 0 16px; font-size: 15px; background: #fff8e8; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; }
 .cm-set .tog i { color: var(--g1); font-weight: 800; }
 /* round 23: Developer mode */
-.cm-set { max-height: calc(100% - env(safe-area-inset-top, 0px) - 76px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.cm-set { max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 76px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.cm-set > * { flex-shrink: 0; }
 .cm-set .tog.dev-tog.on { background: #B94529; color: #F3ECD8; }
 .cm-set .tog.dev-tog.on i { color: #E3B93F; }
 .dev-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2.5px dashed #B94529; border-radius: 12px; background: #fbefd6; }
@@ -4705,7 +4706,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const DEV = (() => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
   // the first time on (or after Reset test save): the test save starts as a copy of the real save, minus any round or tour event in
   // progress, so the bag, settings and name feel the same. Only the copy is ever changed
-  if (DEV) { try { if (!localStorage.getItem(DEV_SAVE)) { let r = null; try { r = JSON.parse(localStorage.getItem(REAL_KEY) || 'null'); } catch (e) { r = null; }
+  if (DEV) { try { { const ds = localStorage.getItem(DEV_SAVE); if (ds) { try { JSON.parse(ds); } catch (e) { localStorage.removeItem(DEV_SAVE); } } }   // a broken test save starts over
+    if (!localStorage.getItem(DEV_SAVE)) { let r = null; try { r = JSON.parse(localStorage.getItem(REAL_KEY) || 'null'); } catch (e) { r = null; }
     if (r && typeof r === 'object') { r.round = null; if (r.career) r.career.ev = null; r.devCopy = new Date().toISOString(); localStorage.setItem(DEV_SAVE, JSON.stringify(r)); } } } catch (e) { /* ignore */ } }
   const SAVE_KEY = DEV ? DEV_SAVE : REAL_KEY;
   function defSave() {
@@ -9752,7 +9754,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const h = G.hole, b = G.ball, d = G.def || {}, pin = Math.hypot(h.pin.x - b.x, h.pin.z - b.z);
     const toPin = Math.atan2(h.pin.x - b.x, h.pin.z - b.z), aimDeg = ((toPin - G.aim) * 180 / Math.PI + 540) % 360 - 180;   // + = aimed right of the pin
     return Object.assign({ at: Math.round(Date.now() / 1000), kind: d.kind || null, ev: d.idx != null ? d.idx : null, course: (E.COURSES[d.course] || {}).key || d.course, hole: holeNo(G.holeIdx), par: h.par, stroke: G.strokes,
-      club: club.id, item: club.item || null, lie: E.SURF_NAMES[lie], pinM: +pin.toFixed(2), aimDeg: +aimDeg.toFixed(2), ss: save.eq.ss, dev: DEV || undefined,
+      club: club.id, item: club.item || null, lie: E.SURF_NAMES[lie], pinM: +pin.toFixed(2), aimDeg: +aimDeg.toFixed(2), ss: save.eq.ss, devMode: DEV || undefined,
       power: +power.toFixed(3), over: +ov.toFixed(3), devIn: +rawDev.toFixed(4), dev: +dev.toFixed(4), tempo: +tempoMul.toFixed(3), cam: save.settings.cam }, G.logIn || {});
   }
   function shotLogEnd(shot, b, h) {
@@ -13074,7 +13076,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const r = save.round;
     $('mContinue').hidden = !r;
     $('mTour').classList.toggle('primary', !r);   // round 14.1: with no round to continue, the Tour is the big gold button
-    if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + ((r.def.nine === 'back' ? 10 : 1) + r.scores.length);
+    if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + (r.def.only && r.def.only[r.scores.length] != null ? r.def.only[r.scores.length] + 1 : (r.def.nine === 'back' ? 10 : 1) + r.scores.length);   // round 23: a jump round keeps the real hole numbers
     $('mTourSub').textContent = cr.ev ? CAR.STOPS[cr.ev.stop].event + ' · round ' + (cr.ev.r + 1) : cr.beaten ? 'Champion · play any stop for money' : 'Next: ' + CAR.STOPS[cr.open].event;
     $('mLetter').hidden = !cr.letter;
     $('mQuickSub').textContent = CAR.quickCourses(cr).length + ' course' + (CAR.quickCourses(cr).length > 1 ? 's' : '') + ' opened · 18 or 9 holes';
@@ -14354,7 +14356,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('resAgain').addEventListener('click', () => {
     const d = G.def;
     if (d.kind === 'career') { startStop(G.resAgainStop != null ? G.resAgainStop : d.stop); return; }   // career round: a fresh run at the stop
-    beginRound(d.kind === 'quick' ? (d.course != null && E.isReal(d.course) ? quickDef(d.course, d.nine) : defFor('quick')) : d.kind === 'daily' ? defFor('daily') : defFor('tour', d.idx));
+    beginRound(d.kind === 'quick' ? (d.course != null && E.isReal(d.course) ? Object.assign(quickDef(d.course, d.nine), d.only && d.dev ? { only: d.only.slice(), dev: true } : {}) : defFor('quick')) : d.kind === 'daily' ? defFor('daily') : defFor('tour', d.idx));
   });
   $('resMenu').addEventListener('click', () => { G.round = null; goMenu(); });
 
@@ -14424,9 +14426,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     try {
       if (DEV) localStorage.removeItem(DEV_KEY);
       else {
-        const rs = localStorage.getItem(REAL_KEY), ds = localStorage.getItem(DEV_SAVE);   // settings follow you into the test save
-        if (rs && ds) { const r = JSON.parse(rs), d = JSON.parse(ds); if (r && d && r.settings) { d.settings = r.settings; localStorage.setItem(DEV_SAVE, JSON.stringify(d)); } }
         localStorage.setItem(DEV_KEY, '1');
+        try { const rs = localStorage.getItem(REAL_KEY), ds = localStorage.getItem(DEV_SAVE);   // settings follow you into the test save
+          if (rs && ds) { const r = JSON.parse(rs), d = JSON.parse(ds); if (r && d && r.settings) { d.settings = r.settings; localStorage.setItem(DEV_SAVE, JSON.stringify(d)); } }
+        } catch (e) { try { localStorage.removeItem(DEV_SAVE); } catch (e2) { /* ignore */ } }   // a broken save: the test save starts over as a fresh copy
       }
     } catch (e) { alert('This browser won’t let the game save, so Developer mode can’t switch.'); return; }
     location.reload();
@@ -14435,14 +14438,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     Snd.play('tick'); if (!DEV || !save.eq) return;
     const ss = save.eq.ss, k = DEV_SS.findIndex((o) => Math.abs(o[0] - ss) < 0.5), up = DEV_SS.findIndex((o) => o[0] > ss);
     const nx = DEV_SS[k >= 0 ? (k + 1) % DEV_SS.length : up >= 0 ? up : 0];
-    save.eq.ss = nx[0]; persist(); applyBag(playEq()); renderMenu();
+    save.eq.ss = nx[0]; if (save.round && save.round.eq && save.round.eq.inv) save.round.eq.ss = nx[0];   // a saved test round plays at the new speed too
+    persist(); applyBag(playEq()); renderMenu();
   });
   $('dvCourse').addEventListener('change', () => devFillHoles());
   $('dvGo').addEventListener('click', () => {
     if (!DEV) return;
     const ci = +$('dvCourse').value, h = (+$('dvHole').value || 1) - 1, n = devHoles(ci), def = quickDef(ci, null);
     if (h > 0) def.only = Array.from({ length: n - h }, (_, i) => h + i);   // from this hole to the last, each keeping its own number
-    def.dev = true; $('mSetBox').hidden = true; beginRound(def);
+    def.dev = true;
+    if (save.round && !confirm('You have a round in progress on the test save. Start this one instead?')) return;
+    $('mSetBox').hidden = true; beginRound(def);
   });
   $('tDevReset').addEventListener('click', () => {
     Snd.play('tick'); if (!DEV) return;

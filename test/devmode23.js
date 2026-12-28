@@ -15,7 +15,7 @@ const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ')
     const g = await L.openGame(site, store ? { store } : {});
     const pg = g.pg; pg.on('dialog', (d) => d.accept());
     const st = () => pg.evaluate(() => { const T = window.__tempo, s = T.save(); return {
-      dev: T.dev.on, real: localStorage.getItem(T.dev.keys.REAL_KEY), devSave: localStorage.getItem(T.dev.keys.DEV_SAVE), coins: s.coins, open: s.career.open,
+      dev: T.dev.on, real: localStorage.getItem(T.dev.keys.REAL_KEY), bak: localStorage.getItem(T.dev.keys.REAL_KEY + '-backup'), devSave: localStorage.getItem(T.dev.keys.DEV_SAVE), coins: s.coins, open: s.career.open,
       quick: T.CAR.quickCourses(s.career).length, balls: T.Bag.BALLS.filter((b) => T.Bag.ownsBall(s.eq, b.id)).length, nBalls: T.Bag.BALLS.length,
       badge: !document.getElementById('devBadge').hidden, box: !document.getElementById('devBox').hidden, tog: document.getElementById('tDevV').textContent,
       ver: document.getElementById('verLabel').textContent, round: s.round ? s.round.def.kind + ':' + s.round.scores.length : null, ss: s.eq && s.eq.ss, sound: s.settings.sound }; });
@@ -23,7 +23,7 @@ const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ')
     const dismiss = async () => { await pg.waitForTimeout(400); if (await pg.evaluate(() => !document.getElementById('scrNotice').hidden)) await pg.click('#nKeep'); };
     const press = async (...ids) => { await pg.evaluate(() => { window.__mark = 1; }); for (const id of ids) { try { await pg.click(id, { timeout: 8000 }); } catch (e) { await pg.screenshot({ path: '/tmp/fail.png' }); console.log('click failed', id, await pg.evaluate(() => [...document.querySelectorAll('.screen')].filter((e) => !e.hidden).map((e) => e.id).join(',') + ' mode=' + window.__tempo.G.mode + ' mark=' + window.__mark)); throw e; } } await booted(); await dismiss(); };
     const flip = () => press('#mSet', '#tDev');
-    await dismiss(); const a = await st(); const R1 = a.real;
+    await dismiss(); const a = await st(); const R1 = a.real, BK = a.bak;
     ok(!a.dev && !a.badge && !a.box && a.tog === 'Off', 'off at start: no marker, no test tools');
     await flip(); const b = await st();
     ok(b.dev && b.badge && b.box && b.tog === 'On' && /DEV/.test(b.ver), 'on: marker, test tools, version label says DEV');
@@ -39,7 +39,8 @@ const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ')
     const jumped = await pg.evaluate(() => { const T = window.__tempo; return { hole: T.holeNo(T.G.holeIdx), n: T.G.round.holes.length, kind: T.G.def.kind, course: T.E.COURSES[T.G.def.course].name }; });
     ok(jumped.hole === 12 && jumped.n === 7 && jumped.kind === 'quick', 'jump: ' + jumped.course + ' hole ' + jumped.hole + ', ' + jumped.n + ' holes to play');
     await pg.evaluate(() => { const T = window.__tempo, s = T.save(); s.coins -= 12345; });
-    const c = await st(); ok(c.real === R1, 'playing in dev: real save untouched'); ok(c.ss === ss1 && ss1 !== a.ss || a.ss === ss1, 'swing speed set to ' + ss1);
+    await pg.evaluate(() => { window.__tempo.G.paused = false; window.__tempo.G.round = null; }); await pg.evaluate(() => { document.getElementById('tSound').click(); document.getElementById('tSound').click(); });   // persists the test save
+    const c = await st(); ok(c.real === R1, 'playing in dev: real save untouched'); ok(ss1 !== b.ss && c.ss === ss1, 'swing speed changed ' + b.ss + ' -> ' + ss1); ok(JSON.parse(c.devSave).coins === 1e6 - 12345, 'test save written while playing (' + JSON.parse(c.devSave).coins + ')');
     await pg.evaluate(() => { window.__mark = 1; }); await pg.reload(); await booted();
     await flip(); const d = await st();
     ok(!d.dev && !d.badge && !d.box && d.real === R1 && d.coins === a.coins && d.open === a.open && d.round === a.round && d.ss === a.ss, 'off: back to the real career exactly ($' + d.coins + ', stop ' + d.open + ', round ' + d.round + ')');
@@ -47,7 +48,11 @@ const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ')
     ok(e.dev && e.real === R1 && e.round !== null && e.ss === ss1, 'on again: the test save kept its own round and swing speed; real untouched');
     await press('#mSet', '#tDevReset');
     const f = await st(); ok(f.dev && f.round === null && f.coins >= 1e6 && f.real === R1, 'reset test save: fresh copy, real untouched');
-    await flip(); const h = await st(); ok(!h.dev && h.real === R1 && h.coins === a.coins, 'off again: real career exactly as before');
+    await flip(); const h = await st(); ok(!h.dev && h.real === R1 && h.bak === BK && h.coins === a.coins, 'off again: real career (and its backup) exactly as before');
+    // a broken test save: turning on still works and starts a fresh copy
+    await pg.evaluate((k) => localStorage.setItem(k, '{broken'), 'gstick-dev-save-v1');
+    await flip(); const k = await st(); ok(k.dev && k.coins >= 1e6 && k.open === 15 && k.real === R1, 'broken test save: on starts a fresh copy');
+    await flip(); const m = await st(); ok(!m.dev && m.real === R1 && m.bak === BK, 'off: real still untouched');
     ok(!g.errs.length, 'no page errors' + (g.errs.length ? ': ' + g.errs.slice(0, 3).join(' | ') : ''));
     await g.close();
   }

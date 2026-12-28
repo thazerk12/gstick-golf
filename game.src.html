@@ -801,7 +801,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-set .tog { justify-content: space-between; width: 100%; height: 48px; padding: 0 16px; font-size: 15px; background: #fff8e8; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; }
 .cm-set .tog i { color: var(--g1); font-weight: 800; }
 /* round 23: Developer mode */
-.cm-set { max-height: calc(100% - env(safe-area-inset-top, 0px) - 76px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.cm-set { max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 76px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.cm-set > * { flex-shrink: 0; }
 .cm-set .tog.dev-tog.on { background: #B94529; color: #F3ECD8; }
 .cm-set .tog.dev-tog.on i { color: #E3B93F; }
 .dev-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2.5px dashed #B94529; border-radius: 12px; background: #fbefd6; }
