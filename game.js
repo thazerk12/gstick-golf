@@ -6,7 +6,18 @@
   const PT = E.CLUBS.length - 1, B = window.Bag;
 
   /* =================== save =================== */
-  const SAVE_KEY = 'tempo-golf-v1';
+  // round 23: Developer mode (Taylor, Dec 28: "toggle like developer mode ... see all the courses and have access to the money and
+  // clubs ... then I can toggle it off to see what it would be like without that"). The switch lives in its own key; when it's on the
+  // whole game runs on a separate test save (DEV_SAVE), so the real career under tempo-golf-v1 is never read for writing, never
+  // written and never changed. Turning the switch reloads the page, so every part of the game boots on the right save.
+  const REAL_KEY = 'tempo-golf-v1', DEV_KEY = 'gstick-devmode-v1', DEV_SAVE = 'gstick-dev-save-v1';
+  const DEV = (() => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
+  // the first time on (or after Reset test save): the test save starts as a copy of the real save, minus any round or tour event in
+  // progress, so the bag, settings and name feel the same. Only the copy is ever changed
+  if (DEV) { try { { const ds = localStorage.getItem(DEV_SAVE); if (ds) { try { JSON.parse(ds); } catch (e) { localStorage.removeItem(DEV_SAVE); } } }   // a broken test save starts over
+    if (!localStorage.getItem(DEV_SAVE)) { let r = null; try { r = JSON.parse(localStorage.getItem(REAL_KEY) || 'null'); } catch (e) { r = null; }
+    if (r && typeof r === 'object') { r.round = null; if (r.career) r.career.ev = null; r.devCopy = new Date().toISOString(); localStorage.setItem(DEV_SAVE, JSON.stringify(r)); } } } catch (e) { /* ignore */ } }
+  const SAVE_KEY = DEV ? DEV_SAVE : REAL_KEY;
   function defSave() {
     return {
       coins: 0, upg: { power: 0, control: 0, spin: 0 }, events: {}, daily: {},
@@ -47,6 +58,15 @@
   if (!save.usd) { save.coins = Math.round((save.coins || 0) / 3); if (save.eq && save.eq.inv) for (const c of save.eq.inv) if (c.paid) c.paid = Math.round(c.paid / 3);   // review fix: what you paid sells back in dollars too
     if (migrateNote && migrateNote.refund) migrateNote.refund = Math.round(migrateNote.refund / 3); save.usd = true; persist(); }
   save.career = CAR.fix(save.career);
+  // round 23: Developer mode tops the test save up every time it boots: every tour stop open (so Quick Play has every course),
+  // $1,000,000 to spend in the Pro Shop, and every ball, the tour's prize ball included. Nothing else in the career changes
+  const DEV_MONEY = 1000000;
+  if (DEV) {
+    save.dev = true; save.career.open = CAR.STOPS.length - 1;
+    if ((save.coins || 0) < DEV_MONEY) save.coins = DEV_MONEY;
+    if (save.eq && save.eq.inv) for (const b of B.BALLS) B.giveBall(save.eq, b.id);
+    persist();
+  }
   const fmtN = (v) => Math.round(v).toLocaleString('en-US'), money = (v) => (v < 0 ? '-$' : '$') + fmtN(Math.abs(v));
   // round 14: the bag the engine plays. A round keeps the clubs it started with (save.round.eq), so Continue resumes it as it was;
   // shopping between holes changes the bag for the next round. Club models are rebuilt when a club in a slot changes
@@ -5042,7 +5062,7 @@
     const h = G.hole, b = G.ball, d = G.def || {}, pin = Math.hypot(h.pin.x - b.x, h.pin.z - b.z);
     const toPin = Math.atan2(h.pin.x - b.x, h.pin.z - b.z), aimDeg = ((toPin - G.aim) * 180 / Math.PI + 540) % 360 - 180;   // + = aimed right of the pin
     return Object.assign({ at: Math.round(Date.now() / 1000), kind: d.kind || null, ev: d.idx != null ? d.idx : null, course: (E.COURSES[d.course] || {}).key || d.course, hole: holeNo(G.holeIdx), par: h.par, stroke: G.strokes,
-      club: club.id, item: club.item || null, lie: E.SURF_NAMES[lie], pinM: +pin.toFixed(2), aimDeg: +aimDeg.toFixed(2), ss: save.eq.ss,
+      club: club.id, item: club.item || null, lie: E.SURF_NAMES[lie], pinM: +pin.toFixed(2), aimDeg: +aimDeg.toFixed(2), ss: save.eq.ss, devMode: DEV || undefined,
       power: +power.toFixed(3), over: +ov.toFixed(3), devIn: +rawDev.toFixed(4), dev: +dev.toFixed(4), tempo: +tempoMul.toFixed(3), cam: save.settings.cam }, G.logIn || {});
   }
   function shotLogEnd(shot, b, h) {
@@ -8364,7 +8384,7 @@
     const r = save.round;
     $('mContinue').hidden = !r;
     $('mTour').classList.toggle('primary', !r);   // round 14.1: with no round to continue, the Tour is the big gold button
-    if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + ((r.def.nine === 'back' ? 10 : 1) + r.scores.length);
+    if (r) $('mContinueSub').textContent = roundTitle(r.def).split(' · ').slice(0, 2).join(' · ') + ' · Hole ' + (r.def.only && r.def.only[r.scores.length] != null ? r.def.only[r.scores.length] + 1 : (r.def.nine === 'back' ? 10 : 1) + r.scores.length);   // round 23: a jump round keeps the real hole numbers
     $('mTourSub').textContent = cr.ev ? CAR.STOPS[cr.ev.stop].event + ' · round ' + (cr.ev.r + 1) : cr.beaten ? 'Champion · play any stop for money' : 'Next: ' + CAR.STOPS[cr.open].event;
     $('mLetter').hidden = !cr.letter;
     $('mQuickSub').textContent = CAR.quickCourses(cr).length + ' course' + (CAR.quickCourses(cr).length > 1 ? 's' : '') + ' opened · 18 or 9 holes';
@@ -8374,6 +8394,7 @@
     $('tSoundV').textContent = save.settings.sound ? 'On' : 'Off';
     $('tUnitsV').textContent = yd() ? 'Yards' : 'Meters';
     $('tGuideV').textContent = save.settings.guide ? 'On' : 'Off';
+    renderDev();   // round 23
   }
 
   /* =================== career round: the tour, Quick Play, leaderboards, trophies, sponsors and the green jacket ===================
@@ -9643,7 +9664,7 @@
   $('resAgain').addEventListener('click', () => {
     const d = G.def;
     if (d.kind === 'career') { startStop(G.resAgainStop != null ? G.resAgainStop : d.stop); return; }   // career round: a fresh run at the stop
-    beginRound(d.kind === 'quick' ? (d.course != null && E.isReal(d.course) ? quickDef(d.course, d.nine) : defFor('quick')) : d.kind === 'daily' ? defFor('daily') : defFor('tour', d.idx));
+    beginRound(d.kind === 'quick' ? (d.course != null && E.isReal(d.course) ? Object.assign(quickDef(d.course, d.nine), d.only && d.dev ? { only: d.only.slice(), dev: true } : {}) : defFor('quick')) : d.kind === 'daily' ? defFor('daily') : defFor('tour', d.idx));
   });
   $('resMenu').addEventListener('click', () => { G.round = null; goMenu(); });
 
@@ -9684,6 +9705,65 @@
   $('tGuide').addEventListener('click', () => toggleSetting('guide'));
   $('tLog').addEventListener('click', () => { Snd.init(); Snd.play('tick'); sendShotLog(); });   // round 15
   updateLogCount();
+  /* =================== round 23: Developer mode ===================
+     The switch (menu gear > Developer mode) asks once, flips DEV_KEY and reloads, so the game boots on the test save (on) or the
+     real save (off). Turning it on also copies the real save's settings (sound, units, camera...) into the test save; that is the
+     only thing ever read across, and nothing is ever written to the real save while it's on. The test tools show only while on. */
+  const DEV_SS = [[75, 'Kids'], [90, 'Junior'], [105, 'Adult'], [115, 'Tour']];
+  function devSSLabel() { const ss = save.eq ? save.eq.ss : 75, d = B.driverYd(ss), m = DEV_SS.find((o) => Math.abs(o[0] - ss) < 0.5);
+    return (m ? m[1] : Math.round(ss) + ' mph') + ' · driver ' + (yd() ? Math.round(d) + ' yd' : Math.round(d / E.M2YD) + ' m'); }
+  const devCourses = () => CS.map((St) => St.course).filter((k, j, a) => a.indexOf(k) === j && courseIdx(k) >= 0);
+  function devHoles(ci) { const C = E.COURSES[ci]; return C && C.par === 27 ? 9 : 18; }
+  function devFillHoles() { const ci = +$('dvCourse').value, n = devHoles(ci), sel = $('dvHole'), was = +sel.value || 1; sel.innerHTML = '';
+    for (let i = 1; i <= n; i++) { const o = document.createElement('option'); o.value = i; o.textContent = 'Hole ' + i; sel.appendChild(o); }
+    sel.value = String(Math.min(was, n)); }
+  function renderDev() {
+    $('tDevV').textContent = DEV ? 'On' : 'Off'; $('tDev').classList.toggle('on', DEV);
+    $('devBox').hidden = !DEV; $('devBadge').hidden = !DEV;
+    if (!DEV) return;
+    $('tDevSSV').textContent = devSSLabel();
+    const cs = $('dvCourse');
+    if (!cs.options.length) { for (const k of devCourses()) { const ci = courseIdx(k), o = document.createElement('option'); o.value = ci; o.textContent = E.COURSES[ci].name; cs.appendChild(o); } devFillHoles(); }
+  }
+  if (DEV) { const v = $('verLabel'); if (v && !/DEV/.test(v.textContent)) v.textContent += ' · DEV'; $('devBadge').hidden = false; }
+  $('tDev').addEventListener('click', () => {
+    Snd.init(); Snd.play('tick');
+    const msg = DEV ? 'Turn off Developer mode? The game restarts on your real career, exactly as you left it.'
+      : 'Turn on Developer mode? The game restarts on a separate test save with every course open, $1,000,000 and every ball. Your real career is put away and not changed.';
+    if (!confirm(msg)) return;
+    try {
+      if (DEV) localStorage.removeItem(DEV_KEY);
+      else {
+        localStorage.setItem(DEV_KEY, '1');
+        try { const rs = localStorage.getItem(REAL_KEY), ds = localStorage.getItem(DEV_SAVE);   // settings follow you into the test save
+          if (rs && ds) { const r = JSON.parse(rs), d = JSON.parse(ds); if (r && d && r.settings) { d.settings = r.settings; localStorage.setItem(DEV_SAVE, JSON.stringify(d)); } }
+        } catch (e) { try { localStorage.removeItem(DEV_SAVE); } catch (e2) { /* ignore */ } }   // a broken save: the test save starts over as a fresh copy
+      }
+    } catch (e) { alert('This browser won’t let the game save, so Developer mode can’t switch.'); return; }
+    location.reload();
+  });
+  $('tDevSS').addEventListener('click', () => {
+    Snd.play('tick'); if (!DEV || !save.eq) return;
+    const ss = save.eq.ss, k = DEV_SS.findIndex((o) => Math.abs(o[0] - ss) < 0.5), up = DEV_SS.findIndex((o) => o[0] > ss);
+    const nx = DEV_SS[k >= 0 ? (k + 1) % DEV_SS.length : up >= 0 ? up : 0];
+    save.eq.ss = nx[0]; if (save.round && save.round.eq && save.round.eq.inv) save.round.eq.ss = nx[0];   // a saved test round plays at the new speed too
+    persist(); applyBag(playEq()); renderMenu();
+  });
+  $('dvCourse').addEventListener('change', () => devFillHoles());
+  $('dvGo').addEventListener('click', () => {
+    if (!DEV) return;
+    const ci = +$('dvCourse').value, h = (+$('dvHole').value || 1) - 1, n = devHoles(ci), def = quickDef(ci, null);
+    if (h > 0) def.only = Array.from({ length: n - h }, (_, i) => h + i);   // from this hole to the last, each keeping its own number
+    def.dev = true;
+    if (save.round && !confirm('You have a round in progress on the test save. Start this one instead?')) return;
+    $('mSetBox').hidden = true; beginRound(def);
+  });
+  $('tDevReset').addEventListener('click', () => {
+    Snd.play('tick'); if (!DEV) return;
+    if (!confirm('Start the test save over? It becomes a fresh copy of your real career, with everything opened again. Your real career isn’t touched.')) return;
+    try { localStorage.removeItem(DEV_SAVE); } catch (e) { /* ignore */ }
+    location.reload();
+  });
   $('pSound').addEventListener('click', () => toggleSetting('sound'));
   $('pGuide').addEventListener('click', () => toggleSetting('guide'));
   $('pPerf').addEventListener('click', () => toggleSetting('perf'));
@@ -9810,4 +9890,5 @@
     // round 7: the putting ball's drawn scale (FEEL and now), the green tint in use, the long clubs' drawn plane steepening now (deg)
     puttBall: () => ({ k: FEEL.ballGreenK, now: G.ballScale }), tint: () => ({ tintA: greenTint.uTintA.value, tintH: greenTint.uTintH.value }), swingSteep: () => CV.stD || 0 };
   window.__tempo.ticks = TICK_API;   // round 22: target ticks
+  window.__tempo.dev = { on: DEV, keys: { REAL_KEY, DEV_KEY, DEV_SAVE }, renderDev, DEV_MONEY };   // round 23
 })();

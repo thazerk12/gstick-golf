@@ -800,6 +800,21 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-set h2 { margin: 0; font: 800 18px var(--f-body); letter-spacing: 0.04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
 .cm-set .tog { justify-content: space-between; width: 100%; height: 48px; padding: 0 16px; font-size: 15px; background: #fff8e8; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; }
 .cm-set .tog i { color: var(--g1); font-weight: 800; }
+/* round 23: Developer mode */
+.cm-set { max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 76px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.cm-set > * { flex-shrink: 0; }
+.cm-set .tog.dev-tog.on { background: #B94529; color: #F3ECD8; }
+.cm-set .tog.dev-tog.on i { color: #E3B93F; }
+.dev-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2.5px dashed #B94529; border-radius: 12px; background: #fbefd6; }
+.dev-box[hidden] { display: none; }
+.dev-note { margin: 0; font: 600 13px/1.35 var(--f-body); color: var(--ink); }
+.dev-lab { font: 800 12px var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; color: #B94529; }
+.dev-jump { display: flex; gap: 8px; }
+.dev-jump select { flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff8e8; color: var(--ink); font: 700 14px var(--f-body); }
+.dev-jump select#dvHole { flex: 0 0 96px; }
+.dev-box .qp-go { flex: 0 0 auto; width: 100%; height: 46px; background: #E3B93F; }
+#devBadge { position: fixed; z-index: 99; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 2px); padding: 2px 9px; border-radius: 9px; background: rgba(185, 69, 41, 0.92); color: #F3ECD8; font: 800 10px/1.3 var(--f-body); letter-spacing: 0.12em; pointer-events: none; }
+#devBadge[hidden] { display: none; }
 @keyframes cmWave { from { transform: skewY(0deg) scaleX(1); } to { transform: skewY(5deg) scaleX(0.84); } }
 @keyframes cmDrift { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
 @keyframes cmDusk { from { opacity: 0; } to { opacity: 0.42; } }
@@ -951,10 +966,19 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="tUnits">Units <i id="tUnitsV">Yards</i></button>
         <button class="tog" id="tGuide">Landing guide <i id="tGuideV">On</i></button>
         <button class="tog" id="tLog">Send shot log <i id="tLogV">0</i></button>
+        <button class="tog dev-tog" id="tDev">Developer mode <i id="tDevV">Off</i></button>
+        <div class="dev-box" id="devBox" hidden>
+          <p class="dev-note">You’re on a test save: every course open, $1,000,000 and every ball. Your real career is put away and stays exactly as you left it.</p>
+          <button class="tog" id="tDevSS">Swing speed <i id="tDevSSV"></i></button>
+          <div class="dev-lab">Jump to any course and hole</div>
+          <div class="dev-jump"><select id="dvCourse" aria-label="Course"></select><select id="dvHole" aria-label="Hole"></select></div>
+          <button class="qp-go main" id="dvGo">Play from this hole</button>
+          <button class="tog" id="tDevReset">Reset test save <i>Start over</i></button>
+        </div>
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 22</div>
+    <div id="verLabel">Round 23</div>
   </div>
 
   <!-- TOUR -->
@@ -1136,6 +1160,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   </div>
 
   <div class="loading" id="loading">LOADING COURSE…</div>
+  <div id="devBadge" hidden>DEV MODE</div>
   <div id="safeProbe"></div>
 </div>
 
