@@ -20,6 +20,7 @@ const HOLES = o.quick ? [1] : [1, 4, 7];
   const { pg } = g, rows = [], shots = [];
   await pg.evaluate(() => {
     const T = window.__tempo, G = T.G, E = T.E, CV = T.CV, sim = window.__sim;
+    if (T.FEEL.puttFeel) T.FEEL.puttFeel.on = false;   // round 25: putts by feel have no ticks; this checks round 22's, kept behind puttFeel.on = false
     T.save().seenHow = true; T.save().shots = 99;
     window.__k = 0; sim.base = performance.now();
     window.__tick = (n, draw) => { sim.on = true; for (let i = 0; i < n; i++) { window.__k++; sim.t = sim.base + window.__k * 1000 / 60; T.tick(1 / 60, !!draw && i === n - 1); } };

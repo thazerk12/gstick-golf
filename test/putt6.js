@@ -29,6 +29,7 @@ const SRC = path.resolve(process.argv[2] || path.join(__dirname, '../tempo-golf.
   await page.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 180000 });
   const res = await page.evaluate(() => {
     const T = window.__tempo, G = T.G, CV = T.CV, E = T.E, sim = window.__sim, out = { r6: !!T.puttRoll };
+    if (T.FEEL.puttFeel) T.FEEL.puttFeel.on = false;   // round 25: the putt card checked here is round 6-22's, kept behind puttFeel.on = false
     T.save().seenHow = true; T.save().shots = 99;
     T.startRound({ kind: 'quick', seed: 'sim-b', tier: 4, course: 0 }); G.manual = true;
     sim.base = performance.now(); sim.on = true; let k = 0;

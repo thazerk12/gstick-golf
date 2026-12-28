@@ -471,3 +471,7 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Frame step:** `frame()` never passes a negative dt (a clock reset from a handler could run time backwards).
 - **Sharper non-play views:** `sharpStep` raises the renderer's pixel ratio to 2.5 on >2.2x screens in flyover / intro / cut, back to `DPR` otherwise, off for the session if those frames run slow. The estate picture is 4096 px where `maxTextureSize` allows.
 - The HUD is hidden during the course flyover (`hudVis`).
+
+## Round 25 (putting by feel; read before touching putts)
+- `FEEL.puttFeel` (on): no roll / plays numbers or target dashes on a putt, the lie card reads the green in words (`puttReadWords`, `E.puttRead(hole, x, z, tx, tz)` -> { slope, rise, dist, off }), the strip hides the putt stroke number; the putter head on its own springs (omega, zeta, downOmega), contact `commit` s after the flick, `followTf`; `puttLoad()` cuts the pull when the head had not got back (`load`). `on: false` = round 22 putting (ticks22.js and putt6.js run that way).
+- Tests: `test/rig25/hud.js` (browser), `test/rig25/stroke.js` (rig16), `test/rig25/putts.js` (make rates by distance, Node).
