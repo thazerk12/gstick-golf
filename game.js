@@ -2376,6 +2376,9 @@
   }
   // the land out to the horizon: rings round the horizon file's centre from the survey's edge out to 20 km (past 4 km drawn nearer
   // and lower, keeping each ridge's angle above the course), sea where the file says, coloured toward the haze with distance
+  // round 26: the far land's haze stops short of the sky's colour (was 0.85; with the land lit from above again it read as a white
+  // strip on the hazier courses, Santaluz most)
+  const FAR_HAZE = 0.68;
   function farLandBuild(holder, S, th, size, GR, co) {
     const F = S.far, c = F ? F.c : [size / 2, size / 2], ground = GR.ground, eye = ground(c[0], c[1]) + 25;
     const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
@@ -2392,7 +2395,7 @@
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
       pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd)); posR.push(e, y, -n);
       if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)).lerp(WT.c, WT.k); }   // round 20: toward the woods
-      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, 0.85)); col.push(cc.r, cc.g, cc.b);
+      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, FAR_HAZE)); col.push(cc.r, cc.g, cc.b);
     }
     // no triangle wholly inside the survey (a long one would cut through the course's valleys)
     const idx = [], tri = (a, b2, c) => { if (!(ins[a] && ins[b2] && ins[c])) idx.push(a, b2, c); };
