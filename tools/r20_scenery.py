@@ -261,3 +261,31 @@ if key == 'franklin-bridge':
     d['woodsMask'] = woods_mask_box(SIZE)
     sys.stderr.write('franklin-bridge: %d canopy trees\n' % len(cn))
     save()
+
+if key in ('legends-north', 'legends-south'):
+    # suburban Middle Tennessee parkland in high summer, the same season as Franklin Bridge and the Little Course
+    C = course(); SIZE = C['size']
+    strip_r20()
+    # 1. no autumn crowns in a summer course: round 18's 6% of orange / red oaks (the research's "October" idea, meant as an
+    #    option) read as stray colour among green grass and green trees (look.js sheets: orange and red blobs on 1, 6, 12)
+    d['trees'] = [r for r in d['trees'] if not (r['kit'] == 'oak-round' and r.get('foliage', [''])[0] == '#c98a34')]
+    # 2. the small flowering trees: no flat pink bloom blobs (look.js: "a flowering tree drawn as a flat-coloured blob" on 1's
+    #    green view and in 74 opening frames); in July the redbuds and dogwoods are green
+    for r in d['trees']:
+        if r['kit'] == 'flowering': r.pop('bloom', None); r['foliage'] = ['#5a9842', '#4f8c3c']
+    # 3. the clubhouse flower beds (real: red and pink annuals) toned from hot pink to the deep red / rose of bedding plants
+    #    (look.js after a first try at toning them: still flat pink strips by the clubhouse) -> as at Augusta, the beds become dark
+    #    mulch with low flowering shrubs standing in them (red / rose), so they read as plants, not paint
+    az = beds_to_azaleas(C, {'#c8384a': '#e0457b', '#e05a86': '#f06ba8'})
+    # 4. hardwoods a shade deeper, like Taylor's Franklin Bridge photo (same county, same trees)
+    leaves = ['#4b8a3a', '#558f40', '#437d35', '#5c9645', '#4c8239']
+    d['theme']['leaves'] = leaves
+    for r in d['trees']:
+        if r['kit'] == 'oak-round': r['foliage'] = leaves
+    d['backTrees']['kits'][0]['foliage'] = leaves
+    # 5. the woods the survey's list missed near the holes, and the land past them following the real canopy
+    cn = canopy(['--hmin', '10', '--spacing', '1.25'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': az})
+    d['woodsMask'] = woods_mask_box(SIZE)
+    sys.stderr.write('%s: %d canopy trees, %d bed shrubs\n' % (key, len(cn), len(az)))
+    save()
