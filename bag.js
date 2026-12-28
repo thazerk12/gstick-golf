@@ -421,38 +421,43 @@
     const bl = ballOf(eq);
     return SLOTS.map((s) => { const c = slotClub(eq, s); return c ? withBall(clubFx(c, eq.ss), bl) : null; });
   }
-  /* ---------- round 16.3: golf balls ----------
-     Everyone starts with the white Range Ball (it plays exactly as every ball did before). Then up the shelf: the Noodle, a
-     Bridgestone, and real tour balls with their own trade-offs. The U.S. Kids Golf ball, the pink one with the blue 4, is the best ball
-     in the game and the dearest thing in the shop: it carries farther, spins more into greens, flies straighter and rolls truer. A ball is bought once and kept; the one in play goes into a round's snapshot like the clubs. Names are plain text, no marks */
+  /* ---------- round 16.3: golf balls; round 27: the ball ladder ----------
+     Everyone starts with the white Range Ball (it plays exactly as every ball did before). Round 27 (Taylor, Dec 28, F-033 / F-041):
+     the balls are a ladder you climb with the tour. The pink U.S. Kids Golf 4 stays the prize for winning the Tennessee Junior PGA
+     at Franklin Bridge and stays a good ball (straight and true), but it is no longer the best: each ball after it opens in the shop
+     as you reach a later stop (opensAt, a tour stop index) and is a little better at spin or distance than the step before. The
+     Titleist Pro V1 is the best you can buy; the green-jacket Pro V1x is only ever won, for winning the Masters. Effects stay small
+     (about 2.4% carry at most). A ball you already own stays yours whatever the ladder says. Names are plain text, no marks */
   // looks: base colour, name and number colours, the printed name in plain text (each ball its own ordinary font: ff family, fw
   // weight, fs style, big size, sub a second line, arc the name arched over the number, mark 'b' a drawn sharp B; never a copy of a
   // maker's wordmark or logo), and optional putting lines either side of the name, an alignment track (three lines) or a flag. Real balls in their real colours; prices are one dozen at its 2026 list price in dollars (stymie.golf price chart; the Noodle
-  // about $20, an estimate). The U.S. Kids Golf 4 isn't sold: it's the prize for winning the Tennessee Junior PGA (career round)
+  // about $20, an estimate). The U.S. Kids Golf 4 and the green-jacket Pro V1x aren't sold: they're tour prizes
   const BALLS = [
-    { id: 'range', name: 'Range Ball', maker: 'Range', coins: 0, tag: 'Practice', look: { base: '#f6f6f1', shade: '#d8d8cf', text: '#1c1c1c', num: '#1c1c1c', label: 'RANGE', no: '', ff: 'Archivo, sans-serif', fw: 800, big: 1.25 },
+    { id: 'range', name: 'Range Ball', maker: 'Range', coins: 0, opensAt: 0, tag: 'Practice', look: { base: '#f6f6f1', shade: '#d8d8cf', text: '#1c1c1c', num: '#1c1c1c', label: 'RANGE', no: '', ff: 'Archivo, sans-serif', fw: 800, big: 1.25 },
       blurb: 'The white range ball everyone starts with. It plays the way every ball always has.', fx: { carryMul: 1.0, spinMul: 1.0, devMul: 1.0, puttDevMul: 1.0 } },
-    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 20, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Noodle', no: '3', ff: "Pacifico, 'Marker Felt', cursive", fw: 400, big: 1.3 },
-      blurb: 'Long and soft: a little more carry and less spin, so it runs out but checks up less.', fx: { carryMul: 1.0066, spinMul: 0.967, devMul: 0.9918, puttDevMul: 1.0 } },
-    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 24, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'B', no: '2', mark: 'b' },
-      blurb: 'A plain white ball with a sharp black B. Built to go straight: low spin off the long clubs keeps it on line.', fx: { carryMul: 1.0082, spinMul: 0.9725, devMul: 0.9835, puttDevMul: 0.9945 } },
-    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 40, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1', ff: 'Archivo, sans-serif', fw: 800, fs: 'italic' },
-      blurb: 'Tour yellow with a soft urethane cover: more spin around the greens than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.0165, devMul: 0.9918, puttDevMul: 0.9835 } },
-    { id: 'vice-tour', name: 'Vice Tour', maker: 'Vice', coins: 30, tag: 'Tour, white', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice', no: '2', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.45 },
-      blurb: 'The plain white Vice: a urethane tour cover for a bit more bite than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.022, devMul: 0.9918, puttDevMul: 0.981 } },
-    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 40, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice Pro', no: '3', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.3 },
-      blurb: 'Neon lime and a three-piece tour cover: spin into greens without giving up much distance.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.9918, puttDevMul: 0.9808 } },
-    { id: 'cw-chrome-tt', name: 'Chrome Soft Triple Track', maker: 'Callaway', coins: 58, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Chrome Soft', no: '4', arc: true, track: ['#c8312f', '#2b4fb3', '#c8312f'], ff: "'Trebuchet MS', 'Liberation Sans', sans-serif", fw: 700, fs: 'italic' },
-      blurb: 'Soft tour ball, its name arched over the number and three lines round it. Lining them up makes putts start truer.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.989, puttDevMul: 0.9615 } },
-    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 58, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TaylorMade', no: '5', lines: true, ff: "'Helvetica Neue', Arial, 'Liberation Sans', sans-serif", fw: 900 },
-      blurb: 'Five layers: fast off the driver and soft with the wedges. A long putting line runs either side of the name.', fx: { carryMul: 1.011, spinMul: 1.033, devMul: 0.9862, puttDevMul: 0.978 } },
-    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 55, tag: 'Tour', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Titleist', sub: 'Pro V1', no: '1', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
-      blurb: 'The tour standard: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.0099, spinMul: 1.0385, devMul: 0.9808, puttDevMul: 0.9752 } },
-    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 55, tag: 'Tour, higher flight', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Titleist', sub: 'Pro V1x', no: '2', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
-      blurb: 'The Pro V1 with red numbers: flies a bit higher and spins a bit more.', fx: { carryMul: 1.0121, spinMul: 1.044, devMul: 0.9835, puttDevMul: 0.9752 } },
-    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 0, prize: 'tn-junior-pga', tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
-      blurb: 'The pink one with the flag and the blue 4, and the best ball in the game: farther off every club, more spin into greens, straighter, and truer on the green.',
-      fx: { carryMul: 1.0192, spinMul: 1.055, devMul: 0.956, puttDevMul: 0.956 } },
+    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 0, prize: 'tn-junior-pga', opensAt: 1, tag: 'Straight and true', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
+      blurb: 'The pink one with the flag and the blue 4. Your first prize: it flies straight and rolls true on the greens, with a touch more carry than a range ball.',
+      fx: { carryMul: 1.006, spinMul: 1.015, devMul: 0.972, puttDevMul: 0.97 } },
+    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 20, opensAt: 2, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Noodle', no: '3', ff: "Pacifico, 'Marker Felt', cursive", fw: 400, big: 1.3 },
+      blurb: 'Long and soft: more carry than the pink ball and less spin, so it runs out but checks up less.', fx: { carryMul: 1.011, spinMul: 0.975, devMul: 0.988, puttDevMul: 1.0 } },
+    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 24, opensAt: 3, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'B', no: '2', mark: 'b' },
+      blurb: 'A plain white ball with a sharp black B. Built to go straight: low spin off the long clubs keeps it on line.', fx: { carryMul: 1.012, spinMul: 0.98, devMul: 0.978, puttDevMul: 0.99 } },
+    { id: 'srixon-softfeel', name: 'Srixon Soft Feel', maker: 'Srixon', coins: 25, opensAt: 4, tag: 'Soft distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'SRIXON', sub: 'Soft Feel', no: '3', ff: 'Archivo, sans-serif', fw: 800 },
+      blurb: 'Soft off the face and long: the most carry of the distance balls, with a little more grab on chips than the Noodle.', fx: { carryMul: 1.014, spinMul: 0.99, devMul: 0.978, puttDevMul: 0.985 } },
+    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 40, opensAt: 5, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1', ff: 'Archivo, sans-serif', fw: 800, fs: 'italic' },
+      blurb: 'Tour yellow with a soft urethane cover: real spin into the greens, the first ball that beats the pink one at everything.', fx: { carryMul: 1.012, spinMul: 1.028, devMul: 0.97, puttDevMul: 0.968 } },
+    { id: 'vice-tour', name: 'Vice Tour', maker: 'Vice', coins: 30, opensAt: 6, tag: 'Tour, white', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice', no: '2', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.45 },
+      blurb: 'The plain white Vice: a urethane tour cover for a bit more bite than the Q-Star.', fx: { carryMul: 1.013, spinMul: 1.034, devMul: 0.968, puttDevMul: 0.966 } },
+    { id: 'cw-chrome-tt', name: 'Callaway Chrome Soft', maker: 'Callaway', coins: 58, opensAt: 7, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Chrome Soft', no: '4', arc: true, track: ['#c8312f', '#2b4fb3', '#c8312f'], ff: "'Trebuchet MS', 'Liberation Sans', sans-serif", fw: 700, fs: 'italic' },
+      blurb: 'The Chrome Soft with three lines round it: soft, long and spinny, and lining up the lines makes putts start truer.', fx: { carryMul: 1.015, spinMul: 1.04, devMul: 0.966, puttDevMul: 0.956 } },
+    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 40, opensAt: 8, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice Pro', no: '3', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.3 },
+      blurb: 'Neon lime and a three-piece tour cover: more spin into greens than the Chrome Soft, without giving up distance.', fx: { carryMul: 1.016, spinMul: 1.046, devMul: 0.964, puttDevMul: 0.96 } },
+    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 58, opensAt: 9, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TaylorMade', no: '5', lines: true, ff: "'Helvetica Neue', Arial, 'Liberation Sans', sans-serif", fw: 900 },
+      blurb: 'Five layers: fast off the driver and soft with the wedges. A long putting line runs either side of the name.', fx: { carryMul: 1.019, spinMul: 1.05, devMul: 0.962, puttDevMul: 0.956 } },
+    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 55, opensAt: 11, tag: 'The best you can buy', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Titleist', sub: 'Pro V1', no: '1', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
+      blurb: 'The tour standard and the best ball in the shop: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.02, spinMul: 1.058, devMul: 0.957, puttDevMul: 0.952 } },
+    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 0, prize: 'masters', opensAt: 15, tag: 'Green jacket', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1C6B44', label: 'Titleist', sub: 'Pro V1x', no: '2', track: ['#1C6B44', '#c9a74a', '#1C6B44'], ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
+      blurb: 'The green-jacket Pro V1x: green numbers and a green and gold line, only for Masters champions. The best ball in the game.', fx: { carryMul: 1.024, spinMul: 1.065, devMul: 0.95, puttDevMul: 0.946 } },
   ];
   const BALL = {}; for (const b of BALLS) BALL[b.id] = b;
   const ballOf = (eq) => BALL[eq && eq.ball] || BALLS[0];
@@ -469,11 +474,14 @@
     if (!b) return 'Unknown ball';
     if (ownsBall(eq, id)) { eq.ball = id; return null; }
     if (b.prize) return 'Win it on the tour';
+    if (!ballOpen(save, b)) return 'Not open yet';
     const price = b.coins;
     if (save.coins < price) return 'Not enough money';
     save.coins -= price; eq.balls = (eq.balls || []).concat(id); eq.ball = id;
     return null;
   }
+  // round 27: a ball opens in the shop once the tour reaches its stop (save.career.open, a stop index; Developer mode opens them all)
+  function ballOpen(save, b) { b = typeof b === 'string' ? BALL[b] : b; if (!b) return false; const o = save && save.career && save.career.open; return (b.opensAt || 0) <= (o || 0); }
   function giveBall(eq, id) { if (!BALL[id] || ownsBall(eq, id)) return false; eq.balls = (eq.balls || []).concat(id); return true; }
   function useBall(eq, id) { if (!BALL[id]) return 'Unknown ball'; if (!ownsBall(eq, id)) return 'Not yours yet'; eq.ball = id; return null; }
   function speedMuls(ss) { return SLOTS.map((s) => speedMul(s, ss)); }
@@ -637,7 +645,7 @@
     newEq, kidsEq, houseEq, upgSpent, refundFor, veteran, migrate, startKids,
     slotClub, entry, clubFx, bagSpec, snapshot, label, owned, isKidsAddon,
     buy, equip, unequip, sell, sellValue, reshaft, ssGain, growSS, finishBand, purse, prize,
-    BALLS, BALL, ballOf, ownsBall, withBall, buyBall, useBall, giveBall,
+    BALLS, BALL, ballOf, ownsBall, ballOpen, withBall, buyBall, useBall, giveBall,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bag = api;
 })(typeof window !== 'undefined' ? window : this);

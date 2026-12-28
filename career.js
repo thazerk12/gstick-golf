@@ -16,23 +16,28 @@
      win: the winner's check in dollars (Taylor: a win pays a lot, so it's double the first plan). target: strokes over par per
      round you must beat or match to open the next stop (a 4-round event: per round x 4, and you must make the cut). ld: the long
      drive mark in yards. The Masters has no target: winning it beats the game. Real facts are for the event card. */
+  // round 27 (Taylor: the full adult bag around Grey Oaks, F-041): the local and early pro purses went up (Sned's $400 to $600,
+  // Tennessee Junior $500 to $900, Legends Junior $600 to $1,100, Mason Rudolph $700 to $1,250, Grey Oaks $900 to $1,500, Santaluz
+  // $1,000 to $1,600, Sage Valley $1,200 to $1,700, Farmers $1,500 to $1,800, Royal Melbourne $1,600 to $1,900, Australian Open
+  // $2,000 to $2,100) so from Sned's to the Australian Open each stop (the U.S. Open aside) still pays more than the one before. tools/pacebot.js: the average bot affords the full bag at Grey Oaks.
+  // The Masters prize is the green-jacket Pro V1x (bag.js), won only by winning it.
   const STOPS = [
-    { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 400, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
-    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 500, target: 8, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
-    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 600, target: 8, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
-    { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 700, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
-    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 900, target: 7, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
-    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1000, target: 6, field: 30, trophy: 'santaluz', ld: 245 },
-    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1200, target: 6, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
-    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1500, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
+    { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 600, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
+    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 900, target: 8, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
+    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 1100, target: 8, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
+    { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 1250, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
+    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 1500, target: 7, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
+    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1600, target: 6, field: 30, trophy: 'santaluz', ld: 245 },
+    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1700, target: 6, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
+    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1800, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
     { id: 'us-open', course: 'torrey-south', event: 'U.S. Open', level: 'major', rounds: 4, win: 3000, target: 5, field: 50, trophy: 'us-open', ld: 270, fact: 'Jon Rahm won here in 2021 at -6. Tiger won here in 2008 in a playoff.' },
-    { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1600, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
-    { id: 'aus-open', course: 'royal-melbourne-composite', event: 'Australian Open', level: 'tour', rounds: 1, win: 2000, target: 4, field: 40, trophy: 'aus-open', ld: 275, fact: 'Played here in 2025.' },
+    { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1900, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
+    { id: 'aus-open', course: 'royal-melbourne-composite', event: 'Australian Open', level: 'tour', rounds: 1, win: 2100, target: 4, field: 40, trophy: 'aus-open', ld: 275, fact: 'Played here in 2025.' },
     { id: 'players', course: 'sawgrass-stadium', event: 'THE PLAYERS', level: 'tour', rounds: 1, win: 3600, target: 4, field: 40, trophy: 'players', ld: 280, fact: 'Cameron Young won it in 2026 at -13. The real winner\u2019s check: $4.5 million.' },
     { id: 'open', course: 'old-course', event: 'The Open', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'open', ld: 285, fact: 'Cameron Smith won here in 2022 at -20.' },
     { id: 'pga', course: 'pebble-beach', event: 'PGA Championship', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'pga', ld: 285, fact: 'Pebble hosted it in 1977: Lanny Wadkins beat Gene Littler in the first sudden-death playoff in a major.' },
     { id: 'cypress', course: 'cypress-point', event: 'Cypress Point Invitational', level: 'tour', rounds: 1, win: 2400, target: 3, field: 40, trophy: 'cypress', ld: 285, fact: 'A Crosby Pro-Am course until 1990.' },
-    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
+    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, prize: 'tl-prov1x', fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
   ];
   const LEVEL = { local: 'Local', dev: 'Pro debut', tour: 'Tour', major: 'Major', masters: 'Major' };
 
@@ -58,6 +63,11 @@
      average (2026 PGA Tour, ESPN), which few phone rounds will beat. Locals are juniors and amateurs either way. */
   const FILL = ['Mason Pierce', 'Cole Whitaker', 'Brady Simms', 'Jack Porter', 'Eli Garner', 'Luke Brannon', 'Wyatt Cline', 'Owen Haskins', 'Carter Moss', 'Drew Kimbrough', 'Grant Ellison', 'Sam Tolliver', 'Reid Castle', 'Nate Hollis', 'Ben Archer', 'Tucker Lane', 'Hayden Shaw', 'Miles Bowen'];
   const MUST = ['Scottie Scheffler', 'Rory McIlroy', 'Rickie Fowler', 'Justin Rose', 'Tiger Woods'];
+  // round 27: your rival (pros.js has his lines) is in every pro field from your first pro stop on, the development stops too
+  const RIVAL = 'Rickie Fowler';
+  // round 27: each new pro shows up at his own stop (Taylor, Dec 28: Schauffele, Morikawa, Matsuyama, Fleetwood), so he's always in
+  // that field and on its board; the biggest names are saved for the majors
+  const GUESTS = { 'aus-open': ['Tommy Fleetwood'], pga: ['Xander Schauffele'], cypress: ['Collin Morikawa'], masters: ['Hideki Matsuyama'], 'grey-oaks': [], santaluz: [], 'sage-valley': [] };
   const zFromAvg = (avg) => clamp((70.3 - avg) / 0.8, -1.5, 2.6);
   function locals() {
     const L = ((D && D.local) || []).map((p, i) => ({ name: p[0], z: p[1] != null ? (p[1] - 5.5) / 2 : 0.9 - i * 0.25, local: true }));
@@ -71,7 +81,8 @@
     let pool;
     if (S.level === 'dev') pool = P.filter((p) => p.rank === 0 || p.rank > 25);
     else pool = P.slice();
-    const must = S.level === 'dev' ? [] : P.filter((p) => MUST.indexOf(p.name) >= 0);
+    const want = (S.level === 'dev' ? [RIVAL] : MUST).concat(GUESTS[S.id] || []);
+    const must = P.filter((p) => want.indexOf(p.name) >= 0);
     const rest = pool.filter((p) => must.indexOf(p) < 0);
     for (let k = rest.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = rest[k]; rest[k] = rest[j]; rest[j] = t; }
     return must.concat(rest).slice(0, S.field - 1);
@@ -150,7 +161,7 @@
         if (k === rIdx) { today = sum(c.slice(0, n)) - sum(pars.slice(0, n)); done = n; }
       }
       if (mc) { strokes = sum(p.cards[0]) + sum(p.cards[1]); par = 2 * parT; }
-      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra };
+      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra, rival: p.name === RIVAL };
     });
     let ys = 0, yp = 0;
     for (let k = 0; k < rIdx; k++) { const c = ev.you[k] || []; ys += sum(c); yp += sum(pars.slice(0, c.length)); }
@@ -229,10 +240,26 @@
     if (res.passed && ev.stop === c.open && c.open < STOPS.length - 1) { c.open++; opened = c.open; }
     let jacket = false;
     if (S.level === 'masters' && res.won) { jacket = !c.jacket; c.jacket = true; c.beaten = true; }
+    const rival = rivalMeet(c, ev, res);
     c.ev = null;
-    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1 };
+    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival };
   }
 
+  // round 27: the rival. At every stop where he's in the field (all the pro stops) the career keeps score: met, beat (you finished
+  // ahead of him) and lost. Returns null where he isn't playing, else { first, beat, lost, his: his position, met, wins, losses }
+  function rivalMeet(c, ev, res) {
+    const S = STOPS[ev.stop]; if (S.level === 'local' || !res || !res.board) return null;
+    const his = res.board.find((r) => r.name === RIVAL), me = res.board.find((r) => r.you);
+    if (!his || !me) return null;
+    let beat, lost;
+    if (ev.po && ev.po.won) { beat = true; lost = false; }
+    else if (ev.po && ev.po.log.length && RIVAL in ev.po.log[0].others) { lost = ev.po.left.indexOf(RIVAL) >= 0; beat = !lost; }   // review fix: a playoff with him
+    else if (me.mc || his.mc) { beat = !me.mc && his.mc; lost = me.mc && !his.mc; }
+    else { beat = me.rel < his.rel; lost = me.rel > his.rel; }
+    const R = c.rival = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival || {});
+    R.met++; if (beat) R.wins++; if (lost) R.losses++; R.last = S.id;
+    return { first: R.met === 1, beat, lost, bothCut: !!(me.mc && his.mc), his: his.pos, met: R.met, wins: R.wins, losses: R.losses };
+  }
   // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
   function marks(parsArr, lens) {
     let ld = -1, ctp = -1, best = -1;
@@ -292,7 +319,7 @@
   }
   const discount = (c) => (c.sponsor && !TIERS[c.sponsor.tier].home ? { [c.sponsor.brand]: TIERS[c.sponsor.tier].disc } : c.sponsor ? { all: TIERS[0].disc } : {});
 
-  const api = { BRANDS, BRAND_NAME, TIERS, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+  const api = { BRANDS, BRAND_NAME, TIERS, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, GUESTS, rivalMeet, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -78,7 +78,7 @@ function boot(opts = {}) {
   run('three.min.js');
   const T3 = win.THREE;
   T3.WebGLRenderer = function () { return { domElement: document.createElement('canvas'), capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 8 }, setPixelRatio() {}, getPixelRatio: () => 2, setSize() {}, setClearColor() {}, render() {}, compile() {}, info: { render: { triangles: 0, calls: 0 } }, shadowMap: {}, outputEncoding: 0 }; };
-  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'career_data.js', 'career.js', 'trophies.js', 'crowd_bank.js', 'augusta.js']) if (f !== 'crowd_bank.js' || fs.existsSync(path.join(ROOT, f))) run(f);   // round 17: crowd_bank.js
+  for (const f of ['engine.js', 'equipment.js', 'bag.js', 'career_data.js', 'career.js', 'trophies.js', 'pros.js', 'crowd_bank.js', 'augusta.js']) if (f !== 'crowd_bank.js' || fs.existsSync(path.join(ROOT, f))) run(f);   // round 17: crowd_bank.js
   if (opts.courses) for (const f of fs.readdirSync(path.join(ROOT, 'courses')).filter((x) => x.endsWith('.js'))) run('courses/' + f);
   win.COURSE_FILES = {};
   try { run('game.js'); } catch (e) { errs.push(e.stack || String(e)); }

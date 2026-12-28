@@ -13,6 +13,7 @@ A 3D physics golf game in the spirit of Golf Dreams, built for a phone browser (
 | `engine.js` | Course generation and ball physics, with no rendering (~860 lines). Runs in the browser (`window.Engine`) and in Node (`require`). |
 | `equipment.js` | The club catalog (`window.Equipment`: MAKERS, HEADS, SHAFTS, GRIPS). Round 15: 403 heads, 164 shafts, 45 grips, generated (see Round 15). Real names as plain text; looks are colours, sizes and shape presets only. |
 | `bag.js` | The player's bag, pure logic (`window.Bag`): swing speed, flex fit, builds (round 15), prices, the save migrations, buy / sell / reshaft / tune, prize money. Runs in Node. |
+| `pros.js` | Round 27: the pros you meet on the tour (`window.Pros`): each pro's cutscene look, who you meet at each stop, their lines before and after rounds, and the rival's (Rickie Fowler) lines. Inlined by `build.py` with the career files. |
 | `game.js` | Rendering, input, swing, camera, audio, HUD, screens and save (~3,960 lines). One IIFE over three.js. |
 | `game.src.html` | Markup and CSS, with `/*__ENGINE__*/` and `/*__GAME__*/` placeholders. |
 | `build.py` | Inlines `engine.js` (+ `equipment.js` and `bag.js`, round 14) and `game.js` into `game.src.html`. Writes the site at the repository root, plus `tempo-golf.html` (the page body the claude.ai artifact wraps; not committed). Writes `window.COURSE_FILES` (each `courses/` file with a `?v=` content hash). Run `python3 build.py` after every change. |

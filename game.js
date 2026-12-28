@@ -2835,7 +2835,8 @@
     if (!P || i !== 0 || G.scores.length || !G.def || G.def.kind !== 'career' || G.def.stop !== P.stop || G.def.r !== 0) return false;
     G.introStop = null;
     const tok = G.introTok = {};
-    cutscene('intro', { stop: P.stop, seed: P.seed }, () => {
+    const wel = window.Pros && CS[P.stop] && Pros.cast(CS[P.stop].id, P.seed, 'welcome');   // round 27: the Augusta welcome
+    const go = () => {
       if (G.introTok !== tok) return; G.introTok = null;
       G.mode = 'intro'; G.timer = 0; G.introP = null; G.fromFly = false;   // round 20's intro plans its own move from where the scene left the camera
       // round 26: put the camera on the intro's first spot now. A scene that ends by itself hands back inside this frame's update,
@@ -2843,7 +2844,8 @@
       // startHole parks it at) - a one-frame flash of the green between the scene and the intro
       introStep(0);
       const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
-    });
+    };
+    cutscene('intro', { stop: P.stop, seed: P.seed }, () => { if (G.introTok !== tok) return; if (wel && CUT.ended !== 'skip') cutscene('intro', { stop: P.stop, seed: P.seed, welcome: true }, go); else go(); });
     return true;
   }
 
@@ -7276,13 +7278,17 @@
     fowler: { name: 'R. Fowler', w: 0.95, h: 0.97, belly: 0.95, hat: 'flat', col: { skin: 0xE0AC85, shirt: 0xF07A1E, pants: 0xF07A1E, hat: 0xF07A1E, shoes: 0xFFFFFF, hair: 0x4A3122, belt: 0xFFFFFF } },
     tiger: { name: 'T. Woods', w: 1.03, h: 1.0, belly: 1.0, hat: 'cap', col: { skin: 0xA0663F, shirt: 0xC8102E, pants: 0x141414, hat: 0x141414, shoes: 0x141414, sole: 0xF4F4F0, hair: 0x141414, belt: 0x141414 } },
   };
+  // round 27: the looks live in pros.js (the seven above plus Schauffele, Morikawa, Matsuyama and Fleetwood)
+  if (window.Pros) for (const k in Pros.LOOKS) CUT_PRO[k] = Pros.LOOKS[k];
   const CUT_YOU = { w: 1.0, h: 1.0, belly: 1.0, hat: 'cap', col: { skin: 0xF1C9A5, shirt: 0x3B6FA8, pants: 0xC8B48A, hat: 0xFFFFFF, shoes: 0xFFFFFF, hair: 0x4A3122, belt: 0x3A2B22 } };
   const CUT_CADDIE = { w: 1.02, h: 0.98, belly: 1.05, hat: 'cap', long: true, col: { skin: 0xD9A982, shirt: 0xF6F6F2, pants: 0xF6F6F2, hat: 0x1C6B44, shoes: 0x2A2A2A, hair: 0x5A4030, belt: 0xF6F6F2, collar: 0xF6F6F2 } };
   const CUT_JACKET = 0x1C6B44;
   // who you meet at each stop (by stop id); the development stops have one Bryan brother a scene
   const CUT_CAST = { 'grey-oaks': 'george', santaluz: 'wesley', 'sage-valley': ['george', 'wesley'], farmers: 'rose', 'us-open': 'scheffler', players: 'fowler', open: 'spieth', masters: 'tiger' };
-  function cutCast(stop, seed) {
+  function cutCast(stop, seed, kind) {
     const St = CS[stop]; if (!St) return null;
+    if (window.Pros) { const pk = Pros.cast(St.id, seed, kind || 'intro'); return pk && CUT_PRO[pk] ? pk : null; }   // round 27
+    if (kind === 'welcome') return null;
     let k = CUT_CAST[St.id]; if (!k) return null;
     if (Array.isArray(k)) { let hsh = 0; for (const ch of String(seed || '')) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; k = k[hsh % k.length]; }
     return k;
@@ -7358,6 +7364,7 @@
       blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.01));
     } else {
       blob([0, 1.655, -0.012], [0.108, 0.1, 0.118], 8, 4, 2, C.hair, (x, y, z) => z > 0.03 && y < 1.69);
+      if (o.hairLong) { prism(8, [0, 1.66, -0.035], [0.112, 0.085], [0, 1.47, -0.055], [0.1, 0.06], 2, C.hair, 2); blob([0, 1.47, -0.055], [0.1, 0.03, 0.06], 8, 2, 2, C.hair); }   // round 27
       if (o.hat === 'visor') {
         prism(8, [0, 1.64, 0], [0.116, 0.126], [0, 1.69, 0], [0.116, 0.126], 2, C.hat, 0);
         prism(8, [0, 1.69, 0], [0.114, 0.124], [0, 1.64, 0], [0.114, 0.124], 2, C.hat, 0);
@@ -7494,9 +7501,10 @@
   }
   // first tee, round 1: you, the stop's pro (or just you and the gallery at the local events), the TV caption
   CUTSC.intro = (info) => {
-    const St = CS[info.stop], key = cutCast(info.stop, info.seed), P = key && CUT_PRO[key], b = G.ball, fr = cutFrame(b.x, b.z, G.aim);
-    const you = cutFigure(CUT_YOU), figs = [you], ev = [], aug = St.level === 'masters';
-    const nm = yourName(), cap = { t0: 0.7, t: St.event.toUpperCase() + ' · ROUND 1', s: cutTeeTime(info.seed) + ' · 1st tee', n: P ? nm + ', ' + P.name : nm };
+    const St = CS[info.stop], kind = info.welcome ? 'welcome' : 'intro', key = cutCast(info.stop, info.seed, kind), P = key && CUT_PRO[key], b = G.ball, fr = cutFrame(b.x, b.z, G.aim);
+    if (info.welcome && !P) return null;
+    const you = cutFigure(CUT_YOU), figs = [you], ev = [], aug = St.level === 'masters' && !info.welcome;
+    const nm = yourName(), cap = { t0: 0.7, t: St.event.toUpperCase() + ' · ROUND 1', s: info.welcome ? 'Augusta National · the 1st tee' : cutTeeTime(info.seed) + ' · 1st tee', n: P ? nm + ', ' + P.name : nm };
     if (!P) {
       you.keys = [{ t: 0, f: -0.35, s: -0.85, yaw: cutYaw(fr, 1, 0.25) }];
       you.acts = [{ c: 'wave', t0: 1.7, t1: 3.3 }, { c: 'nod', t0: 3.4, t1: 4.2 }];
@@ -7513,13 +7521,16 @@
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3 }];
     ev.push({ t: tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
     const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, 4.9 * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
-    if (!aug) return { dur, fr, figs, cam: front, ev, cap };
+    // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
+    const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
+    const say = said ? { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said } : null;
+    if (!aug) return { dur, fr, figs, cam: front, ev, cap, say };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
     cad.plate = cutNamePlate(cad, bibName(save.career));
     const back = cutFit(fr, (k) => cutKeys([[0, -1.4 - 3.6 * k, -1.5 - 0.4 * k, 1.6, 0, -0.2, 1.05, 44], [T, -1.4 - 3.1 * k, -1.4 - 0.3 * k, 1.55, 0, -0.15, 1.05, 44]]), [-1.4, -1.0]);
     cap.t0 = T + 0.4;
-    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap };
+    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap, say };
   };
   // after the final round: off the last green with that stop's pro, a handshake, a cap tip
   CUTSC.walkoff = (info) => {
@@ -7536,8 +7547,8 @@
     // the camera backs away ahead of them as they walk, then holds on the handshake
     const cam0 = cutFit(fr, (k) => cutKeys([[0, 3 + 5 * k, 1.4 * k, 1.55, 0, 0, 1.05, 42], [7.6, 3 + 3.4 * k, 2.4 * k, 1.45, 3, 0, 1.05, 42]]), [1.5, 0]);
     const cam = (t) => { const q = cam0(t); q[3] = t < 3.3 ? -1 + 4 * cutEase((t - 0.3) / 3) : 3; return q; };
-    const nm = yourName();
-    return { dur: 7.6, fr, figs, cam, ev, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
+    const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res, info.rv);   // round 27: a line on the handshake
+    return { dur: 7.6, fr, figs, cam, ev, say: said ? { t0: 4.0, t1: 7.3, who: P.name, line: said } : null, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
   };
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
@@ -7567,7 +7578,8 @@
     };
     // over your caddie's shoulder (the name), in on the jacket going on, then round to you and Tiger
     const cam = cutFit(fr, (k) => cutKeys([[0, 1.25 + 3.0 * k, -1.9 - 0.8 * k, 1.5, 0, 0.35, 1.3, 44], [3.0, 1.25 + 2.6 * k, -1.9 - 0.6 * k, 1.5, 0, 0.3, 1.3, 42], [5.6, 0.6 + 2.4 * k, -1.0 * k, 1.55, 0, 0.3, 1.3, 38], [9.0, 0.4 + 2.9 * k, 0.4, 1.45, 0, 0.45, 1.25, 38]]), [0, 0.3]);
-    return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
+    const said = window.Pros && Pros.line('tiger', 'jacket', 'j');   // round 27
+    return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, say: said ? { t0: 5.6, t1: 8.8, who: CUT_PRO.tiger.name, line: said } : null, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
   };
 
   // ---- running a scene
@@ -7613,6 +7625,7 @@
       if (sc.step) sc.step(t);
       cutCam(t);
       const capOn = t >= sc.cap.t0 && t < sc.dur - 0.25; if (capOn !== CUT.capOn) { CUT.capOn = capOn; $('cutCap').classList.toggle('on', capOn); }
+      const sayOn = !!(sc.say && t >= sc.say.t0 && t < sc.say.t1); if (sayOn !== CUT.sayOn) { CUT.sayOn = sayOn; $('cutSay').classList.toggle('on', sayOn); }   // round 27
       const pillOn = t < CUT.pill; if (pillOn !== CUT.pillOn) { CUT.pillOn = pillOn; $('cutSkip').classList.toggle('on', pillOn); }
       CUT.frames++;
       if (t >= sc.dur) cutEnd('done');
@@ -7638,6 +7651,7 @@
     hideScreens(); hideTransients(); flyCaption(null); showHUD(false);
     $('cutT').textContent = sc.cap.t; $('cutS').textContent = sc.cap.s || ''; $('cutN').textContent = sc.cap.n || '';
     $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on');
+    $('cutSayL').textContent = sc.say ? '\u201C' + sc.say.line + '\u201D' : ''; $('cutSayW').textContent = sc.say ? sc.say.who : ''; $('cutSay').classList.remove('on'); CUT.sayOn = false;   // round 27
     const L = $('cutLayer'); L.hidden = false; L.classList.add('on');
     cutStep(0);
     CUT.awake = 0; CUT.seenF = CUT.frames || 0; cutWatch();
@@ -7653,7 +7667,7 @@
     for (const fg of sc.figs) { scene.remove(fg.root); for (const g of fg.geos) g.dispose(); if (fg.plate) { fg.plate.geo.dispose(); fg.plate.mat.dispose(); fg.plate.tex.dispose(); } }
     for (const x of sc.extra || []) { scene.remove(x.root); for (const g of x.geos) g.dispose(); }
     CUT.sc = null; CUT.done = null;
-    const L = $('cutLayer'); L.classList.remove('on'); L.hidden = true; $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on');
+    const L = $('cutLayer'); L.classList.remove('on'); L.hidden = true; $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on'); $('cutSay').classList.remove('on'); CUT.sayOn = false;
     // the camera, its spring and its lens exactly as they were; the HUD and the mode
     const c = S0.cam; cam.pos.copy(c.pos); cam.look.copy(c.look); cam.tPos.copy(c.tPos); cam.tLook.copy(c.tLook); cam.vel.copy(c.vel); cam.lvel.copy(c.lvel); cam.fov = c.fov; cam.tFov = c.tFov; cam.fovV = c.fovV; cam.k = c.k;
     camera.position.copy(S0.cpos); camera.quaternion.copy(S0.cquat); camera.fov = S0.cfov; camera.updateProjectionMatrix();
@@ -8602,7 +8616,7 @@
   })();
 
   function goMenu() {
-    if (CUT.on) cutEnd('abort');   // career round
+    G.introTok = null; if (CUT.on) cutEnd('abort');   // career round
     G.paused = false; if (G.crowdCam) Bub.camEnd();
     if (!G.hole || !G.round) { G.hole = E.buildHole(E.makeRound('showcase', 2, 0).holes[0]); buildWorld(G.hole); }
     G.mode = 'menu'; showHUD(false);
@@ -8702,15 +8716,15 @@
 
   /* ---------- the leaderboard (Taylor: it pops up like a tournament's). The Masters' is the white board with red under par ---------- */
   function boardHTML(rows, top, live, title, masters) {
-    const me = rows.findIndex((r) => r.you); let show = rows.slice(0, top);
-    if (me >= top) show = show.concat([{ gap: true }, rows[me]]);
+    const me = rows.findIndex((r) => r.you), rv = rows.findIndex((r) => r.rival); let show = rows.slice(0, top);
+    for (const k of [me, rv].filter((k) => k >= top).sort((a, b) => a - b)) show = show.concat(show[show.length - 1] === rows[k - 1] ? [rows[k]] : [{ gap: true }, rows[k]]);   // round 27: the rival too
     const fin = G.round ? G.round.holes.length : 18;
     let h = '<table class="lb' + (masters ? ' masters' : '') + '">' + (title ? '<tr><td class="ttl" colspan="4">' + esc(title) + '</td></tr>' : '') +
       '<tr><th>POS</th><th class="nm">PLAYER</th><th>TOTAL</th><th>' + (live ? 'THRU' : 'TODAY') + '</th></tr>';
     for (const r of show) {
       if (r.gap) { h += '<tr class="gap"><td colspan="4">···</td></tr>'; continue; }
       const last = live ? (r.mc ? 'CUT' : r.thru >= fin ? 'F' : r.thru) : (r.mc ? 'CUT' : r.today == null ? '' : relStr(r.today));
-      h += '<tr' + (r.you ? ' class="you"' : r.mc ? ' class="mc"' : '') + '><td>' + CAR.posStr(r) + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + '</td><td' + (r.rel < 0 ? ' class="u"' : '') + '>' + relStr(r.rel) + '</td><td>' + last + '</td></tr>';
+      h += '<tr' + (r.you ? ' class="you"' : r.mc ? ' class="mc"' : '') + '><td>' + CAR.posStr(r) + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + (r.rival ? '<span class="rv">RIVAL</span>' : '') + '</td><td' + (r.rel < 0 ? ' class="u"' : '') + '>' + relStr(r.rel) + '</td><td>' + last + '</td></tr>';
     }
     return h + '</table>';
   }
@@ -8770,7 +8784,7 @@
       '<div><b>' + money(Math.round(St.win * 0.3)) + '</b>for 2nd</div><div><b>' + (best ? (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) : '–') + '</b>your best here</div>'));
     if (St.fact) p.appendChild(elx('div', 'tr-note', esc(St.fact)));
     p.appendChild(elx('div', 'tr-note', esc(fieldPreview(i))));
-    if (St.prize && B.BALL[St.prize]) p.appendChild(elx('div', 'tr-note', 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
+    if (St.prize && B.BALL[St.prize]) p.appendChild(elx('div', 'tr-note', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
     if (c.sponsor) { const T = CAR.TIERS[c.sponsor.tier]; p.appendChild(elx('div', 'tr-note', esc(CAR.BRAND_NAME[c.sponsor.brand] + ' (' + T.name.toLowerCase() + ') pays ' + money(T.per) + ' for playing' + (T.req ? ' with ' + T.req + ' of its clubs in your bag' : '') + '.'))); }
     if (best) p.appendChild(elx('div', 'tr-note', 'Replays pay half the prize money unless you beat your best finish here.'));
     let nameIn = null;
@@ -9023,7 +9037,7 @@
     const earn = (G.bonus || []).reduce((acc, l) => { const k = acc.find((x) => x[0] === l[0]); if (k) { k[1] += l[1]; k[2] = (k[2] || 1) + 1; } else acc.push(l.slice()); return acc; }, []);
     G.bonus = [];
     let verdict = '', ok = true, next = null, final = false, rows = null, live = false, title = St.event, after = null, walk = null, cheer = false;
-    $('resLetter').hidden = true;
+    $('resLetter').hidden = true; $('resRival').hidden = true; let rivalSaid = null;   // round 27
     if (!ev || ev.stop !== def.stop || (def.playoff ? ev.phase !== 'playoff' || !ev.po : ev.phase === 'playoff' || ev.r !== def.r)) { verdict = 'Round complete.'; }
     else if (def.playoff) {
       const r = CAR.playoffHole(ev, G.scores[0]), others = Object.keys(r.scores).map((n) => n + ' ' + r.scores[n]).join(', ');
@@ -9048,7 +9062,7 @@
       const sp = CAR.sponsorPay(c, res, c.sponsor ? (T.home ? 12 : mc[c.sponsor.brand] || 0) : 0);
       if (sp.pay) save.coins += sp.pay;
       for (const l of sp.lines) earn.push(l);
-      if (res.won && St.prize && B.giveBall(save.eq, St.prize)) earn.push(['Prize: the ' + B.BALL[St.prize].name + ' 4 ball (in your bag)', 0]);
+      if (res.won && St.prize && B.BALL[St.prize]) { const got = B.giveBall(save.eq, St.prize), nm = St.prize === 'tl-prov1x' ? 'green-jacket Pro V1x' : B.BALL[St.prize].name + ' 4 ball'; if (got || St.prize === 'tl-prov1x') earn.push(['Prize: the ' + nm + (got ? ' (in your bag)' : ' (already in your bag)'), 0]); }   // round 27
       rows = res.board;
       verdict = (res.won ? 'You won ' + theEvent(St.event) + '!' : !res.pos ? verdict || 'Missed the cut.' : 'You finished ' + ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) + '.');
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
@@ -9059,7 +9073,8 @@
       if (rec.jacket) after = 'jacket';
       else if (res.won && St.level === 'masters') next = { label: 'The green jacket', go: showJacket };
       cheer = !!res.won;
-      walk = { stop, seed, won: !!res.won, line: res.won ? 'Won at ' + relStr(res.rel) : res.pos ? ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) : 'Missed the cut' };
+      if (rec.rival && window.Pros) rivalSaid = { line: Pros.rivalLine(rec.rival, St.id, seed), r: rec.rival };   // round 27
+      walk = { stop, seed, won: !!res.won, res: { won: !!res.won, pos: res.pos, passed: res.passed }, rv: rec.rival, line: res.won ? 'Won at ' + relStr(res.rel) : res.pos ? ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) : 'Missed the cut' };
     }
     if (after === 'jacket') next = { label: 'The green jacket', go: () => cutscene('jacket', { stop: def.stop }, showJacket) };
     const gain = B.growSS(save.eq, R.holes.length, 0);
@@ -9072,6 +9087,11 @@
     $('resStars').hidden = true;
     cardTable($('resTable'), G.scores.length);
     const rb = $('resBoard');
+    if (rivalSaid && rivalSaid.line) {   // round 27: your rival noticed
+      const rr = rivalSaid.r, first = (window.Pros ? Pros.RIVAL_NAME : 'Your rival').split(' ')[0];
+      $('resRival').innerHTML = '<div class="rv-h"><span class="rv-tag">RIVAL</span><b>' + esc(window.Pros ? Pros.RIVAL_NAME : '') + '</b></div><div class="rv-l">\u201C' + esc(rivalSaid.line) + '\u201D</div><div class="rv-s">Head to head: you ' + rr.wins + ', ' + esc(first) + ' ' + rr.losses + '</div>';
+      $('resRival').hidden = false;
+    }
     if (rows) { rb.innerHTML = boardHTML(rows, 10, live, St.level === 'masters' ? 'Leaders' : 'Leaderboard', St.level === 'masters'); rb.hidden = false; } else rb.hidden = true;
     $('resEarn').innerHTML = earn.map((e) => '<div><span>' + esc(e[0]) + (e[2] > 1 ? ' ×' + e[2] : '') + '</span><b>' + (e[1] ? '+' + money(e[1]) : '') + '</b></div>').join('') + '<div><span>Wallet</span><b>' + money(save.coins) + '</b></div>' +
       (gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '');
@@ -9294,10 +9314,14 @@
     el.appendChild(elx('div', 'rk-nm', esc(bl.name)));
     el.appendChild(elx('div', 'rk-sub', esc(bl.maker + ' · ' + bl.tag)));
     el.appendChild(elx('div', 'rk-mini', barsHTML(ballStats(bl).slice(0, 3), null, true)));
-    el.appendChild(elx('div', 'rk-price', bl.prize ? 'Tour prize' : coinHTML + (bl.coins ? fmtN(bl.coins) : 'Free')));
+    const shut = !own && !bl.prize && !B.ballOpen(save, bl);   // round 27: the ladder
+    if (shut) el.classList.add('shut');
+    el.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(bl.coins) : 'Free')));
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = 'ball:' + bl.id; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
+  // round 27: a stop's short name for the ball shelf (the event, or its course when the event is long)
+  function stopShort(i) { const St = CS[i]; return St ? St.event.replace(/ (Championship|Invitational|Classic)$/, '').replace(/^Tennessee Junior PGA$/, 'Tennessee Junior') : 'a later stop'; }
   function renderBallPage(bl, msg) {
     const eq = save.eq, cs = $('sCase'), own = B.ownsBall(eq, bl.id), cur = B.ballOf(eq), inPlay = cur === bl;
     cs.innerHTML = '';
@@ -9318,7 +9342,8 @@
     if (msg) bar.appendChild(elx('div', 'note', esc(msg)));
     if (inPlay) { buyB.innerHTML = '<span>In play</span>'; buyB.disabled = true; }
     else if (own) { buyB.innerHTML = '<span>Play this ball</span>'; buyB.onclick = (e) => { e.stopPropagation(); const err = B.useBall(eq, bl.id); if (!err) { persist(); if (!save.round) applyBag(); Snd.play('chime'); } renderShop(err || 'In play: ' + bl.name + '.'); }; }
-    else if (bl.prize) { const st = window.Career && Career.STOPS[Career.stopIdx(bl.prize)]; buyB.innerHTML = '<span>Win ' + esc(st ? st.event : 'it on the tour') + ' to get it</span>'; buyB.disabled = true; }   // career round: a prize, not for sale
+    else if (bl.prize) { const st = window.Career && Career.STOPS[Career.stopIdx(bl.prize)]; buyB.innerHTML = '<span>Win ' + esc(st ? theEvent(st.event) : 'it on the tour') + ' to get it</span>'; buyB.disabled = true; }   // career round: a prize, not for sale
+    else if (!B.ballOpen(save, bl)) { buyB.innerHTML = '<span>Opens when the tour reaches ' + esc(theEvent(CS[bl.opensAt].event)) + '</span>'; buyB.disabled = true; }   // round 27: the ladder
     else {
       if (save.coins < price) bar.appendChild(elx('div', 'note', 'You need ' + money(price - save.coins) + ' more.'));
       buyB.innerHTML = '<span>Buy a dozen</span><span class="pz">' + coinHTML + fmtN(price) + '</span>'; buyB.disabled = save.coins < price;
@@ -9365,9 +9390,9 @@
     if (SH.cat === 'BL') {
       box.appendChild(elx('div', 'rk-h', 'Golf balls'));
       const grid = elx('div', 'rk-grid');
-      for (const bl of B.BALLS.slice().sort((a, b) => (a.prize ? 1e9 : a.coins) - (b.prize ? 1e9 : b.coins))) grid.appendChild(ballCard(bl));   // a tour prize goes last
+      for (const bl of B.BALLS) grid.appendChild(ballCard(bl));   // round 27: in ladder order, the green-jacket ball last
       box.appendChild(grid);
-      box.appendChild(elx('p', 'rk-note', 'Prices are for a dozen. A ball is yours to keep once bought, and the one in play counts on every shot.'));
+      box.appendChild(elx('p', 'rk-note', 'Each ball opens when the tour reaches its stop, and each one up the shelf is a little better. Prices are for a dozen. A ball is yours to keep once bought, and the one in play counts on every shot.'));
       if (msg) box.appendChild(elx('p', 'rk-note', esc(msg)));
       return;
     }
@@ -9721,10 +9746,12 @@
       el.appendChild(elx('span', 'rk-slot', lab + (fi ? '<i class="f' + fi.level + '"></i>' : '')));
       el.appendChild(th);
       const lane = elx('span', 'rk-lane');
-      if (h.kind === 'putter') lane.innerHTML = '<span class="rk-fly pt"><span>' + esc(rowName(h, c)) + '</span></span>';
+      // round 27 (F-034): the name sits above the bar, the lane's full width, so a long name in a short bar is never cut
+      lane.className = 'rk-lane two';
+      if (h.kind === 'putter') lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly pt"><b>Putter</b></span>';
       else {
         const cy = ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)).replace(/ (yd|m)$/, '');
-        lane.innerHTML = '<span class="rk-fly' + (frac < 0.5 ? ' short' : '') + '" style="width:' + pct + '"><span>' + esc(rowName(h, c)) + '</span><b>' + cy + '</b></span>';
+        lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
       }
       el.appendChild(lane);
     }
@@ -9865,7 +9892,7 @@
     const total = G.scores.reduce((a, b) => a + b, 0), rel = total - R.par;
     save.stats.rounds++;
     save.round = null;
-    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resAgain').hidden = false; G.resNext = null;   // review fix: no leftover career widgets
+    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resRival').hidden = true; $('resAgain').hidden = false; G.resNext = null;   // review fix: no leftover career widgets
     if (def.kind === 'career') { careerRoundDone(); return; }   // career round
     const earn = [];
     let verdict = '', ok = true, stars = -1, newStarsN = 0;

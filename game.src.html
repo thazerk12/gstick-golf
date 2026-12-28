@@ -232,6 +232,11 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #cutLayer.on .cut-bar { transform: none; }
 #cutCap { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 88px; bottom: calc(9% + 14px); max-width: 300px; background: rgba(22, 46, 32, 0.92); border-radius: 10px; padding: 10px 14px 11px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; box-shadow: 0 3px 14px rgba(0,0,0,0.25); }
 #cutCap.on { opacity: 1; transform: none; }
+/* round 27: what the pro says, at the top of the scene */
+#cutSay { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: calc(9% + 14px); margin: 0 auto; max-width: 340px; box-sizing: border-box; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 4px 0 #13221a; opacity: 0; transform: translateY(-8px); transition: opacity 0.35s, transform 0.35s; pointer-events: none; }
+#cutSay.on { opacity: 1; transform: none; }
+#cutSay .cs-l { font: 800 17px var(--f-body); line-height: 1.25; overflow-wrap: anywhere; }
+#cutSay .cs-w { margin-top: 4px; font: 800 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: #1F6B44; }
 #cutCap .cc-t { color: var(--yellow); font: 800 13px var(--f-body); letter-spacing: 0.05em; text-transform: uppercase; }
 #cutCap .cc-s { color: var(--cream); font: 600 13px var(--f-body); margin-top: 3px; }
 #cutCap .cc-s:empty { display: none; }
@@ -529,6 +534,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-sub { font: 600 11px/1.3 var(--f-body); color: var(--sub); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
 .rk-mini { padding: 5px 3px 0; align-self: stretch; }   /* round 19: a button lays its items out from the start (browser default), which left the stat bars 2 px wide */
 .rk-price { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 8px 3px 0; height: 26px; padding: 0 10px 0 3px; background: var(--gold); border: 2.2px solid var(--ink); border-radius: 13px; font: 800 12.5px var(--f-body); box-sizing: border-box; }
+.rk-card.shut { opacity: 0.72; }
+.rk-price.shut { background: transparent; border-style: dashed; padding: 0 9px; height: auto; min-height: 26px; font: 800 11px var(--f-body); line-height: 1.2; white-space: normal; }
 .rk-price .rk-coin { width: 17px; height: 17px; border-width: 2px; }
 .rk-price .rk-coin::after { font-size: 10px; }
 /* bars: segments of ten, a green fill, a dark mark for your own club */
@@ -624,6 +631,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-fly.short b { position: absolute; left: calc(100% + 13px); padding: 0; color: var(--cr); }
 .rk-fly.pt { width: auto; max-width: 100%; }
 .rk-fly.pt::after, .rk-fly.add::after { display: none; }
+/* round 27 (F-034): the club's name on its own line above the bar, the lane's full width */
+.rk-lane.two { height: auto; min-height: 30px; display: flex; flex-direction: column; gap: 3px; padding: 1px 0 3px; }
+.rk-lane.two .rk-nml { display: block; font: 800 11.5px var(--f-body); line-height: 13px; white-space: normal; overflow-wrap: anywhere; color: var(--cr); }
+.rk-lane.two .rk-fly { position: relative; top: 0; height: 22px; min-width: 46px; }
+.rk-lane.two .rk-fly.pt { min-width: 0; width: max-content; padding: 0 10px; }
 .rk-fly.add { max-width: none; min-width: max-content;   /* round 19: the dashed pill holds its whole "+ Add a 3 wood · about 150 yd" */  background: transparent; border: 2.5px dashed var(--cr); box-shadow: none; color: var(--cr); }
 .rk-locks { display: flex; flex-direction: column; gap: 12px; }
 .rk-lock { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 10px; background: var(--cr); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
@@ -721,6 +733,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .lb td { padding: 5px 6px; text-align: center; border-top: 1px solid rgba(19, 34, 26, 0.18); font-variant-numeric: tabular-nums; }
 .lb .nm { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb td.u { color: #b8282c; }
+.lb .rv { display: inline-block; margin-left: 5px; padding: 1px 4px; border-radius: 4px; background: #F07A1E; color: #fff; font: 800 8.5px var(--f-body); letter-spacing: 0.06em; vertical-align: 1px; }
+/* round 27: your rival's line on the results screen */
+.res-rival { margin: 10px 0 2px; padding: 9px 12px 10px; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 12px; box-shadow: 0 4px 0 #13221a; font-family: var(--f-body); text-align: left; }
+.res-rival .rv-h { display: flex; align-items: center; gap: 7px; font: 800 13px var(--f-body); }
+.res-rival .rv-tag { padding: 2px 6px; border-radius: 5px; background: #F07A1E; color: #fff; font: 800 10px var(--f-body); letter-spacing: 0.08em; }
+.res-rival .rv-l { margin-top: 5px; font: 700 15px var(--f-body); line-height: 1.3; overflow-wrap: anywhere; }
+.res-rival .rv-s { margin-top: 5px; font: 700 11.5px var(--f-body); color: #4a5a50; }
 .lb tr.you td { background: #f5dd8a; font-weight: 900; }
 .lb tr.mc td { color: #7a7a70; }
 .lb tr.gap td { padding: 0 6px 4px; color: #7a7a70; letter-spacing: 0.3em; }
@@ -966,6 +985,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   <button id="btnSkip" hidden>Skip</button>
   <div id="cutLayer" hidden>
     <div class="cut-bar top"></div><div class="cut-bar bot"></div>
+    <div id="cutSay"><div class="cs-l" id="cutSayL"></div><div class="cs-w" id="cutSayW"></div></div>
     <div id="cutCap"><div class="cc-t" id="cutT"></div><div class="cc-s" id="cutS"></div><div class="cc-n" id="cutN"></div></div>
     <button id="cutSkip" class="cut-skip" aria-label="Skip the scene">Skip<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l8.5-6.5z M12.5 5.5v13l8.5-6.5z"/></svg></button>
   </div>
@@ -1037,7 +1057,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 26</div>
+    <div id="verLabel">Round 27</div>
   </div>
 
   <!-- TOUR -->
@@ -1184,6 +1204,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="starrow" id="resStars"></div>
       <div class="cardwrap"><table class="sc" id="resTable"></table></div>
       <div class="lbwrap" id="resBoard" hidden></div>
+      <div class="res-rival" id="resRival" hidden></div>
       <div class="earn" id="resEarn"></div>
       <div class="ctarow">
         <button class="cta gold" id="resLetter" hidden>Read your letter</button>
