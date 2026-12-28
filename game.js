@@ -519,7 +519,7 @@
   // green height tint (drawing only): brightness x (1 + A*tanh((y - pinY)/H)), faded to 0 across the fringe by a vertex weight
   const greenTint = { uPinY: { value: 0 }, uTintA: { value: 0 }, uTintH: { value: 1 }, uRelief: { value: 1 } };
   // round 10: the course picture is about 15 cm a pixel, which blurs at your feet; round the ball it is painted again at NEAR.half * 200 / NEAR.px cm
-  const SHADOWS = { on: true };   // round 26: the structures' painted shadows (Graphics setting)
+  const SHADOWS = { on: true };   // round 26: the structures' painted shadows (a switch for tests)
   const NEAR = { x: 1e9, z: 0, half: 20, px: 1024, cv: document.createElement('canvas'), rect: { value: new THREE.Vector4(1e9, 0, 1, 0) }, map: { value: null } };
   NEAR.cv.width = NEAR.cv.height = NEAR.px;
   function paintNear(x, z) {
@@ -1192,17 +1192,18 @@
       blob(p.x, p.z, (p.t || 0.25) * 3 + 0.7, 0x0c1e08, 0.22);
     }
     // round 26: the course's structures and carts (sceneryCourse), thrown away from this hole's sun
-    if (hole.real && SCN.ready && SCN.shTris && SCN.shTris.length && SHADOWS.on) {
+    if (hole.real && SCN.ready && SCN.key === hole.courseKey && SCN.shTris && SCN.shTris.length && SHADOWS.on) {
       if (!SCN.shHole || SCN.shHole.hole !== hole || SCN.shHole.src !== SCN.shTris) {   // this hole's part, in the hole's frame, once
         const T = SCN.shTris, B0 = hole.bounds, mg0 = 120, qq = { x: 0, z: 0 }, o = [];
         for (let i = 0; i < T.length; i += 9) {
           map2hole(hole, T[i], T[i + 1], qq); if (qq.x < B0.minX - mg0 || qq.x > B0.maxX + mg0 || qq.z < B0.minZ - mg0 || qq.z > B0.maxZ + mg0) continue;
           o.push(qq.x, qq.z, T[i + 2]); for (const k of [3, 6]) { map2hole(hole, T[i + k], T[i + k + 1], qq); o.push(qq.x, qq.z, T[i + k + 2]); }
         }
-        SCN.shHole = { hole, src: SCN.shTris, T: new Float32Array(o) };
+        let hm = 0; for (let i = 2; i < o.length; i += 3) hm = Math.max(hm, o[i]);
+        SCN.shHole = { hole, src: SCN.shTris, T: new Float32Array(o), hMax: hm };
       }
-      const mg = 50;
-      paintShadowTris(g, SCN.shHole.T, (x, z, q) => { q[0] = x; q[1] = z; }, -sun.x / sy, -sun.z / sy, (x, z) => x > b.minX - mg && x < b.maxX + mg && z > b.minZ - mg && z < b.maxZ + mg, 'rgba(22,48,20,0.34)');
+      const sk = Math.hypot(sun.x, sun.z) / sy;   // a shadow's reach per metre of height
+      paintShadowTris(g, SCN.shHole.T, (x, z, q) => { q[0] = x; q[1] = z; }, -sun.x / sy, -sun.z / sy, (x, z, h) => { const mg = 30 + h * sk; return x > b.minX - mg && x < b.maxX + mg && z > b.minZ - mg && z < b.maxZ + mg; }, 'rgba(22,48,20,0.34)');
     }
 
     // very light large-scale mottling only (the pixel grain pass is gone: cleaner, less photographic)
@@ -2152,13 +2153,12 @@
   // way the trees' and the patrons' are: every triangle of a structure that stands above its base, kept as map points (e, n) with
   // their height over the structure's lowest point; each ground picture throws them away from its own sun and fills them as one
   // shape (all wound the same way, so overlaps don't darken)
-  function shadowTris(P, ranges) {
-    const out = [];
+  function shadowTris(P, ranges, ground) {
+    const out = [], hg = (i) => Math.max(0, P[i + 1] - ground(P[i], -P[i + 2]));   // each corner's height over the ground under it (a row of houses on a hill)
     for (let r = 0; r < ranges.length; r += 2) {
-      const a = ranges[r], b = ranges[r + 1]; let y0 = 1e9;
-      for (let i = a; i < b; i += 3) y0 = Math.min(y0, P[i + 1]);
+      const a = ranges[r], b = ranges[r + 1];
       for (let i = a; i < b; i += 9) {
-        const h0 = P[i + 1] - y0, h1 = P[i + 4] - y0, h2 = P[i + 7] - y0;
+        const h0 = hg(i), h1 = hg(i + 3), h2 = hg(i + 6);
         if (Math.max(h0, h1, h2) < 0.35) continue;   // flat on the ground: no shadow worth drawing
         out.push(P[i], -P[i + 2], h0, P[i + 3], -P[i + 5], h1, P[i + 6], -P[i + 8], h2);
       }
@@ -2166,14 +2166,14 @@
     return new Float32Array(out);
   }
   // fill the structures' shadows on a 2D context already set to draw in (x, y) = to(e, n) units: dx, dy = the shadow's step per metre
-  // of height in those units; keep(x, y) culls a triangle by its first corner
+  // of height in those units; keep(x, y, h) culls a triangle by its first corner as given (before it is moved) and its tallest corner
   function paintShadowTris(g, T, to, dx, dy, keep, col) {
     if (!T || !T.length) return 0;
     const q = [0, 0], A = [0, 0, 0, 0, 0, 0]; let n = 0;
     g.beginPath();
     for (let i = 0; i < T.length; i += 9) {
+      if (keep && !keep(T[i], T[i + 1], Math.max(T[i + 2], T[i + 5], T[i + 8]))) continue;
       for (let k = 0; k < 3; k++) { to(T[i + k * 3], T[i + k * 3 + 1], q); const h = T[i + k * 3 + 2]; A[k * 2] = q[0] + dx * h; A[k * 2 + 1] = q[1] + dy * h; }
-      if (keep && !keep(A[0], A[1])) continue;
       const cr = (A[2] - A[0]) * (A[5] - A[1]) - (A[3] - A[1]) * (A[4] - A[0]); if (Math.abs(cr) < 1e-6) continue;
       g.moveTo(A[0], A[1]); if (cr > 0) { g.lineTo(A[2], A[3]); g.lineTo(A[4], A[5]); } else { g.lineTo(A[4], A[5]); g.lineTo(A[2], A[3]); } g.closePath(); n++;
     }
@@ -2224,7 +2224,7 @@
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
     }
     for (const c of S.carts || []) { const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
-    SCN.shTris = shadowTris(B.p, shR); SCN.shHole = null;   // round 26: buildings, bridges, walls, stands and carts cast shadows
+    SCN.shTris = shadowTris(B.p, shR, ground); SCN.shHole = null;   // round 26: buildings, bridges, walls, stands and carts cast shadows
     for (const m of [...B.tiles(matStruct, 320), ...WINB.t.tiles(matWinT, 320), ...WINB.p.tiles(matWinP, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles (round 24: windows in their own)
     const nWinTris = (WINB.t.p.length + WINB.p.p.length) / 9; WINB.t = WINB.p = null;
     SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9 + nWinTris;
@@ -2381,7 +2381,8 @@
     g.fillStyle = 'rgba(22,52,20,0.26)';
     const FT = (SCN.fill && SCN.fill.trees) || [];
     for (const L of [R.trees2, FT]) for (const t of L) { const r = Math.min(t[3], 8), o = t[2] * 0.45; g.beginPath(); g.ellipse(t[0] + sx * o, -t[1] + sz * o, r, r * 0.85, 0, 0, 6.2832); g.fill(); }
-    paintShadowTris(g, SCN.shTris, (e, n, q) => { q[0] = e; q[1] = -n; }, sx * 1.3, sz * 1.3, null, 'rgba(22,40,20,0.3)');   // round 26: the structures' (the sun at about 37 degrees)
+    { const ev = (S.light && S.light.elev) || [27, 45], k = 1 / Math.tan((ev[0] + ev[1]) / 2 * D2R);   // round 26: the structures', the sun at its middle height
+      paintShadowTris(g, SCN.shTris, (e, n, q) => { q[0] = e; q[1] = -n; }, sx * k, sz * k, null, 'rgba(22,40,20,0.3)'); }
     // round 20: under the filled-in woods the ground is the woods' own (shaded, a little of the crowns' colour), so from afar, where
     // only the nearest of them stand as trees, the woods still read as woods
     g.globalAlpha = 0.55;
@@ -7166,7 +7167,7 @@
       const want = !!top && !G.paused && !CUT.on && !!G.hole && G.mode !== 'menu' && G.mode !== 'card' && G.mode !== 'cut';
       if (want) {
         const B = top.box, w = 74, h = 30;   // round 26: under the box's outer end (away from the speaker)
-        let x = G.crowdCam ? VW - w - 16 : clamp(top.kind === 'L' ? B.x : B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
+        let x = G.crowdCam ? VW - w - 16 : clamp(top.kind === 'L' ? Math.min(B.x, B.x + B.w - w) : top.kind === 'R' ? Math.max(B.x, B.x + B.w - w) : B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
         if (!G.crowdCam && y + h > VH - safeBottom() - 8) y = Math.max(8, B.y - h - 8);
         x = Math.round(x); y = Math.round(y);
         if (x !== pill.x || y !== pill.y) { pill.x = x; pill.y = y; el.style.left = x + 'px'; el.style.top = y + 'px'; }
