@@ -289,3 +289,83 @@ if key in ('legends-north', 'legends-south'):
     d['woodsMask'] = woods_mask_box(SIZE)
     sys.stderr.write('%s: %d canopy trees, %d bed shrubs\n' % (key, len(cn), len(az)))
     save()
+
+def split_footprint(s, parts, heights, facing_pt, wall=None):
+    """one long footprint (an OSM outline) as `parts` blocks cut across its long axis, each its own oriented rectangle with a hip
+    roof and its own height, the polygon started on the side facing facing_pt so the game's windows (60 a building, from the first
+    edge) land on the face the player sees"""
+    P = s['p']; xs, ys = P[0::2], P[1::2]; n = len(xs); ce, cn = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - ce) ** 2 for x in xs); syy = sum((y - cn) ** 2 for y in ys); sxy = sum((x - ce) * (y - cn) for x, y in zip(xs, ys))
+    th = 0.5 * math.atan2(2 * sxy, sxx - syy); ax = (math.cos(th), math.sin(th)); pp = (-ax[1], ax[0])
+    A = [(x - ce) * ax[0] + (y - cn) * ax[1] for x, y in zip(xs, ys)]; Q = [(x - ce) * pp[0] + (y - cn) * pp[1] for x, y in zip(xs, ys)]
+    a0, a1 = min(A), max(A); fq = (facing_pt[0] - ce) * pp[0] + (facing_pt[1] - cn) * pp[1]
+    out = []
+    for k in range(parts):
+        s0, s1 = a0 + (a1 - a0) * k / parts, a0 + (a1 - a0) * (k + 1) / parts
+        qs = [q for a, q in zip(A, Q) if s0 - 6 <= a <= s1 + 6] or Q
+        q0, q1 = min(qs), max(qs)
+        if q1 - q0 > 45: q0, q1 = (q1 - 40, q1) if fq > 0 else (q0, q0 + 40)
+        pt = lambda a, q: [round(ce + a * ax[0] + q * pp[0], 1), round(cn + a * ax[1] + q * pp[1], 1)]
+        # corners, anticlockwise in the map frame, first edge along the facing side
+        if fq > 0: R = [pt(s0, q1), pt(s0, q0), pt(s1, q0), pt(s1, q1)]; R = [R[3], R[0], R[1], R[2]]
+        else: R = [pt(s0, q0), pt(s1, q0), pt(s1, q1), pt(s0, q1)]
+        ar = sum(R[i][0] * R[(i + 1) % 4][1] - R[(i + 1) % 4][0] * R[i][1] for i in range(4))
+        if ar < 0: R = [R[1], R[0], R[3], R[2]]
+        b = dict(s); b['p'] = [v for c in R for v in c]; b['h'] = heights[k]; b['roof'] = 'hip'; b['roofH'] = 3; b['windows'] = True
+        # every block keeps the outline's name: the game draws windows only on named buildings or ones 10 m+, and its light mode
+        # drops unnamed ones under 9 m; an unnamed outline gets a plain label for the same reason
+        b['name'] = s.get('name') or 'Links building'
+        if wall: b['colours'] = dict(s.get('colours') or {}, **wall)
+        out.append(b)
+    return out
+
+if key == 'old-course':
+    C = course(); SIZE = C['size']
+    strip_r20()
+    # 1. The Old Course Hotel: one 230 m long, 22 m tall flat-walled outline with a flat roof (more than 24 corners, so no hip) and,
+    #    the game drawing at most 60 windows a building, almost no windows: from 2 and 17 it read as a long blank beige wall
+    #    (round 20 play notes). Overture gives it 12 m; the real hotel is five storeys under a slate roof, stepping down at the ends.
+    #    Now six blocks along its length, 9-16 m, hip roofs, windows on the course side (toward the Road Hole)
+    H = [s for s in d['structures'] if s.get('name') == 'The Old Course Hotel']
+    if H:
+        h = H[0]; i = d['structures'].index(h)
+        blocks = split_footprint(h, 6, [10, 14, 16, 16, 14, 9], (1146, 442), wall={'wall': '#e9e1cd', 'roof': '#555b5a', 'window': '#3a4149'})
+        d['structures'][i:i + 1] = blocks
+    # 1b. every other long low outline (60 m+: the Links Practice Centre behind 2's green, the greenkeeping sheds, the long
+    #     clubhouse blocks) the same way: blocks of ~35 m with their windows on the side facing the nearest Old Course hole, so a
+    #     row of them reads as buildings, not one blank wall (it showed behind 2's green as a flat beige band, windows only at one end)
+    lines = [h['line'] for h in json.loads(subprocess.run(['node', '-e', "console.log(JSON.stringify(require(require('path').resolve(process.argv[1])).holes.map((h)=>({line:h.line}))))", COURSE], capture_output=True, text=True, check=True).stdout)]
+    def nearest_line_pt(e, n):
+        best = None
+        for L in lines:
+            for i in range(0, len(L), 2):
+                dd = (L[i] - e) ** 2 + (L[i + 1] - n) ** 2
+                if best is None or dd < best[0]: best = (dd, (L[i], L[i + 1]))
+        return best[1]
+    keep_whole = ('Hamilton Grand', 'The Royal and Ancient clubhouse')
+    out = []; nsplit = 0
+    for st in d['structures']:
+        if st.get('kind') == 'footprint' and st.get('name') not in keep_whole and not (st.get('colours') or {}).get('wall') == '#e9e1cd':
+            xs, ys = st['p'][0::2], st['p'][1::2]; L = max(max(xs) - min(xs), max(ys) - min(ys))
+            if L >= 60 and (st.get('h') or 6) >= 5:
+                k = int(math.ceil(L / 35)); h0 = st.get('h') or 6
+                hs = [round(h0 + (0.8 if i % 2 else -0.4), 1) for i in range(k)]
+                out += split_footprint(st, k, hs, nearest_line_pt(sum(xs) / len(xs), sum(ys) / len(ys))); nsplit += 1; continue
+        out.append(st)
+    d['structures'] = out
+    sys.stderr.write('old-course: %d more long outlines split\n' % nsplit)
+    # 2. The neighbouring links (New, Jubilee, Eden, Strathtyrum, the Balgove) were plain tan land round the Old Course (look.js:
+    #    "flat untextured tan ground" over half of every overhead; truth: tan where the real place is green). Their fairways,
+    #    greens, tees and bunkers from OpenStreetMap, painted in the Old Course's own colours, away from the Old Course's own shapes
+    T = d['theme']
+    G = {'fairway': ('fairway', T['fairway'], T['first']), 'green': ('green', T['green'], T['fringe']), 'tee': ('tee', T['tee'], T['first']),
+         'bunker': ('sand', T['sand'], T['sandRim'])}
+    allp = osm_paint([(-200, SIZE + 200, -200, SIZE + 200)], G)
+    own = C['feat'] + C['bunk']
+    def near_own(q):
+        xs, ys = q[0::2], q[1::2]; e, n = sum(xs) / len(xs), sum(ys) / len(ys)
+        return any(inside(P, e, n) or seg_d(P, e, n) < 25 for P in own)
+    keep = [p for p in allp if not near_own(p['p'])]
+    d['paint'] += keep
+    sys.stderr.write('old-course: hotel in %d blocks, %d neighbouring links shapes painted (of %d OSM)\n' % (len(blocks) if H else 0, len(keep), len(allp)))
+    save()

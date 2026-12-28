@@ -150,7 +150,7 @@
     skyTop: 0x6a9cc6, fog: 0xdde5e8, sunI: 0.68, fairway: 0xa9c868, fairway2: 0x9fbf5f, rough: 0xb4ae6c, rough2: 0xa9a463, deep: 0x8f8c52,
     sand: 0xe9d6a2, sandRim: 0xbfa477, straw: 0x7d7a40, bed: 0x45615c, water: 0x5f8e9c, waterDeep: 0x3d6774,
     pine: [0x4c6a3a, 0x56743f], leaves: [0x6a8040, 0x75894a], hill: 0x9fa475, hill2: 0xb1b49c, ridgeTop: 0xb7b882, far: 0x5f8496, land: 0x8f9a60,
-    style: 'coast', coast: { lines: [{ e: 1790, n: 650, brg: 123 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay; the Eden estuary
+    style: 'coast', coast: { lines: [{ e: 2597, n: 0, brg: 52 }, { e: 200, n: 2000, brg: 287 }], y: 1 },   // St Andrews Bay (round 20: was e 1790 n 650 brg 123, which put the town under the sea; one line can't follow the bay round the town, so it runs along the shore just clear of every building: OSM sea cells right 3146 -> 5150, sea drawn on land 1412 -> 498); the Eden estuary
     backTrees: { n: 700, pine: 0, h: [1.4, 2.6], clump: 0.05 },   // round 13.1: gorse, not trees
     flag: { bg: 0xffffff, ink: 0x1f3a2a, byHole: (n) => (n >= 10 && n <= 17 ? { bg: 0xc0322b, ink: 0xffffff } : null) },
   });
