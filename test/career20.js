@@ -69,6 +69,13 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   ok('a tour round starts on The Little Course as kind career', G.def && G.def.kind === 'career' && G.def.stop === 0 && G.round.holes.length === 9, G.def);
   T.startHole(0); G.strokes = 2; G.shot = null; T.finishHole(2, false);
   ok('a birdie paid $10 on the spot', T.save().coins === 110 && G.bonus.length === 1, [T.save().coins, G.bonus]);
+  // review fixes: quit part-way and tee off again: the round picks up where it was, and a hole that paid before you quit pays nothing again
+  { const S = T.save(); S.round.paidHole = 1; const keep = S.round.scores.slice();
+    T.startStop(0); await wait(200);
+    ok('a quit tour round resumes from the Tour, not from hole 1', T.G.scores.length === keep.length && T.G.scores.length === 1, T.G.scores);
+    const c0 = S.coins; T.startHole(1); T.G.strokes = 2; T.G.shot = null; T.finishHole(2, false);
+    ok('the hole that had paid before the quit pays no second bonus', S.coins === c0, [c0, S.coins]);
+    T.G.scores.length = 1; S.round.scores = T.G.scores.slice(); S.round.paidHole = undefined; T.G.noPayHole = -1; }
   for (let k = 1; k < 9; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(k < 7 ? 2 : 3, false); }   // -7: clear of any local field
   T.showCard();
   ok('the scorecard shows the leaderboard', !d.getElementById('cardBoard').hidden && /PLAYER/.test(d.getElementById('cardBoard').innerHTML));

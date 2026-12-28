@@ -108,7 +108,7 @@ const cerr = []; const ce = console.error; console.error = (...a) => { cerr.push
   /* ---------- 6. scenes that can't block the game ---------- */
   { let calls = 0; T.cutscene('walkoff', { stop: 0 }, () => calls++); ok('no pro (Sned\'s): the walk-off calls done at once', calls === 1 && !T.CUT.on); }
   { let calls = 0; T.cutscene('nonsense', { stop: 3 }, () => calls++); T.cutscene('intro', null, () => calls++); ok('an unknown kind or no info: done at once', calls === 2 && !T.CUT.on); }
-  { S.career.open = 4; S.career.ev = null; T.startStop(4); await wait(40); const was = T.CUT.on; T.startHole(0); ok('a new hole during a scene ends it; the stale done does nothing', was && !T.CUT.on && T.CUT.last.why === 'abort' && G.mode === 'intro' && G.introTok == null); }
+  { S.career.open = 4; S.career.ev = null; T.startStop(4); await wait(40); const was = T.CUT.on; T.startHole(0); ok('a new hole during a scene ends it; the stale done does nothing', was && !T.CUT.on && T.CUT.last.why === 'abort' && G.mode === 'intro' && G.introTok == null, { was, on: T.CUT.on, last: T.CUT.last && T.CUT.last.why, mode: G.mode, tok: G.introTok }); }
   { let a = 0, b = 0; T.cutscene('walkoff', { stop: 7, seed: 'q' }, () => a++); T.cutscene('walkoff', { stop: 8, seed: 'q' }, () => b++); ok('a scene started over another ends the first (its done once)', a === 1 && b === 0 && T.CUT.on); run(12); ok('...and the second runs to its end', b === 1 && a === 1); }
 
   /* ---------- 7. through the career code: the walk-off before the results, the jacket before the jacket screen ---------- */

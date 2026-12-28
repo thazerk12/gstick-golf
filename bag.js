@@ -573,8 +573,8 @@
   function sellValue(eq, c, rounds) {
     const h = HEAD[c.item];
     if (!h) return 0;
-    if (h.maker === 'uskids') return 50;
-    if (h.maker === 'house') return 100;
+    if (h.maker === 'uskids') return 15;   // career round: dollars
+    if (h.maker === 'house') return 35;
     const age = Math.max(0, (rounds || 0) - (c.at || 0)), share = age <= 10 ? 0.5 : age >= 40 ? 0.35 : 0.5 - 0.15 * (age - 10) / 30;
     return round5((c.paid || 0) * share);
   }

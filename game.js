@@ -44,7 +44,8 @@
   // career round: money is dollars. Coins become dollars once at the old rate (3 coins = $1); the career (tour, money, trophies)
   // lives in save.career (career.js). The old tour's results (save.events) stay in the save
   const CAR = window.Career;
-  if (!save.usd) { save.coins = Math.round((save.coins || 0) / 3); if (migrateNote && migrateNote.refund) migrateNote.refund = Math.round(migrateNote.refund / 3); save.usd = true; persist(); }
+  if (!save.usd) { save.coins = Math.round((save.coins || 0) / 3); if (save.eq && save.eq.inv) for (const c of save.eq.inv) if (c.paid) c.paid = Math.round(c.paid / 3);   // review fix: what you paid sells back in dollars too
+    if (migrateNote && migrateNote.refund) migrateNote.refund = Math.round(migrateNote.refund / 3); save.usd = true; persist(); }
   save.career = CAR.fix(save.career);
   const fmtN = (v) => Math.round(v).toLocaleString('en-US'), money = (v) => (v < 0 ? '-$' : '$') + fmtN(Math.abs(v));
   // round 14: the bag the engine plays. A round keeps the clubs it started with (save.round.eq), so Continue resumes it as it was;
@@ -4648,6 +4649,7 @@
     G.round = subsetRound(E.makeRound(def.seed, def.tier, def.course), def);   // career round: a nine, or a playoff's one hole
     G.scores = scores ? scores.slice() : [];
     G.bonus = scores && save.round && save.round.bonus ? save.round.bonus.slice() : [];
+    G.noPayHole = scores && save.round && save.round.paidHole === scores.length ? scores.length : -1;
     G.marks = null;
     if (def.kind === 'career' && !def.playoff) {   // career round: the field plays these holes' pars; the long drive and closest-to-the-pin holes
       const ev = save.career.ev, pars = G.round.holes.map((h) => h.par);
@@ -6858,10 +6860,10 @@
     const pill = { el: null, x: -1, y: -1, on: false };
     function pillSync() {
       const el = pill.el || (pill.el = $('lineSkip')); if (!el) return;
-      const live = cur.filter((c) => !c.out && c.box);
-      const want = live.length > 0 && !G.paused && G.mode !== 'menu' && G.mode !== 'card' && G.mode !== 'cut';
+      let top = null; for (let k = 0; k < cur.length; k++) if (!cur[k].out && cur[k].box) top = cur[k];
+      const want = !!top && !G.paused && !CUT.on && !!G.hole && G.mode !== 'menu' && G.mode !== 'card' && G.mode !== 'cut';
       if (want) {
-        const B = live[live.length - 1].box, w = 74, h = 30;
+        const B = top.box, w = 74, h = 30;
         let x = G.crowdCam ? VW - w - 16 : clamp(B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
         if (!G.crowdCam && y + h > VH - safeBottom() - 8) y = Math.max(8, B.y - h - 8);
         x = Math.round(x); y = Math.round(y);
@@ -6870,7 +6872,6 @@
       if (want !== pill.on) { pill.on = want; el.classList.toggle('on', want); }
     }
     function draw() {
-      pillSync();
       if (!cur.length) return;
       const PL = PALETTE;
       for (let k = cur.length - 1; k >= 0; k--) {
@@ -6902,7 +6903,7 @@
         fx.restore();
       }
     }
-    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur })), queue: queue.length }), strokeKey, pick, layers, why };
+    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, pillSync, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur })), queue: queue.length }), strokeKey, pick, layers, why };
   })();
 
   { const ls = $('lineSkip'); if (ls) { ls.addEventListener('pointerdown', (e) => e.stopPropagation()); ls.addEventListener('click', (e) => { e.stopPropagation(); Snd.play('tick'); Bub.skip(); }); } }   // career round: the patron-line Skip pill
@@ -7290,11 +7291,11 @@
     $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on');
     const L = $('cutLayer'); L.hidden = false; L.classList.add('on');
     cutStep(0);
-    cutWatch();
+    CUT.awake = 0; CUT.seenF = CUT.frames || 0; cutWatch();
   };
   // a scene that stops getting frames (an error each frame, a stalled loop) still ends, a few seconds after it should have
   function cutWatch() {
-    setTimeout(() => { if (!CUT.on) return; if (performance.now() - CUT.wall > (CUT.sc.dur + 6) * 1000 && CUT.t < CUT.sc.dur) cutEnd('watchdog'); else cutWatch(); }, 1500);
+    setTimeout(() => { if (!CUT.on) return; if (!document.hidden && CUT.frames > (CUT.seenF || 0)) CUT.awake = (CUT.awake || 0) + 1500; CUT.seenF = CUT.frames; if (CUT.awake > (CUT.sc.dur + 6) * 1000 && CUT.t < CUT.sc.dur) cutEnd('watchdog'); else cutWatch(); }, 1500);   // review fix: only time on screen with frames arriving counts
   }
   function cutEnd(why) {
     if (!CUT.on) return;
@@ -7893,6 +7894,7 @@
   }
   function drawFX(dt) {
     fx.clearRect(0, 0, VW, VH);
+    Bub.pillSync();   // review fix: the patron-line Skip pill hides while paused or in a cutscene
     if (G.paused || !G.hole || CUT.on) return;   // career round: nothing over a cutscene
     if (G.crowdCam) { Bub.draw(); return; }   // round 17.2: the crowd cam shows only the patron's bubble
     drawPinMarker();
@@ -8201,8 +8203,9 @@
   // money paid on the spot in a tour round (Quick Play pays nothing)
   function payBonus(label, v) {
     if (!(G.def && G.def.kind === 'career') || !v) return 0;
+    if (G.noPayHole === G.holeIdx) return 0;   // review fix: this hole paid before you quit; a replay of it pays nothing again
     save.coins += v; G.bonus.push([label, v]);
-    if (save.round) save.round.bonus = G.bonus.slice();
+    if (save.round) { save.round.bonus = G.bonus.slice(); save.round.paidHole = G.holeIdx; persist(); }
     return v;
   }
   // the long drive and closest to the pin are judged on the tee shot of their marked holes; a PURE strike pays $2
@@ -8309,12 +8312,16 @@
       startStop(i);
     };
     p.appendChild(go);
-    if (st === 'live') { const w = elx('button', 'tr-btn ghost', 'Withdraw'); w.onclick = () => { if (!confirm('Withdraw from ' + St.event + '? Your rounds there won’t count.')) return; c.ev = null; persist(); Snd.play('tick'); renderStop(i); }; p.appendChild(w); }
+    if (st === 'live') { const w = elx('button', 'tr-btn ghost', 'Withdraw'); w.onclick = () => { if (!confirm('Withdraw from ' + St.event + '? Your rounds there won’t count.')) return; c.ev = null; dropCareerRound(); persist(); Snd.play('tick'); renderStop(i); }; p.appendChild(w); }
     box.appendChild(p);
   }
+  // review fix: a career round you quit part-way is picked up where you left it, never started over
+  const careerSaved = (i) => { const r = save.round, ev = save.career.ev; return !!(r && r.def && r.def.kind === 'career' && ev && r.def.stop === i && ev.stop === i && r.def.seed === careerDef(i, ev.r, ev.phase === 'playoff' ? { playoff: true } : null).seed && !!r.def.playoff === (ev.phase === 'playoff') && (r.def.playoff || r.def.r === ev.r)); };
+  function dropCareerRound() { if (save.round && save.round.def && save.round.def.kind === 'career') save.round = null; }
   function startStop(i) {
     const c = save.career; let ev = c.ev; G.introStop = null;
-    if (ev && ev.stop !== i) { if (!confirm('Withdraw from ' + CS[ev.stop].event + '? Your rounds there won’t count.')) return; ev = c.ev = null; }
+    if (ev && ev.stop !== i) { if (!confirm('Withdraw from ' + CS[ev.stop].event + '? Your rounds there won’t count.')) return; ev = c.ev = null; dropCareerRound(); persist(); }
+    if (careerSaved(i)) { Snd.init(); Snd.play('tick'); startRound(save.round.def, save.round.scores); return; }
     if (!ev) { ev = c.ev = CAR.startEvent(i, Date.now().toString(36), c.mode); persist(); }
     if (ev.phase === 'playoff') { beginRound(careerDef(i, ev.r, { playoff: true, only: [ev.po.holes[ev.po.k % ev.po.holes.length]] })); return; }
     const def = careerDef(i, ev.r);
@@ -8337,7 +8344,7 @@
       card.appendChild(elx('div', '', '<div class="nm">' + esc(C.name) + '</div><div class="sb">' + (C.par === 27 ? '9 holes · par 27' : '18 holes · par ' + (C.par || 72)) + '</div>'));
       const row = elx('div', 'qp-row');
       const opts = C.par === 27 ? [['9 holes', null]] : [['18 holes', null], ['Front 9', 'front'], ['Back 9', 'back']];
-      opts.forEach(([nm, nine], k) => { const b = elx('button', 'qp-go' + (k === 0 ? ' main' : ''), nm); b.onclick = () => beginRound(quickDef(ci, nine)); row.appendChild(b); });
+      opts.forEach(([nm, nine], k) => { const b = elx('button', 'qp-go' + (k === 0 ? ' main' : ''), nm); b.onclick = () => { if (save.round && save.round.def && save.round.def.kind === 'career' && !confirm('You have a tour round in progress. Start this one instead? The tour round stays saved until you start another round.')) return; beginRound(quickDef(ci, nine)); }; row.appendChild(b); });
       card.appendChild(row); road.appendChild(card);
     }
     const lockedN = CS.filter((St, i) => i > save.career.open).map((St) => St.course).filter((k, j, a) => a.indexOf(k) === j && CAR.quickCourses(save.career).indexOf(k) < 0).length;
@@ -8546,7 +8553,7 @@
     G.bonus = [];
     let verdict = '', ok = true, next = null, final = false, rows = null, live = false, title = St.event, after = null, walk = null, cheer = false;
     $('resLetter').hidden = true;
-    if (!ev || ev.stop !== def.stop) { verdict = 'Round complete.'; }
+    if (!ev || ev.stop !== def.stop || (def.playoff ? ev.phase !== 'playoff' || !ev.po : ev.phase === 'playoff' || ev.r !== def.r)) { verdict = 'Round complete.'; }
     else if (def.playoff) {
       const r = CAR.playoffHole(ev, G.scores[0]), others = Object.keys(r.scores).map((n) => n + ' ' + r.scores[n]).join(', ');
       title = St.event + ' · playoff';
@@ -8893,7 +8900,7 @@
     { // career round: what your bag is missing, with a chip to the clubs that fill it
       const miss = bagMissing();
       if (miss.length) {
-        const nb = elx('div', 'rk-missing'), names = miss.map((sl) => (B.SLOT_NAME[sl] || sl).replace(/^(\d) /, '$1 ').toLowerCase());
+        const nb = elx('div', 'rk-missing'), names = miss.map((sl) => (B.SLOT_NAME[sl] || sl).toLowerCase());
         const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
         nb.appendChild(elx('p', '', '<b>Your bag has no ' + esc(list) + '.</b> ' + (miss.length > 1 ? 'These fill the gaps:' : 'This fills the gap:')));
         const row = elx('div', 'rk-missrow');
@@ -8927,7 +8934,8 @@
     { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); }
     const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk)));
     el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 3), null, true)));
-    el.appendChild(elx('div', 'rk-price', coinHTML + (h.slots.length > 1 && h.kind !== 'wood' ? one + ' a club' : one)));
+    { const d = eq.disc ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
+      el.appendChild(elx('div', 'rk-price', coinHTML + fmtN(each) + (h.slots.length > 1 && h.kind !== 'wood' ? ' a club' : '') + (d > 0 ? ' <s>' + fmtN(one) + '</s>' : ''))); }
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = h.id; SH.tab = 'stats'; SH.alt = false; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
@@ -9382,6 +9390,7 @@
     const total = G.scores.reduce((a, b) => a + b, 0), rel = total - R.par;
     save.stats.rounds++;
     save.round = null;
+    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resAgain').hidden = false; G.resNext = null;   // review fix: no leftover career widgets
     if (def.kind === 'career') { careerRoundDone(); return; }   // career round
     const earn = [];
     let verdict = '', ok = true, stars = -1, newStarsN = 0;
@@ -9392,19 +9401,19 @@
       stars = made ? 1 + (total <= cut - 2 ? 1 : 0) + (total <= cut - 4 ? 1 : 0) : 0;
       const prev = save.events[def.idx] || { best: 999, stars: 0, passed: false };
       const newStars = Math.max(0, stars - prev.stars); newStarsN = newStars;
-      if (newStars) { save.coins += newStars * 60; earn.push(['New stars ×' + newStars, newStars * 60]); }
+      // career round: the old six-hole tour pays nothing now (money comes from the career)
       // round 14: prize money by finish band against the cut (half on a replay that doesn't beat your best finish)
       const band = B.finishBand(total, cut, R.holes.length), prevBand = prev.best < 999 ? B.finishBand(prev.best, cut, R.holes.length) : null;
       const pz = B.prize(def.idx, band, prevBand);
-      if (pz) { save.coins += pz; earn.push(['Prize · ' + B.FIN[band] + (prevBand != null && band <= prevBand ? ' (replay, half)' : ''), pz]); }
+      if (false && pz) { save.coins += pz; earn.push(['Prize · ' + B.FIN[band] + (prevBand != null && band <= prevBand ? ' (replay, half)' : ''), pz]); }
       save.events[def.idx] = { best: Math.min(prev.best, total), stars: Math.max(prev.stars, stars), passed: prev.passed || made };
       ok = made;
       verdict = made ? (nextEvent(def.idx) ? 'Made the cut. Event ' + evNo(nextEvent(def.idx)) + ' unlocked.' : realEv(def.idx) ? 'Made the cut.' : 'Made the cut. Tour complete.') : 'Missed the cut by ' + (total - cut) + '.';
-      $('resNext').hidden = !(made && nextEvent(def.idx));
+      $('resNext').hidden = true; $('resAgain').hidden = true;   // career round: the old tour ends here
       $('resEvent').textContent = roundTitle(def) + ' · cut ' + relStr(ev.cutRel);
     } else if (def.kind === 'daily') {
       const prev = save.daily[def.date];
-      if (!prev) { save.coins += 100; earn.push(['First daily round today', 100]); }
+
       save.daily[def.date] = { rel: prev ? Math.min(prev.rel, rel) : rel };
       verdict = prev && prev.rel < rel ? 'Today’s best is still ' + relStr(prev.rel) + '.' : 'Daily best: ' + relStr(save.daily[def.date].rel) + '.';
       $('resEvent').textContent = roundTitle(def);

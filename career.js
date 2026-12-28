@@ -50,7 +50,7 @@
   // Quick Play (Taylor, Dec 27): the courses opened on the tour so far, in tour order
   function quickCourses(c) { const out = []; for (let i = 0; i <= Math.min(c.open, STOPS.length - 1); i++) if (out.indexOf(STOPS[i].course) < 0) out.push(STOPS[i].course); return out; }
   const isOpen = (c, i) => i <= c.open;
-  function trophyCount(c) { let n = 0; for (const k in c.wins) n += c.wins[k] ? 1 : 0; return n + (c.jacket ? 0 : 0); }
+  function trophyCount(c) { let n = 0; for (const k in c.wins) n += c.wins[k] ? 1 : 0; return n; }
 
   /* ---------- fields ----------
      Each player has a strength z (higher is better). Normal fields (the default) are scaled to the game, so the target sits about
@@ -269,7 +269,7 @@
   // after an event: a letter if it earned a better deal than you have (or one you turned down). bagMakers: { maker: clubs in bag }
   function offer(c, i, res, bagMakers, seed) {
     const t = tierEarned(i, res), cur = c.sponsor ? c.sponsor.tier : -1;
-    if (t <= cur || (c.declined && c.declined >= t)) return null;
+    if (t <= cur || (c.declined != null && c.declined >= t)) return null;   // (0, the home pro shop, counts too)
     let brand = 'home';
     if (!TIERS[t].home) {
       const r = rng('brand:' + seed), mk = BRANDS.slice().sort((a, b) => ((bagMakers[b] || 0) - (bagMakers[a] || 0)) || (r() - 0.5));
