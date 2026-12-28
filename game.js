@@ -685,7 +685,8 @@
     shrub: [0, 1].map((i) => tplCanopy(501 + i * 13, 4, 0.66)),
     trunk: tplTrunk(), cactus: tplCactus(), rock: [0, 1].map((i) => tplRock(701 + i * 5)),
   };
-  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropeStake: new THREE.CylinderGeometry(0.018, 0.022, 0.8, 5).translate(0, 0.4, 0), chair: (() => {   // round 17.1: a folding chair (seat toward +z)
+  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropePost: new THREE.CylinderGeometry(0.022, 0.03, 0.95, 6).translate(0, 0.475, 0),   // round 20: the gallery rope's posts (ROPE.post tall)
+     chair: (() => {   // round 17.1: a folding chair (seat toward +z)
     const L = [new THREE.BoxGeometry(0.46, 0.035, 0.4).translate(0, 0.43, 0.08), new THREE.BoxGeometry(0.46, 0.34, 0.03).rotateX(-0.16).translate(0, 0.66, -0.13)];
     for (const x of [-0.21, 0.21]) { L.push(new THREE.BoxGeometry(0.025, 0.62, 0.025).rotateX(0.55).translate(x, 0.27, 0.06)); L.push(new THREE.BoxGeometry(0.025, 0.62, 0.025).rotateX(-0.55).translate(x, 0.27, 0.06)); }
     const g = mergeGeos(L); return g; })() };   // round 17: the gallery ropes' stakes
@@ -1540,7 +1541,7 @@
   const hexN = (v, d) => (v == null ? d : typeof v === 'number' ? v : parseInt(String(v).replace('#', ''), 16));
   const sceneryLight = () => save.settings.scenery === 'light';
   // round 18: the native ground's colour, a little toward the rough so a whole course of pine straw or scrub doesn't shout
-  const nativeC = (S, th) => new THREE.Color(hexN(S.native.colour)).lerp(new THREE.Color(th.rough), 0.4).getHex();
+  const nativeC = (S, th) => new THREE.Color(hexN(S.native.colour)).lerp(new THREE.Color(th.rough), S.native.tone != null ? S.native.tone : 0.4).getHex();   // round 20: `tone` (scenery file), how far it leans to the rough
   // round 18: the course's theme: THEMES[key] with the scenery file's palette and flag on top
   const THEME18 = {};
   function themeFor(hole) {
@@ -1557,7 +1558,7 @@
       else if (base.flag && base.flag.byHole) o.byHole = base.flag.byHole;
       th.flag = o;
     }
-    if (S.woods) th.straw = new THREE.Color(hexN(S.woods)).lerp(new THREE.Color(th.rough), 0.5).multiplyScalar(0.96).getHex();
+    if (S.woods) th.straw = new THREE.Color(hexN(S.woods)).lerp(new THREE.Color(th.rough), S.woodsTone != null ? S.woodsTone : 0.5).multiplyScalar(0.96).getHex();   // round 20: woodsTone
     THEME18[hole.courseKey] = { src: S, th };
     return th;
   }
@@ -2191,9 +2192,14 @@
     const wc = document.createElement('canvas'); wc.width = wc.height = M; const wg = wc.getContext('2d'); wg.fillStyle = '#000'; wg.fillRect(0, 0, M, M);
     wg.setTransform(k, 0, 0, k, 0, size * k); wg.fillStyle = '#fff'; wg.fill(mapPath(D.woods, 0.1)); const wm = wg.getImageData(0, 0, M, M).data;
     const inWoods = (e, n) => { const i = Math.floor(e * k), j = Math.floor((size - n) * k); return i >= 0 && j >= 0 && i < M && j < M && wm[(j * M + i) * 4] > 128; };
+    // round 20: a course file's `woodsMask` (where the real canopy stands, from the canopy height model: tools/canopy_fill.py
+    // --mask) decides instead of the noise when it has one: { cell (m), n (cells a side, from the map's 0,0), b (base64, 1 bit a
+    // cell, row by row from the south-west) }
+    const WMk = S.woodsMask, WMb = WMk ? Uint8Array.from(atob(WMk.b), (ch) => ch.charCodeAt(0)) : null;
+    const wmAt = (e, n) => { const i = Math.floor(e / WMk.cell), j = Math.floor(n / WMk.cell); if (i < 0 || j < 0 || i >= WMk.n || j >= WMk.n) return false; const q = j * WMk.n + i; return (WMb[q >> 3] >> (q & 7) & 1) === 1; };
     const rnd = E.mulberry32((E.hashStr(SCN.key) ^ 0x7ee5) >>> 0), trees = [], sp = 13;
     for (let n = sp / 2; n < size; n += sp) for (let e = sp / 2; e < size; e += sp) {
-      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = wf(x, y) > thr || inWoods(x, y), r0 = rnd();
+      const x = e + (rnd() - 0.5) * sp * 0.9, y = n + (rnd() - 0.5) * sp * 0.9, inW = WMb ? wmAt(x, y) : wf(x, y) > thr || inWoods(x, y), r0 = rnd();
       if (r0 > (inW ? 0.85 : 0.05) || !free(x, y) || GR.seaAtFar(x, y) || (co && co.h != null && ground(x, y) < co.h + 1)) continue;
       let u = rnd(), K = kits[0]; for (const q of kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
       const h = lerp(HH[0], HH[1], rnd()) * (inW ? 1 : 0.85), kit = K.kit || 'oak-round', fol = K.foliage && K.foliage.length ? K.foliage : (/pine|cedar/.test(kit) ? th.pine : th.leaves);
@@ -3304,7 +3310,11 @@
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
-    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2, tiltSoft: 0.04 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
+    cam: { kToOmega: 1.5, orbitDeg: 60, orbitT: 1.1, flightTopPad: 14, tiltEase: 6, tiltRise: 1.2, tiltSoft: 0.04, backT: 0.45, backOrbitT: 0.55 },
+    // round 20 (Taylor, Dec 27: shorter waits): after the ball stops, settle s (putts settlePutt), then one eased move of cam.backT s to the
+    // next address (an orbit round the ball adds up to cam.backOrbitT for a half turn); a hole-out shows the score for holed s before the
+    // card. The shot's result toast stays up at least toastMin s (it sits above the horizon at address), until the next touch
+    flow: { settle: 0.5, settlePutt: 0.4, holed: 1.4, toastMin: 1.8 },   // round 5: in flight the ball stays flightTopPad px below the HUD cards
     // round 19: the tilt starts tiltSoft rad before the ball reaches that line and blends in (need = (x + s)^2 / 4s for |x| < s), so the
     // camera's turn builds up over a few frames instead of jumping from 0 to the ball's own climb rate (a sand wedge: 6 -> 41 deg/s in
     // one frame). The ball is never higher than before (the blend is always >= the old need)
@@ -4637,7 +4647,7 @@
     tracer.begin(); tracer.end();
     G.mode = 'intro'; G.timer = 0; G.introP = null; introFade(0);
     const h = G.hole;
-    cam.pos.set(h.pin.x, h.pin.y + 30, h.pin.z + 40); cam.look.set(h.pin.x, h.pin.y, h.pin.z); cam.vel.set(0, 0, 0); cam.lvel.set(0, 0, 0); G.camOrbit = null;
+    cam.pos.set(h.pin.x, h.pin.y + 30, h.pin.z + 40); cam.look.set(h.pin.x, h.pin.y, h.pin.z); cam.vel.set(0, 0, 0); cam.lvel.set(0, 0, 0); G.camOrbit = null; G.backMove = null;
     showHUD(true);
     Snd.setWind(h.wind.speed); Snd.warm();
     G.fromFly = false;
@@ -4770,7 +4780,7 @@
     G.trEnd = null; G.trAim = null;
     G.ip.x = b.x; G.ip.y = b.y; G.ip.z = b.z;          // interpolation starts from the ball at rest
     tracer.begin(); tracer.end();
-    G.camFrom = { pos: cam.tPos.clone(), look: cam.tLook.clone(), fov: cam.tFov, t: 0 };
+    G.camFrom = { pos: cam.tPos.clone(), look: cam.tLook.clone(), fov: cam.tFov, t: 0 }; G.backMove = null; G.camOrbit = null;   // round 20: a swing during the move back ends it
     crowdContact();   // round 17
     // the cards stay as they were in the swing until their turn (G.hold), then the popup after one frame's rest
     G.hold = true;
@@ -4806,6 +4816,7 @@
         if (G.treeSndT == null || G.time - G.treeSndT >= SD.treeGap) { G.treeSndT = G.time; Snd.play(e.hard ? 'trunk' : 'canopy', clamp((e.vin || SD.treeVRef) / SD.treeVRef, 0, 1)); G.treeSnds = (G.treeSnds || 0) + 1; }
       }
       else if (e.type === 'lip') { Snd.play('lip'); if (e.sev > 0.35) showToast('LIP OUT', '', 1200); }
+      else if (e.type === 'hang') G.shot.hang = { drop: e.drop, T: e.T };   // round 20: it stopped hanging over the lip (engine LIP)
       else if (e.type === 'water') Snd.play('water');
       else if (e.type === 'holed') { G.sinkT0 = G.time; if (!G.sinkS) startSink(); }   // a dunk from the air; cup and rattle sounds come from the drop itself
     }
@@ -4853,7 +4864,7 @@
       // round 12: way past the hole, or well short of it
       const kind = diff >= C.longM && diff >= C.longFrac * D ? 'longPutt' : -diff >= C.shortM && -diff >= C.shortFrac * D ? 'shortPutt' : '';
       if (kind) showToast(callout(kind), miss + (G.ball.lipped ? ' · LIPPED' : ''), 1800);
-      else showToast(miss, G.ball.lipped ? 'LIPPED' : '', 1500);
+      else showToast(G.ball.hung ? 'ON THE LIP' : miss, G.ball.hung ? 'So close · tap in next' : G.ball.lipped ? 'LIPPED' : '', 1500);   // round 20: hung on the lip and stayed out
     } else {
       const carry = shot.carry || total, C = FEEL.callout, club = E.CLUBS.find(c => c.id === shot.club);
       // round 12: what the shot came to (the contact callout already had its say)
@@ -4867,7 +4878,7 @@
       if (shot.club === 'DR' && G.strokes === 1 && (lie === S.FAIRWAY) && total * E.M2YD > save.stats.longest) { save.stats.longest = Math.round(total * E.M2YD); }
     }
     crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17
-    G.mode = 'settle'; G.timer = shot.putt ? 0.8 : 1.3;
+    G.mode = 'settle'; G.timer = shot.putt ? FEEL.flow.settlePutt : FEEL.flow.settle;
   }
 
   // round 15: what happened beats how it was swung: a ball that finished behind where it started, or a full swing that barely moved it
@@ -4962,11 +4973,16 @@
       const b = G.ball, hx = b.x - cam.pos.x, hz = b.z - cam.pos.z, hl = Math.hypot(hx, hz);
       const cosA = hl > 1e-3 ? (hx * Math.sin(G.aim) + hz * Math.cos(G.aim)) / hl : 1;
       G.camOrbit = cosA < Math.cos(FEEL.cam.orbitDeg * D2R) ? { t: 0, a0: Math.atan2(cam.pos.x - b.x, cam.pos.z - b.z), r0: hl, y0: cam.pos.y - b.y } : null;
+      // round 20: one timed, eased move to the address (it was the spring: ~1.15 s), drawn exactly, starting at the camera's own speed
+      G.backMove = { t: 0, T: FEEL.cam.backT, pos: null };   // where it starts is taken on its first frame (addressCam), after this frame's own step
+      if (G.camOrbit) { const tx = Math.atan2(-Math.sin(G.aim), -Math.cos(G.aim)); let da = tx - G.camOrbit.a0; da = Math.atan2(Math.sin(da), Math.cos(da)); G.backMove.T += FEEL.cam.backOrbitT * Math.abs(da) / Math.PI; G.camOrbit.T = G.backMove.T; }
     }
     // the lie decal normally went down at settle; after a penalty drop the ball has only just arrived
     if (!lieMesh.visible || Math.hypot(lieMesh.position.x - G.ball.x, lieMesh.position.z - G.ball.z) > 0.05) lieDecal(G.ball.x, G.ball.z);
     G.previewDirty = true;
-    hideTransients();   // round 5: the last shot's toast goes as the camera moves to the new address, so it never crosses the aim line
+    // round 5: the last shot's toast went as the camera moved to the new address. Round 20: with the shorter wait it stays up until it
+    // has shown toastMin s (it sits above the horizon at address), or the next touch
+    { const left = FEEL.flow.toastMin * 1000 - (performance.now() - toastAt); if ($('toast').classList.contains('show') && left > 0) { hideTransients('toast'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), left); } else hideTransients(); }
     G.mode = 'aim'; G.trAim = G.time; paintNear(G.ball.x, G.ball.z);
     updateHUD(true);
   }
@@ -4997,7 +5013,7 @@
     const sub = coins ? '+' + coins + ' COINS' : (picked ? 'Max score is par + 5' : '');
     showBanner(word, holedLine ? holedLine + (sub ? ' · ' + sub : '') : sub, kind, 2600);
     crowdHoled(score, rel, picked); if (!picked) Bub.holed(score, rel);   // round 17
-    G.mode = 'holed'; G.timer = 2.9; G.orbit = 0;
+    G.mode = 'holed'; G.timer = FEEL.flow.holed; G.orbit = 0;
     updateHUD(true);
   }
 
@@ -5540,10 +5556,30 @@
   function addressCam() {
     const b = G.ball;
     let key;
-    if (G.map) { mapTarget(); key = 'map'; G.camOrbit = null; } else key = addrTarget();
+    if (G.map) { mapTarget(); key = 'map'; G.camOrbit = null; G.backMove = null; } else key = addrTarget();
     cam.k = 5;
     if (key !== G.camKey) { G.camKey = key; G.camLock = false; }
-    const O = G.camOrbit;
+    const O = G.camOrbit, M = G.backMove;
+    if (M) {
+      // round 20: the move back to the address, timed and eased (smootherstep, plus the camera's speed at the start fading out so it
+      // doesn't stop dead first); round the ball at a blended radius when the aim turned far (camOrbit)
+      if (!M.pos) {
+        M.pos = cam.pos.clone(); M.look = cam.look.clone(); M.fov = cam.fov; M.v = cam.vel.clone(); M.lv = cam.lvel.clone();
+        if (O) { const by0 = b.y + visOff(b.x, b.z, 0); O.a0 = Math.atan2(cam.pos.x - b.x, cam.pos.z - b.z); O.r0 = Math.hypot(cam.pos.x - b.x, cam.pos.z - b.z); O.y0 = cam.pos.y - by0; }
+      }
+      M.t += G.lastDt || 0;
+      const u = clamp(M.t / M.T, 0, 1), e = u * u * u * (u * (u * 6 - 15) + 10), hv = u * (1 - u) * (1 - u) * (1 - u) * M.T;   // smootherstep: no jolt at either end; hv: the start speed, gone by the end
+      if (O) {
+        const by = b.y + visOff(b.x, b.z, 0), tx = cam.tPos.x - b.x, tz = cam.tPos.z - b.z, aT = Math.atan2(tx, tz), rT = Math.hypot(tx, tz), yT = cam.tPos.y - by;
+        let da = aT - O.a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+        const an = O.a0 + da * e, r = lerp(O.r0, rT, e);
+        cam.tPos.set(b.x + Math.sin(an) * r, by + lerp(O.y0, yT, e), b.z + Math.cos(an) * r);
+      } else cam.tPos.lerpVectors(M.pos, cam.tPos, e);
+      cam.tPos.addScaledVector(M.v, hv);
+      cam.tLook.lerpVectors(M.look, cam.tLook, e).addScaledVector(M.lv, hv); cam.tFov = lerp(M.fov, cam.tFov, e);
+      if (u >= 1) { G.backMove = null; G.camOrbit = null; camHardSet(); G.camLock = true; G.camGlide = null; return; }
+      G.camGlide = 'on'; G.camLock = false; return;
+    }
     if (O) {
       // swing round the ball at a constant height-blended radius instead of cutting through it
       const by = b.y + visOff(b.x, b.z, 0);
@@ -5612,7 +5648,7 @@
   function toggleLook() {
     if (G.mode !== 'aim' || G.map || G.paused) return;
     if (!G.look) {
-      G.press = null; G.aimDrag = null; G.aimCoast = null; G.beamT = 99; G.vptr = null; G.pinch = null; G.camOrbit = null;
+      G.press = null; G.aimDrag = null; G.aimCoast = null; G.beamT = 99; G.vptr = null; G.pinch = null; G.camOrbit = null; G.backMove = null; G.camGlide = null;
       G.look = { phase: 'in', t: 0, px: 0, pz: 0, zoom: 1, from: camSnap(), inS: null };
       hideTransients();
     } else if (G.look.phase !== 'out') { G.look.phase = 'out'; G.look.t = 0; G.look.from = camSnap(); G.vptr = null; G.pinch = null; }
@@ -5756,7 +5792,17 @@
     applyLens();
   }
 
-  /* =================== round 17: patrons (crowds) ===================
+  /* =================== CROWD + PATRON LINES: BEGIN (rounds 17-20) ===================
+     Everything about the galleries and what they say lives between this line and "CROWD + PATRON LINES: END" below:
+       PAT (figures), CLIPS / CROWD_U / patronShader (poses on the graphics card), CROWD_SIZE / crowdSizeFor (who comes to which event),
+       CR (the crowd's state), placeCrowd (where they stand), ROPE / ropeOff / buildRopes (the gallery rope, round 20), makeCrowd,
+       updateCrowd and the crowd* reactions, Bub (patron lines: speech bubbles and the crowd cam, round 20's every-other-hole plan
+       PLAN / makePlan, reading times readT / showT, holds / tap / hurry), safeTop.
+     Hooks outside it (calls only): world build -> makeCrowd; startHole -> crowdHoleStart; the shot -> crowdContact, crowdEvent,
+       crowdFlight, crowdPuttWatch, crowdShotEnd + Bub.shotEnd, crowdHoled + Bub.holed; the settle / holed timers -> Bub.holds;
+       onDown -> Bub.tap / Bub.hurry; swing start -> Bub.swingStart; drawFX -> Bub.draw; CULL (cullNear, the patrons' planes);
+       Snd's crowd sounds (crowdSynth, crowd, crowdBed); FEEL.sound.crowd; Pause -> Crowd / Patron chatter; save.crowdSeen.
+     Round 17: patrons (crowds).
      Galleries at tour events: low-poly figures along the ropes, round the greens and behind the tees. They hush at address,
      follow the ball, then clap, cheer, groan, wince, duck or point. Every pose runs on the graphics card: two instanced meshes
      (far: every patron, 50 triangles; near: up to 64 within 45 m of the camera, ~260), one shared vertex shader with a
@@ -5975,7 +6021,8 @@
   }
   const matPatronFar = new THREE.MeshLambertMaterial({ color: 0xffffff }); patronShader(matPatronFar, false);
   const matPatronNear = new THREE.MeshLambertMaterial({ color: 0xffffff }); patronShader(matPatronNear, true);
-  const matRope = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const matRope = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x4a463c });   // round 20: a closed cord now (buildRopes); a little glow so its shaded side never reads grey
+  const ROPE_POST_COL = 0x3d4b3a;   // round 20: dark green-grey posts, so the cream rope reads and the posts don't
 
   // gallery sizes: one row per course key (patrons per hole at Full). Taylor (Dec 26): the crowd grows event by event along the
   // tour, a handful at Sned's Tour Championship (The Little Course) up to Augusta's. The later career round can set its own
@@ -6023,7 +6070,7 @@
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function placeCrowd(hole, N, local) {
     const rnd = E.mulberry32((hole.cfg.seed ^ 0xC20D) >>> 0), out = [], grid = new Map(), ci = { d: 0, s: 0, side: 1 };
-    const nrm = { x: 0, y: 1, z: 0 }, real = !!hole.real, ropeGap = real ? 10 : 9, tf = 1 / 0.55;
+    const nrm = { x: 0, y: 1, z: 0 }, real = !!hole.real, tf = 1 / 0.55;
     const near = (x, z) => { const cx = Math.floor(x * tf), cz = Math.floor(z * tf); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = grid.get((cx + i) * 65536 + cz + j); if (a) for (const q of a) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.3025) return true; } return false; };
     const bad = (s) => s === S.SAND || s === S.WATER || s === S.GREEN || s === S.FRINGE || s === S.OB;
     function ok(x, z) {
@@ -6092,7 +6139,7 @@
           if (zone === 'rope' && s % 65 < 5) continue;   // a walkway gap every 65 m
           const p = hole.pointAtS(s), side = rnd() < 0.5 ? -1 : 1, front = rnd() < 0.55;
           // the front row lines the rope (singles and pairs, half turned to each other); others stand back in groups
-          const off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + (front ? rnd() * 0.3 : 1.1 + rnd() * 5.5);
+          const off = ropeOff(hole, s) + 0.6 + (front ? rnd() * 0.3 : 1.1 + rnd() * 5.5);   // round 20: the rope's own line (ropeOff)
           if (front) { max = Math.min(max, 2); socK = 0.55; }
           x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
         } else {
@@ -6112,7 +6159,7 @@
       let best = null;
       for (const side of [-1, 1]) {
         const P = [];
-        for (let s = Math.max(hole.fwStart || 0, 12); s < L - 22; s += 4) { const q = hole.pointAtS(s), off = Math.max(hole.fwHalf(s), 10) + ropeGap + 6.5, x = q.x + q.nx * off * side, z = q.z + q.nz * off * side; hole.centerInfo(x, z, ci); P.push({ x, z, ok: hole.surface(x, z) === S.ROUGH && ci.d < hole.obDist - 3 && !hole.treesNear(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < (t.trunkR || 0.3) + 1.0) }); }
+        for (let s = Math.max(hole.fwStart || 0, 12); s < L - 22; s += 4) { const q = hole.pointAtS(s), off = ropeOff(hole, s) + 6.5, x = q.x + q.nx * off * side, z = q.z + q.nz * off * side; hole.centerInfo(x, z, ci); P.push({ x, z, ok: hole.surface(x, z) === S.ROUGH && ci.d < hole.obDist - 3 && !hole.treesNear(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < (t.trunkR || 0.3) + 1.0) }); }
         const good = P.filter((q) => q.ok).length; if (!best || good > best.good) best = { P, good, side };
       }
       // runs of good points, at least 24 m long
@@ -6134,37 +6181,133 @@
     out.chairs = chairs; out.path = path;
     return out;
   }
-  // ropes on thin stakes every 6 m at 0.75 m, sagging between; broken at water, sand, greens and the walkway gaps
+  // round 20 (Taylor, Dec 27: "the pole doesn't look good and the whole rope system does look sloppy"): the gallery rope, redone.
+  // The line runs ROPE.gap m outside the fairway's edge (at least 10 m from the centre line), smoothed along the hole (the most over
+  // +-ROPE.smooth m, then the mean), so it no longer zig-zags with every bulge in the fairway; the front row of patrons and the gallery
+  // path use the same line (ropeOff). Posts every ROPE.space m measured along the rope itself (even on curves), all ROPE.post m tall,
+  // standing on the ground as drawn (the terrain's own triangles) and set ROPE.sink m into it. The rope hangs from just under each
+  // post's top with the same sag on every span (ROPE.sag), the posts following the ground (lifted only where a hump would bring it closer than ROPE.clear),
+  // drawn as a thin four-sided cord so it reads from any side. It stops before paths, roads, greens, fringes, tees, fairways, bunkers
+  // and water (checked every metre along each span and ROPE.edge m either side), at the walkway gaps, and where the line doubles back
+  // on a tight bend; a run of fewer than ROPE.minRun posts isn't built (no stray posts or one-span bits). Posts go through cullInst,
+  // the rope through cullTiles (round 19)
+  const ROPE = { gap: 10, gapMade: 9, space: 5, post: 0.95, top: 0.86, sink: 0.08, sag: 0.07, clear: 0.66, r: 0.016, edge: 1.1, smooth: 18, minRun: 3, pathPad: 1.0, walkGap: 65, walkW: 6 };
+  const ropeOffC = new WeakMap();
+  function ropeOff(hole, s) {
+    let c = ropeOffC.get(hole);
+    if (!c) {   // per metre along the hole: the fairway half-width (at least 10), its most over +-smooth, then the mean over +-smooth
+      const L = Math.ceil(hole.len) + 60, raw = new Float32Array(L + 1), mx = new Float32Array(L + 1), R = ROPE.smooth;
+      for (let i = 0; i <= L; i++) raw[i] = Math.max(hole.fwHalf(i - 30), 10);
+      for (let i = 0; i <= L; i++) { let m = 0; for (let k = Math.max(0, i - R); k <= Math.min(L, i + R); k++) m = Math.max(m, raw[k]); mx[i] = m; }
+      c = new Float32Array(L + 1);
+      for (let i = 0; i <= L; i++) { let a = 0, n = 0; for (let k = Math.max(0, i - R); k <= Math.min(L, i + R); k++) { a += mx[k]; n++; } c[i] = a / n + (hole.real ? ROPE.gap : ROPE.gapMade); }
+      ropeOffC.set(hole, c);
+    }
+    const f = clamp(s + 30, 0, c.length - 1), i = Math.min(c.length - 2, Math.floor(f));
+    return lerp(c[i], c[i + 1], f - i);
+  }
+  // the ground as the terrain mesh draws it (buildTerrain's grid and triangles), for things that must sit on it before it's built
+  function drawnGround(hole) {
+    const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ, cell = Math.max(1.5, Math.sqrt(W * D / 72000));
+    const nx = Math.ceil(W / cell), nz = Math.ceil(D / cell);
+    const at = (i, j) => hole.height(Math.min(b.minX + i * cell, b.maxX), Math.min(b.minZ + j * cell, b.maxZ));
+    return (x, z) => {
+      const fx = (x - b.minX) / cell, fz = (z - b.minZ) / cell;
+      if (fx < 1 || fz < 1 || fx > nx - 1 || fz > nz - 1) return hole.height(x, z);
+      const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, a = at(i, j), bb = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
+      return tx + tz <= 1 ? a + (bb - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (bb - d) * (1 - tz);   // triangles (a, c, b) and (b, c, d)
+    };
+  }
+  // the hole's cart paths and roads (scenery) as segments in the hole's frame, each with the clearance the rope keeps from it
+  function pathSegs(hole) {
+    const S = sceneryOf(hole), out = [];
+    if (!S || !hole.real || !hole.real.frame) return out;
+    const PS = S.pathStyle || {}, q = { x: 0, z: 0 }, add = (p, half) => {
+      for (let i = 0; i + 3 < p.length; i += 2) { map2hole(hole, p[i], p[i + 1], q); const x0 = q.x, z0 = q.z; map2hole(hole, p[i + 2], p[i + 3], q); out.push([x0, z0, q.x, q.z, half + ROPE.pathPad]); }
+    };
+    for (const p of S.paths || []) if (p && p.length >= 4) add(p, (PS.w || 2.4) / 2);
+    for (const R of S.roads || []) if (R && R.p && R.p.length >= 4) add(R.p, (R.w || 7) / 2);
+    return out;
+  }
   function buildRopes(hole, group) {
-    const real = !!hole.real, ropeGap = real ? 10 : 9, P = [], R = [], s0 = Math.max(hole.fwStart || 0, 25), s1 = hole.len - 22;
+    const s0 = Math.max(hole.fwStart || 0, 25), s1 = hole.len - 22, gy = drawnGround(hole), segs = pathSegs(hole);
+    const nearPath = (x, z) => {
+      for (const g of segs) {
+        const dx = g[2] - g[0], dz = g[3] - g[1], l2 = dx * dx + dz * dz || 1e-9, u = clamp(((x - g[0]) * dx + (z - g[1]) * dz) / l2, 0, 1);
+        const ex = g[0] + dx * u - x, ez = g[1] + dz * u - z; if (ex * ex + ez * ez < g[4] * g[4]) return true;
+      }
+      return false;
+    };
+    const okAt = (x, z, nx, nz) => {
+      for (const k of [0, -1, 1]) if (hole.surface(x + nx * ROPE.edge * k, z + nz * ROPE.edge * k) !== S.ROUGH) return false;
+      return !nearPath(x, z);
+    };
+    const runs = [];
     for (const side of [-1, 1]) {
-      let prev = null;
-      for (let s = s0; s < s1; s += 6) {
-        const p = hole.pointAtS(s), off = Math.max(hole.fwHalf(s), 10) + ropeGap, x = p.x + p.nx * off * side, z = p.z + p.nz * off * side;
-        const sf = hole.surface(x, z), gap = s % 65 < 6;
-        if (gap || sf !== S.ROUGH) { prev = null; continue; }
-        const y = hole.height(x, z); P.push([x, y, z]);
-        if (prev) R.push([prev, [x, y, z]]);
-        prev = [x, y, z];
+      // the line, densely (every 0.5 m down the hole), then posts every ROPE.space m measured along it (placed between samples)
+      const D = [];
+      for (let s = s0; s < s1; s += 0.5) {
+        const p = hole.pointAtS(s), off = ropeOff(hole, s) * side;
+        D.push({ x: p.x + p.nx * off, z: p.z + p.nz * off, nx: p.nx, nz: p.nz, gap: (s % ROPE.walkGap) < ROPE.walkW });
       }
-    }
-    if (!P.length) return null;
-    const stakes = new THREE.InstancedMesh(GEO.ropeStake, matInst, P.length); stakes.frustumCulled = false;
-    P.forEach((q, i) => { _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, 0, 0); _obj.scale.set(1, 1, 1); _obj.updateMatrix(); stakes.setMatrixAt(i, _obj.matrix); stakes.setColorAt(i, tmpC.setHex(PALETTE.cream2)); });
-    group.add(stakes);
-    const pos = [], H = 0.75, T = 0.025;
-    for (const [a, b] of R) {
-      const pt = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + H - 0.09 * Math.sin(Math.PI * u), a[2] + (b[2] - a[2]) * u];
-      for (let k = 0; k < 4; k++) {
-        const p0 = pt(k / 4), p1 = pt((k + 1) / 4);
-        pos.push(p0[0], p0[1] - T, p0[2], p1[0], p1[1] - T, p1[2], p1[0], p1[1] + T, p1[2], p0[0], p0[1] - T, p0[2], p1[0], p1[1] + T, p1[2], p0[0], p0[1] + T, p0[2]);
+      let run = [], acc = 0, prevD = null, dir = null;
+      const flush = () => { if (run.length >= ROPE.minRun) runs.push(run); run = []; acc = 0; };
+      for (const d of D) {
+        const okd = !d.gap && okAt(d.x, d.z, d.nx, d.nz);
+        let sx = 0, sz = 0, sl = 0;
+        if (prevD) { sx = d.x - prevD.x; sz = d.z - prevD.z; sl = Math.hypot(sx, sz); }
+        if (dir && sl > 1e-3 && (sx * dir[0] + sz * dir[1]) / sl < 0.5) flush();   // the line folds back on a tight bend
+        if (sl > 1e-3) dir = [sx / sl, sz / sl];
+        if (!okd) { flush(); prevD = d; continue; }
+        if (!run.length) { run.push({ x: d.x, z: d.z }); acc = 0; prevD = d; continue; }
+        if (acc + sl >= ROPE.space) {   // the post falls between the last sample and this one
+          const u = (ROPE.space - acc) / sl; run.push({ x: lerp(prevD.x, d.x, u), z: lerp(prevD.z, d.z, u) }); acc = sl * (1 - u);
+        } else acc += sl;
+        prevD = d;
       }
+      flush();
     }
-    if (pos.length) {
-      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.computeVertexNormals();
-      const m = new THREE.Mesh(g2, matRope); m.material.color.setHex(PALETTE.cream2); group.add(m); m.frustumCulled = false;
+    if (!runs.length) { CR.ropes = { posts: [], spans: [] }; return null; }
+    const posts = [], spans = [];
+    for (const run of runs) {
+      for (const p of run) { p.g = gy(p.x, p.z); posts.push(p); }
+      for (let i = 0; i + 1 < run.length; i++) spans.push([run[i], run[i + 1]]);
     }
-    return stakes;
+    // posts: a tapered six-sided stake, its foot under the lowest corner of the ground round it
+    const pg = new THREE.InstancedMesh(GEO.ropePost, matInst, posts.length); pg.name = 'ropePosts';
+    posts.forEach((q, i) => {
+      const lo = Math.min(q.g, gy(q.x + 0.05, q.z), gy(q.x - 0.05, q.z), gy(q.x, q.z + 0.05), gy(q.x, q.z - 0.05));
+      _obj.position.set(q.x, lo - ROPE.sink, q.z); _obj.rotation.set(0, 0, 0); _obj.scale.set(1, (q.g + ROPE.post - (lo - ROPE.sink)) / ROPE.post, 1); _obj.updateMatrix();
+      pg.setMatrixAt(i, _obj.matrix); pg.setColorAt(i, tmpC.setHex(ROPE_POST_COL));
+    });
+    group.add(cullInst(pg));
+    // the rope: per span SUB pieces; height = the straight line between the posts' rope heights less the same sag on every span,
+    // lifted only where a hump would bring it under ROPE.clear; a four-sided cord (normals out from its axis), in 200 m tiles
+    const SUB = 4, pos = [], nrm = [], idx = [], C = [], r = ROPE.r;
+    for (const [a, b] of spans) {
+      const P = [];
+      for (let k = 0; k <= SUB; k++) {
+        const u = k / SUB, x = lerp(a.x, b.x, u), z = lerp(a.z, b.z, u);
+        P.push([x, Math.max(lerp(a.g, b.g, u) + ROPE.top - ROPE.sag * 4 * u * (1 - u), gy(x, z) + ROPE.clear), z]);   // lifted only over a hump
+      }
+      const tx = b.x - a.x, tz = b.z - a.z, tl = Math.hypot(tx, tz) || 1, sx = -tz / tl, sz = tx / tl;   // side direction (level)
+      const ring = [[sx, 0, sz], [0, 1, 0], [-sx, 0, -sz], [0, -1, 0]], v0 = pos.length / 3;
+      for (const p of P) for (const n of ring) { pos.push(p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r); nrm.push(n[0], n[1], n[2]); }
+      for (let k = 0; k < SUB; k++) for (let j = 0; j < 4; j++) {
+        const a0 = v0 + k * 4 + j, a1 = v0 + k * 4 + (j + 1) % 4, b0 = a0 + 4, b1 = a1 + 4;
+        idx.push(a0, b0, a1, a1, b0, b1);
+      }
+      C.push(P);
+    }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g2.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    matRope.color.setHex(PALETTE.cream2);
+    if (CULL.on) {
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of posts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+      for (const m of cullTiles(g2, matRope, 200, { minX: x0 - 1, maxX: x1 + 1, minZ: z0 - 1, maxZ: z1 + 1 })) { m.name = 'ropeLine'; group.add(m); }
+    } else { const m = new THREE.Mesh(g2, matRope); m.name = 'ropeLine'; m.frustumCulled = false; group.add(m); }
+    CR.ropes = { posts: posts.map((q) => [q.x, q.g, q.z]), spans: C, top: ROPE.top, post: ROPE.post };   // for tests (rig20/ropes20.js)
+    return pg;
   }
   function patronMesh(tpl, cap, mat) {
     const g2 = new THREE.BufferGeometry();
@@ -6188,7 +6331,7 @@
 
   // called by buildWorld, before the course is painted (the patrons' soft shadows go into the ground)
   function makeCrowd(hole, group, shadows) {
-    CR.list = []; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.paths = null; CR.walk = []; CR.nearSlot = new Map(); CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
+    CR.list = []; CR.ropes = null; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.paths = null; CR.walk = []; CR.nearSlot = new Map(); CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
     CROWD_U.uRA.value.x = -1; CROWD_U.uRB.value.x = -1; CROWD_U.uHush.value = 0; CROWD_U.uBall.value.w = 0; CR.ballW = 0; CR.hushT = 0;
     const size = crowdSizeFor(G.def, hole); CR.size = size;
     if (!size || crowdTier() <= 0) { setCrowdBed(); return; }
@@ -6417,7 +6560,21 @@
   /* ---- speech bubbles (patrons SPEC section 6; pacing from the crowd bank's pacing.json) ---- */
   const Bub = (() => {
     const bank = window.CrowdBank || null;
-    const S0 = { count: 0, per: 6, holeN: 0, holeBig: false, lastT: -99, lastStroke: -9, stroke: 0, events: 0, idleDone: false, shown: new Set(), introDone: false };
+    const S0 = { count: 0, per: 6, holeN: 0, holeBig: false, lastT: -99, lastStroke: -9, stroke: 0, events: 0, idleDone: false, shown: new Set(), introDone: false, plan: null };
+    // round 20 (Taylor, Dec 27: "roughly every other hole... randomized"): which holes get a line, one hole of each pair (1-2, 3-4, ...),
+    // picked by a generator seeded with the round, so it's never every hole and never more than two quiet holes in a row; a 9th or
+    // 18th odd hole out gets one half the time. On a chatter hole one ordinary line comes, at the first moment that draws one (the
+    // chance is raised: PLAN.k x the bank's, at least PLAN.min) or, failing that, at the hole-out. Big moments (BIG) speak on any hole.
+    // Readability: a line holds the settle and hole-out timers until it has been read (readT by its length), a tap during the settle
+    // brings a waiting line forward instead of dropping it, and a tap only closes a line once readT has passed
+    const PLAN = { k: 2.5, min: 0.35 }, readT = (t) => clamp(0.9 + 0.045 * t.length, 1.4, 2.4), showT = (t) => clamp(1.6 + 0.05 * t.length, 2.2, 3.6);
+    function makePlan(n) {
+      let h = 2166136261; for (const ch of String((G.def && G.def.seed) || 'q') + '|' + ((save.stats && save.stats.rounds) || 0)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const r = E.mulberry32(h), plan = [];
+      for (let i = 0; i < n; i += 2) { if (i + 1 < n) { const a = r() < 0.5; plan.push(a, !a); } else plan.push(r() < 0.5); }
+      return plan;
+    }
+    const chatterHole = () => !!(st.plan && st.plan[G.holeIdx || 0]);
     let st = Object.assign({}, S0), cur = [], queue = [];
     const BIG = new Set(['hio', 'eagle', 'chip_in', 'putt_long_made']);
     const why = {};   // the last speaker search, for tests
@@ -6455,15 +6612,14 @@
       if (!key || !on()) return false;
       const o = opt || {}, big = BIG.has(key), P = bank.chance;
       if (o.force) { const line = pick(key, true); if (line) queue.push({ at: G.time + (o.delay || 0), line, key, big: true, two: o.two }); return !!line; }   // tests
-      if (st.count >= st.per && !big) return false;
-      if (st.holeN >= 2 + (big ? 1 : 0)) return false;
+      if (!big && (!chatterHole() || st.holeN >= 1)) return false;   // round 20: one ordinary line on a chatter hole (PLAN)
+      if (st.holeN >= 2) return false;
       // the crowd cam cuts only after a shot (never in the flyover or at address), at most once a hole but for a big moment
       if (mode() === 'cam' && (key === 'intro' || key === 'idle' || (st.camN >= 1 && !big))) return false;
       if (!big && G.time - st.lastT < 12) return false;
-      if (!big && o.stroke && st.lastStroke === st.stroke - 1) return false;
+      if (!big && o.stroke && !o.last && st.lastStroke === st.stroke - 1) return false;
       let ch = (o.first ? P.first_hole_intro : P[key]) || 0;
-      if (!big) ch *= Math.max(0, 1 - st.count / st.per);
-      if (!big && o.callout) ch *= 0.6;
+      if (!big && key !== 'intro' && key !== 'idle') ch = o.last ? 1 : Math.max(PLAN.min, Math.min(1, ch * PLAN.k));   // round 20: a chatter hole speaks
       if (Math.random() >= ch) return false;
       const line = pick(key, big); if (!line) return false;
       queue.push({ at: G.time + (mode() === 'cam' ? Math.min(o.delay != null ? o.delay : 0.4, o.holed ? 1.0 : 0.6) : (o.delay != null ? o.delay : 0.4)), line, key, big, two: (key === 'hio' || key === 'eagle') });
@@ -6475,7 +6631,7 @@
       const calls = sh.calls || [], has = (k) => calls.indexOf(k) >= 0;
       if (sh.putt) {
         if (b.state === 'holed') return '';
-        if (sh.lipR || b.lipped) return 'lipout';
+        if (sh.lipR || b.lipped || b.hung) return 'lipout';   // round 20: or it hung on the lip and stayed out
         if (has('longPutt')) return 'putt_long';
         if (has('shortPutt')) return 'putt_short';
         return '';
@@ -6494,13 +6650,13 @@
       return '';
     }
     function shotEnd(lie) {
-      st.stroke++;
+      st.stroke++; st.holdT = 0;
       if (!on()) return;
       const sh = G.shot, key = strokeKey(sh, lie, G.ball, G.hole);
       if (key && offer(key, { stroke: true, callout: sh && sh.calls && sh.calls.length > 0, delay: sh && sh.calls && sh.calls.length ? 1.2 : 0.4 })) st.lastStroke = st.stroke;
     }
     function holed(score, rel) {
-      st.stroke++;
+      st.stroke++; st.holdT = 0;
       if (!on()) return;
       const sh = G.shot, h = G.hole;
       let k = '';
@@ -6511,11 +6667,13 @@
       if (score !== 1 && rel <= -2) k = 'eagle';
       else if (k === 'putt_made' && rel === -1) k = 'birdie';
       else if (k === 'putt_made' && rel >= 2) k = 'double';
-      if (offer(k, { stroke: true, delay: 0.7, holed: true })) { st.lastStroke = st.stroke; return; }
-      if ((rel === 0 || rel === 1) && st.lastStroke !== st.stroke - 1) { if (offer(rel === 0 ? 'par' : 'bogey', { delay: 0.9, holed: true })) st.lastStroke = st.stroke; }
+      if (offer(k, { stroke: true, delay: 0.7, holed: true, last: true })) { st.lastStroke = st.stroke; return; }
+      // round 20: a chatter hole still without its line takes the score's (the stroke-spacing rule doesn't apply to the last chance)
+      const sk = rel === 0 ? 'par' : rel === 1 ? 'bogey' : rel >= 2 ? 'double' : rel === -1 ? 'birdie' : '';
+      if (sk && sk !== k && (st.lastStroke !== st.stroke - 1 || (chatterHole() && !st.holeN))) { if (offer(sk, { delay: 0.9, holed: true, last: true })) st.lastStroke = st.stroke; }
     }
     function holeStart() {
-      if (G.holeIdx === 0 || !st.roundKey || st.roundKey !== (G.def && G.def.seed)) { st = Object.assign({}, S0, { shown: new Set(), roundKey: G.def && G.def.seed }); st.per = Math.ceil((G.round ? G.round.holes.length : 6) * 0.9); }
+      if (G.holeIdx === 0 || !st.roundKey || st.roundKey !== (G.def && G.def.seed)) { st = Object.assign({}, S0, { shown: new Set(), roundKey: G.def && G.def.seed }); st.plan = makePlan(G.round ? G.round.holes.length : 18); st.per = st.plan.filter(Boolean).length; }
       st.holeN = 0; st.camN = 0; st.idleDone = false; st.introDone = false; st.aimT = 0; queue.length = 0; cur.length = 0; camEnd();
     }
     function remember(t) { const a = save.crowdSeen || (save.crowdSeen = []); a.push(t); if (a.length > 120) a.splice(0, a.length - 120); }
@@ -6579,8 +6737,8 @@
       }
       cand.sort((a, b) => a[0] - b[0]);
       const [, i, hp, f] = cand[Math.floor(Math.random() * Math.min(3, cand.length))], t = txt(q.line), p = CR.list[i];
-      const dur = Math.min(3.2, 1.6 + 0.04 * t.length);
-      cur.push({ t0: G.time, dur, i, lay, hx: hp ? hp[0] : f.x + (f.edge > 0 ? lay.w : 0), hy: hp ? hp[1] : null, below: f.below, edge: f.edge || 0, box: { x: f.x, y: f.y, w: lay.w, h: lay.h }, out: null });
+      const dur = showT(t);   // round 20: longer for longer lines (it was min(3.2, 1.6 + 0.04 x length))
+      cur.push({ t0: G.time, dur, read: readT(t), i, lay, hx: hp ? hp[0] : f.x + (f.edge > 0 ? lay.w : 0), hy: hp ? hp[1] : null, below: f.below, edge: f.edge || 0, box: { x: f.x, y: f.y, w: lay.w, h: lay.h }, out: null });
       st.shown.add(t); remember(t); st.count++; st.holeN++; st.lastT = G.time; if (tagsOf(q.line).indexOf('event') >= 0) st.events++;
       p.act = [CLIPS.indexOf(q.big ? 'cheer' : 'point'), shaderTime.value, 1];
       const j = CR.nearIdx.indexOf(i); if (j >= 0) { CR.near.geometry.attributes.iAct.setXYZ(j, p.act[0], p.act[1], 1); CR.near.geometry.attributes.iAct.needsUpdate = true; }
@@ -6634,6 +6792,20 @@
     }
     function camEnd() { if (!G.crowdCam) return; G.crowdCam = null; G.freeCam = null; cur.length = 0; queue.length = 0; CR.nearT = -1; CR.nearPos.set(1e9, 0, 0); if (G.mode === 'settle' || G.mode === 'holed') showHUD(true); }
     function skip() { for (const c of cur) if (!c.out) c.out = G.time; camEnd(); }
+    // round 20: a tap closes a line only once it has been up readT s; sooner, it closes as soon as that has passed
+    function tap() {
+      const young = cur.filter((c) => !c.out && G.time - c.t0 < c.read);
+      if (!young.length && !(G.crowdCam && !G.crowdCam.talk)) { skip(); return; }
+      for (const c of cur) if (!c.out) c.dur = Math.min(c.dur, c.read);
+    }
+    // round 20: the settle / hole-out wait holds while a line waits to be shown or hasn't been read yet (at most 7 s)
+    function holds() {
+      if (!on() || G.paused) return false;
+      if (G.mode !== 'settle' && G.mode !== 'holed') { st.holdT = 0; return false; }
+      st.holdT = (st.holdT || 0) + (G.lastDt || 0); if (st.holdT > 7) return false;
+      return queue.some((q) => q.line && !q.second) || cur.some((c) => !c.out && G.time - c.t0 < c.read);
+    }
+    function hurry() { for (const q of queue) if (q.at > G.time) q.at = G.time; }
     function swingStart() { for (const c of cur) if (!c.out) c.out = G.time - 0.1; queue.length = 0; }
     function draw() {
       if (!cur.length) return;
@@ -6641,7 +6813,7 @@
       for (let k = cur.length - 1; k >= 0; k--) {
         const c = cur[k], p = CR.list[c.i], age = G.time - c.t0;
         if (!p) { cur.splice(k, 1); continue; }
-        if (!c.out && age > c.dur) c.out = G.time;
+        if (!c.out && age > c.dur) c.out = G.time;   // (round 20: a tap shortens dur to read)
         const hp = c.edge ? null : headAt(p);
         if (c.edge) { /* a voice from the gallery: the box stays put */ }
         else if (hp && !c.out) { const f = fits(hp[0], hp[1], c.lay.w, c.lay.h, cur.filter((o) => o !== c).map((o) => o.box), !!G.crowdCam); if (!f) c.out = G.time; else { c.box.x = f.x; c.box.y = f.y; c.below = f.below; c.hx = hp[0]; c.hy = hp[1]; } }
@@ -6667,10 +6839,11 @@
         fx.restore();
       }
     }
-    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, camEnd, mode, state: () => ({ count: st.count, per: st.per, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box })), queue: queue.length }), strokeKey, pick, layers, why };
+    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur })), queue: queue.length }), strokeKey, pick, layers, why };
   })();
   function safeTop() { const k = VW + 'x' + VH; if (k !== stKey) { stKey = k; stVal = parseFloat(getComputedStyle($('safeProbe')).paddingTop) || 0; } return stVal; }
   let stKey = '', stVal = 0;
+  /* =================== CROWD + PATRON LINES: END =================== */
 
   /* =================== main loop =================== */
   let last = performance.now();
@@ -6777,7 +6950,7 @@
       }
       case 'settle': {
         flightCam(); easeCam();
-        if (!G.crowdCam) G.timer -= dt;   // round 17.2: the crowd cam holds the settle
+        if (!G.crowdCam && !Bub.holds()) G.timer -= dt;   // round 17.2: the crowd cam holds the settle (round 20: and a line not read yet)
         if (G.timer <= 0) nextShot();
         break;
       }
@@ -6786,7 +6959,7 @@
         const p = h.pin;
         cam.tPos.set(p.x + Math.sin(G.orbit) * 2.6, p.y + 1.05, p.z + Math.cos(G.orbit) * 2.6);
         cam.tLook.set(p.x, p.y + 0.05, p.z); cam.k = 2.2;
-        if (!G.crowdCam) G.timer -= dt;
+        if (!G.crowdCam && !Bub.holds()) G.timer -= dt;
         if (G.timer <= 0) { G.mode = 'card'; showCard(); }
         break;
       }
@@ -6834,14 +7007,15 @@
   function onDown(e) {
     Snd.init();
     if (G.paused || e.button > 0) return;
-    if (G.crowdCam) { Bub.skip(); return; }   // round 17.2: a tap skips the crowd cam
+    if (G.crowdCam) { Bub.tap(); return; }   // round 17.2: a tap skips the crowd cam (round 20: once the line has been read)
     if (G.mode === 'flyover') { FLY.hold = true; return; }   // round 18: hold to go faster
     if (G.mode === 'intro') { G.timer = 99; return; }   // round 20: straight to the address
     if (G.mode === 'impact') return;
     if (G.mode === 'flight') { G.ff = true; return; }
-    if (G.mode === 'settle') { G.timer = Math.min(G.timer, 0.15); return; }
-    if (G.mode === 'holed') { G.timer = Math.min(G.timer, 0.3); return; }
+    if (G.mode === 'settle') { G.timer = Math.min(G.timer, 0.15); Bub.hurry(); return; }   // round 20: a waiting line comes now, not never
+    if (G.mode === 'holed') { G.timer = Math.min(G.timer, 0.3); Bub.hurry(); return; }
     if (G.mode !== 'aim') return;
+    if ($('toast').classList.contains('show')) hideTransients('banner');   // round 20: the last shot's toast stays up at address until a touch
     const x = e.clientX, y = e.clientY;
     try { touch.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
     if (G.map || G.look) { viewDown(e.pointerId, x, y); return; }
@@ -7434,7 +7608,7 @@
     pEnd('updateHUD');
   }
 
-  let toastTimer = 0;
+  let toastTimer = 0, toastAt = -1e9;
   // one transient card at a time (round 5): a new toast or score popup replaces whatever is showing (round 6: no map hint)
   function hideTransients(keep) {
     if (keep !== 'toast') { $('toast').classList.remove('show'); clearTimeout(toastTimer); }
@@ -7457,7 +7631,7 @@
     if (!q && !d) { el.classList.remove('show'); return; }
     hideTransients('toast');
     el.classList.toggle('low', slot === 'low');
-    el.classList.add('show');
+    el.classList.add('show'); toastAt = performance.now();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1600);
   }
@@ -8398,7 +8572,7 @@
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
     CULL, cullFrame,   // round 19
     scn: () => SCN, fly: FLY, geese: GS, sceneryCourse, flyStart, flyEnd, geeseAlarm, themeFor, map2hole,   // round 18
-    crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state() }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
+    crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state(), ropes: CR.ropes }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },
     // round 7: the pull -> power curve, the carry the card and ring show, the live ring (state and the points drawn), the putter's set-back
     hFast, pullPower, pullCarry, clubBack, Bag: B, applyBag, renderShop, renderBag, ballPic, setBallLook, matBall, showNotice, migrateNote: () => migrateNote, puttAimK, bagKey: () => bagKey, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),

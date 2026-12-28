@@ -288,8 +288,8 @@ function analyseFollow(r) {
   const aimJ = aim >= 0 ? aim - (c0 + 1) : turn.length;
   [out.camTurnStepDps, out.camTurnStepAtMs] = stepIn(1, aimJ); [out.camTurnStepBackDps, out.camTurnStepBackAtMs] = stepIn(aimJ, turn.length);
   out.camTurnMaxDps = turn.length ? +Math.max(...turn).toFixed(1) : null;
-  let vstep = 0; for (let j = c0 + 2; j <= endT; j++) vstep = Math.max(vstep, Math.abs(camV(j) - camV(j - 1)) * hz / 60);
-  out.camSpeedStepMps = +vstep.toFixed(2);
+  let vstep = 0, vAt = null, vBack = 0; for (let j = c0 + 2; j <= endT; j++) { const dv = Math.abs(camV(j) - camV(j - 1)) * hz / 60; if (dv > vstep) { vstep = dv; vAt = ms(j); } if (aim >= 0 && j > aim) vBack = Math.max(vBack, dv); }
+  out.camSpeedStepMps = +vstep.toFixed(2); out.camSpeedStepAtMs = vAt; out.camSpeedStepBackMps = +vBack.toFixed(2);   // round 20: where, and in the move back alone
   out.contactToAddressMs = aim >= 0 ? ms(aim) : null;
   // sounds against the events
   const bounceF = []; for (let j = c0 + 1; j < F.length; j++) if (F[j].bn > F[j - 1].bn || (F[j].land && !F[j - 1].land)) bounceF.push(j);
