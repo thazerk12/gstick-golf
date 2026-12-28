@@ -57,7 +57,8 @@ Menu gear > Developer mode (every stop open, every ball, $1,000,000):
 - test/career27.js (new, Node): ladder, prizes, new pros' stops and fields, lines, rival scoring incl. playoffs, pace bots.
 - test/cutscene27.js (new, no-browser rig): lines on screen at the right moments, the Augusta pair, the rival card and tag, no leftover card, the shop's locked balls, the bag's names.
 - Updated: cutscene20, shop16_3, career20, stubdom14 (loads pros.js).
-- Full set and the layout bot: see the PR.
+- Also run on the merged build (round 26 + 27): career20, shop16_3, shop_plain, shopasks21, bag14, cutscene20, lineskip21, range20, starter14, catalog15 (Node); devmode23, ticks22, markit24, rig26/careerintro26 (browser): all pass.
+- Kit: layout.js 3 sizes: 18 medium, all the clubhouse menu's window art behind the shop (the bag's bars are gone from the list; round 26 had 36); saves.js: every published save loads with 0 page errors (findings are the old coin migrations, as on main); bots.js --quick: the same course findings as main (engine and courses untouched).
 
 ## Left
 - Taylor to play: whether the ladder pace feels right, the lines' tone, Rickie as the rival.

@@ -248,6 +248,11 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #cutLayer.on .cut-bar { transform: none; }
 #cutCap { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 88px; bottom: calc(9% + 14px); max-width: 300px; background: rgba(22, 46, 32, 0.92); border-radius: 10px; padding: 10px 14px 11px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; box-shadow: 0 3px 14px rgba(0,0,0,0.25); }
 #cutCap.on { opacity: 1; transform: none; }
+/* round 27: what the pro says, at the top of the scene */
+#cutSay { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: calc(9% + 14px); margin: 0 auto; max-width: 340px; box-sizing: border-box; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 4px 0 #13221a; opacity: 0; transform: translateY(-8px); transition: opacity 0.35s, transform 0.35s; pointer-events: none; }
+#cutSay.on { opacity: 1; transform: none; }
+#cutSay .cs-l { font: 800 17px var(--f-body); line-height: 1.25; overflow-wrap: anywhere; }
+#cutSay .cs-w { margin-top: 4px; font: 800 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: #1F6B44; }
 #cutCap .cc-t { color: var(--yellow); font: 800 13px var(--f-body); letter-spacing: 0.05em; text-transform: uppercase; }
 #cutCap .cc-s { color: var(--cream); font: 600 13px var(--f-body); margin-top: 3px; }
 #cutCap .cc-s:empty { display: none; }
@@ -545,6 +550,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-sub { font: 600 11px/1.3 var(--f-body); color: var(--sub); padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
 .rk-mini { padding: 5px 3px 0; align-self: stretch; }   /* round 19: a button lays its items out from the start (browser default), which left the stat bars 2 px wide */
 .rk-price { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 8px 3px 0; height: 26px; padding: 0 10px 0 3px; background: var(--gold); border: 2.2px solid var(--ink); border-radius: 13px; font: 800 12.5px var(--f-body); box-sizing: border-box; }
+.rk-card.shut { opacity: 0.72; }
+.rk-price.shut { background: transparent; border-style: dashed; padding: 0 9px; height: auto; min-height: 26px; font: 800 11px var(--f-body); line-height: 1.2; white-space: normal; }
 .rk-price .rk-coin { width: 17px; height: 17px; border-width: 2px; }
 .rk-price .rk-coin::after { font-size: 10px; }
 /* bars: segments of ten, a green fill, a dark mark for your own club */
@@ -640,6 +647,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-fly.short b { position: absolute; left: calc(100% + 13px); padding: 0; color: var(--cr); }
 .rk-fly.pt { width: auto; max-width: 100%; }
 .rk-fly.pt::after, .rk-fly.add::after { display: none; }
+/* round 27 (F-034): the club's name on its own line above the bar, the lane's full width */
+.rk-lane.two { height: auto; min-height: 30px; display: flex; flex-direction: column; gap: 3px; padding: 1px 0 3px; }
+.rk-lane.two .rk-nml { display: block; font: 800 11.5px var(--f-body); line-height: 13px; white-space: normal; overflow-wrap: anywhere; color: var(--cr); }
+.rk-lane.two .rk-fly { position: relative; top: 0; height: 22px; min-width: 46px; }
+.rk-lane.two .rk-fly.pt { min-width: 0; width: max-content; padding: 0 10px; }
 .rk-fly.add { max-width: none; min-width: max-content;   /* round 19: the dashed pill holds its whole "+ Add a 3 wood · about 150 yd" */  background: transparent; border: 2.5px dashed var(--cr); box-shadow: none; color: var(--cr); }
 .rk-locks { display: flex; flex-direction: column; gap: 12px; }
 .rk-lock { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 10px; background: var(--cr); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
@@ -737,6 +749,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .lb td { padding: 5px 6px; text-align: center; border-top: 1px solid rgba(19, 34, 26, 0.18); font-variant-numeric: tabular-nums; }
 .lb .nm { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb td.u { color: #b8282c; }
+.lb .rv { display: inline-block; margin-left: 5px; padding: 1px 4px; border-radius: 4px; background: #F07A1E; color: #fff; font: 800 8.5px var(--f-body); letter-spacing: 0.06em; vertical-align: 1px; }
+/* round 27: your rival's line on the results screen */
+.res-rival { margin: 10px 0 2px; padding: 9px 12px 10px; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 12px; box-shadow: 0 4px 0 #13221a; font-family: var(--f-body); text-align: left; }
+.res-rival .rv-h { display: flex; align-items: center; gap: 7px; font: 800 13px var(--f-body); }
+.res-rival .rv-tag { padding: 2px 6px; border-radius: 5px; background: #F07A1E; color: #fff; font: 800 10px var(--f-body); letter-spacing: 0.08em; }
+.res-rival .rv-l { margin-top: 5px; font: 700 15px var(--f-body); line-height: 1.3; overflow-wrap: anywhere; }
+.res-rival .rv-s { margin-top: 5px; font: 700 11.5px var(--f-body); color: #4a5a50; }
 .lb tr.you td { background: #f5dd8a; font-weight: 900; }
 .lb tr.mc td { color: #7a7a70; }
 .lb tr.gap td { padding: 0 6px 4px; color: #7a7a70; letter-spacing: 0.3em; }
@@ -985,6 +1004,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   <button id="btnSkip" hidden>Skip</button>
   <div id="cutLayer" hidden>
     <div class="cut-bar top"></div><div class="cut-bar bot"></div>
+    <div id="cutSay"><div class="cs-l" id="cutSayL"></div><div class="cs-w" id="cutSayW"></div></div>
     <div id="cutCap"><div class="cc-t" id="cutT"></div><div class="cc-s" id="cutS"></div><div class="cc-n" id="cutN"></div></div>
     <button id="cutSkip" class="cut-skip" aria-label="Skip the scene">Skip<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l8.5-6.5z M12.5 5.5v13l8.5-6.5z"/></svg></button>
   </div>
@@ -1056,7 +1076,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 26</div>
+    <div id="verLabel">Round 27</div>
   </div>
 
   <!-- TOUR -->
@@ -1203,6 +1223,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="starrow" id="resStars"></div>
       <div class="cardwrap"><table class="sc" id="resTable"></table></div>
       <div class="lbwrap" id="resBoard" hidden></div>
+      <div class="res-rival" id="resRival" hidden></div>
       <div class="earn" id="resEarn"></div>
       <div class="ctarow">
         <button class="cta gold" id="resLetter" hidden>Read your letter</button>
@@ -3841,38 +3862,43 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const bl = ballOf(eq);
     return SLOTS.map((s) => { const c = slotClub(eq, s); return c ? withBall(clubFx(c, eq.ss), bl) : null; });
   }
-  /* ---------- round 16.3: golf balls ----------
-     Everyone starts with the white Range Ball (it plays exactly as every ball did before). Then up the shelf: the Noodle, a
-     Bridgestone, and real tour balls with their own trade-offs. The U.S. Kids Golf ball, the pink one with the blue 4, is the best ball
-     in the game and the dearest thing in the shop: it carries farther, spins more into greens, flies straighter and rolls truer. A ball is bought once and kept; the one in play goes into a round's snapshot like the clubs. Names are plain text, no marks */
+  /* ---------- round 16.3: golf balls; round 27: the ball ladder ----------
+     Everyone starts with the white Range Ball (it plays exactly as every ball did before). Round 27 (Taylor, Dec 28, F-033 / F-041):
+     the balls are a ladder you climb with the tour. The pink U.S. Kids Golf 4 stays the prize for winning the Tennessee Junior PGA
+     at Franklin Bridge and stays a good ball (straight and true), but it is no longer the best: each ball after it opens in the shop
+     as you reach a later stop (opensAt, a tour stop index) and is a little better at spin or distance than the step before. The
+     Titleist Pro V1 is the best you can buy; the green-jacket Pro V1x is only ever won, for winning the Masters. Effects stay small
+     (about 2.4% carry at most). A ball you already own stays yours whatever the ladder says. Names are plain text, no marks */
   // looks: base colour, name and number colours, the printed name in plain text (each ball its own ordinary font: ff family, fw
   // weight, fs style, big size, sub a second line, arc the name arched over the number, mark 'b' a drawn sharp B; never a copy of a
   // maker's wordmark or logo), and optional putting lines either side of the name, an alignment track (three lines) or a flag. Real balls in their real colours; prices are one dozen at its 2026 list price in dollars (stymie.golf price chart; the Noodle
-  // about $20, an estimate). The U.S. Kids Golf 4 isn't sold: it's the prize for winning the Tennessee Junior PGA (career round)
+  // about $20, an estimate). The U.S. Kids Golf 4 and the green-jacket Pro V1x aren't sold: they're tour prizes
   const BALLS = [
-    { id: 'range', name: 'Range Ball', maker: 'Range', coins: 0, tag: 'Practice', look: { base: '#f6f6f1', shade: '#d8d8cf', text: '#1c1c1c', num: '#1c1c1c', label: 'RANGE', no: '', ff: 'Archivo, sans-serif', fw: 800, big: 1.25 },
+    { id: 'range', name: 'Range Ball', maker: 'Range', coins: 0, opensAt: 0, tag: 'Practice', look: { base: '#f6f6f1', shade: '#d8d8cf', text: '#1c1c1c', num: '#1c1c1c', label: 'RANGE', no: '', ff: 'Archivo, sans-serif', fw: 800, big: 1.25 },
       blurb: 'The white range ball everyone starts with. It plays the way every ball always has.', fx: { carryMul: 1.0, spinMul: 1.0, devMul: 1.0, puttDevMul: 1.0 } },
-    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 20, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Noodle', no: '3', ff: "Pacifico, 'Marker Felt', cursive", fw: 400, big: 1.3 },
-      blurb: 'Long and soft: a little more carry and less spin, so it runs out but checks up less.', fx: { carryMul: 1.0066, spinMul: 0.967, devMul: 0.9918, puttDevMul: 1.0 } },
-    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 24, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'B', no: '2', mark: 'b' },
-      blurb: 'A plain white ball with a sharp black B. Built to go straight: low spin off the long clubs keeps it on line.', fx: { carryMul: 1.0082, spinMul: 0.9725, devMul: 0.9835, puttDevMul: 0.9945 } },
-    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 40, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1', ff: 'Archivo, sans-serif', fw: 800, fs: 'italic' },
-      blurb: 'Tour yellow with a soft urethane cover: more spin around the greens than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.0165, devMul: 0.9918, puttDevMul: 0.9835 } },
-    { id: 'vice-tour', name: 'Vice Tour', maker: 'Vice', coins: 30, tag: 'Tour, white', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice', no: '2', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.45 },
-      blurb: 'The plain white Vice: a urethane tour cover for a bit more bite than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.022, devMul: 0.9918, puttDevMul: 0.981 } },
-    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 40, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice Pro', no: '3', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.3 },
-      blurb: 'Neon lime and a three-piece tour cover: spin into greens without giving up much distance.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.9918, puttDevMul: 0.9808 } },
-    { id: 'cw-chrome-tt', name: 'Chrome Soft Triple Track', maker: 'Callaway', coins: 58, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Chrome Soft', no: '4', arc: true, track: ['#c8312f', '#2b4fb3', '#c8312f'], ff: "'Trebuchet MS', 'Liberation Sans', sans-serif", fw: 700, fs: 'italic' },
-      blurb: 'Soft tour ball, its name arched over the number and three lines round it. Lining them up makes putts start truer.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.989, puttDevMul: 0.9615 } },
-    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 58, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TaylorMade', no: '5', lines: true, ff: "'Helvetica Neue', Arial, 'Liberation Sans', sans-serif", fw: 900 },
-      blurb: 'Five layers: fast off the driver and soft with the wedges. A long putting line runs either side of the name.', fx: { carryMul: 1.011, spinMul: 1.033, devMul: 0.9862, puttDevMul: 0.978 } },
-    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 55, tag: 'Tour', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Titleist', sub: 'Pro V1', no: '1', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
-      blurb: 'The tour standard: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.0099, spinMul: 1.0385, devMul: 0.9808, puttDevMul: 0.9752 } },
-    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 55, tag: 'Tour, higher flight', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Titleist', sub: 'Pro V1x', no: '2', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
-      blurb: 'The Pro V1 with red numbers: flies a bit higher and spins a bit more.', fx: { carryMul: 1.0121, spinMul: 1.044, devMul: 0.9835, puttDevMul: 0.9752 } },
-    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 0, prize: 'tn-junior-pga', tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
-      blurb: 'The pink one with the flag and the blue 4, and the best ball in the game: farther off every club, more spin into greens, straighter, and truer on the green.',
-      fx: { carryMul: 1.0192, spinMul: 1.055, devMul: 0.956, puttDevMul: 0.956 } },
+    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 0, prize: 'tn-junior-pga', opensAt: 1, tag: 'Straight and true', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
+      blurb: 'The pink one with the flag and the blue 4. Your first prize: it flies straight and rolls true on the greens, with a touch more carry than a range ball.',
+      fx: { carryMul: 1.006, spinMul: 1.015, devMul: 0.972, puttDevMul: 0.97 } },
+    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 20, opensAt: 2, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Noodle', no: '3', ff: "Pacifico, 'Marker Felt', cursive", fw: 400, big: 1.3 },
+      blurb: 'Long and soft: more carry than the pink ball and less spin, so it runs out but checks up less.', fx: { carryMul: 1.011, spinMul: 0.975, devMul: 0.988, puttDevMul: 1.0 } },
+    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 24, opensAt: 3, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'B', no: '2', mark: 'b' },
+      blurb: 'A plain white ball with a sharp black B. Built to go straight: low spin off the long clubs keeps it on line.', fx: { carryMul: 1.012, spinMul: 0.98, devMul: 0.978, puttDevMul: 0.99 } },
+    { id: 'srixon-softfeel', name: 'Srixon Soft Feel', maker: 'Srixon', coins: 25, opensAt: 4, tag: 'Soft distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'SRIXON', sub: 'Soft Feel', no: '3', ff: 'Archivo, sans-serif', fw: 800 },
+      blurb: 'Soft off the face and long: the most carry of the distance balls, with a little more grab on chips than the Noodle.', fx: { carryMul: 1.014, spinMul: 0.99, devMul: 0.978, puttDevMul: 0.985 } },
+    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 40, opensAt: 5, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1', ff: 'Archivo, sans-serif', fw: 800, fs: 'italic' },
+      blurb: 'Tour yellow with a soft urethane cover: real spin into the greens, the first ball that beats the pink one at everything.', fx: { carryMul: 1.012, spinMul: 1.028, devMul: 0.97, puttDevMul: 0.968 } },
+    { id: 'vice-tour', name: 'Vice Tour', maker: 'Vice', coins: 30, opensAt: 6, tag: 'Tour, white', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice', no: '2', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.45 },
+      blurb: 'The plain white Vice: a urethane tour cover for a bit more bite than the Q-Star.', fx: { carryMul: 1.013, spinMul: 1.034, devMul: 0.968, puttDevMul: 0.966 } },
+    { id: 'cw-chrome-tt', name: 'Callaway Chrome Soft', maker: 'Callaway', coins: 58, opensAt: 7, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Chrome Soft', no: '4', arc: true, track: ['#c8312f', '#2b4fb3', '#c8312f'], ff: "'Trebuchet MS', 'Liberation Sans', sans-serif", fw: 700, fs: 'italic' },
+      blurb: 'The Chrome Soft with three lines round it: soft, long and spinny, and lining up the lines makes putts start truer.', fx: { carryMul: 1.015, spinMul: 1.04, devMul: 0.966, puttDevMul: 0.956 } },
+    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 40, opensAt: 8, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice Pro', no: '3', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.3 },
+      blurb: 'Neon lime and a three-piece tour cover: more spin into greens than the Chrome Soft, without giving up distance.', fx: { carryMul: 1.016, spinMul: 1.046, devMul: 0.964, puttDevMul: 0.96 } },
+    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 58, opensAt: 9, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TaylorMade', no: '5', lines: true, ff: "'Helvetica Neue', Arial, 'Liberation Sans', sans-serif", fw: 900 },
+      blurb: 'Five layers: fast off the driver and soft with the wedges. A long putting line runs either side of the name.', fx: { carryMul: 1.019, spinMul: 1.05, devMul: 0.962, puttDevMul: 0.956 } },
+    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 55, opensAt: 11, tag: 'The best you can buy', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Titleist', sub: 'Pro V1', no: '1', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
+      blurb: 'The tour standard and the best ball in the shop: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.02, spinMul: 1.058, devMul: 0.957, puttDevMul: 0.952 } },
+    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 0, prize: 'masters', opensAt: 15, tag: 'Green jacket', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1C6B44', label: 'Titleist', sub: 'Pro V1x', no: '2', track: ['#1C6B44', '#c9a74a', '#1C6B44'], ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
+      blurb: 'The green-jacket Pro V1x: green numbers and a green and gold line, only for Masters champions. The best ball in the game.', fx: { carryMul: 1.024, spinMul: 1.065, devMul: 0.95, puttDevMul: 0.946 } },
   ];
   const BALL = {}; for (const b of BALLS) BALL[b.id] = b;
   const ballOf = (eq) => BALL[eq && eq.ball] || BALLS[0];
@@ -3889,11 +3915,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (!b) return 'Unknown ball';
     if (ownsBall(eq, id)) { eq.ball = id; return null; }
     if (b.prize) return 'Win it on the tour';
+    if (!ballOpen(save, b)) return 'Not open yet';
     const price = b.coins;
     if (save.coins < price) return 'Not enough money';
     save.coins -= price; eq.balls = (eq.balls || []).concat(id); eq.ball = id;
     return null;
   }
+  // round 27: a ball opens in the shop once the tour reaches its stop (save.career.open, a stop index; Developer mode opens them all)
+  function ballOpen(save, b) { b = typeof b === 'string' ? BALL[b] : b; if (!b) return false; const o = save && save.career && save.career.open; return (b.opensAt || 0) <= (o || 0); }
   function giveBall(eq, id) { if (!BALL[id] || ownsBall(eq, id)) return false; eq.balls = (eq.balls || []).concat(id); return true; }
   function useBall(eq, id) { if (!BALL[id]) return 'Unknown ball'; if (!ownsBall(eq, id)) return 'Not yours yet'; eq.ball = id; return null; }
   function speedMuls(ss) { return SLOTS.map((s) => speedMul(s, ss)); }
@@ -4057,7 +4086,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     newEq, kidsEq, houseEq, upgSpent, refundFor, veteran, migrate, startKids,
     slotClub, entry, clubFx, bagSpec, snapshot, label, owned, isKidsAddon,
     buy, equip, unequip, sell, sellValue, reshaft, ssGain, growSS, finishBand, purse, prize,
-    BALLS, BALL, ballOf, ownsBall, withBall, buyBall, useBall, giveBall,
+    BALLS, BALL, ballOf, ownsBall, ballOpen, withBall, buyBall, useBall, giveBall,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bag = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -4084,23 +4113,28 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
      win: the winner's check in dollars (Taylor: a win pays a lot, so it's double the first plan). target: strokes over par per
      round you must beat or match to open the next stop (a 4-round event: per round x 4, and you must make the cut). ld: the long
      drive mark in yards. The Masters has no target: winning it beats the game. Real facts are for the event card. */
+  // round 27 (Taylor: the full adult bag around Grey Oaks, F-041): the local and early pro purses went up (Sned's $400 to $600,
+  // Tennessee Junior $500 to $900, Legends Junior $600 to $1,100, Mason Rudolph $700 to $1,250, Grey Oaks $900 to $1,500, Santaluz
+  // $1,000 to $1,600, Sage Valley $1,200 to $1,700, Farmers $1,500 to $1,800, Royal Melbourne $1,600 to $1,900, Australian Open
+  // $2,000 to $2,100) so from Sned's to the Australian Open each stop (the U.S. Open aside) still pays more than the one before. tools/pacebot.js: the average bot affords the full bag at Grey Oaks.
+  // The Masters prize is the green-jacket Pro V1x (bag.js), won only by winning it.
   const STOPS = [
-    { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 400, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
-    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 500, target: 8, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
-    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 600, target: 8, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
-    { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 700, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
-    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 900, target: 7, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
-    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1000, target: 6, field: 30, trophy: 'santaluz', ld: 245 },
-    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1200, target: 6, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
-    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1500, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
+    { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 600, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
+    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 900, target: 8, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
+    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 1100, target: 8, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
+    { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 1250, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
+    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 1500, target: 7, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
+    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1600, target: 6, field: 30, trophy: 'santaluz', ld: 245 },
+    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1700, target: 6, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
+    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1800, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
     { id: 'us-open', course: 'torrey-south', event: 'U.S. Open', level: 'major', rounds: 4, win: 3000, target: 5, field: 50, trophy: 'us-open', ld: 270, fact: 'Jon Rahm won here in 2021 at -6. Tiger won here in 2008 in a playoff.' },
-    { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1600, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
-    { id: 'aus-open', course: 'royal-melbourne-composite', event: 'Australian Open', level: 'tour', rounds: 1, win: 2000, target: 4, field: 40, trophy: 'aus-open', ld: 275, fact: 'Played here in 2025.' },
+    { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1900, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
+    { id: 'aus-open', course: 'royal-melbourne-composite', event: 'Australian Open', level: 'tour', rounds: 1, win: 2100, target: 4, field: 40, trophy: 'aus-open', ld: 275, fact: 'Played here in 2025.' },
     { id: 'players', course: 'sawgrass-stadium', event: 'THE PLAYERS', level: 'tour', rounds: 1, win: 3600, target: 4, field: 40, trophy: 'players', ld: 280, fact: 'Cameron Young won it in 2026 at -13. The real winner\u2019s check: $4.5 million.' },
     { id: 'open', course: 'old-course', event: 'The Open', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'open', ld: 285, fact: 'Cameron Smith won here in 2022 at -20.' },
     { id: 'pga', course: 'pebble-beach', event: 'PGA Championship', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'pga', ld: 285, fact: 'Pebble hosted it in 1977: Lanny Wadkins beat Gene Littler in the first sudden-death playoff in a major.' },
     { id: 'cypress', course: 'cypress-point', event: 'Cypress Point Invitational', level: 'tour', rounds: 1, win: 2400, target: 3, field: 40, trophy: 'cypress', ld: 285, fact: 'A Crosby Pro-Am course until 1990.' },
-    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
+    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, prize: 'tl-prov1x', fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
   ];
   const LEVEL = { local: 'Local', dev: 'Pro debut', tour: 'Tour', major: 'Major', masters: 'Major' };
 
@@ -4126,6 +4160,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
      average (2026 PGA Tour, ESPN), which few phone rounds will beat. Locals are juniors and amateurs either way. */
   const FILL = ['Mason Pierce', 'Cole Whitaker', 'Brady Simms', 'Jack Porter', 'Eli Garner', 'Luke Brannon', 'Wyatt Cline', 'Owen Haskins', 'Carter Moss', 'Drew Kimbrough', 'Grant Ellison', 'Sam Tolliver', 'Reid Castle', 'Nate Hollis', 'Ben Archer', 'Tucker Lane', 'Hayden Shaw', 'Miles Bowen'];
   const MUST = ['Scottie Scheffler', 'Rory McIlroy', 'Rickie Fowler', 'Justin Rose', 'Tiger Woods'];
+  // round 27: your rival (pros.js has his lines) is in every pro field from your first pro stop on, the development stops too
+  const RIVAL = 'Rickie Fowler';
+  // round 27: each new pro shows up at his own stop (Taylor, Dec 28: Schauffele, Morikawa, Matsuyama, Fleetwood), so he's always in
+  // that field and on its board; the biggest names are saved for the majors
+  const GUESTS = { 'aus-open': ['Tommy Fleetwood'], pga: ['Xander Schauffele'], cypress: ['Collin Morikawa'], masters: ['Hideki Matsuyama'], 'grey-oaks': [], santaluz: [], 'sage-valley': [] };
   const zFromAvg = (avg) => clamp((70.3 - avg) / 0.8, -1.5, 2.6);
   function locals() {
     const L = ((D && D.local) || []).map((p, i) => ({ name: p[0], z: p[1] != null ? (p[1] - 5.5) / 2 : 0.9 - i * 0.25, local: true }));
@@ -4139,7 +4178,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     let pool;
     if (S.level === 'dev') pool = P.filter((p) => p.rank === 0 || p.rank > 25);
     else pool = P.slice();
-    const must = S.level === 'dev' ? [] : P.filter((p) => MUST.indexOf(p.name) >= 0);
+    const want = (S.level === 'dev' ? [RIVAL] : MUST).concat(GUESTS[S.id] || []);
+    const must = P.filter((p) => want.indexOf(p.name) >= 0);
     const rest = pool.filter((p) => must.indexOf(p) < 0);
     for (let k = rest.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = rest[k]; rest[k] = rest[j]; rest[j] = t; }
     return must.concat(rest).slice(0, S.field - 1);
@@ -4218,7 +4258,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         if (k === rIdx) { today = sum(c.slice(0, n)) - sum(pars.slice(0, n)); done = n; }
       }
       if (mc) { strokes = sum(p.cards[0]) + sum(p.cards[1]); par = 2 * parT; }
-      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra };
+      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra, rival: p.name === RIVAL };
     });
     let ys = 0, yp = 0;
     for (let k = 0; k < rIdx; k++) { const c = ev.you[k] || []; ys += sum(c); yp += sum(pars.slice(0, c.length)); }
@@ -4297,10 +4337,26 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (res.passed && ev.stop === c.open && c.open < STOPS.length - 1) { c.open++; opened = c.open; }
     let jacket = false;
     if (S.level === 'masters' && res.won) { jacket = !c.jacket; c.jacket = true; c.beaten = true; }
+    const rival = rivalMeet(c, ev, res);
     c.ev = null;
-    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1 };
+    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival };
   }
 
+  // round 27: the rival. At every stop where he's in the field (all the pro stops) the career keeps score: met, beat (you finished
+  // ahead of him) and lost. Returns null where he isn't playing, else { first, beat, lost, his: his position, met, wins, losses }
+  function rivalMeet(c, ev, res) {
+    const S = STOPS[ev.stop]; if (S.level === 'local' || !res || !res.board) return null;
+    const his = res.board.find((r) => r.name === RIVAL), me = res.board.find((r) => r.you);
+    if (!his || !me) return null;
+    let beat, lost;
+    if (ev.po && ev.po.won) { beat = true; lost = false; }
+    else if (ev.po && ev.po.log.length && RIVAL in ev.po.log[0].others) { lost = ev.po.left.indexOf(RIVAL) >= 0; beat = !lost; }   // review fix: a playoff with him
+    else if (me.mc || his.mc) { beat = !me.mc && his.mc; lost = me.mc && !his.mc; }
+    else { beat = me.rel < his.rel; lost = me.rel > his.rel; }
+    const R = c.rival = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival || {});
+    R.met++; if (beat) R.wins++; if (lost) R.losses++; R.last = S.id;
+    return { first: R.met === 1, beat, lost, bothCut: !!(me.mc && his.mc), his: his.pos, met: R.met, wins: R.wins, losses: R.losses };
+  }
   // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
   function marks(parsArr, lens) {
     let ld = -1, ctp = -1, best = -1;
@@ -4360,7 +4416,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
   const discount = (c) => (c.sponsor && !TIERS[c.sponsor.tier].home ? { [c.sponsor.brand]: TIERS[c.sponsor.tier].disc } : c.sponsor ? { all: TIERS[0].disc } : {});
 
-  const api = { BRANDS, BRAND_NAME, TIERS, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+  const api = { BRANDS, BRAND_NAME, TIERS, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, GUESTS, rivalMeet, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4773,6 +4829,147 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   if (typeof window !== 'undefined') window.Trophies = Trophies;
   if (typeof module !== 'undefined' && module.exports) module.exports = Trophies;
 })();
+
+// G$tick Golf: the pros you meet on the tour (round 27). Pure data and choice, no drawing: each pro's low-poly look (colours, build,
+// hat), who you meet at each stop (one pro per cutscene, before and after rounds only, never during play: Taylor, Dec 28, F-028),
+// what each one says (one or two short lines in his own manner), and your rival's lines. Runs in the browser (window.Pros) and in
+// Node (require). The lines are written for the game: they are not quotes, and nothing here says a real player ever said them.
+// Looks are colours and shapes only: no faces, logos or marks.
+(function (root) {
+  'use strict';
+
+  /* ---------- the looks (the cutscene figure's options: w width, h height, belly, hat cap / flat / visor / null, hairLong,
+     col colours as 0xRRGGBB). The first seven are round 21's, unchanged; the four new pros (Taylor, Dec 28) each get a build,
+     a hat and an outfit nobody else wears, so the cast reads apart at a glance (IMMERSION-IDEAS, pros look v2) ---------- */
+  const LOOKS = {
+    george: { name: 'G. Bryan', full: 'George Bryan', w: 0.95, h: 1.05, belly: 1.0, hat: 'cap', col: { skin: 0xF1C9A5, shirt: 0x2E7D4F, pants: 0xF4F1EA, hat: 0xF4F1EA, shoes: 0xFFFFFF, hair: 0x3A2A1E, belt: 0x2A2420 } },
+    wesley: { name: 'W. Bryan', full: 'Wesley Bryan', w: 1.1, h: 0.94, belly: 1.15, hat: 'visor', col: { skin: 0xEBC09A, shirt: 0xF4F1EA, pants: 0x2E7D4F, hat: 0x2E7D4F, shoes: 0x3A2B22, hair: 0xC9A867, collar: 0x2E7D4F, belt: 0xF4F1EA } },
+    rose: { name: 'J. Rose', full: 'Justin Rose', w: 0.93, h: 1.06, belly: 0.95, hat: null, col: { skin: 0xF4D2B3, shirt: 0x24395E, pants: 0xA9B0B6, shoes: 0xF4F1EA, hair: 0x8E8578, belt: 0x1E1E1E } },
+    spieth: { name: 'J. Spieth', full: 'Jordan Spieth', w: 1.0, h: 1.0, belly: 1.05, hat: 'cap', col: { skin: 0xE6B892, shirt: 0x9CC3E0, pants: 0x2A3550, hat: 0xF4F1EA, shoes: 0xFFFFFF, hair: 0x6A4A2E, belt: 0xF4F1EA } },
+    scheffler: { name: 'S. Scheffler', full: 'Scottie Scheffler', w: 1.1, h: 1.07, belly: 1.05, hat: 'cap', col: { skin: 0xF1C9A5, shirt: 0xF4F1EA, pants: 0x1E1E1E, hat: 0x24395E, shoes: 0x1E1E1E, hair: 0x2E2018, belt: 0x1E1E1E } },
+    fowler: { name: 'R. Fowler', full: 'Rickie Fowler', w: 0.95, h: 0.97, belly: 0.95, hat: 'flat', col: { skin: 0xE0AC85, shirt: 0xF07A1E, pants: 0xF07A1E, hat: 0xF07A1E, shoes: 0xFFFFFF, hair: 0x4A3122, belt: 0xFFFFFF } },
+    tiger: { name: 'T. Woods', full: 'Tiger Woods', w: 1.03, h: 1.0, belly: 1.0, hat: 'cap', col: { skin: 0xA0663F, shirt: 0xC8102E, pants: 0x141414, hat: 0x141414, shoes: 0x141414, sole: 0xF4F4F0, hair: 0x141414, belt: 0x141414 } },
+    // round 27: tall and lean, black cap, a pale grey polo, black trousers
+    schauffele: { name: 'X. Schauffele', full: 'Xander Schauffele', w: 0.97, h: 1.04, belly: 0.95, hat: 'cap', col: { skin: 0xE4B48C, shirt: 0xC9CED3, pants: 0x1E1E1E, hat: 0x1E1E1E, shoes: 0xFFFFFF, hair: 0x2A1C14, belt: 0x1E1E1E } },
+    // compact, white cap, a deep teal polo, white trousers
+    morikawa: { name: 'C. Morikawa', full: 'Collin Morikawa', w: 0.94, h: 0.96, belly: 0.95, hat: 'cap', col: { skin: 0xE2B48E, shirt: 0x1F7A7A, pants: 0xF4F1EA, hat: 0xF4F1EA, shoes: 0xFFFFFF, hair: 0x141414, belt: 0x1F7A7A } },
+    // solid build, navy cap, a white polo with a navy collar, navy trousers
+    matsuyama: { name: 'H. Matsuyama', full: 'Hideki Matsuyama', w: 1.07, h: 0.98, belly: 1.12, hat: 'cap', col: { skin: 0xE3B28A, shirt: 0xF4F1EA, pants: 0x1F2A4A, hat: 0x1F2A4A, shoes: 0x1F2A4A, sole: 0xF4F4F0, hair: 0x141414, collar: 0x1F2A4A, belt: 0x1F2A4A } },
+    // no hat and his hair long to the collar, an olive polo, charcoal trousers
+    fleetwood: { name: 'T. Fleetwood', full: 'Tommy Fleetwood', w: 1.02, h: 1.03, belly: 1.0, hat: null, hairLong: true, col: { skin: 0xF0C8A4, shirt: 0x6B7F3A, pants: 0x3A3D42, shoes: 0xF4F1EA, hair: 0x6E4E30, belt: 0x3A3D42 } },
+  };
+
+  /* ---------- who you meet (by stop id). intro: on the first tee before round 1. walkoff: off the last green after the final
+     round. An array picks one by the event's seed. The Masters opens with Tiger ("Big dog." Taylor's idea), then a second short
+     scene with Matsuyama welcoming you to Augusta (welcome); Tiger puts the jacket on you if you win. The new pros each have
+     one stop: Fleetwood at the Australian Open, Schauffele at the PGA Championship, Morikawa at Cypress Point, Matsuyama at
+     Augusta. Royal Melbourne West has no scene ---------- */
+  const CAST = {
+    'grey-oaks': 'george', santaluz: 'wesley', 'sage-valley': ['george', 'wesley'], farmers: 'rose', 'us-open': 'scheffler',
+    'aus-open': 'fleetwood', players: 'fowler', open: 'spieth', pga: 'schauffele', cypress: 'morikawa', masters: 'tiger',
+  };
+  const WELCOME = { masters: 'matsuyama' };
+  const RIVAL_KEY = 'fowler', RIVAL_NAME = 'Rickie Fowler';
+
+  /* ---------- the lines. intro: before round 1. walkoff: after the final round, by how you did (won / good: top 10 or the
+     target beaten / poor). Short, friendly, in each one's manner, and never during play ---------- */
+  const LINES = {
+    george: {
+      intro: ['First pro event. Let\u2019s see what you\u2019ve got.', 'Big crowd for a first tee. Swing easy and enjoy it.'],
+      won: ['You won it! That was unreal to watch.'], good: ['Solid week, man. You belong out here.'], poor: ['Rough one. Shake it off, there\u2019s always next week.'],
+    },
+    wesley: {
+      intro: ['We\u2019ve been hearing about you. Have some fun out there.', 'Fairways and greens. That\u2019s the whole plan.'],
+      won: ['A win! Let\u2019s go, that was awesome.'], good: ['Really good golf this week.'], poor: ['Not your day. Happens to everybody.'],
+    },
+    rose: {
+      intro: ['Welcome to Torrey. The rough\u2019s thick, so do stay out of it.', 'Lovely morning. Play your own game today.'],
+      won: ['Well played. That\u2019s a proper win.'], good: ['Lovely playing this week.'], poor: ['Torrey bites everyone. Chin up.'],
+    },
+    scheffler: {
+      intro: ['U.S. Open week. Par\u2019s a good score here.', 'Stay patient. This place rewards patience.'],
+      won: ['Great stuff. You earned every bit of that one.'], good: ['Nice battling out there. That\u2019s a tough test.'], poor: ['This course is hard on everybody. You\u2019ll be back.'],
+    },
+    fleetwood: {
+      intro: ['Lovely day for it. Enjoy the sandbelt.', 'These greens are quick. Keep it below the hole.'],
+      won: ['Brilliant. Absolutely brilliant.'], good: ['Good stuff, mate. Really good.'], poor: ['Not your week. Happens to all of us.'],
+    },
+    spieth: {
+      intro: ['The Old Course. Mind the pot bunkers.', 'Use the ground out here. It\u2019s links golf.'],
+      won: ['Winning at the home of golf. Enjoy this one.'], good: ['Great week at St Andrews.'], poor: ['The wind won this one. Next time.'],
+    },
+    schauffele: {
+      intro: ['Pebble Beach, best walk in golf. Good luck out there.', 'Four rounds is a long time. One shot at a time.'],
+      won: ['Major champion. Congrats, seriously.'], good: ['Good week. That\u2019s a major you hung around in.'], poor: ['Tough one. Majors take a while to figure out.'],
+    },
+    morikawa: {
+      intro: ['Cypress Point. Wait till you see 16.', 'Iron play wins out here. Pick your spots.'],
+      won: ['Clean golf. That was fun to watch.'], good: ['Nice ball striking this week.'], poor: ['This course makes you think. You\u2019ll get it.'],
+    },
+    tiger: {
+      intro: ['Big dog.'],
+      won: ['Well done.'], good: ['Good week. Come back next April.'], poor: ['Augusta humbles everybody.'],
+      jacket: ['Welcome to the club.'],
+    },
+    matsuyama: { welcome: ['Welcome to Augusta. Enjoy every hole.'] },
+    // the rival's own scene is his home stop, Sawgrass; his intro there changes with your head-to-head
+    fowler: {
+      intro: ['Sawgrass. Hit the island on 17 and you\u2019ll be fine.'],
+      introAhead: ['You\u2019ve had my number lately. Not this week.'], introBehind: ['My place this week. Try to keep up.'],
+      won: ['Okay, you got me at Sawgrass. That one stings.'], good: ['Good week. Still keeping score, though.'], poor: ['Tough week. I\u2019ll see you at the next one.'],
+    },
+  };
+  // the rival after an event you both played (the results screen): first meeting, then by who finished ahead and the count
+  const RIVAL = {
+    first: ['So you\u2019re the new one everybody\u2019s talking about. See you up the road.'],
+    firstBeat: ['You beat me in your first pro event? Alright. I\u2019ll remember that.'],
+    beat: ['You got me this week. Enjoy it.', 'Again? Alright, I\u2019m paying attention now.', 'You\u2019re making this a habit.'],
+    lost: ['Close one. Get me next time.', 'That one\u2019s mine. See you at the next stop.', 'Good battle. I just had a little more this week.'],
+    even: ['Dead level with you. We\u2019ll settle it next week.'],
+    bothCut: ['We both went home early. Let\u2019s not make that a habit.'],
+    masters: ['You beat me at Augusta. That\u2019s the one that counts.'],
+  };
+
+  /* ---------- choosing ---------- */
+  function hashStr(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  const pick = (arr, seed) => (arr && arr.length ? arr[hashStr(String(seed || '')) % arr.length] : null);
+  // who you meet at a stop for this kind of scene (intro / walkoff / welcome): a key of LOOKS, or null
+  function cast(stopId, seed, kind) {
+    if (kind === 'welcome') return WELCOME[stopId] || null;
+    let k = CAST[stopId]; if (!k) return null;
+    if (Array.isArray(k)) k = pick(k, seed);
+    return k;
+  }
+  // how a final result reads for a walk-off line: won, good (top 10 or target met), poor
+  const how = (r) => (!r ? 'good' : r.won ? 'won' : (r.pos && r.pos <= 10) || r.passed ? 'good' : 'poor');
+  // the line the pro says in a scene: kind 'intro' | 'welcome' | 'walkoff' | 'jacket'; res is the event's result for a walk-off;
+  // rival is the career's head-to-head ({ wins, losses }) for the rival's own intro, or this event's meeting (Career.rivalMeet) for
+  // his walk-off, which then follows who finished ahead (so it agrees with his line on the results screen)
+  function line(key, kind, seed, res, rival) {
+    const L = LINES[key]; if (!L) return null;
+    if (kind === 'walkoff' && key === RIVAL_KEY && rival && (rival.beat || rival.lost)) return pick(rival.beat ? L.won : L.good, seed + ':w');
+    if (kind === 'walkoff') return pick(L[how(res)] || L.good, seed + ':w');
+    if (kind === 'intro' && key === RIVAL_KEY && rival && rival.met) {
+      if (rival.wins > rival.losses && L.introAhead) return pick(L.introAhead, seed);
+      if (rival.losses > rival.wins && L.introBehind) return pick(L.introBehind, seed);
+    }
+    return pick(L[kind], seed + ':' + kind);
+  }
+  // the rival's line after an event (rm: Career.rivalMeet's result), or null when he wasn't playing
+  function rivalLine(rm, stopId, seed) {
+    if (!rm) return null;
+    if (rm.first) return pick(rm.beat ? RIVAL.firstBeat : RIVAL.first, seed);
+    if (stopId === 'masters' && rm.beat) return pick(RIVAL.masters, seed);
+    if (rm.bothCut) return pick(RIVAL.bothCut, seed);
+    if (rm.beat) return RIVAL.beat[Math.min(RIVAL.beat.length - 1, Math.max(0, rm.wins - 1))];
+    if (rm.lost) return pick(RIVAL.lost, seed);
+    return pick(RIVAL.even, seed);
+  }
+
+  const api = { LOOKS, CAST, WELCOME, LINES, RIVAL, RIVAL_KEY, RIVAL_NAME, cast, line, rivalLine, how };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.Pros = api;
+})(typeof window !== 'undefined' ? window : globalThis);
 
 // Round 17: the patrons' speech-bubble lines (1872 lines). Generated by tools/crowd_bank.py from the project's
 // gstick-golf/patrons/crowd-bank/ (sources and glossaries are there). Do not edit by hand.
@@ -7618,7 +7815,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!P || i !== 0 || G.scores.length || !G.def || G.def.kind !== 'career' || G.def.stop !== P.stop || G.def.r !== 0) return false;
     G.introStop = null;
     const tok = G.introTok = {};
-    cutscene('intro', { stop: P.stop, seed: P.seed }, () => {
+    const wel = window.Pros && CS[P.stop] && Pros.cast(CS[P.stop].id, P.seed, 'welcome');   // round 27: the Augusta welcome
+    const go = () => {
       if (G.introTok !== tok) return; G.introTok = null;
       G.mode = 'intro'; G.timer = 0; G.introP = null; G.fromFly = false;   // round 20's intro plans its own move from where the scene left the camera
       // round 26: put the camera on the intro's first spot now. A scene that ends by itself hands back inside this frame's update,
@@ -7626,7 +7824,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // startHole parks it at) - a one-frame flash of the green between the scene and the intro
       introStep(0);
       const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
-    });
+    };
+    cutscene('intro', { stop: P.stop, seed: P.seed }, () => { if (G.introTok !== tok) return; if (wel && CUT.ended !== 'skip') cutscene('intro', { stop: P.stop, seed: P.seed, welcome: true }, go); else go(); });
     return true;
   }
 
@@ -12059,13 +12258,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     fowler: { name: 'R. Fowler', w: 0.95, h: 0.97, belly: 0.95, hat: 'flat', col: { skin: 0xE0AC85, shirt: 0xF07A1E, pants: 0xF07A1E, hat: 0xF07A1E, shoes: 0xFFFFFF, hair: 0x4A3122, belt: 0xFFFFFF } },
     tiger: { name: 'T. Woods', w: 1.03, h: 1.0, belly: 1.0, hat: 'cap', col: { skin: 0xA0663F, shirt: 0xC8102E, pants: 0x141414, hat: 0x141414, shoes: 0x141414, sole: 0xF4F4F0, hair: 0x141414, belt: 0x141414 } },
   };
+  // round 27: the looks live in pros.js (the seven above plus Schauffele, Morikawa, Matsuyama and Fleetwood)
+  if (window.Pros) for (const k in Pros.LOOKS) CUT_PRO[k] = Pros.LOOKS[k];
   const CUT_YOU = { w: 1.0, h: 1.0, belly: 1.0, hat: 'cap', col: { skin: 0xF1C9A5, shirt: 0x3B6FA8, pants: 0xC8B48A, hat: 0xFFFFFF, shoes: 0xFFFFFF, hair: 0x4A3122, belt: 0x3A2B22 } };
   const CUT_CADDIE = { w: 1.02, h: 0.98, belly: 1.05, hat: 'cap', long: true, col: { skin: 0xD9A982, shirt: 0xF6F6F2, pants: 0xF6F6F2, hat: 0x1C6B44, shoes: 0x2A2A2A, hair: 0x5A4030, belt: 0xF6F6F2, collar: 0xF6F6F2 } };
   const CUT_JACKET = 0x1C6B44;
   // who you meet at each stop (by stop id); the development stops have one Bryan brother a scene
   const CUT_CAST = { 'grey-oaks': 'george', santaluz: 'wesley', 'sage-valley': ['george', 'wesley'], farmers: 'rose', 'us-open': 'scheffler', players: 'fowler', open: 'spieth', masters: 'tiger' };
-  function cutCast(stop, seed) {
+  function cutCast(stop, seed, kind) {
     const St = CS[stop]; if (!St) return null;
+    if (window.Pros) { const pk = Pros.cast(St.id, seed, kind || 'intro'); return pk && CUT_PRO[pk] ? pk : null; }   // round 27
+    if (kind === 'welcome') return null;
     let k = CUT_CAST[St.id]; if (!k) return null;
     if (Array.isArray(k)) { let hsh = 0; for (const ch of String(seed || '')) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; k = k[hsh % k.length]; }
     return k;
@@ -12141,6 +12344,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.01));
     } else {
       blob([0, 1.655, -0.012], [0.108, 0.1, 0.118], 8, 4, 2, C.hair, (x, y, z) => z > 0.03 && y < 1.69);
+      if (o.hairLong) { prism(8, [0, 1.66, -0.035], [0.112, 0.085], [0, 1.47, -0.055], [0.1, 0.06], 2, C.hair, 2); blob([0, 1.47, -0.055], [0.1, 0.03, 0.06], 8, 2, 2, C.hair); }   // round 27
       if (o.hat === 'visor') {
         prism(8, [0, 1.64, 0], [0.116, 0.126], [0, 1.69, 0], [0.116, 0.126], 2, C.hat, 0);
         prism(8, [0, 1.69, 0], [0.114, 0.124], [0, 1.64, 0], [0.114, 0.124], 2, C.hat, 0);
@@ -12277,9 +12481,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   // first tee, round 1: you, the stop's pro (or just you and the gallery at the local events), the TV caption
   CUTSC.intro = (info) => {
-    const St = CS[info.stop], key = cutCast(info.stop, info.seed), P = key && CUT_PRO[key], b = G.ball, fr = cutFrame(b.x, b.z, G.aim);
-    const you = cutFigure(CUT_YOU), figs = [you], ev = [], aug = St.level === 'masters';
-    const nm = yourName(), cap = { t0: 0.7, t: St.event.toUpperCase() + ' · ROUND 1', s: cutTeeTime(info.seed) + ' · 1st tee', n: P ? nm + ', ' + P.name : nm };
+    const St = CS[info.stop], kind = info.welcome ? 'welcome' : 'intro', key = cutCast(info.stop, info.seed, kind), P = key && CUT_PRO[key], b = G.ball, fr = cutFrame(b.x, b.z, G.aim);
+    if (info.welcome && !P) return null;
+    const you = cutFigure(CUT_YOU), figs = [you], ev = [], aug = St.level === 'masters' && !info.welcome;
+    const nm = yourName(), cap = { t0: 0.7, t: St.event.toUpperCase() + ' · ROUND 1', s: info.welcome ? 'Augusta National · the 1st tee' : cutTeeTime(info.seed) + ' · 1st tee', n: P ? nm + ', ' + P.name : nm };
     if (!P) {
       you.keys = [{ t: 0, f: -0.35, s: -0.85, yaw: cutYaw(fr, 1, 0.25) }];
       you.acts = [{ c: 'wave', t0: 1.7, t1: 3.3 }, { c: 'nod', t0: 3.4, t1: 4.2 }];
@@ -12296,13 +12501,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3 }];
     ev.push({ t: tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
     const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, 4.9 * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
-    if (!aug) return { dur, fr, figs, cam: front, ev, cap };
+    // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
+    const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
+    const say = said ? { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said } : null;
+    if (!aug) return { dur, fr, figs, cam: front, ev, cap, say };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
     cad.plate = cutNamePlate(cad, bibName(save.career));
     const back = cutFit(fr, (k) => cutKeys([[0, -1.4 - 3.6 * k, -1.5 - 0.4 * k, 1.6, 0, -0.2, 1.05, 44], [T, -1.4 - 3.1 * k, -1.4 - 0.3 * k, 1.55, 0, -0.15, 1.05, 44]]), [-1.4, -1.0]);
     cap.t0 = T + 0.4;
-    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap };
+    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap, say };
   };
   // after the final round: off the last green with that stop's pro, a handshake, a cap tip
   CUTSC.walkoff = (info) => {
@@ -12319,8 +12527,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // the camera backs away ahead of them as they walk, then holds on the handshake
     const cam0 = cutFit(fr, (k) => cutKeys([[0, 3 + 5 * k, 1.4 * k, 1.55, 0, 0, 1.05, 42], [7.6, 3 + 3.4 * k, 2.4 * k, 1.45, 3, 0, 1.05, 42]]), [1.5, 0]);
     const cam = (t) => { const q = cam0(t); q[3] = t < 3.3 ? -1 + 4 * cutEase((t - 0.3) / 3) : 3; return q; };
-    const nm = yourName();
-    return { dur: 7.6, fr, figs, cam, ev, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
+    const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res, info.rv);   // round 27: a line on the handshake
+    return { dur: 7.6, fr, figs, cam, ev, say: said ? { t0: 4.0, t1: 7.3, who: P.name, line: said } : null, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
   };
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
@@ -12350,7 +12558,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     };
     // over your caddie's shoulder (the name), in on the jacket going on, then round to you and Tiger
     const cam = cutFit(fr, (k) => cutKeys([[0, 1.25 + 3.0 * k, -1.9 - 0.8 * k, 1.5, 0, 0.35, 1.3, 44], [3.0, 1.25 + 2.6 * k, -1.9 - 0.6 * k, 1.5, 0, 0.3, 1.3, 42], [5.6, 0.6 + 2.4 * k, -1.0 * k, 1.55, 0, 0.3, 1.3, 38], [9.0, 0.4 + 2.9 * k, 0.4, 1.45, 0, 0.45, 1.25, 38]]), [0, 0.3]);
-    return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
+    const said = window.Pros && Pros.line('tiger', 'jacket', 'j');   // round 27
+    return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, say: said ? { t0: 5.6, t1: 8.8, who: CUT_PRO.tiger.name, line: said } : null, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
   };
 
   // ---- running a scene
@@ -12396,6 +12605,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (sc.step) sc.step(t);
       cutCam(t);
       const capOn = t >= sc.cap.t0 && t < sc.dur - 0.25; if (capOn !== CUT.capOn) { CUT.capOn = capOn; $('cutCap').classList.toggle('on', capOn); }
+      const sayOn = !!(sc.say && t >= sc.say.t0 && t < sc.say.t1); if (sayOn !== CUT.sayOn) { CUT.sayOn = sayOn; $('cutSay').classList.toggle('on', sayOn); }   // round 27
       const pillOn = t < CUT.pill; if (pillOn !== CUT.pillOn) { CUT.pillOn = pillOn; $('cutSkip').classList.toggle('on', pillOn); }
       CUT.frames++;
       if (t >= sc.dur) cutEnd('done');
@@ -12421,6 +12631,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     hideScreens(); hideTransients(); flyCaption(null); showHUD(false);
     $('cutT').textContent = sc.cap.t; $('cutS').textContent = sc.cap.s || ''; $('cutN').textContent = sc.cap.n || '';
     $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on');
+    $('cutSayL').textContent = sc.say ? '\u201C' + sc.say.line + '\u201D' : ''; $('cutSayW').textContent = sc.say ? sc.say.who : ''; $('cutSay').classList.remove('on'); CUT.sayOn = false;   // round 27
     const L = $('cutLayer'); L.hidden = false; L.classList.add('on');
     cutStep(0);
     CUT.awake = 0; CUT.seenF = CUT.frames || 0; cutWatch();
@@ -12436,7 +12647,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (const fg of sc.figs) { scene.remove(fg.root); for (const g of fg.geos) g.dispose(); if (fg.plate) { fg.plate.geo.dispose(); fg.plate.mat.dispose(); fg.plate.tex.dispose(); } }
     for (const x of sc.extra || []) { scene.remove(x.root); for (const g of x.geos) g.dispose(); }
     CUT.sc = null; CUT.done = null;
-    const L = $('cutLayer'); L.classList.remove('on'); L.hidden = true; $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on');
+    const L = $('cutLayer'); L.classList.remove('on'); L.hidden = true; $('cutCap').classList.remove('on'); $('cutSkip').classList.remove('on'); $('cutSay').classList.remove('on'); CUT.sayOn = false;
     // the camera, its spring and its lens exactly as they were; the HUD and the mode
     const c = S0.cam; cam.pos.copy(c.pos); cam.look.copy(c.look); cam.tPos.copy(c.tPos); cam.tLook.copy(c.tLook); cam.vel.copy(c.vel); cam.lvel.copy(c.lvel); cam.fov = c.fov; cam.tFov = c.tFov; cam.fovV = c.fovV; cam.k = c.k;
     camera.position.copy(S0.cpos); camera.quaternion.copy(S0.cquat); camera.fov = S0.cfov; camera.updateProjectionMatrix();
@@ -13385,7 +13596,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   })();
 
   function goMenu() {
-    if (CUT.on) cutEnd('abort');   // career round
+    G.introTok = null; if (CUT.on) cutEnd('abort');   // career round
     G.paused = false; if (G.crowdCam) Bub.camEnd();
     if (!G.hole || !G.round) { G.hole = E.buildHole(E.makeRound('showcase', 2, 0).holes[0]); buildWorld(G.hole); }
     G.mode = 'menu'; showHUD(false);
@@ -13485,15 +13696,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* ---------- the leaderboard (Taylor: it pops up like a tournament's). The Masters' is the white board with red under par ---------- */
   function boardHTML(rows, top, live, title, masters) {
-    const me = rows.findIndex((r) => r.you); let show = rows.slice(0, top);
-    if (me >= top) show = show.concat([{ gap: true }, rows[me]]);
+    const me = rows.findIndex((r) => r.you), rv = rows.findIndex((r) => r.rival); let show = rows.slice(0, top);
+    for (const k of [me, rv].filter((k) => k >= top).sort((a, b) => a - b)) show = show.concat(show[show.length - 1] === rows[k - 1] ? [rows[k]] : [{ gap: true }, rows[k]]);   // round 27: the rival too
     const fin = G.round ? G.round.holes.length : 18;
     let h = '<table class="lb' + (masters ? ' masters' : '') + '">' + (title ? '<tr><td class="ttl" colspan="4">' + esc(title) + '</td></tr>' : '') +
       '<tr><th>POS</th><th class="nm">PLAYER</th><th>TOTAL</th><th>' + (live ? 'THRU' : 'TODAY') + '</th></tr>';
     for (const r of show) {
       if (r.gap) { h += '<tr class="gap"><td colspan="4">···</td></tr>'; continue; }
       const last = live ? (r.mc ? 'CUT' : r.thru >= fin ? 'F' : r.thru) : (r.mc ? 'CUT' : r.today == null ? '' : relStr(r.today));
-      h += '<tr' + (r.you ? ' class="you"' : r.mc ? ' class="mc"' : '') + '><td>' + CAR.posStr(r) + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + '</td><td' + (r.rel < 0 ? ' class="u"' : '') + '>' + relStr(r.rel) + '</td><td>' + last + '</td></tr>';
+      h += '<tr' + (r.you ? ' class="you"' : r.mc ? ' class="mc"' : '') + '><td>' + CAR.posStr(r) + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + (r.rival ? '<span class="rv">RIVAL</span>' : '') + '</td><td' + (r.rel < 0 ? ' class="u"' : '') + '>' + relStr(r.rel) + '</td><td>' + last + '</td></tr>';
     }
     return h + '</table>';
   }
@@ -13553,7 +13764,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<div><b>' + money(Math.round(St.win * 0.3)) + '</b>for 2nd</div><div><b>' + (best ? (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) : '–') + '</b>your best here</div>'));
     if (St.fact) p.appendChild(elx('div', 'tr-note', esc(St.fact)));
     p.appendChild(elx('div', 'tr-note', esc(fieldPreview(i))));
-    if (St.prize && B.BALL[St.prize]) p.appendChild(elx('div', 'tr-note', 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
+    if (St.prize && B.BALL[St.prize]) p.appendChild(elx('div', 'tr-note', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
     if (c.sponsor) { const T = CAR.TIERS[c.sponsor.tier]; p.appendChild(elx('div', 'tr-note', esc(CAR.BRAND_NAME[c.sponsor.brand] + ' (' + T.name.toLowerCase() + ') pays ' + money(T.per) + ' for playing' + (T.req ? ' with ' + T.req + ' of its clubs in your bag' : '') + '.'))); }
     if (best) p.appendChild(elx('div', 'tr-note', 'Replays pay half the prize money unless you beat your best finish here.'));
     let nameIn = null;
@@ -13806,7 +14017,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const earn = (G.bonus || []).reduce((acc, l) => { const k = acc.find((x) => x[0] === l[0]); if (k) { k[1] += l[1]; k[2] = (k[2] || 1) + 1; } else acc.push(l.slice()); return acc; }, []);
     G.bonus = [];
     let verdict = '', ok = true, next = null, final = false, rows = null, live = false, title = St.event, after = null, walk = null, cheer = false;
-    $('resLetter').hidden = true;
+    $('resLetter').hidden = true; $('resRival').hidden = true; let rivalSaid = null;   // round 27
     if (!ev || ev.stop !== def.stop || (def.playoff ? ev.phase !== 'playoff' || !ev.po : ev.phase === 'playoff' || ev.r !== def.r)) { verdict = 'Round complete.'; }
     else if (def.playoff) {
       const r = CAR.playoffHole(ev, G.scores[0]), others = Object.keys(r.scores).map((n) => n + ' ' + r.scores[n]).join(', ');
@@ -13831,7 +14042,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const sp = CAR.sponsorPay(c, res, c.sponsor ? (T.home ? 12 : mc[c.sponsor.brand] || 0) : 0);
       if (sp.pay) save.coins += sp.pay;
       for (const l of sp.lines) earn.push(l);
-      if (res.won && St.prize && B.giveBall(save.eq, St.prize)) earn.push(['Prize: the ' + B.BALL[St.prize].name + ' 4 ball (in your bag)', 0]);
+      if (res.won && St.prize && B.BALL[St.prize]) { const got = B.giveBall(save.eq, St.prize), nm = St.prize === 'tl-prov1x' ? 'green-jacket Pro V1x' : B.BALL[St.prize].name + ' 4 ball'; if (got || St.prize === 'tl-prov1x') earn.push(['Prize: the ' + nm + (got ? ' (in your bag)' : ' (already in your bag)'), 0]); }   // round 27
       rows = res.board;
       verdict = (res.won ? 'You won ' + theEvent(St.event) + '!' : !res.pos ? verdict || 'Missed the cut.' : 'You finished ' + ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) + '.');
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
@@ -13842,7 +14053,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (rec.jacket) after = 'jacket';
       else if (res.won && St.level === 'masters') next = { label: 'The green jacket', go: showJacket };
       cheer = !!res.won;
-      walk = { stop, seed, won: !!res.won, line: res.won ? 'Won at ' + relStr(res.rel) : res.pos ? ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) : 'Missed the cut' };
+      if (rec.rival && window.Pros) rivalSaid = { line: Pros.rivalLine(rec.rival, St.id, seed), r: rec.rival };   // round 27
+      walk = { stop, seed, won: !!res.won, res: { won: !!res.won, pos: res.pos, passed: res.passed }, rv: rec.rival, line: res.won ? 'Won at ' + relStr(res.rel) : res.pos ? ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) : 'Missed the cut' };
     }
     if (after === 'jacket') next = { label: 'The green jacket', go: () => cutscene('jacket', { stop: def.stop }, showJacket) };
     const gain = B.growSS(save.eq, R.holes.length, 0);
@@ -13855,6 +14067,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('resStars').hidden = true;
     cardTable($('resTable'), G.scores.length);
     const rb = $('resBoard');
+    if (rivalSaid && rivalSaid.line) {   // round 27: your rival noticed
+      const rr = rivalSaid.r, first = (window.Pros ? Pros.RIVAL_NAME : 'Your rival').split(' ')[0];
+      $('resRival').innerHTML = '<div class="rv-h"><span class="rv-tag">RIVAL</span><b>' + esc(window.Pros ? Pros.RIVAL_NAME : '') + '</b></div><div class="rv-l">\u201C' + esc(rivalSaid.line) + '\u201D</div><div class="rv-s">Head to head: you ' + rr.wins + ', ' + esc(first) + ' ' + rr.losses + '</div>';
+      $('resRival').hidden = false;
+    }
     if (rows) { rb.innerHTML = boardHTML(rows, 10, live, St.level === 'masters' ? 'Leaders' : 'Leaderboard', St.level === 'masters'); rb.hidden = false; } else rb.hidden = true;
     $('resEarn').innerHTML = earn.map((e) => '<div><span>' + esc(e[0]) + (e[2] > 1 ? ' ×' + e[2] : '') + '</span><b>' + (e[1] ? '+' + money(e[1]) : '') + '</b></div>').join('') + '<div><span>Wallet</span><b>' + money(save.coins) + '</b></div>' +
       (gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '');
@@ -14077,10 +14294,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     el.appendChild(elx('div', 'rk-nm', esc(bl.name)));
     el.appendChild(elx('div', 'rk-sub', esc(bl.maker + ' · ' + bl.tag)));
     el.appendChild(elx('div', 'rk-mini', barsHTML(ballStats(bl).slice(0, 3), null, true)));
-    el.appendChild(elx('div', 'rk-price', bl.prize ? 'Tour prize' : coinHTML + (bl.coins ? fmtN(bl.coins) : 'Free')));
+    const shut = !own && !bl.prize && !B.ballOpen(save, bl);   // round 27: the ladder
+    if (shut) el.classList.add('shut');
+    el.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(bl.coins) : 'Free')));
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = 'ball:' + bl.id; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
+  // round 27: a stop's short name for the ball shelf (the event, or its course when the event is long)
+  function stopShort(i) { const St = CS[i]; return St ? St.event.replace(/ (Championship|Invitational|Classic)$/, '').replace(/^Tennessee Junior PGA$/, 'Tennessee Junior') : 'a later stop'; }
   function renderBallPage(bl, msg) {
     const eq = save.eq, cs = $('sCase'), own = B.ownsBall(eq, bl.id), cur = B.ballOf(eq), inPlay = cur === bl;
     cs.innerHTML = '';
@@ -14101,7 +14322,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (msg) bar.appendChild(elx('div', 'note', esc(msg)));
     if (inPlay) { buyB.innerHTML = '<span>In play</span>'; buyB.disabled = true; }
     else if (own) { buyB.innerHTML = '<span>Play this ball</span>'; buyB.onclick = (e) => { e.stopPropagation(); const err = B.useBall(eq, bl.id); if (!err) { persist(); if (!save.round) applyBag(); Snd.play('chime'); } renderShop(err || 'In play: ' + bl.name + '.'); }; }
-    else if (bl.prize) { const st = window.Career && Career.STOPS[Career.stopIdx(bl.prize)]; buyB.innerHTML = '<span>Win ' + esc(st ? st.event : 'it on the tour') + ' to get it</span>'; buyB.disabled = true; }   // career round: a prize, not for sale
+    else if (bl.prize) { const st = window.Career && Career.STOPS[Career.stopIdx(bl.prize)]; buyB.innerHTML = '<span>Win ' + esc(st ? theEvent(st.event) : 'it on the tour') + ' to get it</span>'; buyB.disabled = true; }   // career round: a prize, not for sale
+    else if (!B.ballOpen(save, bl)) { buyB.innerHTML = '<span>Opens when the tour reaches ' + esc(theEvent(CS[bl.opensAt].event)) + '</span>'; buyB.disabled = true; }   // round 27: the ladder
     else {
       if (save.coins < price) bar.appendChild(elx('div', 'note', 'You need ' + money(price - save.coins) + ' more.'));
       buyB.innerHTML = '<span>Buy a dozen</span><span class="pz">' + coinHTML + fmtN(price) + '</span>'; buyB.disabled = save.coins < price;
@@ -14148,9 +14370,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (SH.cat === 'BL') {
       box.appendChild(elx('div', 'rk-h', 'Golf balls'));
       const grid = elx('div', 'rk-grid');
-      for (const bl of B.BALLS.slice().sort((a, b) => (a.prize ? 1e9 : a.coins) - (b.prize ? 1e9 : b.coins))) grid.appendChild(ballCard(bl));   // a tour prize goes last
+      for (const bl of B.BALLS) grid.appendChild(ballCard(bl));   // round 27: in ladder order, the green-jacket ball last
       box.appendChild(grid);
-      box.appendChild(elx('p', 'rk-note', 'Prices are for a dozen. A ball is yours to keep once bought, and the one in play counts on every shot.'));
+      box.appendChild(elx('p', 'rk-note', 'Each ball opens when the tour reaches its stop, and each one up the shelf is a little better. Prices are for a dozen. A ball is yours to keep once bought, and the one in play counts on every shot.'));
       if (msg) box.appendChild(elx('p', 'rk-note', esc(msg)));
       return;
     }
@@ -14504,10 +14726,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       el.appendChild(elx('span', 'rk-slot', lab + (fi ? '<i class="f' + fi.level + '"></i>' : '')));
       el.appendChild(th);
       const lane = elx('span', 'rk-lane');
-      if (h.kind === 'putter') lane.innerHTML = '<span class="rk-fly pt"><span>' + esc(rowName(h, c)) + '</span></span>';
+      // round 27 (F-034): the name sits above the bar, the lane's full width, so a long name in a short bar is never cut
+      lane.className = 'rk-lane two';
+      if (h.kind === 'putter') lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly pt"><b>Putter</b></span>';
       else {
         const cy = ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)).replace(/ (yd|m)$/, '');
-        lane.innerHTML = '<span class="rk-fly' + (frac < 0.5 ? ' short' : '') + '" style="width:' + pct + '"><span>' + esc(rowName(h, c)) + '</span><b>' + cy + '</b></span>';
+        lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
       }
       el.appendChild(lane);
     }
@@ -14648,7 +14872,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const total = G.scores.reduce((a, b) => a + b, 0), rel = total - R.par;
     save.stats.rounds++;
     save.round = null;
-    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resAgain').hidden = false; G.resNext = null;   // review fix: no leftover career widgets
+    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resRival').hidden = true; $('resAgain').hidden = false; G.resNext = null;   // review fix: no leftover career widgets
     if (def.kind === 'career') { careerRoundDone(); return; }   // career round
     const earn = [];
     let verdict = '', ok = true, stars = -1, newStarsN = 0;
