@@ -37,7 +37,7 @@
   const LEVEL = { local: 'Local', dev: 'Pro debut', tour: 'Tour', major: 'Major', masters: 'Major' };
 
   // share of the winner's check by finish (a win pays double the old plan, so the other places keep their old dollars)
-  const SHARE = (pos) => (pos === 1 ? 1 : pos === 2 ? 0.3 : pos === 3 ? 0.2 : pos === 4 ? 0.15 : pos === 5 ? 0.125 : pos <= 10 ? 0.075 : pos <= 20 ? 0.04 : 0.025);
+  const SHARE = (pos) => (pos === 1 ? 1 : pos === 2 ? 0.45 : pos === 3 ? 0.3 : pos === 4 ? 0.22 : pos === 5 ? 0.18 : pos <= 10 ? 0.12 : pos <= 20 ? 0.07 : 0.04);
   // dollars for a shot, paid on the spot in tour rounds (not Quick Play)
   const BONUS = { birdie: 10, eagle: 40, albatross: 100, hio: 250, chipin: 15, longPutt: 10, pure: 2, ld: 25, ctp: 25 };
   const LONG_PUTT_FT = 30, CTP_FT = 10;

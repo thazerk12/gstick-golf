@@ -31,7 +31,7 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
     ok('U.S. Open: +36 after two rounds misses the cut', o.next === 'cut' && ev.missed && C.result(ev).money === 0, o); }
   // payouts: a win pays the stop's check; replays pay half unless you beat your best
   { const c = C.newCareer(), ev = C.startEvent(0, 'w', 'normal'); ev.pars = [3, 3, 3, 3, 3, 3, 3, 3, 3]; C.endRound(ev, [2, 2, 2, 2, 2, 2, 2, 2, 2]);
-    const res = C.result(ev); ok('Sned\'s at -9: a win pays $400 and opens Franklin Bridge', res.won && res.money === 400 && res.passed, res);
+    const res = C.result(ev); ok('Sned\'s at -9: a win pays $400 and opens Franklin Bridge', res.won && res.money === 400 && res.passed, { pos: res.pos, money: res.money, rel: res.rel });
     const rec = C.record(c, ev, res); ok('first win: full pay, stop 2 open', rec.pay === 400 && c.open === 1 && rec.opened === 1);
     const ev2 = C.startEvent(0, 'w2', 'normal'); ev2.pars = ev.pars; C.endRound(ev2, [3, 3, 3, 3, 3, 3, 3, 3, 4]); const res2 = C.result(ev2), rec2 = C.record(c, ev2, res2);
     ok('a replay that doesn\'t beat your best pays half', rec2.half && rec2.pay === Math.round(res2.money / 2), [res2.pos, res2.money, rec2.pay]); }
