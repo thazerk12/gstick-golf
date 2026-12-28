@@ -78,6 +78,8 @@ Patron lines are planned as one per pair of holes, seeded by the round. Big mome
   - The phone will feel these less than the software renderer shows.
 - **Look tester:** the brown field and pink blobs are gone from Augusta's checks.
 
+- **Independent review:** a separate reviewer read the whole change, rebuilt it, replayed saves, loaded every real course and its flyover in Chrome, and found nothing blocking. Two small fixes went in from it: the course surroundings read their masks without stalling the graphics (course load had gone from about 0.1 s to 5-16 s in the test browser, now about 0.1 s again), and the gallery rope posts can't be wrongly hidden. Smoke play-through, the Augusta crowd tour and saves passed again after the fixes.
+
 ## Known limits
 
 - **Hole intro on sharp doglegs:** the glide still turns fast on a few, up to about 325°/s for a moment on Augusta 13 and 180°/s on Augusta 2, right at the haze dip. Most holes stay calm. If it still reads as fast on the phone, the fix is a longer intro or looking at the pin throughout.
@@ -87,6 +89,9 @@ Patron lines are planned as one per pair of holes, seeded by the round. Big mome
 - **Old Course and Royal Melbourne:** their pale tan links and heath ground is the research's colour; it's a look call for Taylor.
 - **Franklin Bridge 9** is probably still the pre-2021 layout; there isn't enough evidence to move it.
 - **No aerial photo comparison:** those services are blocked here. The bots used satellite colour, canopy height and map outlines instead.
+
+- Round 19 saves have no test fixture yet; make one after merge (`test/kit/saves.js --make-fixtures`). This round doesn't change the save format.
+- Pausing during the intro's haze dip can leave the haze under the pause menu until play resumes.
 
 ## For the phone
 
