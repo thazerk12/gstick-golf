@@ -24,7 +24,7 @@ const o = K.args('rig25-hud'); o.out = o.out || '/tmp/r25-hud'; fs.mkdirSync(o.o
       for (const [d, a] of [[2, 0.3], [5, 2.1], [9, 4.2]]) {
         const x = h.pin.x + Math.sin(a) * d, z = h.pin.z + Math.cos(a) * d; if (h.surface(x, z) !== S.GREEN) continue;
         place(x, z, PT);
-        const addr = { lieDet: txt('lieDet'), words: T.puttReadWords(), slope: +E.puttRead(h, x, z, h.pin.x, h.pin.z).slope.toFixed(3) };
+        const dl = document.getElementById('lieDet'), addr = { fits: dl.scrollWidth <= dl.clientWidth + 1, w: dl.scrollWidth, cw: dl.clientWidth, lieDet: txt('lieDet'), words: T.puttReadWords(), slope: +E.puttRead(h, x, z, h.pin.x, h.pin.z).slope.toFixed(3) };
         // press at the chevron and pull 40% of the swing length, then look at the cards and the tick
         const X = 196, Y = 470, L = T.swingLen(); window.__ev('pointerdown', X, Y); window.__tick(2);
         for (let i = 1; i <= 20; i++) { window.__ev('pointermove', X, Y + L * 0.4 * i / 20); window.__tick(1); }
@@ -50,7 +50,7 @@ const o = K.args('rig25-hud'); o.out = o.out || '/tmp/r25-hud'; fs.mkdirSync(o.o
   const sum = { putts: P.length, wordsOnCard: P.filter((p) => p.addr.lieDet && p.addr.lieDet === p.addr.words && !/\d/.test(p.addr.lieDet)).length,
     numberWhilePulling: P.filter((p) => p.pull.pwShown || /\d/.test(p.pull.lieDet || '')).length, puttTick: P.filter((p) => p.pull.tick || p.pull.drawn).length,
     stripNumber: P.filter((p) => p.strip.stPower !== '(hidden)').length, chipTargets: rows.filter((r) => r.chip && r.chip.target && r.chip.target.kind === 'chip').length, chips: rows.filter((r) => r.chip).length,
-    words: [...new Set(P.map((p) => p.addr.words))], errors: errs.slice(0, 5) };
+    overflow: P.filter((p) => !p.addr.fits).map((p) => p.addr.words + ' ' + p.addr.w + '/' + p.addr.cw), words: [...new Set(P.map((p) => p.addr.words))], errors: errs.slice(0, 5) };
   fs.writeFileSync(path.join(o.out, 'report.json'), JSON.stringify({ sum, rows }, null, 1));
   console.log(JSON.stringify(sum, null, 1));
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -3504,9 +3504,10 @@
     putt: { dMax: 24 },
     // round 25 (Taylor, Dec 28: "a little more feel based and less just like looking at the numbers"): putts by feel. No roll or
     // "plays" numbers on the pull, no putt target dashes, the green read in words; the putter has weight like round 22's clubs: the
-    // head trails the thumb on a slower spring (omega, zeta; tops about 0.3 s after the thumb parks), swings through on a slower
-    // spring (downOmega), meets the ball a beat after the flick (commit s) and follows through longer (followTf). A stroke flicked
-    // before the head has got back keeps less pace: under load.free of the pull's reach, the pull is cut toward load.min (at load.low).
+    // head trails the thumb on a slower spring (omega, zeta; tops 120-280 ms after the thumb parks), swings through on a slower
+    // spring (downOmega), meets the ball a beat after the flick (commit s; in practice the max, ~0.12 s) and follows through longer
+    // (followTf). A stroke flicked before the head has got back keeps less pace: under load.free of the pull's reach, the pull is cut
+    // toward load.min (at load.low); roll goes with pull^2, so at most ~19% of the roll (Taylor's quick 4 ft rhythm: ~5% short).
     // Same curve and physics as before, the same every round. on: false = round 22's putting
     puttFeel: { on: true, omega: 10, zeta: 0.9, downOmega: 12, commit: { min: 0.06, max: 0.12 }, followTf: 0.7,
       load: { free: 0.9, low: 0.5, min: 0.9 }, read: { flat: 0.05, slight: 0.15, steep: 0.35, offMin: 0.5 } },
@@ -4081,6 +4082,7 @@
           if (s.phase === 'back') { CV.phase = 'back'; break; }
           const frac = clamp((s.y - s.y0) / Math.max(1, s.maxDy), 0, 1);
           springTo(CV.aS * Math.pow(frac, FEEL.down.putterExp), FEEL.puttFeel.on ? FEEL.puttFeel.downOmega : FEEL.down.putterOmega, dt);   // round 25: slower through
+          if (CV.a > (CV.aPeak || 0)) CV.aPeak = CV.a;   // round 25 review: the heavier head can still be rising after the turn
           CV.b = CV.bS * Math.pow(clamp(CV.a / CV.aS, 0, 1), FEEL.down.lagExp);
           break;
         }
@@ -4163,7 +4165,7 @@
   function puttLoad() {
     const P = G.pendingShot, PF = FEEL.puttFeel;
     if (!P || !PF.on || !CV.spec || CV.spec.type !== 'putter' || P.loadK != null) return;
-    const tg = CV.tgRev != null ? CV.tgRev : CV.tg, Lq = PF.load;
+    const tg = CV.phase === 'back' || CV.tgRev == null ? CV.tg : CV.tgRev, Lq = PF.load;   // review: a flick straight from the backswing uses this pull
     if (!(tg > 0.5)) return;
     const sh = clamp((CV.aPeak || 0) / tg, 0, 1), k = 1 - (1 - Lq.min) * clamp((Lq.free - sh) / (Lq.free - Lq.low), 0, 1);
     P.power *= k; P.loadK = k; P.load = sh; if (G.logIn) { G.logIn.load = +sh.toFixed(3); G.logIn.loadK = +k.toFixed(3); }
@@ -4175,7 +4177,8 @@
     const PC = FEEL.putterCommit, C = FEEL.commit;
     if (sp.type === 'putter') {
       const P = G.pendingShot, vHit = P ? E.puttSpeed(G.hole, puttRoll(P.power)) / PC.smash / (sp.rArm + sp.Ls) / D2R : 0, v0 = Math.max(0, -CV.v);   // deg/s
-      const PW = FEEL.puttFeel.on ? FEEL.puttFeel.commit : PC; CV.Tc = clamp(2 * CV.aS / Math.max(v0 + vHit, 1), PW.min, PW.max);   // round 25: a beat after the flick CV.v0 = -Math.min(v0, 2 * CV.aS / CV.Tc); CV.v1 = -(2 * CV.aS / CV.Tc + CV.v0); return;
+      const PW = FEEL.puttFeel.on ? FEEL.puttFeel.commit : PC; CV.Tc = clamp(2 * CV.aS / Math.max(v0 + vHit, 1), PW.min, PW.max);   // round 25: a beat after the flick
+      CV.v0 = -Math.min(v0, 2 * CV.aS / CV.Tc); CV.v1 = -(2 * CV.aS / CV.Tc + CV.v0); return;
     }
     else {
       // from the downswing the club keeps its speed into the ball, rising by impactGain; a gap too big for that within
@@ -4672,15 +4675,16 @@
     const r = E.puttPlays(h, b.x, b.z, h.pin.x, h.pin.z);
     playsMemo = { h, x: b.x, z: b.z, r }; return r;
   }
-  // round 25: the green read by eye, in words: "Flat", "Slightly uphill", "Downhill", "Steeply downhill", plus "· fringe" when the
-  // line crosses more than read.offMin m off the green. Memoised per ball position like puttPlays
+  // round 25: the green read by eye, in words: "Flat", "Slight uphill", "Downhill", "Steep downhill", plus "· fringe" when the
+  // line crosses more than read.offMin m off the green (fringe, collar, any grass that isn't green; a ball already on the fringe gets no
+  // suffix, the card says Fringe). Short so it fits the lie card (and #lieDet ellipsises). Memoised per ball position like puttPlays
   let readMemo = null;
   function puttReadWords() {
     const b = G.ball, h = G.hole; if (!h || !b) return '';
     const lie = h.surface(b.x, b.z); if (lie !== S.GREEN && lie !== S.FRINGE) return '';
     if (readMemo && readMemo.h === h && readMemo.x === b.x && readMemo.z === b.z) return readMemo.w;
     const r = E.puttRead(h, b.x, b.z, h.pin.x, h.pin.z), R = FEEL.puttFeel.read, a = Math.abs(r.slope), dir = r.slope > 0 ? 'uphill' : 'downhill';
-    let w = a < R.flat ? 'Flat' : a < R.slight ? 'Slightly ' + dir : a < R.steep ? dir[0].toUpperCase() + dir.slice(1) : 'Steeply ' + dir;
+    let w = a < R.flat ? 'Flat' : a < R.slight ? 'Slight ' + dir : a < R.steep ? dir[0].toUpperCase() + dir.slice(1) : 'Steep ' + dir;
     if (lie === S.GREEN && r.off > R.offMin) w += ' · fringe';
     readMemo = { h, x: b.x, z: b.z, w }; return w;
   }

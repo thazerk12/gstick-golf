@@ -5,7 +5,7 @@
 //  numbers: reads the round 16.2 "plays" number exactly (the round 22 game: match roll to plays)
 //  quick:   the same intended pull, but stroked on Taylor's logged rhythm before he adapts: the pull cut as test/rig25/stroke.js measured
 //  words:   knows only what round 25 shows: the distance to the hole and the green read in words (puttRead buckets), and has
-//           learned the stroke: pull for distance x (1 + the bucket's middle)
+//           learned the stroke: pull for distance x (1 + the bucket's middle), + 0.6 m when the card says fringe
 'use strict';
 const K = require('../kit/lib.js');
 const o = K.args('rig25-putts'), E = K.engine(o.site), S = E.S;
@@ -46,7 +46,7 @@ for (const c of list) {
         if (h.surface(x, z) !== S.GREEN) continue;
         const pl = E.puttPlays(h, x, z, h.pin.x, h.pin.z), rd = E.puttRead(h, x, z, h.pin.x, h.pin.z);
         const eT = gauss() * 0.06, eA = gauss() * 0.6 * Math.PI / 180, a0 = Math.atan2(h.pin.x - x, h.pin.z - z);
-        const fN = pullFor(pl.plays + PAST), fW = pullFor(d * (1 + word(rd.slope)) + (rd.off > 0.5 ? rd.off * 2 : 0) + PAST);
+        const fN = pullFor(pl.plays + PAST), fW = pullFor(d * (1 + word(rd.slope)) + (rd.off > 0.5 ? 0.6 : 0) + PAST);
         const want = { numbers: fN * (1 + eT), quick: fN * (1 + eT) * loadK(ft), words: fW * (1 + eT) };
         const read = { numbers: readAim(h, x, z, fN, a0), words: readAim(h, x, z, fW, a0) }; read.quick = read.numbers;
         for (const bn of bots) {
