@@ -685,7 +685,8 @@
     shrub: [0, 1].map((i) => tplCanopy(501 + i * 13, 4, 0.66)),
     trunk: tplTrunk(), cactus: tplCactus(), rock: [0, 1].map((i) => tplRock(701 + i * 5)),
   };
-  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropeStake: new THREE.CylinderGeometry(0.018, 0.022, 0.8, 5).translate(0, 0.4, 0), chair: (() => {   // round 17.1: a folding chair (seat toward +z)
+  const GEO = { stake: new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(0, 0.5, 0), ropePost: new THREE.CylinderGeometry(0.022, 0.03, 0.95, 6).translate(0, 0.475, 0),   // round 20: the gallery rope's posts (ROPE.post tall)
+     chair: (() => {   // round 17.1: a folding chair (seat toward +z)
     const L = [new THREE.BoxGeometry(0.46, 0.035, 0.4).translate(0, 0.43, 0.08), new THREE.BoxGeometry(0.46, 0.34, 0.03).rotateX(-0.16).translate(0, 0.66, -0.13)];
     for (const x of [-0.21, 0.21]) { L.push(new THREE.BoxGeometry(0.025, 0.62, 0.025).rotateX(0.55).translate(x, 0.27, 0.06)); L.push(new THREE.BoxGeometry(0.025, 0.62, 0.025).rotateX(-0.55).translate(x, 0.27, 0.06)); }
     const g = mergeGeos(L); return g; })() };   // round 17: the gallery ropes' stakes
@@ -5786,7 +5787,17 @@
     applyLens();
   }
 
-  /* =================== round 17: patrons (crowds) ===================
+  /* =================== CROWD + PATRON LINES: BEGIN (rounds 17-20) ===================
+     Everything about the galleries and what they say lives between this line and "CROWD + PATRON LINES: END" below:
+       PAT (figures), CLIPS / CROWD_U / patronShader (poses on the graphics card), CROWD_SIZE / crowdSizeFor (who comes to which event),
+       CR (the crowd's state), placeCrowd (where they stand), ROPE / ropeOff / buildRopes (the gallery rope, round 20), makeCrowd,
+       updateCrowd and the crowd* reactions, Bub (patron lines: speech bubbles and the crowd cam, round 20's every-other-hole plan
+       PLAN / makePlan, reading times readT / showT, holds / tap / hurry), safeTop.
+     Hooks outside it (calls only): world build -> makeCrowd; startHole -> crowdHoleStart; the shot -> crowdContact, crowdEvent,
+       crowdFlight, crowdPuttWatch, crowdShotEnd + Bub.shotEnd, crowdHoled + Bub.holed; the settle / holed timers -> Bub.holds;
+       onDown -> Bub.tap / Bub.hurry; swing start -> Bub.swingStart; drawFX -> Bub.draw; CULL (cullNear, the patrons' planes);
+       Snd's crowd sounds (crowdSynth, crowd, crowdBed); FEEL.sound.crowd; Pause -> Crowd / Patron chatter; save.crowdSeen.
+     Round 17: patrons (crowds).
      Galleries at tour events: low-poly figures along the ropes, round the greens and behind the tees. They hush at address,
      follow the ball, then clap, cheer, groan, wince, duck or point. Every pose runs on the graphics card: two instanced meshes
      (far: every patron, 50 triangles; near: up to 64 within 45 m of the camera, ~260), one shared vertex shader with a
@@ -6005,7 +6016,8 @@
   }
   const matPatronFar = new THREE.MeshLambertMaterial({ color: 0xffffff }); patronShader(matPatronFar, false);
   const matPatronNear = new THREE.MeshLambertMaterial({ color: 0xffffff }); patronShader(matPatronNear, true);
-  const matRope = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const matRope = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x4a463c });   // round 20: a closed cord now (buildRopes); a little glow so its shaded side never reads grey
+  const ROPE_POST_COL = 0x3d4b3a;   // round 20: dark green-grey posts, so the cream rope reads and the posts don't
 
   // gallery sizes: one row per course key (patrons per hole at Full). Taylor (Dec 26): the crowd grows event by event along the
   // tour, a handful at Sned's Tour Championship (The Little Course) up to Augusta's. The later career round can set its own
@@ -6053,7 +6065,7 @@
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function placeCrowd(hole, N, local) {
     const rnd = E.mulberry32((hole.cfg.seed ^ 0xC20D) >>> 0), out = [], grid = new Map(), ci = { d: 0, s: 0, side: 1 };
-    const nrm = { x: 0, y: 1, z: 0 }, real = !!hole.real, ropeGap = real ? 10 : 9, tf = 1 / 0.55;
+    const nrm = { x: 0, y: 1, z: 0 }, real = !!hole.real, tf = 1 / 0.55;
     const near = (x, z) => { const cx = Math.floor(x * tf), cz = Math.floor(z * tf); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = grid.get((cx + i) * 65536 + cz + j); if (a) for (const q of a) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.3025) return true; } return false; };
     const bad = (s) => s === S.SAND || s === S.WATER || s === S.GREEN || s === S.FRINGE || s === S.OB;
     function ok(x, z) {
@@ -6122,7 +6134,7 @@
           if (zone === 'rope' && s % 65 < 5) continue;   // a walkway gap every 65 m
           const p = hole.pointAtS(s), side = rnd() < 0.5 ? -1 : 1, front = rnd() < 0.55;
           // the front row lines the rope (singles and pairs, half turned to each other); others stand back in groups
-          const off = Math.max(hole.fwHalf(s), 10) + ropeGap + 0.6 + (front ? rnd() * 0.3 : 1.1 + rnd() * 5.5);
+          const off = ropeOff(hole, s) + 0.6 + (front ? rnd() * 0.3 : 1.1 + rnd() * 5.5);   // round 20: the rope's own line (ropeOff)
           if (front) { max = Math.min(max, 2); socK = 0.55; }
           x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
         } else {
@@ -6142,7 +6154,7 @@
       let best = null;
       for (const side of [-1, 1]) {
         const P = [];
-        for (let s = Math.max(hole.fwStart || 0, 12); s < L - 22; s += 4) { const q = hole.pointAtS(s), off = Math.max(hole.fwHalf(s), 10) + ropeGap + 6.5, x = q.x + q.nx * off * side, z = q.z + q.nz * off * side; hole.centerInfo(x, z, ci); P.push({ x, z, ok: hole.surface(x, z) === S.ROUGH && ci.d < hole.obDist - 3 && !hole.treesNear(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < (t.trunkR || 0.3) + 1.0) }); }
+        for (let s = Math.max(hole.fwStart || 0, 12); s < L - 22; s += 4) { const q = hole.pointAtS(s), off = ropeOff(hole, s) + 6.5, x = q.x + q.nx * off * side, z = q.z + q.nz * off * side; hole.centerInfo(x, z, ci); P.push({ x, z, ok: hole.surface(x, z) === S.ROUGH && ci.d < hole.obDist - 3 && !hole.treesNear(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < (t.trunkR || 0.3) + 1.0) }); }
         const good = P.filter((q) => q.ok).length; if (!best || good > best.good) best = { P, good, side };
       }
       // runs of good points, at least 24 m long
@@ -6164,37 +6176,133 @@
     out.chairs = chairs; out.path = path;
     return out;
   }
-  // ropes on thin stakes every 6 m at 0.75 m, sagging between; broken at water, sand, greens and the walkway gaps
+  // round 20 (Taylor, Dec 27: "the pole doesn't look good and the whole rope system does look sloppy"): the gallery rope, redone.
+  // The line runs ROPE.gap m outside the fairway's edge (at least 10 m from the centre line), smoothed along the hole (the most over
+  // +-ROPE.smooth m, then the mean), so it no longer zig-zags with every bulge in the fairway; the front row of patrons and the gallery
+  // path use the same line (ropeOff). Posts every ROPE.space m measured along the rope itself (even on curves), all ROPE.post m tall,
+  // standing on the ground as drawn (the terrain's own triangles) and set ROPE.sink m into it. The rope hangs from just under each
+  // post's top with the same sag on every span (ROPE.sag), the posts following the ground (lifted only where a hump would bring it closer than ROPE.clear),
+  // drawn as a thin four-sided cord so it reads from any side. It stops before paths, roads, greens, fringes, tees, fairways, bunkers
+  // and water (checked every metre along each span and ROPE.edge m either side), at the walkway gaps, and where the line doubles back
+  // on a tight bend; a run of fewer than ROPE.minRun posts isn't built (no stray posts or one-span bits). Posts go through cullInst,
+  // the rope through cullTiles (round 19)
+  const ROPE = { gap: 10, gapMade: 9, space: 5, post: 0.95, top: 0.86, sink: 0.08, sag: 0.07, clear: 0.66, r: 0.016, edge: 1.1, smooth: 18, minRun: 3, pathPad: 1.0, walkGap: 65, walkW: 6 };
+  const ropeOffC = new WeakMap();
+  function ropeOff(hole, s) {
+    let c = ropeOffC.get(hole);
+    if (!c) {   // per metre along the hole: the fairway half-width (at least 10), its most over +-smooth, then the mean over +-smooth
+      const L = Math.ceil(hole.len) + 60, raw = new Float32Array(L + 1), mx = new Float32Array(L + 1), R = ROPE.smooth;
+      for (let i = 0; i <= L; i++) raw[i] = Math.max(hole.fwHalf(i - 30), 10);
+      for (let i = 0; i <= L; i++) { let m = 0; for (let k = Math.max(0, i - R); k <= Math.min(L, i + R); k++) m = Math.max(m, raw[k]); mx[i] = m; }
+      c = new Float32Array(L + 1);
+      for (let i = 0; i <= L; i++) { let a = 0, n = 0; for (let k = Math.max(0, i - R); k <= Math.min(L, i + R); k++) { a += mx[k]; n++; } c[i] = a / n + (hole.real ? ROPE.gap : ROPE.gapMade); }
+      ropeOffC.set(hole, c);
+    }
+    const f = clamp(s + 30, 0, c.length - 1), i = Math.min(c.length - 2, Math.floor(f));
+    return lerp(c[i], c[i + 1], f - i);
+  }
+  // the ground as the terrain mesh draws it (buildTerrain's grid and triangles), for things that must sit on it before it's built
+  function drawnGround(hole) {
+    const b = hole.bounds, W = b.maxX - b.minX, D = b.maxZ - b.minZ, cell = Math.max(1.5, Math.sqrt(W * D / 72000));
+    const nx = Math.ceil(W / cell), nz = Math.ceil(D / cell);
+    const at = (i, j) => hole.height(Math.min(b.minX + i * cell, b.maxX), Math.min(b.minZ + j * cell, b.maxZ));
+    return (x, z) => {
+      const fx = (x - b.minX) / cell, fz = (z - b.minZ) / cell;
+      if (fx < 1 || fz < 1 || fx > nx - 1 || fz > nz - 1) return hole.height(x, z);
+      const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, a = at(i, j), bb = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
+      return tx + tz <= 1 ? a + (bb - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (bb - d) * (1 - tz);   // triangles (a, c, b) and (b, c, d)
+    };
+  }
+  // the hole's cart paths and roads (scenery) as segments in the hole's frame, each with the clearance the rope keeps from it
+  function pathSegs(hole) {
+    const S = sceneryOf(hole), out = [];
+    if (!S || !hole.real || !hole.real.frame) return out;
+    const PS = S.pathStyle || {}, q = { x: 0, z: 0 }, add = (p, half) => {
+      for (let i = 0; i + 3 < p.length; i += 2) { map2hole(hole, p[i], p[i + 1], q); const x0 = q.x, z0 = q.z; map2hole(hole, p[i + 2], p[i + 3], q); out.push([x0, z0, q.x, q.z, half + ROPE.pathPad]); }
+    };
+    for (const p of S.paths || []) if (p && p.length >= 4) add(p, (PS.w || 2.4) / 2);
+    for (const R of S.roads || []) if (R && R.p && R.p.length >= 4) add(R.p, (R.w || 7) / 2);
+    return out;
+  }
   function buildRopes(hole, group) {
-    const real = !!hole.real, ropeGap = real ? 10 : 9, P = [], R = [], s0 = Math.max(hole.fwStart || 0, 25), s1 = hole.len - 22;
+    const s0 = Math.max(hole.fwStart || 0, 25), s1 = hole.len - 22, gy = drawnGround(hole), segs = pathSegs(hole);
+    const nearPath = (x, z) => {
+      for (const g of segs) {
+        const dx = g[2] - g[0], dz = g[3] - g[1], l2 = dx * dx + dz * dz || 1e-9, u = clamp(((x - g[0]) * dx + (z - g[1]) * dz) / l2, 0, 1);
+        const ex = g[0] + dx * u - x, ez = g[1] + dz * u - z; if (ex * ex + ez * ez < g[4] * g[4]) return true;
+      }
+      return false;
+    };
+    const okAt = (x, z, nx, nz) => {
+      for (const k of [0, -1, 1]) if (hole.surface(x + nx * ROPE.edge * k, z + nz * ROPE.edge * k) !== S.ROUGH) return false;
+      return !nearPath(x, z);
+    };
+    const runs = [];
     for (const side of [-1, 1]) {
-      let prev = null;
-      for (let s = s0; s < s1; s += 6) {
-        const p = hole.pointAtS(s), off = Math.max(hole.fwHalf(s), 10) + ropeGap, x = p.x + p.nx * off * side, z = p.z + p.nz * off * side;
-        const sf = hole.surface(x, z), gap = s % 65 < 6;
-        if (gap || sf !== S.ROUGH) { prev = null; continue; }
-        const y = hole.height(x, z); P.push([x, y, z]);
-        if (prev) R.push([prev, [x, y, z]]);
-        prev = [x, y, z];
+      // the line, densely (every 0.5 m down the hole), then posts every ROPE.space m measured along it (placed between samples)
+      const D = [];
+      for (let s = s0; s < s1; s += 0.5) {
+        const p = hole.pointAtS(s), off = ropeOff(hole, s) * side;
+        D.push({ x: p.x + p.nx * off, z: p.z + p.nz * off, nx: p.nx, nz: p.nz, gap: (s % ROPE.walkGap) < ROPE.walkW });
       }
-    }
-    if (!P.length) return null;
-    const stakes = new THREE.InstancedMesh(GEO.ropeStake, matInst, P.length); stakes.frustumCulled = false;
-    P.forEach((q, i) => { _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, 0, 0); _obj.scale.set(1, 1, 1); _obj.updateMatrix(); stakes.setMatrixAt(i, _obj.matrix); stakes.setColorAt(i, tmpC.setHex(PALETTE.cream2)); });
-    group.add(stakes);
-    const pos = [], H = 0.75, T = 0.025;
-    for (const [a, b] of R) {
-      const pt = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + H - 0.09 * Math.sin(Math.PI * u), a[2] + (b[2] - a[2]) * u];
-      for (let k = 0; k < 4; k++) {
-        const p0 = pt(k / 4), p1 = pt((k + 1) / 4);
-        pos.push(p0[0], p0[1] - T, p0[2], p1[0], p1[1] - T, p1[2], p1[0], p1[1] + T, p1[2], p0[0], p0[1] - T, p0[2], p1[0], p1[1] + T, p1[2], p0[0], p0[1] + T, p0[2]);
+      let run = [], acc = 0, prevD = null, dir = null;
+      const flush = () => { if (run.length >= ROPE.minRun) runs.push(run); run = []; acc = 0; };
+      for (const d of D) {
+        const okd = !d.gap && okAt(d.x, d.z, d.nx, d.nz);
+        let sx = 0, sz = 0, sl = 0;
+        if (prevD) { sx = d.x - prevD.x; sz = d.z - prevD.z; sl = Math.hypot(sx, sz); }
+        if (dir && sl > 1e-3 && (sx * dir[0] + sz * dir[1]) / sl < 0.5) flush();   // the line folds back on a tight bend
+        if (sl > 1e-3) dir = [sx / sl, sz / sl];
+        if (!okd) { flush(); prevD = d; continue; }
+        if (!run.length) { run.push({ x: d.x, z: d.z }); acc = 0; prevD = d; continue; }
+        if (acc + sl >= ROPE.space) {   // the post falls between the last sample and this one
+          const u = (ROPE.space - acc) / sl; run.push({ x: lerp(prevD.x, d.x, u), z: lerp(prevD.z, d.z, u) }); acc = sl * (1 - u);
+        } else acc += sl;
+        prevD = d;
       }
+      flush();
     }
-    if (pos.length) {
-      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.computeVertexNormals();
-      const m = new THREE.Mesh(g2, matRope); m.material.color.setHex(PALETTE.cream2); group.add(m); m.frustumCulled = false;
+    if (!runs.length) { CR.ropes = { posts: [], spans: [] }; return null; }
+    const posts = [], spans = [];
+    for (const run of runs) {
+      for (const p of run) { p.g = gy(p.x, p.z); posts.push(p); }
+      for (let i = 0; i + 1 < run.length; i++) spans.push([run[i], run[i + 1]]);
     }
-    return stakes;
+    // posts: a tapered six-sided stake, its foot under the lowest corner of the ground round it
+    const pg = new THREE.InstancedMesh(GEO.ropePost, matInst, posts.length); pg.name = 'ropePosts';
+    posts.forEach((q, i) => {
+      const lo = Math.min(q.g, gy(q.x + 0.05, q.z), gy(q.x - 0.05, q.z), gy(q.x, q.z + 0.05), gy(q.x, q.z - 0.05));
+      _obj.position.set(q.x, lo - ROPE.sink, q.z); _obj.rotation.set(0, 0, 0); _obj.scale.set(1, (q.g + ROPE.post - (lo - ROPE.sink)) / ROPE.post, 1); _obj.updateMatrix();
+      pg.setMatrixAt(i, _obj.matrix); pg.setColorAt(i, tmpC.setHex(ROPE_POST_COL));
+    });
+    group.add(cullInst(pg));
+    // the rope: per span SUB pieces; height = the straight line between the posts' rope heights less the same sag on every span,
+    // lifted only where a hump would bring it under ROPE.clear; a four-sided cord (normals out from its axis), in 200 m tiles
+    const SUB = 4, pos = [], nrm = [], idx = [], C = [], r = ROPE.r;
+    for (const [a, b] of spans) {
+      const P = [];
+      for (let k = 0; k <= SUB; k++) {
+        const u = k / SUB, x = lerp(a.x, b.x, u), z = lerp(a.z, b.z, u);
+        P.push([x, Math.max(lerp(a.g, b.g, u) + ROPE.top - ROPE.sag * 4 * u * (1 - u), gy(x, z) + ROPE.clear), z]);   // lifted only over a hump
+      }
+      const tx = b.x - a.x, tz = b.z - a.z, tl = Math.hypot(tx, tz) || 1, sx = -tz / tl, sz = tx / tl;   // side direction (level)
+      const ring = [[sx, 0, sz], [0, 1, 0], [-sx, 0, -sz], [0, -1, 0]], v0 = pos.length / 3;
+      for (const p of P) for (const n of ring) { pos.push(p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r); nrm.push(n[0], n[1], n[2]); }
+      for (let k = 0; k < SUB; k++) for (let j = 0; j < 4; j++) {
+        const a0 = v0 + k * 4 + j, a1 = v0 + k * 4 + (j + 1) % 4, b0 = a0 + 4, b1 = a1 + 4;
+        idx.push(a0, b0, a1, a1, b0, b1);
+      }
+      C.push(P);
+    }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g2.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    matRope.color.setHex(PALETTE.cream2);
+    if (CULL.on) {
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of posts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+      for (const m of cullTiles(g2, matRope, 200, { minX: x0 - 1, maxX: x1 + 1, minZ: z0 - 1, maxZ: z1 + 1 })) { m.name = 'ropeLine'; group.add(m); }
+    } else { const m = new THREE.Mesh(g2, matRope); m.name = 'ropeLine'; m.frustumCulled = false; group.add(m); }
+    CR.ropes = { posts: posts.map((q) => [q.x, q.g, q.z]), spans: C, top: ROPE.top, post: ROPE.post };   // for tests (rig20/ropes20.js)
+    return pg;
   }
   function patronMesh(tpl, cap, mat) {
     const g2 = new THREE.BufferGeometry();
@@ -6218,7 +6326,7 @@
 
   // called by buildWorld, before the course is painted (the patrons' soft shadows go into the ground)
   function makeCrowd(hole, group, shadows) {
-    CR.list = []; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.paths = null; CR.walk = []; CR.nearSlot = new Map(); CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
+    CR.list = []; CR.ropes = null; CR.far = CR.near = null; CR.n = CR.drawN = 0; CR.hole = hole; CR.paths = null; CR.walk = []; CR.nearSlot = new Map(); CR.nearIdx = []; CR.fixed.clear(); CR.aimKey = ''; CR.chain.length = 0;
     CROWD_U.uRA.value.x = -1; CROWD_U.uRB.value.x = -1; CROWD_U.uHush.value = 0; CROWD_U.uBall.value.w = 0; CR.ballW = 0; CR.hushT = 0;
     const size = crowdSizeFor(G.def, hole); CR.size = size;
     if (!size || crowdTier() <= 0) { setCrowdBed(); return; }
@@ -6730,6 +6838,7 @@
   })();
   function safeTop() { const k = VW + 'x' + VH; if (k !== stKey) { stKey = k; stVal = parseFloat(getComputedStyle($('safeProbe')).paddingTop) || 0; } return stVal; }
   let stKey = '', stVal = 0;
+  /* =================== CROWD + PATRON LINES: END =================== */
 
   /* =================== main loop =================== */
   let last = performance.now();
@@ -8458,7 +8567,7 @@
     lookMarker: () => G.lookMarker || null, toggleLook, toggleMap, cycleCam, camPreset, addrHorizonY, addrBallK, chevronAt, puttRoll, puttPull, fmtFt,
     CULL, cullFrame,   // round 19
     scn: () => SCN, fly: FLY, geese: GS, sceneryCourse, flyStart, flyEnd, geeseAlarm, themeFor, map2hole,   // round 18
-    crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state() }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
+    crowd: () => ({ size: CR.size, n: CR.n, drawn: CR.drawN, tier: save.settings.crowd, auto: CR.auto, near: CR.near ? CR.near.count : 0, nearR: matPatronFar.userData.uNear.value.z, placeMs: CR.ms, last: CR.last, hush: CROWD_U.uHush.value, ball: CR.ballW, tris: PAT.tris, fixed: CR.fixed.size, list: CR.list, bubbles: Bub.state(), ropes: CR.ropes }), CR, Bub, CROWD_U, CROWD_SIZE, crowdReact, crowdSizeFor, PAT, finishHole,
     updateHUD, stats: () => (G.shot ? G.shot.stats : null), distLabel: () => G.distLabel || null, beamT: () => G.beamT, beamOn: () => beam.mesh.visible, aimCoast: () => G.aimCoast, camYaw: () => G.camYaw, smashFor, ADDRESS: { addrTarget, lookTarget },
     // round 7: the pull -> power curve, the carry the card and ring show, the live ring (state and the points drawn), the putter's set-back
     hFast, pullPower, pullCarry, clubBack, Bag: B, applyBag, renderShop, renderBag, ballPic, setBallLook, matBall, showNotice, migrateNote: () => migrateNote, puttAimK, bagKey: () => bagKey, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),
