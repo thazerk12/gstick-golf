@@ -3290,7 +3290,7 @@
     //    then down to `min` at a share of `low`. Gentle on purpose: Taylor's logged rhythm flicks with the heavy club ~60% loaded.
     heavy: { on: true, omega: 4.9, zeta: 0.85, k: { wood: 0.95, iron: 1, wedge: 1.1 },
       hinge: { omega: 13, zeta: 0.42, kAcc: 1.5, kDec: 5, maxK: 1.35, downK: 0.3, rel: [0.5, 0.97] },
-      topShare: 0.96, load: { free: 0.7, low: 0.3, min: 0.85, from: 0.15 },
+      topShare: 0.96, load: { free: 0.7, low: 0.3, min: 0.85, from: 0.75 },
       // the club keeps its backswing momentum longer over the top (topDecay), and meets the ball a beat after the thumb crosses its
       // start line (arrive), no sooner than floor s after the turn (Golf Dreams: contact 0.2-0.4 s after the finger starts up)
       down: { topDecay: 0.08, arrive: 0.08, floor: 0.24 } },
@@ -3353,10 +3353,11 @@
     // pulls from minPull, within keep of it, at most cap; natural0 until min swings: a right thumb's arc leans left), past `dead` it is
     // a shape of (|x| - dead) / span, at most max: + = draw, - = fade (E.SHAPE: 1 = about 19 yd of bend with the driver). It counts
     // in full from a pull of `to`, fading in from `from`. A gap between the two lines is still a miss (FEEL.path, as before).
+    // baseMax: with slants on, a backswing line up to this tilt is matched by the flick (FEEL.path.baseMax 0.36 without).
     // The natural slant counts in full from a pull of natTo, fading out to none at natFrom (a short chip barely shows the thumb's arc).
     // labelMin: the shape that says DRAW / FADE on the toast
-    slant: { on: true, dead: 0.05, span: 0.3, max: 1.5, natural0: -0.08, n: 15, min: 5, keep: 0.12, cap: 0.25, minPull: 0.6, from: 0.3, to: 0.6, labelMin: 0.33, natFrom: 0.3, natTo: 0.85 },
-    path: { dead: 0.06, span: 0.9, fanLean: false, max: 1.6, pure: 0.05, baseMax: 0.6, tiltTau: 0.06, minRise: 12,
+    slant: { on: true, baseMax: 0.6, dead: 0.05, span: 0.3, max: 1.5, natural0: -0.08, n: 15, min: 5, keep: 0.12, cap: 0.25, minPull: 0.85, from: 0.3, to: 0.6, labelMin: 0.33, natFrom: 0.3, natTo: 0.85 },
+    path: { dead: 0.06, span: 0.9, fanLean: false, max: 1.6, pure: 0.05, baseMax: 0.36, tiltTau: 0.06, minRise: 12,
       fanR0: 0.30, fanR1: 0.55, fanA: 0.30, fanPureA: 0.45, fanLineA: 0.55, fanLineW: 1.5, fanIn: 0.25, fanOut: 0.15 },
     // camera: critically damped spring on position and look target, rate = cam.k * kToOmega (matches the old lerp's arrival
     // time); after a shot, a new aim more than orbitDeg off the camera's heading swings the camera round the ball over orbitT s
@@ -3645,7 +3646,9 @@
     const th = sp.th * D2R, s = Math.sin(th), c = Math.cos(th), shaftDir = new V3(c, s, 0), vis = sp.vis || {};
     const top = 0.13, len = sp.Ls + top;
     // shaft: round 15 takes the fitted shaft's colour (graphite by its name, steel bright), bent on the CPU
-    const shaftL = []; clubPart(shaftL, new THREE.CylinderGeometry(K.shaftR[0], K.shaftR[1], len, SEG, 12, true).translate(0, top - len / 2, 0), sp.cat && vis.shaftHex != null ? vis.shaftHex : 0xE6F1F4);
+    // round 22: the shaft starts just inside the grip's bottom (it hinges there; a full-length shaft poked out of the grip as a stub)
+    const sTop = top - 0.27 + 0.01, sLen = sp.Ls + sTop;
+    const shaftL = []; clubPart(shaftL, new THREE.CylinderGeometry(K.shaftR[0], K.shaftR[1], sLen, SEG, 12, true).translate(0, sTop - sLen / 2, 0), sp.cat && vis.shaftHex != null ? vis.shaftHex : 0xE6F1F4);
     const shaft = new THREE.Mesh(mergeParts(shaftL), matClub); grp.add(shaft);
     const tipG = new THREE.Group(); tipG.position.set(0, -sp.Ls, 0); grp.add(tipG);
     const flex = { tip: tipG, Ls: sp.Ls, gb: top - 0.27, Lf: sp.Ls + top - 0.27, last: 0, defs: [] };
@@ -3912,7 +3915,7 @@
   function pathMap(f) { const P = FEEL.path, a = Math.abs(f); return a <= P.dead ? 0 : Math.sign(f) * Math.min(P.max, (a - P.dead) / P.span); }
   // tan of the flick's angle from straight up, from the swing's lowest point to (x, y) (round 5)
   // round 10: measured against the thumb's own pull line, not straight up: a thumb pivots, so it pulls down-right and flicks back up-left
-  function backTan(s) { const B = FEEL.path.baseMax, h = s.yLow - s.y0; return h > 1 ? clamp((s.x0 - s.xLow) / h, -B, B) * E.smoothstep(12, 40, h) : 0; }
+  function backTan(s) { const B = FEEL.slant.on ? FEEL.slant.baseMax : FEEL.path.baseMax, h = s.yLow - s.y0; return h > 1 ? clamp((s.x0 - s.xLow) / h, -B, B) * E.smoothstep(12, 40, h) : 0; }
   function flickTan(x, y, s) { return (x - s.xLow) / Math.max(1, s.yLow - y) - backTan(s); }
   // round 22: the swipe's slant (FEEL.slant): mean of the backswing's and the flick's lines, tan from straight up, right +
   function slantOf(s, ix) {
@@ -3930,8 +3933,9 @@
     return Math.sign(x) * Math.min(L.max, (a - L.dead) / L.span) * E.smoothstep(L.from, L.to, pull);
   }
   function slantLearn(sl, f, pull) {
-    const L = FEEL.slant; if (isPutter() || pull < L.minPull || Math.abs(f) > FEEL.learn.keep || Math.abs(sl - slantNatural() * E.smoothstep(L.natFrom, L.natTo, pull)) > L.keep) return;
-    const q = save.slantLearn = Array.isArray(save.slantLearn) ? save.slantLearn : []; q.push(+sl.toFixed(4)); while (q.length > L.n) q.shift(); persist();
+    const L = FEEL.slant, q = save.slantLearn = Array.isArray(save.slantLearn) ? save.slantLearn : [];
+    // the first `min` clean swings teach it whatever their slant; after that only swings near what it has learned (a meant shape isn't counted)
+    if (isPutter() || pull < L.minPull || Math.abs(f) > FEEL.learn.keep || (q.length >= L.min && Math.abs(sl - slantNatural()) > L.keep)) return; q.push(+sl.toFixed(4)); while (q.length > L.n) q.shift(); persist();
   }
   // round 16: the player's own straight line (FEEL.learn), kept in the save
   function flickBias(pull) {
@@ -4097,7 +4101,15 @@
     CV.b = -CV.bFin * E.smoothstep(0.05, 0.7, e);
     if (k >= 1) { CV.phase = 'finish'; CV.t = 0; }
   }
+  // round 22 review: a flick that turns and crosses the start line inside one frame commits straight from the backswing; with the heavy
+  // club it still takes the downswing floor and counts its load
   function clubCommit() {
+    const hb = heavyOn() && CV.phase === 'back';
+    if (hb && CV.tgRev == null) CV.tgRev = CV.tg;
+    clubCommit0();
+    if (hb && CV.Tc < downPar('floor')) { const C = FEEL.commit; CV.Tc = downPar('floor'); CV.v0 = clamp(CV.v, -2.5 * CV.aS / CV.Tc, 0); CV.v1 = -C.v1Gain * CV.aS / CV.Tc - C.v1Add; }
+  }
+  function clubCommit0() {
     const sp = CV.spec, fromDown = CV.phase === 'down';
     CV.phase = 'commit'; CV.t = 0;
     CV.aS = Math.max(CV.a, 0.5); CV.bS = CV.b;
@@ -4113,7 +4125,7 @@
       if (fromDown && vD > 0) {
         const vH = vD * FEEL.down.impactGain, Tm = 2 * CV.aS / (vD + vH);
         CV.v0 = -vD;
-        const mx = Math.max(C.max, downPar('floor') - (CV.tSub - CV.tr0));   // round 9 (round 22: the heavy club's floor)
+        const el0 = CV.tSub - CV.tr0, mx = Math.max(C.max, downPar('floor') - el0, heavyOn() ? (CV.Test || 0) - el0 : 0);   // round 9 (round 22: the heavy club's floor, and it keeps to its own clock: a slow flick crosses before the club arrives)
         if (Tm <= mx) { CV.Tc = Math.max(1e-3, Tm); CV.v1 = -vH; } else { CV.Tc = mx; CV.v1 = -(2 * CV.aS / mx - vD); }
         return;
       }
@@ -4150,6 +4162,7 @@
     setFollow(P ? P.power : 1);
     CV.hit = true;
     if (P && !isPutter()) G.kick = FEEL.power9.kickFov * Math.min(1, P.power) ** 2;
+    if (P && heavyOn() && CV.tgRev == null) CV.tgRev = CV.tg;   // round 22 review: a flick that turned and crossed in one frame
     if (P && heavyOn() && CV.tgRev > 0) {
       // round 22: a flick before the heavy club has loaded keeps (its reached share)^exp of the power (FEEL.heavy.load)
       const Lq = FEEL.heavy.load, sh = clamp((CV.aPeak || 0) / CV.tgRev, 0, 1);
@@ -4180,11 +4193,12 @@
   const _sa = new V3(), _sb = new V3();
   function drawClubShadow() {
     const sp = CV.spec, P = shadeMesh.geometry.attributes.position.array, L = sunL.position, k = 1 / Math.max(0.45, L.y);   // a low sun's shadow is kept from running away
-    curClub.grp.updateWorldMatrix(true, false);
+    curClub.grp.updateWorldMatrix(true, true);
+    const gq = Math.abs(curClub.flex.gb) / sp.Ls, gm = curClub.gripMesh || curClub.grp;   // round 22: the grip's own part of the ribbon turns with the grip
     let px = 0, pz = 0;
     for (let i = 0; i < SHN; i++) {
       const head = i >= 9, u = head ? 0.96 + (i - 9) * 0.02 : i / 8 * 0.955;
-      const at = (v, q) => { v.set(-CV.bend * q * q, -sp.Ls * q, 0).applyMatrix4(curClub.grp.matrixWorld); const g0 = hFast(v.x, v.z), h = Math.max(0, v.y - g0); v.x -= L.x * k * h; v.z -= L.z * k * h; v.y = hFast(v.x, v.z) + visOff(v.x, v.z, 0) + 0.006; return v; };
+      const at = (v, q) => { v.set(-CV.bend * q * q, -sp.Ls * q, 0).applyMatrix4(q < gq ? gm.matrixWorld : curClub.grp.matrixWorld); const g0 = hFast(v.x, v.z), h = Math.max(0, v.y - g0); v.x -= L.x * k * h; v.z -= L.z * k * h; v.y = hFast(v.x, v.z) + visOff(v.x, v.z, 0) + 0.006; return v; };
       const a = at(_sa, u); if (i < SHN - 1) { const b = at(_sb, Math.min(1.06, u + 0.02)); const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); if (l > 1e-5) { px = -dz / l; pz = dx / l; } }
       const w = head ? [0.03, 0.055, 0.06, 0.05, 0.015][i - 9] * (sp.type === 'driver' || sp.type === 'putter' ? 1.25 : 0.85) : (u < 0.28 ? 0.02 : 0.013);
       P[i * 6] = a.x + px * w; P[i * 6 + 1] = a.y; P[i * 6 + 2] = a.z + pz * w; P[i * 6 + 3] = a.x - px * w; P[i * 6 + 4] = a.y; P[i * 6 + 5] = a.z - pz * w;
@@ -4881,10 +4895,12 @@
       // round 22: from the thumb only (F-017). A slant you swiped says DRAW / FADE; a gap between the backswing and the flick says
       // PULLED / PUSHED, or SLICE / HOOK when it is big; the lie's scatter never names the shot
       const ad = Math.abs(thumbDev), SL = FEEL.slant;
-      if (perfect && Math.abs(shapeS) < SL.labelMin) shape = 'PURE';
+      // (review: on the long clubs a gap curves more than it starts off line, so it says PULL FADE / PUSH DRAW; on the wedges PULLED / PUSHED)
+      const shaped = Math.abs(shapeS) >= SL.labelMin, lean = shapeS > 0 ? 'DRAW' : 'FADE';
+      if (perfect) { shape = 'PURE'; if (shaped) tags.unshift(lean); }   // a pure strike you shaped: PURE · DRAW (keeps the pure applause and bonus)
       else if (ad > 0.42) shape = thumbDev > 0 ? 'SLICE' : 'HOOK';
-      else if (Math.abs(shapeS) >= SL.labelMin) shape = shapeS > 0 ? 'DRAW' : 'FADE';
-      else if (ad >= 0.12) shape = thumbDev > 0 ? 'PULLED' : 'PUSHED';
+      else if (shaped) shape = lean;
+      else if (ad >= 0.12) shape = club.loft >= 30 ? (thumbDev > 0 ? 'PULLED' : 'PUSHED') : (thumbDev > 0 ? 'PULL FADE' : 'PUSH DRAW');
       else shape = 'STRAIGHT';
       G.shot.shapeS = shapeS;
       G.shot.label = [shape].concat(tags).join(' · ');
@@ -7999,7 +8015,7 @@
   // from drawFX each frame: the chip job at address and while swinging, and the mark while the pull readout shows
   function targetTicksFX(L) {
     G.tickDrawn = null;
-    if ((G.mode === 'aim' || G.mode === 'swing') && !G.map && !G.look) tickChipStep(TICK.perFrame);
+    if (G.mode === 'aim' && !G.map && !G.look) tickChipStep(TICK.perFrame);   // round 22 review: no sims once the swing has started
     const s = G.swing; if (G.mode !== 'swing' || !s) return;
     const t = tickTarget(); if (!t) return;
     const y = s.y0 + t.f * L, x = s.x, near = tickNear(s, t);

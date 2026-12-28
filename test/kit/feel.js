@@ -24,7 +24,7 @@ const put = (key, value, unit, how) => { if (value == null || (typeof value === 
 const CLUBS = { driver: 0, '7iron': 5, wedge: 10, putter: 12 };           // wedge = the sand wedge, as test/fluid9.js and thumb10.js
 const PULLS = o.quick ? [1, 0.5] : [1, 0.75, 0.5];
 const FLICKS = o.quick ? [100, 180] : [100, 180, 300];                     // ms from the top to the start line (quadratic, accelerating)
-const STD = { pull: 1, up: 180, hold: 750 };                               // the swing compared with the reference (round 22: the thumb parks 750 ms at the bottom, as in Taylor's Golf Dreams phone videos; was 100)                               // the swing compared with the reference
+const STD = { pull: 1, up: 180, hold: 750 };                               // the swing compared with the reference (round 22: the thumb parks 750 ms at the bottom, as in Taylor's Golf Dreams phone videos; was 100)
 const PUTTS_FT = [5, 10, 20, 40];
 const TURN_STEP_MAX = 15;                                                   // deg/s per 60 fps frame (change in the camera's turn rate): above this its turn visibly jerks (round 19)
 

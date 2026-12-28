@@ -1,7 +1,6 @@
 // Round 22: strip22.js, made from strip7.js: Golf Dreams' thumb (a 400 ms pull, parked 750 ms, a 150 ms flick), frames every 50 ms from the press to 400 ms after contact.
-// Round 7 Task 4 (strip7.js): frame strips of the driver and the 5-iron from address to the finish, from the player's camera (Standard
-// preset, 390x844, DPR 2). Same thumb as swing2.js / strip5.js: a 99% pull from the chevron over 450 ms, upstroke T = 200 ms.
-// Frames: address, the backswing at 7, 14 and 20 frames in, the top (the club's highest angle), every frame from the finger's
+// (Made from round 7's strip7.js.) From the player's camera (Standard preset, 390x844, DPR 2); a 99% pull from the chevron. CLUBS=DR,7I.
+// Frames every 3 frames (50 ms) from the press to 400 ms after contact, plus contact. Per frame: club angle a, hinge b, phase, and the
 // reversal to contact, then +17, +83, +250, +500 and +1000 ms after contact. Per frame: club angle a, hinge b, phase, and the
 // club's screen box (grip end, head box corners and 6 shaft points; px) and whether all of it is on screen.
 // usage: node test/strip7.js <page.html> <outdir> [tag]   (then montage the PNGs: see the report)

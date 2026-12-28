@@ -1270,12 +1270,13 @@
   // slant"): a shaped shot. shape > 0 = draw, < 0 = fade, 1 = a full shape. Its curve is SHAPE.k of a swipe's (dev) curve; it starts
   // out on the other side so it bends back across the aim and finishes past it by `past` of its bend (so a draw finishes a little left).
   // The start angle comes from one flight per club on the flat hole (cached): the bend at landing / carry
-  const SHAPE = { k: 0.26, past: 0.3 }, SHAPED = {};
-  function shapeBend(club) {
-    const key = club.id + '|' + club.speed + '|' + club.loft + '|' + club.curve + '|' + club.spin;
+  const SHAPE = { k: 0.26, past: 0.38 }, SHAPED = {};
+  function shapeBend(club, sf) {
+    sf = Math.round(clamp(sf == null ? 1 : sf, 0.2, 1.2) * 20) / 20;   // round 22 review: per swing speed (5% steps), so a part swing's shape also bends back across
+    const key = club.id + '|' + club.speed + '|' + club.loft + '|' + club.curve + '|' + club.spin + '|' + sf;
     if (SHAPED[key] != null) return SHAPED[key];
     const F = (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve, b = new Ball();
-    b.place(FLAT, 0, 0); b.launch(club.speed, club.loft, 0, club.spin * partialSpin(club, 1), -SHAPE.k * F);
+    b.place(FLAT, 0, 0); b.launch(club.speed * sf, club.loft, 0, club.spin * partialSpin(club, sf), -SHAPE.k * F);
     const ev = []; let n = 0; while (b.state === 'air' && !b.landed && n < 20000) { b.step(FLAT, DT, ev); n++; }
     const d = Math.hypot(b.x, b.z);
     return (SHAPED[key] = d > 1 ? b.x / d : 0);   // + = bends left (a draw)
@@ -1301,12 +1302,12 @@
       aimOff: dev * (4.6 + 8 * smoothstep(22, 38, club.loft)) / (1 + 0.45 * Math.abs(dev)) * club.dev * ctl * Math.PI / 180,
     };
     // round 22: a shaped shot adds its own bend and start line
-    if (shape) { const r = shotParamsShape(club, shape); out.side += r.side; out.aimOff += r.aimOff; }
+    if (shape) { const r = shotParamsShape(club, shape, sf); out.side += r.side; out.aimOff += r.aimOff; }
     return out;
   }
-  function shotParamsShape(club, shape) {
+  function shotParamsShape(club, shape, sf) {
     const F = (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve;
-    return { side: -shape * SHAPE.k * F, aimOff: -shape * (1 - SHAPE.past) * Math.atan(shapeBend(club)) };
+    return { side: -shape * SHAPE.k * F, aimOff: -shape * (1 - SHAPE.past) * Math.atan(shapeBend(club, sf)) };
   }
   function puttSpeed(hole, dist) { return Math.sqrt(2 * hole.greenRoll * G * Math.max(dist, 0.05)); }
   // round 16.2: rolling resistance (x g) on a surface at speed v: the green from its stimp, other grass from SP (rough adds rollV per m/s)
