@@ -13,28 +13,33 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   /* ---------- 1. bag.js ---------- */
-  const BL = B.BALLS, top = B.BALL['uskids-4'];
-  ok('the shelf: 11 balls, Range Ball first and free, printed RANGE', BL.length === 11 && BL[0].id === 'range' && BL[0].coins === 0 && BL[0].look.label === 'RANGE', BL.map((b) => b.name));
+  const BL = B.BALLS, top = B.BALL['uskids-4'], gj = B.BALL['tl-prov1x'];
+  ok('the shelf: 12 balls (round 27 added the Srixon Soft Feel), Range Ball first and free, printed RANGE', BL.length === 12 && BL[0].id === 'range' && BL[0].coins === 0 && BL[0].look.label === 'RANGE', BL.map((b) => b.name));
   ok('a Vice and a Vice Pro, and the Titleists print Pro V1 and Pro V1x under the name', B.BALL['vice-tour'] && B.BALL['vice-pro'] && B.BALL['tl-prov1'].look.sub === 'Pro V1' && B.BALL['tl-prov1x'].look.sub === 'Pro V1x');
   ok('Chrome Soft arches its name, TaylorMade has putting lines, the Bridgestone B is drawn', B.BALL['cw-chrome-tt'].look.arc && B.BALL['tm-tp5'].look.lines && B.BALL['bs-e6'].look.mark === 'b');
-  ok('the Noodle, then a Bridgestone, come next', BL[1].name === 'Noodle' && /Bridgestone/.test(BL[2].name));
+  ok('round 27: the ladder: the pink 4, then the Noodle, then a Bridgestone, in the order the tour opens them', BL[1] === top && BL[2].name === 'Noodle' && /Bridgestone/.test(BL[3].name) && BL.every((b, i) => !i || b.opensAt >= BL[i - 1].opensAt), BL.map((b) => b.opensAt));
   // career round: prices are real dollars for a dozen, and the pink U.S. Kids Golf 4 is a tour prize, not for sale
-  ok('prices are dollars a dozen ($20 to $60), the Range Ball free, the U.S. Kids Golf 4 a tour prize', BL.every((b) => b === top || b === BL[0] || (b.coins >= 20 && b.coins <= 60)) && BL[BL.length - 1] === top && top.prize && !top.coins, BL.map((b) => b.coins));
+  ok('prices are dollars a dozen ($20 to $60), the Range Ball free, the U.S. Kids Golf 4 and the green-jacket Pro V1x tour prizes', BL.every((b) => b === top || b === gj || b === BL[0] || (b.coins >= 20 && b.coins <= 60)) && BL[BL.length - 1] === gj && top.prize === 'tn-junior-pga' && gj.prize === 'masters' && !top.coins && !gj.coins, BL.map((b) => b.coins));
   ok('round 16.3.1: the pink ball is called U.S. Kids Golf, with the 4 still printed on it', top.name === 'U.S. Kids Golf' && top.look.no === '4' && top.id === 'uskids-4');
-  ok('the U.S. Kids Golf 4 is the best on every stat', BL.every((b) => b === top || (top.fx.carryMul > b.fx.carryMul && top.fx.spinMul > b.fx.spinMul && top.fx.devMul < b.fx.devMul && top.fx.puttDevMul < b.fx.puttDevMul)));
+  ok('round 27: the green-jacket Pro V1x is the best on every stat', BL.every((b) => b === gj || (gj.fx.carryMul > b.fx.carryMul && gj.fx.spinMul > b.fx.spinMul && gj.fx.devMul < b.fx.devMul && gj.fx.puttDevMul < b.fx.puttDevMul)));
+  ok('round 27: the pink 4 is still a good ball: better than the Range Ball on every stat, and straighter than the distance balls', top.fx.carryMul > 1 && top.fx.spinMul > 1 && top.fx.devMul < 1 && top.fx.puttDevMul < 1 && ['tm-noodle', 'bs-e6', 'srixon-softfeel'].every((id) => B.BALL[id].fx.devMul > top.fx.devMul || B.BALL[id].fx.puttDevMul > top.fx.puttDevMul));
+  ok('round 27: each step up the ladder is a little better at spin or distance than the one before', BL.every((b, i) => i < 2 || b.fx.carryMul > BL[i - 1].fx.carryMul || b.fx.spinMul > BL[i - 1].fx.spinMul), BL.map((b) => [b.fx.carryMul, b.fx.spinMul]));
+  ok('round 27: a Pro V1 is the best you can buy', BL.filter((b) => !b.prize).every((b) => b.id === 'tl-prov1' || (b.fx.carryMul <= B.BALL['tl-prov1'].fx.carryMul && b.fx.spinMul <= B.BALL['tl-prov1'].fx.spinMul)));
   ok('the pink 4: pink, blue name and 4, a flag; no other marks', top.look.base === '#f0a3cb' && top.look.text === top.look.num && top.look.no === '4' && top.look.flag === true);
-  ok('ball effects stay small (carry under 2%, spin within 6%, straighter by under 5%, putts by under 5%)', BL.every((b) => Math.abs(b.fx.carryMul - 1) < 0.02 && Math.abs(b.fx.spinMul - 1) < 0.06 && b.fx.devMul > 0.95 && b.fx.puttDevMul > 0.95));
+  ok('ball effects stay small (carry 2.5% at most, spin within 7%, straighter and truer by 5.5% at most)', BL.every((b) => Math.abs(b.fx.carryMul - 1) <= 0.025 && Math.abs(b.fx.spinMul - 1) < 0.07 && b.fx.devMul >= 0.945 && b.fx.puttDevMul >= 0.945));
   { const eq = B.kidsEq(), plain = B.SLOTS.map((s) => { const c = B.slotClub(eq, s); return c ? B.clubFx(c, eq.ss) : null; });
     ok('the Range Ball plays exactly as before (same club numbers)', JSON.stringify(B.bagSpec(eq)) === JSON.stringify(plain));
     const s = { coins: 3500, eq };
     ok('the pink 4 can\'t be bought: win it on the tour', B.buyBall(s, 'uskids-4') === 'Win it on the tour' && s.coins === 3500 && B.ballOf(eq).id === 'range');
-    s.coins = 57; ok('not enough money for a Pro V1 ($55 a dozen, you have $57 then $2)', B.buyBall(s, 'tl-prov1') === null && s.coins === 2 && B.buyBall(s, 'tm-tp5') === 'Not enough money');
+    s.coins = 57; ok('round 27: a Pro V1 waits until the tour reaches THE PLAYERS', B.buyBall(s, 'tl-prov1') === 'Not open yet' && s.coins === 57 && !B.ballOpen(s, 'tl-prov1') && B.ballOpen(s, 'range'));
+    s.career = { open: 11 }; ok('not enough money for a Pro V1 ($55 a dozen, you have $57 then $2)', B.buyBall(s, 'tl-prov1') === null && s.coins === 2 && B.buyBall(s, 'tm-tp5') === 'Not enough money');
     ok('won on the tour: the pink 4 is yours and goes in play', B.giveBall(eq, 'uskids-4') && B.useBall(eq, 'uskids-4') === null && B.ballOf(eq) === top);
     const dr = B.bagSpec(eq)[0], dr0 = plain[0];
     ok('the pink 4 adds its carry, spin and straightness to every club', Math.abs(dr.carryMul / dr0.carryMul - top.fx.carryMul) < 1e-9 && dr.spinMul > dr0.spinMul && dr.devMul < dr0.devMul, [dr.carryMul / dr0.carryMul]);
     ok('and to the putter (truer roll)', B.bagSpec(eq)[B.PT].puttDevMul < plain[B.PT].puttDevMul);
     ok('a round snapshot keeps the ball', B.snapshot(eq).ball === 'uskids-4');
     ok('switch back to the Range Ball (always yours), and buying an owned ball is free', B.useBall(eq, 'range') === null && B.ballOf(eq).id === 'range' && B.buyBall(s, 'uskids-4') === null && s.coins === 2);
+    ok('round 27: the green-jacket Pro V1x can only be won', B.buyBall(Object.assign({}, s, { coins: 1e6, career: { open: 15 } }), 'tl-prov1x') === 'Win it on the tour');
     ok('a ball you don\'t own can\'t be put in play', B.useBall(eq, 'vice-pro') === 'Not yours yet'); }
 
   /* ---------- 2. the game ---------- */
