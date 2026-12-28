@@ -230,3 +230,25 @@ if key == 'cypress-point':
     d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
     sys.stderr.write('cypress-point: %d canopy trees\n' % len(cn))
     save()
+
+if key == 'sawgrass-stadium':
+    C = course(); SIZE = C['size']; strip_r20()
+    T = d['theme']
+    # 1. pine straw that reads as rust (research: "#a5633a, the course's second colour after green... the aerials are half rust");
+    #    the game leans the native band 40% and the woods floor 50% toward the rough by default, which turned it olive-brown
+    d['native'].update(colour='#a5633a', alt='#93583a', tone=0.12); d['woods'] = '#9c5c36'; d['woodsTone'] = 0.12; T['straw'] = '#a5633a'
+    # 2. lengthwise stripes, not a checker (research 2: "straight lengthwise fairway stripes... not checkerboard"); rough darker and
+    #    bluer than the fairway (overseed: "strong contrast in every photo")
+    T['fairway2'] = '#8fc952'; T['rough'] = '#5f9a3c'; T['rough2'] = '#589238'; T['deep'] = '#4c7d33'
+    # 3. lakes darker and greener (research: tea-olive in shade, #3d6a7c / #29475a; the game's were Caribbean teal)
+    T['water'] = '#3f7884'; T['waterDeep'] = '#2a4f5e'
+    # 4. the woods the survey's tree list missed, and past the holes the land's woods where the real woods are
+    cn = canopy(['--spacing', '1.0', '--hmin', '10'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    d['woodsMask'] = woods_mask(SIZE)
+    # 5. past the surveyed square: a pine wall (research 4.1: "a near tree wall... canopy tops 20-30 m with pine crowns poking above;
+    #    nothing above the treeline"), far land toned to the woods
+    d['backTrees'].update(n=2800, h=[20, 30], clump=-0.4)
+    T['land'] = '#3f6338'; T['far'] = '#46683e'; d['light'].update(fogNear=550, fogFar=2400)
+    sys.stderr.write('sawgrass-stadium: %d canopy trees\n' % len(cn))
+    save()
