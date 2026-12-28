@@ -7842,6 +7842,97 @@
     const H = FEEL.hint, bs = ballScreen(), L = swingLen();
     return [bs[0], Math.max(H.chev + 12, Math.min(bs[1] + H.below * VH, VH - safeBottom() - H.fitPad - H.fitK * L))];
   }
+  // ---- round 22: target ticks (Taylor, Dec 27, on round 19's FINDINGS B1 and C1: "I guess 3 would be okay"). While the pull
+  // readout shows, a small mark on the pull path at the pull that stops the ball at the pin, flanking the thumb (two short dashes
+  // either side of the finger, at the start line's height plus that pull x swingLen):
+  //   putts (C1): the pull whose roll card equals the "plays" readout (puttPull(plays); the readout has no past-the-hole allowance);
+  //   chips and pitches (B1): pin within TICK.chipMaxD, and a PW or wedge, or an iron or hybrid whose needed pull is under
+  //   TICK.chipPull (a bump and run); never the driver or a wood.
+  //   The pull is found with the game's own ball: struck straight, OK tempo, from this lie and spot (E.shotParams as takeShot uses
+  //   it), along the line to the pin, flown and rolled to rest on this hole (wind in, the cup moved away), bisected on the pull until
+  //   it stops level with the pin (TICK.iters halvings, 0.2% of the pull). No tick when a full swing stops short (out of reach, or a
+  //   tree on the line). TICK.perFrame sims a frame at address and while pulling (1-2 ms each), so nothing hitches; it is ready
+  //   about 10 frames after address.
+  // Within TICK.near (5%) of the target pull the mark turns yellow and the card's number green. Drawing only: no swing, shot or
+  // physics change, and no gate on the Landing guide (it shows whenever the pull readout does)
+  const TICK = { chipMaxD: 60, chipPull: 0.75, fMin: 0.02, iters: 9, perFrame: 1, near: 0.05, gap: 17, w: 15, lw: 2.5, a: 0.9, ballPad: 4, good: '#2E7D32' };
+  const TK = { key: null, hole: null, job: null, chip: null, last: null, card: '' };
+  // the chip job for this ball spot, club and lie (null when no chip tick can apply here)
+  function tickChipKey() {
+    const h = G.hole, b = G.ball; if (!h || !b || isPutter() || b.state !== 'rest' || !h.pin) return null;
+    if (Math.hypot(h.pin.x - b.x, h.pin.z - b.z) > TICK.chipMaxD) return null;
+    const c = E.CLUBS[G.club]; if (!c || c.empty || c.id === 'DR' || /^\dW$/.test(c.id)) return null;   // no chips with the driver or a wood
+    return G.holeIdx + '|' + b.x + '|' + b.z + '|' + G.club + '|' + G.lie + '|' + c.speed + '|' + c.fullCarry;
+  }
+  // where the ball stops along the line to the pin (m from the ball) for a pull f
+  function tickChipStop(J, f) {
+    const club = E.CLUBS[G.club], sp = E.shotParams(club, pullPower(f), 0, J.lie, null), b = J.ball, ev = J.ev;
+    b.x = J.x; b.y = J.y; b.z = J.z; b.tIgn = null; b.launch(sp.speed, sp.launch, J.a + (sp.aimOff || 0), sp.spin, sp.side || 0); b.path = null;
+    let n = 0;
+    for (; n < 6000 && b.state === 'air' && !b.landed; n++) { ev.length = 0; b.step(J.sim, E.DT, ev); }
+    for (; n < 40000 && (b.state === 'air' || b.state === 'roll'); n++) { ev.length = 0; b.step(J.sim, E.DT, ev); }
+    return (b.x - J.x) * J.ux + (b.z - J.z) * J.uz;
+  }
+  // a few steps of the chip job (steps = Infinity finishes it); TK.chip = { f, d, stop } once found, else null
+  function tickChipStep(steps) {
+    const key = tickChipKey();
+    if (key !== TK.key || G.hole !== TK.hole) {
+      TK.key = key; TK.hole = G.hole; TK.chip = null; TK.job = null;
+      if (key) {
+        const h = G.hole, b = G.ball, sim = Object.create(h), d = Math.hypot(h.pin.x - b.x, h.pin.z - b.z) || 1e-3;
+        sim.pin = { x: 1e9, z: 1e9, y: 0 };   // the cup and flagstick moved away: we want where it stops, not whether it drops
+        TK.job = { sim, x: b.x, y: b.y, z: b.z, d, ux: (h.pin.x - b.x) / d, uz: (h.pin.z - b.z) / d, a: Math.atan2(h.pin.x - b.x, h.pin.z - b.z), lie: G.lie, ball: new E.Ball(), ev: [], lo: TICK.fMin, hi: 1, it: -1, stop: 0 };
+      }
+    }
+    const J = TK.job;
+    for (let k = 0; J && k < steps && J.it < TICK.iters; k++) {
+      if (J.it < 0) { if (tickChipStop(J, 1) < J.d) { TK.job = null; return; } J.it = 0; continue; }   // a full swing doesn't get there
+      const m = (J.lo + J.hi) / 2, st = tickChipStop(J, m);
+      if (st < J.d) J.lo = m; else J.hi = m;
+      J.stop = st; J.it++;
+    }
+    if (J && J.it >= TICK.iters) { TK.last = J; const f = (J.lo + J.hi) / 2; TK.chip = (G.club >= 8 || f < TICK.chipPull) ? { f, d: J.d, stop: J.stop } : null; TK.job = null; }
+  }
+  // the target pull now: { kind: 'putt' | 'chip', f (share of swingLen), d (m to the pin), plays (putts) } or null
+  function tickTarget() {
+    if (!G.hole || !G.ball) return null;
+    if (isPutter()) {
+      const pl = puttPlays(); if (!pl) return null;
+      const f = puttPull(pl.plays); return f > 0 && f <= 1.12 ? { kind: 'putt', f, d: pl.dist, plays: pl.plays } : null;
+    }
+    const key = tickChipKey(); if (!key || key !== TK.key || !TK.chip) return null;
+    return { kind: 'chip', f: TK.chip.f, d: TK.chip.d, stop: TK.chip.stop };
+  }
+  function tickNear(s, t) { return !!(s && t && Math.abs((s.pull || 0) - t.f) <= TICK.near * t.f); }
+  // from drawFX each frame: the chip job at address and while swinging, and the mark while the pull readout shows
+  function targetTicksFX(L) {
+    G.tickDrawn = null;
+    if ((G.mode === 'aim' || G.mode === 'swing') && !G.map && !G.look) tickChipStep(TICK.perFrame);
+    const s = G.swing; if (G.mode !== 'swing' || !s) return;
+    const t = tickTarget(); if (!t) return;
+    const y = s.y0 + t.f * L, x = s.x, near = tickNear(s, t);
+    if (y > VH + 4) return;
+    // never over the ball: the ball's drawn disc (plus a little) is cut out of the mark
+    const bs = ballScreen(), dist = camera.position.distanceTo(ballMesh.position), rpx = ballMesh.scale.x / Math.max(dist, 0.01) * VH / (2 * Math.tan(camera.fov * D2R / 2)) + TICK.ballPad;
+    fx.save();
+    fx.beginPath(); fx.rect(0, 0, VW, VH); fx.moveTo(bs[0] + rpx, bs[1]); fx.arc(bs[0], bs[1], rpx, 0, Math.PI * 2); fx.clip('evenodd');
+    fx.globalAlpha = TICK.a; fx.shadowColor = rgba(PALETTE.green, 0.7); fx.shadowBlur = 4;
+    fx.strokeStyle = css(near ? PALETTE.yellow : PALETTE.cream); fx.lineWidth = TICK.lw; fx.lineCap = 'round';
+    fx.beginPath();
+    fx.moveTo(x - TICK.gap - TICK.w, y); fx.lineTo(x - TICK.gap, y);
+    fx.moveTo(x + TICK.gap, y); fx.lineTo(x + TICK.gap + TICK.w, y);
+    fx.stroke();
+    fx.restore();
+    G.tickDrawn = { kind: t.kind, f: t.f, x, y, near, ball: [bs[0], bs[1], rpx] };
+  }
+  // from updatePowerCard: the big number green within TICK.near of the target pull (never over an overswing's warn)
+  function targetTickCard() {
+    const s = G.mode === 'swing' ? G.swing : null, t = s ? tickTarget() : null, el = $('pwPct');
+    const v = t && tickNear(s, t) && !el.classList.contains('over') ? TICK.good : '';
+    if (v !== TK.card) { TK.card = v; el.style.color = v; }
+  }
+  const TICK_API = { TICK, target: (full) => { if (full) tickChipStep(Infinity); return tickTarget(); }, drawn: () => G.tickDrawn || null, card: () => TK.card, chipStop: (f) => (TK.last ? tickChipStop(TK.last, f) : null) };
+  // ---- end round 22: target ticks
   // a cream card (green left edge, like the HUD cards) centred on x with its bottom at y; lines: [text, font, colour, line px]
   function fxCard(x, y, lines, a) {
     fx.save(); fx.globalAlpha = a;
@@ -7930,6 +8021,7 @@
       fx.beginPath(); fx.moveTo(s.x0 - 26, s.y0); fx.lineTo(s.x0 + 26, s.y0); fx.stroke();
       fx.restore();
     }
+    targetTicksFX(L);   // round 22: target ticks
     Bub.draw();   // round 17: patron speech bubbles
     if (G.flash) {
       G.flash.t += dt;
@@ -8026,6 +8118,7 @@
       hudSet('pwPct', 'text', Math.round(pw * 100) + '%');
       hudSet('pwCarry', 'text', fmtD(pullCarry(pw)));
     }
+    targetTickCard();   // round 22: target ticks
   }
   function updateHUD(force) {
     if (!G.hole || !G.round) return;
@@ -9608,4 +9701,5 @@
     hFast, pullPower, pullCarry, clubBack, Bag: B, applyBag, renderShop, renderBag, ballPic, setBallLook, matBall, showNotice, migrateNote: () => migrateNote, puttAimK, bagKey: () => bagKey, sinkRd: () => (G.sinkS ? G.sinkS.rd : null),
     // round 7: the putting ball's drawn scale (FEEL and now), the green tint in use, the long clubs' drawn plane steepening now (deg)
     puttBall: () => ({ k: FEEL.ballGreenK, now: G.ballScale }), tint: () => ({ tintA: greenTint.uTintA.value, tintH: greenTint.uTintH.value }), swingSteep: () => CV.stD || 0 };
+  window.__tempo.ticks = TICK_API;   // round 22: target ticks
 })();
