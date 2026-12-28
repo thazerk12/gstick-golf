@@ -44,7 +44,7 @@ G.append(("""    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)
   };""", """    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap, say };
   };"""))
 G.append(("""    const nm = yourName();
-    return { dur: 7.6, fr, figs, cam, ev, cap: { t0: 0.6,""", """    const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res);   // round 27: a line on the handshake
+    return { dur: 7.6, fr, figs, cam, ev, cap: { t0: 0.6,""", """    const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res, info.rv);   // round 27: a line on the handshake
     return { dur: 7.6, fr, figs, cam, ev, say: said ? { t0: 4.0, t1: 7.3, who: P.name, line: said } : null, cap: { t0: 0.6,"""))
 G.append(("""    return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, cap: { t0: 4.4,""", """    const said = window.Pros && Pros.line('tiger', 'jacket', 'j');   // round 27
     return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, say: said ? { t0: 5.6, t1: 8.8, who: CUT_PRO.tiger.name, line: said } : null, cap: { t0: 4.4,"""))
@@ -70,14 +70,14 @@ G.append(("""      const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PA
     return true;
   }""", """      const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
     };
-    cutscene('intro', { stop: P.stop, seed: P.seed }, () => { if (G.introTok !== tok) return; if (wel) cutscene('intro', { stop: P.stop, seed: P.seed, welcome: true }, go); else go(); });
+    cutscene('intro', { stop: P.stop, seed: P.seed }, () => { if (G.introTok !== tok) return; if (wel && CUT.ended !== 'skip') cutscene('intro', { stop: P.stop, seed: P.seed, welcome: true }, go); else go(); });
     return true;
   }"""))
 # 5. results: the walk-off knows how you did; prize names; the rival's line
 G.append(("""      walk = { stop, seed, won: !!res.won, line:""", """      if (rec.rival && window.Pros) rivalSaid = { line: Pros.rivalLine(rec.rival, St.id, seed), r: rec.rival };   // round 27
-      walk = { stop, seed, won: !!res.won, res: { won: !!res.won, pos: res.pos, passed: res.passed }, line:"""))
+      walk = { stop, seed, won: !!res.won, res: { won: !!res.won, pos: res.pos, passed: res.passed }, rv: rec.rival, line:"""))
 G.append(("""      if (res.won && St.prize && B.giveBall(save.eq, St.prize)) earn.push(['Prize: the ' + B.BALL[St.prize].name + ' 4 ball (in your bag)', 0]);""",
-          """      if (res.won && St.prize && B.giveBall(save.eq, St.prize)) earn.push(['Prize: the ' + B.BALL[St.prize].name + (St.prize === 'tl-prov1x' ? ', the green-jacket ball' : ' ball') + ' (in your bag)', 0]);"""))
+          """      if (res.won && St.prize && B.BALL[St.prize]) { const got = B.giveBall(save.eq, St.prize), nm = St.prize === 'tl-prov1x' ? 'green-jacket Pro V1x' : B.BALL[St.prize].name + ' 4 ball'; if (got || St.prize === 'tl-prov1x') earn.push(['Prize: the ' + nm + (got ? ' (in your bag)' : ' (already in your bag)'), 0]); }   // round 27"""))
 G.append(("""    $('resLetter').hidden = true;
     if (!ev || ev.stop !== def.stop""", """    $('resLetter').hidden = true; $('resRival').hidden = true; let rivalSaid = null;   // round 27
     if (!ev || ev.stop !== def.stop"""))
@@ -132,6 +132,11 @@ G.append(("""      if (h.kind === 'putter') lane.innerHTML = '<span class="rk-fl
         const cy = ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)).replace(/ (yd|m)$/, '');
         lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
       }"""))
+# review fixes: the rival card never lingers on a later non-career results screen; leaving for the menu ends the Augusta chain
+G.append(("""    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resAgain').hidden = false; G.resNext = null;""", """    $('resBoard').hidden = true; $('resLetter').hidden = true; $('resRival').hidden = true; $('resAgain').hidden = false; G.resNext = null;"""))
+G.append(("""  function goMenu() {
+    if (CUT.on) cutEnd('abort');""", """  function goMenu() {
+    G.introTok = null; if (CUT.on) cutEnd('abort');"""))
 edit('game.js', G)
 
 H = []

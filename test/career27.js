@@ -56,6 +56,11 @@ ok('the rival is Rickie Fowler', C.RIVAL === 'Rickie Fowler' && P.RIVAL_NAME ===
   const d = play(5, -14, 's2');
   ok('beat him again: a new line that knows it\u2019s twice', d.rec.rival.beat && c.rival.wins === 2 && P.rivalLine(d.rec.rival, 'santaluz', 's2') === P.RIVAL.beat[1]);
   ok('his Sawgrass intro knows you lead the head-to-head', P.line('fowler', 'intro', 'x', null, c.rival) === P.LINES.fowler.introAhead[0]);
+  { const ev = C.startEvent(5, 'po', 'normal'); ev.pars = P18; ev.you = [P18]; ev.r = 0; ev.phase = 'done'; ev.po = { holes: [17, 0], k: 1, left: [C.RIVAL], out: [], log: [{ hole: 18, you: 5, others: { [C.RIVAL]: 4 } }], won: false, winner: C.RIVAL };
+    const res = C.result(ev), rm = C.rivalMeet({ rival: { met: 3, wins: 2, losses: 0 } }, ev, res);
+    ok('review fix: losing a playoff to him counts as a loss', rm && rm.lost && !rm.beat, rm); }
+  { const r = P.rivalLine({ bothCut: true, met: 4, wins: 1, losses: 1 }, 'us-open', 'x'); ok('both of you missed the cut: a line that says so', r === P.RIVAL.bothCut[0]); }
+  ok('his Sawgrass walk-off agrees with the head-to-head (beat him: his "you got me" line)', P.line('fowler', 'walkoff', 's', { pos: 40, passed: false }, { beat: true }) === P.LINES.fowler.won[0]);
   const l = C.newCareer(), ev = C.startEvent(0, 'l', 'normal'); ev.pars = Array(9).fill(3); let o; do { o = C.endRound(ev, Array(9).fill(3)); } while (o.next === 'round');
   ok('no rival at the local events', C.record(l, ev, C.result(ev)).rival === null && !l.rival); }
 

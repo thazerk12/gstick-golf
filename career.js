@@ -19,7 +19,7 @@
   // round 27 (Taylor: the full adult bag around Grey Oaks, F-041): the local and early pro purses went up (Sned's $400 to $600,
   // Tennessee Junior $500 to $900, Legends Junior $600 to $1,100, Mason Rudolph $700 to $1,250, Grey Oaks $900 to $1,500, Santaluz
   // $1,000 to $1,600, Sage Valley $1,200 to $1,700, Farmers $1,500 to $1,800, Royal Melbourne $1,600 to $1,900, Australian Open
-  // $2,000 to $2,100) so each still pays more than the stop before. tools/pacebot.js: the average bot affords the full bag at Grey Oaks.
+  // $2,000 to $2,100) so from Sned's to the Australian Open each stop (the U.S. Open aside) still pays more than the one before. tools/pacebot.js: the average bot affords the full bag at Grey Oaks.
   // The Masters prize is the green-jacket Pro V1x (bag.js), won only by winning it.
   const STOPS = [
     { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 600, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
@@ -253,11 +253,12 @@
     if (!his || !me) return null;
     let beat, lost;
     if (ev.po && ev.po.won) { beat = true; lost = false; }
+    else if (ev.po && ev.po.log.length && RIVAL in ev.po.log[0].others) { lost = ev.po.left.indexOf(RIVAL) >= 0; beat = !lost; }   // review fix: a playoff with him
     else if (me.mc || his.mc) { beat = !me.mc && his.mc; lost = me.mc && !his.mc; }
     else { beat = me.rel < his.rel; lost = me.rel > his.rel; }
     const R = c.rival = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival || {});
     R.met++; if (beat) R.wins++; if (lost) R.losses++; R.last = S.id;
-    return { first: R.met === 1, beat, lost, his: his.pos, met: R.met, wins: R.wins, losses: R.losses };
+    return { first: R.met === 1, beat, lost, bothCut: !!(me.mc && his.mc), his: his.pos, met: R.met, wins: R.wins, losses: R.losses };
   }
   // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
   function marks(parsArr, lens) {

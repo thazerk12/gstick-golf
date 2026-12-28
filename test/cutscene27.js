@@ -23,6 +23,8 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   const t2 = { on: T.CUT.on, who: $('cutSayW').textContent, line: $('cutSayL').textContent, cap: $('cutS').textContent }, w2 = watch();
   ok('Augusta, first tee: Tiger says \u201CBig dog.\u201D while he tips his cap', t1.kind === 'intro' && t1.who === 'T. Woods' && t1.line === '\u201CBig dog.\u201D' && w1.n > 60 && w1.from > 3, [t1, w1]);
   ok('then Matsuyama welcomes you to Augusta, in a scene of his own', t2.on && t2.who === 'H. Matsuyama' && /Welcome to Augusta/.test(t2.line) && /Augusta National/.test(t2.cap) && w2.n > 60, [t2, w2]);
+  { S.career.ev = null; T.startStop(15); await wait(40); tickS(1); $('cutLayer').dispatch('pointerdown', { target: $('cutLayer') }); T.tick(1 / 60, true); $('cutSkip').click(); T.tick(1 / 60, true);
+    ok('review fix: one Skip on Tiger\u2019s scene skips the welcome too', !T.CUT.on && T.CUT.last.why === 'skip' && G.mode === 'intro'); }
   tickS(4); ok('then hole 1 as usual, the card gone', !T.CUT.on && G.mode === 'aim' && !$('cutSay').classList.contains('on'));
 
   // 2. every cast stop: a line in the intro and in the walk-off, the card off again at the end
@@ -46,6 +48,10 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   ok('Grey Oaks at -18: the results show Rickie Fowler noticed (first meeting, you beat him)', !rv.hidden && /Rickie Fowler/.test(rv.innerHTML) && /first pro event/.test(rv.innerHTML) && /Head to head: you 1, Rickie 0/.test(rv.innerHTML), rv.innerHTML);
   ok('the board tags him RIVAL and shows his row even outside the top 10', /Rickie Fowler<span class="rv">RIVAL<\/span>/.test(bd), bd.length);
   ok('the save keeps the head-to-head', S.career.rival && S.career.rival.met === 1 && S.career.rival.wins === 1);
+  { const lc = T.E.COURSES.findIndex((c) => c.key === 'little-course'); T.startRound(T.quickDef(lc)); await wait(300); run(12); tickS(2);
+    for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par, false); }
+    T.showCard(); T.finishRound(); run(12);
+    ok('review fix: a Quick Play round afterwards shows no leftover rival card', $('resRival').hidden && !$('scrResults').hidden); }
   { S.career.open = 0; S.career.ev = null; T.startStop(0); await wait(40); run(12); tickS(3);
     for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par, false); }
     T.showCard(); T.finishRound(); run(12);

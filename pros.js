@@ -94,6 +94,7 @@
     beat: ['You got me this week. Enjoy it.', 'Again? Alright, I\u2019m paying attention now.', 'You\u2019re making this a habit.'],
     lost: ['Close one. Get me next time.', 'That one\u2019s mine. See you at the next stop.', 'Good battle. I just had a little more this week.'],
     even: ['Dead level with you. We\u2019ll settle it next week.'],
+    bothCut: ['We both went home early. Let\u2019s not make that a habit.'],
     masters: ['You beat me at Augusta. That\u2019s the one that counts.'],
   };
 
@@ -110,9 +111,11 @@
   // how a final result reads for a walk-off line: won, good (top 10 or target met), poor
   const how = (r) => (!r ? 'good' : r.won ? 'won' : (r.pos && r.pos <= 10) || r.passed ? 'good' : 'poor');
   // the line the pro says in a scene: kind 'intro' | 'welcome' | 'walkoff' | 'jacket'; res is the event's result for a walk-off;
-  // rival is the career's head-to-head ({ wins, losses }) for the rival's own intro
+  // rival is the career's head-to-head ({ wins, losses }) for the rival's own intro, or this event's meeting (Career.rivalMeet) for
+  // his walk-off, which then follows who finished ahead (so it agrees with his line on the results screen)
   function line(key, kind, seed, res, rival) {
     const L = LINES[key]; if (!L) return null;
+    if (kind === 'walkoff' && key === RIVAL_KEY && rival && (rival.beat || rival.lost)) return pick(rival.beat ? L.won : L.good, seed + ':w');
     if (kind === 'walkoff') return pick(L[how(res)] || L.good, seed + ':w');
     if (kind === 'intro' && key === RIVAL_KEY && rival && rival.met) {
       if (rival.wins > rival.losses && L.introAhead) return pick(L.introAhead, seed);
@@ -125,6 +128,7 @@
     if (!rm) return null;
     if (rm.first) return pick(rm.beat ? RIVAL.firstBeat : RIVAL.first, seed);
     if (stopId === 'masters' && rm.beat) return pick(RIVAL.masters, seed);
+    if (rm.bothCut) return pick(RIVAL.bothCut, seed);
     if (rm.beat) return RIVAL.beat[Math.min(RIVAL.beat.length - 1, Math.max(0, rm.wins - 1))];
     if (rm.lost) return pick(RIVAL.lost, seed);
     return pick(RIVAL.even, seed);
