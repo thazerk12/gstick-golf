@@ -2176,7 +2176,7 @@
     const D = R.d, SU = Object.assign({ woods: 0.45, native: 0 }, SURROUND[SCN.key] || {}), M = Math.ceil(size / 4), k = M / size;
     // what is already there: the holes and their band (native `to`, or 60 m), the survey's trees, water, roads, buildings, houses,
     // the town, cart paths
-    const mc = document.createElement('canvas'); mc.width = mc.height = M; const g = mc.getContext('2d');
+    const mc = document.createElement('canvas'); mc.width = mc.height = M; const g = mc.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#000'; g.fillRect(0, 0, M, M); g.setTransform(k, 0, 0, k, 0, size * k); g.lineJoin = g.lineCap = 'round';
     g.strokeStyle = g.fillStyle = '#fff';
     const to = S.native && S.native.colour ? (S.native.to || 85) : 60, feat = mapPath(D.fair.concat(D.greens, D.tees), 0.1);
@@ -2198,7 +2198,7 @@
     const thr = qs[clamp(Math.round((1 - SU.woods) * qs.length), 0, qs.length - 1)];
     const BT = S.backTrees || {}, kits = (BT.kits && BT.kits.length ? BT.kits : [{ kit: 'oak-round', share: 1, foliage: [] }]), HH = BT.h || [12, 24];
     // the mapped woods (OpenStreetMap) are woods wherever nothing else stands
-    const wc = document.createElement('canvas'); wc.width = wc.height = M; const wg = wc.getContext('2d'); wg.fillStyle = '#000'; wg.fillRect(0, 0, M, M);
+    const wc = document.createElement('canvas'); wc.width = wc.height = M; const wg = wc.getContext('2d', { willReadFrequently: true }); wg.fillStyle = '#000'; wg.fillRect(0, 0, M, M);
     wg.setTransform(k, 0, 0, k, 0, size * k); wg.fillStyle = '#fff'; wg.fill(mapPath(D.woods, 0.1)); const wm = wg.getImageData(0, 0, M, M).data;
     const inWoods = (e, n) => { const i = Math.floor(e * k), j = Math.floor((size - n) * k); return i >= 0 && j >= 0 && i < M && j < M && wm[(j * M + i) * 4] > 128; };
     const rnd = E.mulberry32((E.hashStr(SCN.key) ^ 0x7ee5) >>> 0), trees = [], sp = 13, WM = woodsMaskAt(S);
@@ -6278,7 +6278,7 @@
       for (let i = 0; i + 1 < run.length; i++) spans.push([run[i], run[i + 1]]);
     }
     // posts: a tapered six-sided stake, its foot under the lowest corner of the ground round it
-    const pg = new THREE.InstancedMesh(GEO.ropePost, matInst, posts.length); pg.name = 'ropePosts';
+    const pg = new THREE.InstancedMesh(GEO.ropePost, matInst, posts.length); pg.name = 'ropePosts'; pg.frustumCulled = false;
     posts.forEach((q, i) => {
       const lo = Math.min(q.g, gy(q.x + 0.05, q.z), gy(q.x - 0.05, q.z), gy(q.x, q.z + 0.05), gy(q.x, q.z - 0.05));
       _obj.position.set(q.x, lo - ROPE.sink, q.z); _obj.rotation.set(0, 0, 0); _obj.scale.set(1, (q.g + ROPE.post - (lo - ROPE.sink)) / ROPE.post, 1); _obj.updateMatrix();
