@@ -2783,6 +2783,10 @@
     cutscene('intro', { stop: P.stop, seed: P.seed }, () => {
       if (G.introTok !== tok) return; G.introTok = null;
       G.mode = 'intro'; G.timer = 0; G.introP = null; G.fromFly = false;   // round 20's intro plans its own move from where the scene left the camera
+      // round 26: put the camera on the intro's first spot now. A scene that ends by itself hands back inside this frame's update,
+      // after the mode switch, so the frame was drawn from the camera saved before the scene (with no flyover: the pin view
+      // startHole parks it at) - a one-frame flash of the green between the scene and the intro
+      introStep(0);
       const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
     });
     return true;
