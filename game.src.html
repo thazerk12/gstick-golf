@@ -98,6 +98,20 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .holecard .sb { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; min-width: 52px; }
 .holecard .sb b { font-size: 30px; line-height: 0.95; }
 .holecard .sb span { font-size: 11px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+.holecard[hidden] { display: none; }
+/* career round: the driving range's card (in the hole card's place, top right; a button, so it takes taps) */
+#rangeCard { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(16px, env(safe-area-inset-right, 0px)); width: min(176px, calc(100vw - 218px)); min-width: 138px;
+  padding: 0; border: 0; text-align: left; display: flex; flex-direction: column; overflow: hidden; font-family: var(--f-body); color: var(--green); }
+#rangeCard[hidden] { display: none; }
+#rangeCard:active { background: var(--cream2); }
+#rangeCard .rh { background: var(--green); color: var(--cream); display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; }
+#rangeCard .rh .cap { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; }
+#rangeCard .rh b { font-size: 22px; line-height: 1.05; }
+#rangeCard .rb { display: flex; flex-direction: column; gap: 2px; padding: 5px 10px 7px; }
+#rangeCard .l1 { font-size: 12px; font-weight: 700; white-space: nowrap; }
+#rangeCard .l1 b { font-size: 19px; margin-left: 2px; }
+#rangeCard .l2 { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rangeCard .l3 { font-size: 10.5px; font-weight: 800; letter-spacing: 0.03em; color: var(--green2); white-space: nowrap; }
 
 .hud-bot {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
@@ -210,6 +224,24 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #flyCap .fc-t { display: inline-block; background: var(--cream); color: var(--green); font-family: var(--f-body); font-weight: 800; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
 #flyCap.big .fc-t { font-size: 26px; padding: 10px 14px; }
 #flyCap .fc-s { margin-top: 6px; color: var(--cream); font-family: var(--f-body); font-weight: 600; font-size: 13px; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+/* career round: cutscenes. Letterbox bars, a TV caption card, and the Skip pill that a tap brings up for 3 s (only the pill skips) */
+#cutLayer { position: absolute; inset: 0; z-index: 30; touch-action: none; -webkit-user-select: none; user-select: none; }
+#cutLayer .cut-bar { position: absolute; left: 0; right: 0; height: 9%; background: #000; transition: transform 0.45s ease-out; }
+#cutLayer .cut-bar.top { top: 0; transform: translateY(-100%); }
+#cutLayer .cut-bar.bot { bottom: 0; transform: translateY(100%); }
+#cutLayer.on .cut-bar { transform: none; }
+#cutCap { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 88px; bottom: calc(9% + 14px); max-width: 300px; background: rgba(22, 46, 32, 0.92); border-radius: 10px; padding: 10px 14px 11px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; box-shadow: 0 3px 14px rgba(0,0,0,0.25); }
+#cutCap.on { opacity: 1; transform: none; }
+#cutCap .cc-t { color: var(--yellow); font: 800 13px var(--f-body); letter-spacing: 0.05em; text-transform: uppercase; }
+#cutCap .cc-s { color: var(--cream); font: 600 13px var(--f-body); margin-top: 3px; }
+#cutCap .cc-s:empty { display: none; }
+#cutCap .cc-n { color: #fff; font: 800 16px var(--f-body); margin-top: 4px; }
+#cutSkip { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(calc(4.5% - 18px), calc(env(safe-area-inset-bottom, 0px) + 6px)); height: 36px; padding: 0 12px 0 16px; display: inline-flex; align-items: center; gap: 8px; background: rgba(36, 52, 40, 0.94); color: var(--cream); border: 1.5px solid rgba(243, 236, 216, 0.75); border-radius: 18px; font: 700 15px var(--f-body); opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+#cutSkip.on { opacity: 1; transform: none; pointer-events: auto; }
+#lineSkip { position: absolute; z-index: 30; left: 0; top: 0; height: 30px; padding: 0 10px 0 13px; display: inline-flex; align-items: center; gap: 6px; background: rgba(36, 52, 40, 0.92); color: #F3ECD8; border: 1.5px solid rgba(243, 236, 216, 0.75); border-radius: 15px; font: 700 13px var(--f-body); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+#lineSkip.on { opacity: 1; pointer-events: auto; }
+#lineSkip svg { width: 13px; height: 13px; }
+#cutSkip svg { width: 16px; height: 16px; }
 #btnSkip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: max(14px, env(safe-area-inset-right, 0px)); background: rgba(31,58,42,0.72); color: var(--cream); border: 0; border-radius: 18px; padding: 8px 16px; font-family: var(--f-body); font-weight: 700; font-size: 14px; }
 #verLabel { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); font-family: var(--f-body); font-size: 11px; font-weight: 600; color: var(--cream2); pointer-events: none; }
 @media (min-width: 760px) { .panel { margin-left: clamp(0px, 6vw, 96px); } }
@@ -370,12 +402,24 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 @media (prefers-reduced-motion: reduce) { #toast, #banner { transition: none; } }
 
 /* ---------- hole card and results (round 4): cream cards on a dim green backdrop ---------- */
-#scrCard.screen, #scrResults.screen { background: var(--dimgreen); }
-#scrCard .panel, #scrResults .panel {
+#scrCard.screen, #scrResults.screen, #scrRange.screen { background: var(--dimgreen); }
+#scrCard .panel, #scrResults .panel, #scrRange .panel {
   background: var(--cream); color: var(--green); border-radius: 10px; border-left: 4px solid var(--green);
   box-shadow: 0 2px 2px rgba(0, 0, 0, 0.28); padding: 16px 14px 16px 14px; gap: 14px; box-sizing: border-box; margin-top: 2vh;
 }
 #scrCard .h2 { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 34px; line-height: 1; color: var(--green); }
+/* career round: the range session's table */
+#scrRange .h2 { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 34px; line-height: 1; color: var(--green); }
+#scrRange .lede { color: var(--green2); font-size: 13px; font-weight: 600; line-height: 1.4; }
+#scrRange table.rg { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#scrRange table.rg th { font-size: 10px; letter-spacing: 0.06em; color: var(--green2); font-weight: 800; text-align: left; padding: 0 4px 6px; }
+#scrRange table.rg th:first-child { width: 30%; } #scrRange table.rg th:last-child { width: 24%; text-align: right; }
+#scrRange table.rg td { padding: 8px 4px; border-top: 1px solid var(--cream2); color: var(--green); font-size: 14px; font-weight: 700; vertical-align: top; }
+#scrRange table.rg td:last-child { text-align: right; }
+#scrRange table.rg b { font-size: 22px; line-height: 1; }
+#scrRange table.rg small { display: block; font-size: 10.5px; font-weight: 600; color: var(--green2); margin-top: 3px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+#scrRange .ctarow .cta { font-family: var(--f-body); font-weight: 800; font-size: 16px; letter-spacing: 0.02em; min-height: 48px; border-radius: 10px; padding: 12px 14px; }
+#scrRange .ctarow .cta.ghost { background: var(--cream); color: var(--green); border: 2px solid var(--green); box-shadow: none; }
 #scrCard .lede, #scrResults .lede { color: var(--green2); font-size: 13px; font-weight: 600; line-height: 1.4; }
 #scrCard .cardwrap, #scrResults .cardwrap { overflow-x: auto; }
 #scrCard table.sc, #scrResults table.sc { min-width: 0; width: 100%; table-layout: fixed; }
@@ -434,7 +478,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
    A wood wall up top (back, a hanging green sign, coins, maker tabs or the display case), a green panelled room below with the
    cards, and the bag as a mown range. One dark ink outline, flat fills, solid lips under buttons, paper grain, no glows. Fraunces on
    the sign only, Archivo for everything else. */
-#scrShop.screen, #scrBag.screen { padding: 0; background: #1F3A2A; color: #13221a; }
+#scrShop.screen, #scrBag.screen, #scrTour.screen, #scrCourses.screen, #scrTrophy.screen { padding: 0; background: #1F3A2A; color: #13221a; }
 .rk { --ink: #13221a; --wood: #7a4a2a; --wood2: #5e361d; --wood3: #46270f; --g1: #1F3A2A; --g2: #2F5641; --g3: #4d7a4a;
   --gold: #E3B93F; --gold2: #b98a24; --cr: #F3ECD8; --cr2: #E4DAC0; --cr3: #cbbd98; --sub: #3a4a3e; --fit0: #4d9a4a; --fit1: #E3B93F; --fit2: #B94529;
   display: flex; flex-direction: column; font-family: var(--f-body); }
@@ -452,7 +496,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 25px; line-height: 1.15; }
 .rk-pill { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 6px; border-radius: 18px; background: var(--cr); border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 15px var(--f-body); color: var(--ink); box-sizing: border-box; }
 .rk-coin { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); border: 2.3px solid var(--ink); box-sizing: border-box; position: relative; }
-.rk-coin::after { content: ''; position: absolute; left: 3.5px; top: 2.5px; width: 6px; height: 9px; border-radius: 50%; border-left: 2.2px solid var(--gold2); }
+.rk-coin::after { content: '$'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 11px/1 var(--f-body); color: var(--ink); }   /* career round: money is dollars */
 .rk-tabs, .rk-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .rk-tabs::-webkit-scrollbar, .rk-chips::-webkit-scrollbar { display: none; }
 .rk-tabs { margin: 14px -16px 0; padding: 0 16px 6px; }
@@ -479,7 +523,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-mini { padding: 5px 3px 0; align-self: stretch; }   /* round 19: a button lays its items out from the start (browser default), which left the stat bars 2 px wide */
 .rk-price { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 8px 3px 0; height: 26px; padding: 0 10px 0 3px; background: var(--gold); border: 2.2px solid var(--ink); border-radius: 13px; font: 800 12.5px var(--f-body); box-sizing: border-box; }
 .rk-price .rk-coin { width: 17px; height: 17px; border-width: 2px; }
-.rk-price .rk-coin::after { left: 2.5px; top: 2px; width: 5px; height: 8px; border-left-width: 2px; }
+.rk-price .rk-coin::after { font-size: 10px; }
 /* bars: segments of ten, a green fill, a dark mark for your own club */
 .rk-bars { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; font: 700 14px var(--f-body); color: var(--ink); }
 .rk-bars i { position: relative; display: block; height: 16px; border-radius: 8px; background: var(--cr2); border: 2px solid var(--ink); box-sizing: border-box; }
@@ -580,11 +624,127 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-lock .rk-tt b { display: block; font: 800 15px var(--f-body); }
 .rk-lock .rk-tt small { font: 600 12px var(--f-body); color: var(--sub); }
 .rk-lock .btnrow { grid-column: 1 / -1; }
+/* career round: plain words. What a club does for you, the Good fit badge, your bag's yardage ladder on a club's page, Details */
+.rk-good { position: absolute; right: 6px; top: 6px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; font: 800 10px var(--f-body); letter-spacing: 0.04em; padding: 3px 7px; }
+.rk-brand { align-self: stretch; padding: 4px 3px 0; font: 800 10px/1.2 var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-for { align-self: stretch; padding: 2px 3px 0; font: 600 11px/1.3 var(--f-body); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-forl { margin-top: 7px; font: 600 13px/1.35 var(--f-body); color: var(--ink); }
+.rk-missing { background: var(--cr); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; }
+.rk-missing p { margin: 0 0 8px; font: 600 13px/1.35 var(--f-body); color: var(--ink); }
+.rk-missrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk-perk { align-self: stretch; padding: 3px 3px 0; font: 800 12px/1.25 var(--f-body); color: var(--g1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-perks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.rk-perks span { background: var(--cr); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 9px; font: 800 12px var(--f-body); }
+.rk-goodnote { margin: -4px 0 14px; padding: 9px 12px; background: var(--gold); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 600 13px/1.4 var(--f-body); }
+.rk-goodnote b { display: block; font: 800 12px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; }
+.rk-yl { margin: 0 0 16px; padding: 10px 12px 12px; background: var(--cr); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; gap: 4px; }
+.rk-ylh { font: 800 12px var(--f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sub); margin-bottom: 2px; }
+.rk-yr { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 26px; padding: 1px 8px 1px 1px; border-radius: 9px; font: 700 13px var(--f-body); }
+.rk-yr .s { height: 22px; display: grid; place-items: center; background: var(--cr2); border: 2px solid var(--ink); border-radius: 7px; font: 800 11.5px var(--f-body); box-sizing: border-box; }
+.rk-yr .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-yr .n small { margin-left: 6px; font: 700 11px var(--f-body); color: var(--g1); }
+.rk-yr b { font: 800 14px var(--f-body); }
+.rk-yr.new { background: var(--gold); box-shadow: inset 0 0 0 2px var(--ink); }
+.rk-yr.new .s { background: var(--cr); }
+.rk-gap { margin: 0 0 0 46px; padding: 1px 0; font: 700 11px var(--f-body); color: var(--fit2); border-left: 2px dashed var(--fit2); padding-left: 8px; }
+.rk .chip.det { background: transparent; border-style: dashed; box-shadow: none; color: var(--sub); }
+.rk .chip.det.on { background: var(--cr2); border-style: solid; color: var(--ink); }
+.rk-ss small { font: 700 10.5px/1.1 var(--f-body); max-width: 46px; }
 
 /* ---------- main menu (round 14.1): the clubhouse window, flat and hand-drawn ----------
    One dark ink outline, flat fills, a light paper grain. The 18th green at dusk fills the window; you sit at the bar.
    Opaque, so the 3D course isn't drawn while it shows (frame() skips the render). Fraunces for the sign only, Archivo for
    everything else. Animation is CSS only: the flag waves, the clouds drift, the light slowly goes to dusk and back. */
+/* ---------- career round: the tour, Quick Play, the trophy room, leaderboards, letters and the green jacket ---------- */
+.tr-road { display: flex; flex-direction: column; gap: 12px; }
+.tr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 2px; }
+.tr-prog { font: 800 13px var(--f-body); color: var(--cr); letter-spacing: 0.04em; }
+.tr-stop { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; width: 100%;
+  padding: 8px 12px 8px 8px; background: var(--cr); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); font-family: var(--f-body); box-sizing: border-box; }
+.tr-stop:active, .tr-btn:active, .qp-go:active, .tr-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.tr-stop .pic { width: 54px; height: 64px; border-radius: 10px; background: var(--cr2); display: grid; place-items: center; overflow: hidden; }
+.tr-stop .pic svg { width: 48px; height: 64px; }
+.tr-stop .nm { font: 800 15px/1.15 var(--f-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-stop .sb { font: 600 11.5px/1.35 var(--f-body); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-stop .rt { text-align: right; font: 800 12px/1.3 var(--f-body); }
+.tr-stop .tag { display: inline-block; padding: 3px 8px; border-radius: 10px; border: 2px solid var(--ink); font: 800 10px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; background: var(--cr2); }
+.tr-stop.next { background: var(--gold); }
+.tr-stop.next .sb { color: #3b2f0c; }
+.tr-stop.next .tag { background: var(--g1); color: var(--cr); }
+.tr-stop.lock { background: #c9bf9f; opacity: 0.75; box-shadow: 0 3px 0 var(--ink); }
+.tr-stop.lock .pic { background: #b8ad8c; }
+.tr-stop .no { position: absolute; left: -6px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: var(--g1); color: var(--cr); border: 2.5px solid var(--ink); display: grid; place-items: center; font: 800 11px var(--f-body); }
+.tr-major { color: var(--gold); font: 800 11px var(--f-body); letter-spacing: 0.14em; text-transform: uppercase; margin: 10px 0 -2px; }
+.tr-seg { display: inline-flex; border: 2.5px solid var(--ink); border-radius: 15px; overflow: hidden; box-shadow: 0 3px 0 var(--ink); }
+.tr-seg button { height: 30px; padding: 0 11px; border: 0; background: var(--cr); color: var(--ink); font: 800 12px var(--f-body); }
+.tr-seg button.on { background: var(--gold); }
+.tr-seg button + button { border-left: 2.5px solid var(--ink); }
+.tr-case { display: flex; justify-content: center; height: min(230px, 30vh); min-height: 160px; background: var(--cr2); border: 3px solid var(--ink); position: relative; overflow: hidden; }
+.tr-case::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--wood2); border-top: 3px solid var(--ink); box-shadow: inset 0 4px 0 #94603a; }
+.tr-case svg { position: relative; z-index: 1; height: 92%; margin-top: 2%; width: auto; }
+.tr-panel { background: var(--cr); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 14px; display: flex; flex-direction: column; gap: 10px; font: 600 14px/1.4 var(--f-body); color: var(--ink); }
+.tr-panel h3 { margin: 0; font: 800 20px/1.15 var(--f-body); }
+.tr-panel .sb { margin: 2px 0 0; font: 600 12.5px var(--f-body); color: var(--sub); }
+.tr-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tr-facts div { background: var(--cr2); border: 2px solid var(--ink); border-radius: 10px; padding: 7px 9px; font: 600 11px/1.25 var(--f-body); color: var(--sub); }
+.tr-facts b { display: block; font: 800 16px/1.2 var(--f-body); color: var(--ink); }
+.tr-note { font: 600 12.5px/1.4 var(--f-body); color: var(--sub); }
+.tr-name { display: flex; gap: 8px; align-items: center; }
+.tr-name input { flex: 1; min-width: 0; height: 40px; border: 2.5px solid var(--ink); border-radius: 10px; padding: 0 10px; font: 700 15px var(--f-body); background: #fff8e8; color: var(--ink); }
+.tr-btn { width: 100%; height: 56px; border-radius: 14px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); background: var(--gold); color: var(--ink); font: 800 18px var(--f-body); letter-spacing: 0.04em; text-transform: uppercase; }
+.tr-btn:disabled { background: #c9bf9f; box-shadow: 0 3px 0 var(--ink); }
+.tr-btn.ghost { background: var(--cr); height: 46px; font-size: 14px; }
+.qp-card { background: var(--cr); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+.qp-card .nm { font: 800 16px var(--f-body); }
+.qp-card .sb { font: 600 12px var(--f-body); color: var(--sub); }
+.qp-row { display: flex; gap: 8px; }
+.qp-go { flex: 1; height: 42px; border-radius: 12px; border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: var(--cr2); font: 800 13.5px var(--f-body); color: var(--ink); }
+.qp-go.main { background: var(--gold); }
+.ty-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; background: var(--wood); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 5px 0 var(--ink); padding: 10px 8px 0; }
+.tr-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 0; border: 0; background: none; color: var(--cr); border-bottom: 9px solid var(--wood2); box-shadow: 0 3px 0 var(--ink); margin-bottom: 12px; font-family: var(--f-body); }
+.tr-tile svg { width: 72px; height: 96px; display: block; }
+.tr-tile .nm { font: 700 10.5px/1.2 var(--f-body); text-align: center; min-height: 26px; }
+.tr-tile .x { font: 800 11px var(--f-body); color: var(--gold); min-height: 14px; }
+.ty-jacket { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; background: var(--cr); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 10px 14px; font: 600 13px/1.4 var(--f-body); color: var(--ink); }
+.ty-jacket svg { width: 96px; height: 128px; flex: none; }
+.ty-jacket h3 { margin: 0 0 4px; font: 800 18px var(--f-body); }
+.lbwrap { margin: 10px 0 4px; }
+.lb { width: 100%; border-collapse: separate; border-spacing: 0; background: #fffdf6; border: 3px solid var(--ink, #13221a); border-radius: 10px; overflow: hidden; font: 700 13px var(--f-body); color: #13221a; }
+.lb th { background: #1F3A2A; color: #F3ECD8; font: 800 10.5px var(--f-body); letter-spacing: 0.1em; padding: 6px 6px; text-align: center; }
+.lb td { padding: 5px 6px; text-align: center; border-top: 1px solid rgba(19, 34, 26, 0.18); font-variant-numeric: tabular-nums; }
+.lb .nm { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb td.u { color: #b8282c; }
+.lb tr.you td { background: #f5dd8a; font-weight: 900; }
+.lb tr.mc td { color: #7a7a70; }
+.lb tr.gap td { padding: 0 6px 4px; color: #7a7a70; letter-spacing: 0.3em; }
+.lb .ttl { background: #F3ECD8; color: #13221a; font: 900 13px var(--f-body); letter-spacing: 0.12em; text-transform: uppercase; padding: 6px; }
+.lb.masters { background: #fff; }
+.lb.masters th { background: #0f5b33; }
+.lb.masters .ttl { background: #0f5b33; color: #fff; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.2em; }
+.cta.gold { background: #E3B93F; color: #13221a; }
+.cm-letter { position: absolute; z-index: 2; left: 22px; bottom: 24px; width: 54px; height: 36px; padding: 0; background: #F3ECD8; border: 3px solid #13221a; border-radius: 4px; transform: rotate(-6deg); box-shadow: 0 3px 0 #13221a; animation: cmLetter 1.4s ease-in-out infinite alternate; }
+.cm-letter span { position: absolute; left: 0; right: 0; top: 0; height: 18px; border-bottom: 3px solid #13221a; clip-path: polygon(0 0, 100% 0, 50% 100%); background: #E4DAC0; }
+.cm-letter::after { content: ''; position: absolute; right: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #B94529; border: 2.5px solid #13221a; }
+@keyframes cmLetter { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(-3deg) translateY(-3px); } }
+#mTrophy { cursor: pointer; }
+.letter { max-width: 420px; margin: max(calc(env(safe-area-inset-top, 0px) + 24px), 6vh) auto 24px; background: #fbf6e6; color: #13221a; border: 3px solid #13221a; box-shadow: 0 8px 0 #13221a; border-radius: 6px; padding: 24px 22px 18px; font: 500 15px/1.55 Georgia, 'Times New Roman', serif; }
+.letter .from { font: 800 12px var(--f-body); letter-spacing: 0.16em; text-transform: uppercase; color: #4d7a4a; margin-bottom: 10px; }
+.letter p { margin: 0 0 12px; }
+.letter .terms { font: 600 13px/1.5 var(--f-body); background: #F3ECD8; border: 2px solid #13221a; border-radius: 10px; padding: 10px 12px; margin: 6px 0 16px; }
+.letter .terms div { display: flex; justify-content: space-between; gap: 10px; }
+.letter .sig { font-style: italic; margin-top: 4px; }
+.letter .ctarow { margin-top: 18px; }
+#scrJacket.screen { padding: 0; background: #0f3d24; color: #F3ECD8; }
+.jk { max-width: 460px; margin: 0 auto; padding: max(calc(env(safe-area-inset-top, 0px) + 20px), 4vh) 20px calc(env(safe-area-inset-bottom, 0px) + 28px); text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.jk h2 { margin: 0; font: 900 30px/1.1 Georgia, 'Times New Roman', serif; color: #F3ECD8; }
+.jk p { margin: 0; font: 600 15px/1.5 var(--f-body); color: #e4dac0; }
+.jk .jk-pics { display: flex; gap: 6px; align-items: flex-end; justify-content: center; }
+.jk .jk-pics svg { width: 150px; height: 200px; }
+.jk .jk-pics svg + svg { width: 96px; height: 128px; }
+.jk .menu { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.jk .menu button { text-align: left; padding: 10px 14px; border-radius: 12px; border: 2.5px solid #13221a; background: #F3ECD8; color: #13221a; font: 600 13px/1.4 var(--f-body); box-shadow: 0 3px 0 #13221a; }
+.jk .menu button b { display: block; font: 800 15px var(--f-body); }
+.jk .menu button.on { background: #E3B93F; }
 #scrMenu.screen { padding: 0; overflow: hidden; background: #5e361d; touch-action: none; }
 .cm { --ink: #13221a; --wood: #7a4a2a; --wood2: #5e361d; --wood3: #46270f; --g1: #1F3A2A; --g3: #4d7a4a;
   position: relative; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; color: var(--ink); }
@@ -606,7 +766,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-bar { position: absolute; z-index: 3; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; gap: 8px; align-items: center; }
 .cm-pill { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 5px; border-radius: 17px; background: #F3ECD8; border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 15px var(--f-body); color: var(--ink); box-sizing: border-box; }
 .cm-pill .cm-coin { width: 22px; height: 22px; border-radius: 50%; background: #E3B93F; border: 2.5px solid var(--ink); box-sizing: border-box; position: relative; }
-.cm-pill .cm-coin::after { content: ''; position: absolute; left: 4px; top: 3px; width: 7px; height: 10px; border-radius: 50%; border-left: 2.5px solid #b98a24; }
+.cm-pill .cm-coin::after { content: '$'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 12px/1 var(--f-body); color: #13221a; }
 .cm-pill svg { width: 22px; height: 22px; }
 .cm-sq { width: 40px; height: 40px; border-radius: 12px; background: #F3ECD8; border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); display: grid; place-items: center; padding: 0; box-sizing: border-box; }
 .cm-sq:active, .cm-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
@@ -683,7 +843,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <div class="tx"><span class="val num"><b id="windSpd">0</b><span class="unit" id="windUnit">MPH</span></span><span class="sub" id="windDesc">Calm</span></div>
       </div>
     </div>
-    <div class="card holecard">
+    <div class="card holecard" id="holeCard">
       <div class="hb">
         <div class="hn"><span class="cap">HOLE</span><b id="hHole" class="brandtxt num">1</b></div>
         <div class="pl"><span id="hL1" class="num">PAR 4</span><span id="hLen" class="num">412 YD</span></div>
@@ -691,6 +851,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="sb"><b class="brandtxt num" id="relChip" title="Round score vs par">E</b><span class="num" id="hShot">Shot 1</span></div>
     </div>
   </div>
+
+  <!-- career round: the driving range's card, where the hole card sits; a tap opens the session (every club's carries) -->
+  <button class="card" id="rangeCard" aria-label="Range session: every club's carries" hidden></button>
 
   <div class="hud hud-stats" id="hudStats" hidden>
     <div class="card scard" id="stSpeed"><span class="sl">SPEED</span><b class="brandtxt num" id="stSpeedV"></b></div>
@@ -731,7 +894,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   <!-- MENU (round 14.1: the clubhouse window) -->
   <div id="flyCap"><div class="fc-t" id="flyT"></div><div class="fc-s" id="flyS"></div></div>
+  <button id="lineSkip" aria-label="Skip the line">Skip<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l8.5-6.5z M12.5 5.5v13l8.5-6.5z"/></svg></button>
   <button id="btnSkip" hidden>Skip</button>
+  <div id="cutLayer" hidden>
+    <div class="cut-bar top"></div><div class="cut-bar bot"></div>
+    <div id="cutCap"><div class="cc-t" id="cutT"></div><div class="cc-s" id="cutS"></div><div class="cc-n" id="cutN"></div></div>
+    <button id="cutSkip" class="cut-skip" aria-label="Skip the scene">Skip<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l8.5-6.5z M12.5 5.5v13l8.5-6.5z"/></svg></button>
+  </div>
   <div class="screen" id="scrMenu" hidden>
     <div class="cm">
       <div class="cm-top">
@@ -753,15 +922,16 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <div class="cm-trans"></div><div class="cm-mull" style="left:32%"></div><div class="cm-mull" style="left:66%"></div>
         <div class="cm-jamb l"></div><div class="cm-jamb r"></div>
         <div class="cm-counter"></div><div class="cm-card"></div><div class="cm-mug"></div>
-        <div class="cm-trophy"><svg viewBox="0 0 200 360" aria-hidden="true"><g transform="translate(18 0)"><g fill="#13221a" stroke="#13221a" stroke-linecap="round" stroke-linejoin="round"><path d="M72 104 L80 140 L74 178" fill="none" stroke-width="22"/><path d="M86 104 L98 134 L112 160 L120 176" fill="none" stroke-width="21"/><path d="M70 58 L56 44 L66 26" fill="none" stroke-width="16"/><path d="M82 58 L80 40 L70 26" fill="none" stroke-width="16"/><path d="M114 176 L126 178" fill="none" stroke-width="16"/><path d="M66 178 L84 179" fill="none" stroke-width="17"/><path d="M68 24 L136 88" stroke-width="11"/><g stroke-width="7"><path d="M66 54 C58 70 62 92 72 108 L92 108 C96 90 92 70 84 54 Z"/><circle cx="77" cy="40" r="11"/><path d="M66 35 C68 26 86 26 88 34 L94 36 L66 38 Z"/><path d="M130 84 L148 96 L144 100 L126 90 Z"/></g></g><g fill="#dfe2e2" stroke="#dfe2e2" stroke-linecap="round" stroke-linejoin="round"><path d="M72 104 L80 140 L74 178" fill="none" stroke-width="15"/><path d="M86 104 L98 134 L112 160 L120 176" fill="none" stroke-width="14"/><path d="M70 58 L56 44 L66 26" fill="none" stroke-width="9"/><path d="M82 58 L80 40 L70 26" fill="none" stroke-width="9"/><path d="M114 176 L126 178" fill="none" stroke-width="9"/><path d="M66 178 L84 179" fill="none" stroke-width="10"/><path d="M68 24 L136 88" stroke-width="4"/><g stroke-width="0"><path d="M66 54 C58 70 62 92 72 108 L92 108 C96 90 92 70 84 54 Z"/><circle cx="77" cy="40" r="11"/><path d="M66 35 C68 26 86 26 88 34 L94 36 L66 38 Z"/><path d="M130 84 L148 96 L144 100 L126 90 Z"/></g></g>
+        <button class="cm-letter" id="mLetter" aria-label="A letter for you" hidden><span></span></button>
+        <div class="cm-trophy" id="mTrophy" role="button" aria-label="Trophy room"><svg viewBox="0 0 200 360" aria-hidden="true"><g transform="translate(18 0)"><g fill="#13221a" stroke="#13221a" stroke-linecap="round" stroke-linejoin="round"><path d="M72 104 L80 140 L74 178" fill="none" stroke-width="22"/><path d="M86 104 L98 134 L112 160 L120 176" fill="none" stroke-width="21"/><path d="M70 58 L56 44 L66 26" fill="none" stroke-width="16"/><path d="M82 58 L80 40 L70 26" fill="none" stroke-width="16"/><path d="M114 176 L126 178" fill="none" stroke-width="16"/><path d="M66 178 L84 179" fill="none" stroke-width="17"/><path d="M68 24 L136 88" stroke-width="11"/><g stroke-width="7"><path d="M66 54 C58 70 62 92 72 108 L92 108 C96 90 92 70 84 54 Z"/><circle cx="77" cy="40" r="11"/><path d="M66 35 C68 26 86 26 88 34 L94 36 L66 38 Z"/><path d="M130 84 L148 96 L144 100 L126 90 Z"/></g></g><g fill="#dfe2e2" stroke="#dfe2e2" stroke-linecap="round" stroke-linejoin="round"><path d="M72 104 L80 140 L74 178" fill="none" stroke-width="15"/><path d="M86 104 L98 134 L112 160 L120 176" fill="none" stroke-width="14"/><path d="M70 58 L56 44 L66 26" fill="none" stroke-width="9"/><path d="M82 58 L80 40 L70 26" fill="none" stroke-width="9"/><path d="M114 176 L126 178" fill="none" stroke-width="9"/><path d="M66 178 L84 179" fill="none" stroke-width="10"/><path d="M68 24 L136 88" stroke-width="4"/><g stroke-width="0"><path d="M66 54 C58 70 62 92 72 108 L92 108 C96 90 92 70 84 54 Z"/><circle cx="77" cy="40" r="11"/><path d="M66 35 C68 26 86 26 88 34 L94 36 L66 38 Z"/><path d="M130 84 L148 96 L144 100 L126 90 Z"/></g></g>
 <path d="M86 104 L98 134 L112 160 L120 176" fill="none" stroke="#a9b0b2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 56 C92 70 94 90 90 106 L82 106 C86 90 84 72 78 58 Z" fill="#a9b0b2"/></g>
 <g stroke="#13221a" stroke-width="7" stroke-linejoin="round"><rect x="66" y="194" width="68" height="16" rx="3" fill="#dfe2e2"/><path d="M76 210 L124 210 L120 284 L80 284 Z" fill="#dfe2e2"/><rect x="62" y="282" width="76" height="14" rx="3" fill="#dfe2e2"/><path d="M42 296 L158 296 L166 350 L34 350 Z" fill="#7a4a2a"/></g>
 <path d="M106 212 L122 212 L119 282 L104 282 Z" fill="#a9b0b2"/><path d="M90 216 L90 278 M100 216 L100 278" stroke="#13221a" stroke-width="3" opacity=".55"/><path d="M124 298 L156 298 L163 347 L130 347 Z" fill="#5e361d"/>
 <rect x="70" y="308" width="60" height="26" rx="2" fill="#E3B93F" stroke="#13221a" stroke-width="4"/><text x="100" y="327" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-weight="900" font-size="16" fill="#13221a">G$</text></svg></div>
         <div class="cm-sign"><h1 class="logo" aria-label="G$tick Golf">G<span class="s">S<svg viewBox="0 0 100 300" aria-hidden="true"><g transform="rotate(13 50 150)" fill="currentColor" stroke="var(--menu-bg)" stroke-width="5" paint-order="stroke" stroke-linejoin="round"><path d="M41 80 L59 80 L58 250 L42 250 Z"/><rect x="33" y="0" width="34" height="92" rx="17"/><path d="M60 236 L60 268 C60 284 54 292 40 292 L-4 292 C-16 292 -22 284 -20 274 C-18 266 -10 262 0 262 L34 262 C40 262 42 258 42 252 L42 236 Z"/></g></svg></span>tick Golf</h1></div>
         <div class="cm-bar">
-          <div class="cm-pill" aria-label="Coins"><span class="cm-coin"></span><b id="mCoins" class="num">0</b></div>
-          <div class="cm-pill" aria-label="Tour stars" style="padding-left:6px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L14.8 8.6 L21.4 9.3 L16.4 13.7 L17.9 20.3 L12 16.9 L6.1 20.3 L7.6 13.7 L2.6 9.3 L9.2 8.6 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2.2" stroke-linejoin="round"/></svg><b id="mStars" class="num">0</b></div>
+          <div class="cm-pill" aria-label="Money"><span class="cm-coin"></span><b id="mCoins" class="num">0</b></div>
+          <button class="cm-pill" id="mTrophies" aria-label="Trophy room" style="padding-left:6px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 H17 V9 C17 12 15 14 12 14 C9 14 7 12 7 9 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/><path d="M7 5 H4 C4 8 5 10 7 10 M17 5 H20 C20 8 19 10 17 10" fill="none" stroke="#13221a" stroke-width="2"/><path d="M12 14 V18 M8 21 H16 V18 H8 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/></svg><b id="mStars" class="num">0</b></button>
           <button class="cm-sq" id="mHow" aria-label="How to play"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#F3ECD8" stroke="#13221a" stroke-width="2.2"/><path d="M9.3 9.4 A2.8 2.8 0 1 1 13 12 C12.2 12.4 12 13 12 14" fill="none" stroke="#13221a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.4" fill="#13221a"/></svg></button>
           <button class="cm-sq" id="mSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#13221a" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.3 2.7h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
         </div>
@@ -769,7 +939,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="cm-front">
         <button class="cm-btn primary" id="mContinue" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#F3ECD8" stroke="#13221a" stroke-width="2.4" stroke-linejoin="round"/></svg></span><span class="tx">Continue<small id="mContinueSub"></small></span><span class="arr">›</span></button>
         <button class="cm-btn" id="mTour"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22 V2" stroke="#13221a" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3 H18 L15 7 L18 11 H7 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="tx">The Tour<small id="mTourSub"></small></span><span class="arr">›</span></button>
-        <button class="cm-btn" id="mQuick"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#F3ECD8" stroke="#13221a" stroke-width="2.2"/><g fill="#13221a"><circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="16" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="8" cy="16" r="1.7"/></g></svg></span><span class="tx">Quick Round<small>6 random holes</small></span><span class="arr">›</span></button>
+        <button class="cm-btn" id="mQuick"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#F3ECD8" stroke="#13221a" stroke-width="2.2"/><g fill="#13221a"><circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="16" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="8" cy="16" r="1.7"/></g></svg></span><span class="tx">Quick Play<small id="mQuickSub">Courses you’ve opened</small></span><span class="arr">›</span></button>
         <div class="cm-row">
           <button class="cm-btn" id="mBag"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 L8 2 M12 8 V1.5 M15 8 L16.5 2.5" stroke="#13221a" stroke-width="2.4" stroke-linecap="round"/><path d="M7 8 H17 L16 22 H8 Z" fill="#B94529" stroke="#13221a" stroke-width="2.2" stroke-linejoin="round"/></svg></span><span class="tx">Bag<small id="mBagSub"></small></span></button>
           <button class="cm-btn" id="mShop"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 H20 L18.5 21 H5.5 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 8 V6 A3.5 3.5 0 0 1 15.5 6 V8" fill="none" stroke="#13221a" stroke-width="2.2"/></svg></span><span class="tx">Pro Shop<small id="mShopSub">Clubs and balls</small></span></button>
@@ -784,24 +954,55 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 20</div>
+    <div id="verLabel">Round 21</div>
   </div>
 
   <!-- TOUR -->
-  <div class="screen" id="scrTour" hidden>
-    <div class="panel wide">
-      <button class="back" data-back>‹ Menu</button>
-      <h2 class="h2">The Tour</h2>
-      <p class="lede">Sixteen real courses, open from the start (The Little Course is nine par 3s, the rest are 18 holes), and nine six-hole events on four courses. Finish at or under the cut to unlock the next event. Two strokes better earns a second star, four strokes better a third.</p>
-      <div id="tourList" class="course"></div>
-      <p class="lede">The real courses’ outlines: © OpenStreetMap contributors, Open Database License (Overture Maps). Ground and trees in the US: USGS 3DEP lidar (public domain). The Old Course’s ground: contains public sector information licensed under the Open Government Licence v3.0 (Scottish lidar). Royal Melbourne’s ground: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; its trees: Meta and World Resources Institute, High Resolution Canopy Height Maps (CC BY 4.0).</p>
-    </div>
+  <!-- TOUR (career round: the Road to the Stick Piece, drawn like the pro shop: the wood wall over the green room) -->
+  <div class="screen rk" id="scrTour" hidden>
+    <div class="rk-head"><div class="rk-hin">
+      <div class="rk-bar"><button class="rk-sq" id="tBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign" id="tSign">The Tour</div></div><div class="rk-pill" aria-label="Money"><span class="rk-coin"></span><b id="tMoney" class="num">0</b></div></div>
+      <div class="rk-case" id="tCase" hidden></div>
+    </div></div>
+    <div class="rk-body"><div class="rk-bin">
+      <div id="tourList"></div>
+      <div id="tourEvent" hidden></div>
+      <p class="rk-fine">The real courses’ outlines: © OpenStreetMap contributors, Open Database License (Overture Maps). Ground and trees in the US: USGS 3DEP lidar (public domain). The Old Course’s ground: contains public sector information licensed under the Open Government Licence v3.0 (Scottish lidar). Royal Melbourne’s ground: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; its trees: Meta and World Resources Institute, High Resolution Canopy Height Maps (CC BY 4.0).</p>
+    </div></div>
+    <div class="rk-grain" id="tGrain"></div>
   </div>
 
-  <!-- SHOP (round 16.3: The Rack) -->
+  <!-- QUICK PLAY (career round: the courses you've opened on the tour; 18 holes or a nine) -->
+  <div class="screen rk" id="scrCourses" hidden>
+    <div class="rk-head"><div class="rk-hin">
+      <div class="rk-bar"><button class="rk-sq" id="qBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign">Quick Play</div></div><div class="rk-pill" aria-label="Money"><span class="rk-coin"></span><b id="qMoney" class="num">0</b></div></div>
+    </div></div>
+    <div class="rk-body"><div class="rk-bin"><div id="courseList"></div></div></div>
+    <div class="rk-grain" id="qGrain"></div>
+  </div>
+
+  <!-- TROPHY ROOM (career round) -->
+  <div class="screen rk" id="scrTrophy" hidden>
+    <div class="rk-head"><div class="rk-hin">
+      <div class="rk-bar"><button class="rk-sq" id="yBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign">Trophy Room</div></div><div class="rk-pill" aria-label="Money"><span class="rk-coin"></span><b id="yMoney" class="num">0</b></div></div>
+    </div></div>
+    <div class="rk-body"><div class="rk-bin"><div id="trophyRoom"></div></div></div>
+    <div class="rk-grain" id="yGrain"></div>
+  </div>
+
+  <!-- LETTER (career round: a sponsor's offer) -->
+  <div class="screen dim" id="scrLetter" hidden>
+    <div class="letter" id="letterBody"></div>
+  </div>
+
+  <!-- THE GREEN JACKET (career round: winning the Masters beats the game) -->
+  <div class="screen" id="scrJacket" hidden>
+    <div class="jk" id="jacketBody"></div>
+  </div>
+
   <div class="screen rk" id="scrShop" hidden>
     <div class="rk-head"><div class="rk-hin">
-      <div class="rk-bar"><button class="rk-sq" id="sBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign" id="sSign">Pro Shop</div></div><div class="rk-pill" aria-label="Coins"><span class="rk-coin"></span><b id="sCoins" class="num">0</b></div></div>
+      <div class="rk-bar"><button class="rk-sq" id="sBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign" id="sSign">Pro Shop</div></div><div class="rk-pill" aria-label="Money"><span class="rk-coin"></span><b id="sCoins" class="num">0</b></div></div>
       <div class="rk-tabs" id="shopMakers"></div>
       <div class="rk-case" id="sCase" hidden></div>
     </div></div>
@@ -819,7 +1020,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   <!-- BAG (round 14; round 16.3: your yardage on the range) -->
   <div class="screen rk" id="scrBag" hidden>
     <div class="rk-head"><div class="rk-hin">
-      <div class="rk-bar"><button class="rk-sq" id="bBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign" id="bSign">My Bag</div></div><div class="rk-pill" aria-label="Coins"><span class="rk-coin"></span><b id="bCoins" class="num">0</b></div></div>
+      <div class="rk-bar"><button class="rk-sq" id="bBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rk-mid"><div class="rk-sign" id="bSign">My Bag</div></div><div class="rk-pill" aria-label="Money"><span class="rk-coin"></span><b id="bCoins" class="num">0</b></div></div>
       <div class="rk-speed" id="bSpeedRow"><div class="rk-ss" id="bSpeed"></div><div class="rk-flex" id="bFlex"></div></div>
       <div class="rk-case" id="bCase" hidden></div>
     </div></div>
@@ -876,7 +1077,18 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <h2 class="h2" id="cardTitle">Scorecard</h2>
       <p class="lede" id="cardSub"></p>
       <div class="cardwrap"><table class="sc" id="cardTable"></table></div>
+      <div class="lbwrap" id="cardBoard" hidden></div>
       <div class="ctarow"><button class="cta" id="cardNext">Next hole</button></div>
+    </div>
+  </div>
+
+  <!-- DRIVING RANGE (career round): the session, every club you've hit -->
+  <div class="screen dim" id="scrRange" hidden>
+    <div class="panel">
+      <h2 class="h2">The range</h2>
+      <p class="lede" id="rgSub"></p>
+      <div id="rgBody"></div>
+      <div class="ctarow"><button class="cta" id="rgKeep">Keep hitting</button><button class="cta ghost" id="rgDone">Done</button></div>
     </div>
   </div>
 
@@ -888,8 +1100,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="verdict" id="resVerdict"></div>
       <div class="starrow" id="resStars"></div>
       <div class="cardwrap"><table class="sc" id="resTable"></table></div>
+      <div class="lbwrap" id="resBoard" hidden></div>
       <div class="earn" id="resEarn"></div>
       <div class="ctarow">
+        <button class="cta gold" id="resLetter" hidden>Read your letter</button>
         <button class="cta" id="resNext">Next event</button>
         <button class="cta ghost" id="resAgain">Play again</button>
         <button class="cta ghost" id="resMenu">Menu</button>

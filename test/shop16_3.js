@@ -18,31 +18,33 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('a Vice and a Vice Pro, and the Titleists print Pro V1 and Pro V1x under the name', B.BALL['vice-tour'] && B.BALL['vice-pro'] && B.BALL['tl-prov1'].look.sub === 'Pro V1' && B.BALL['tl-prov1x'].look.sub === 'Pro V1x');
   ok('Chrome Soft arches its name, TaylorMade has putting lines, the Bridgestone B is drawn', B.BALL['cw-chrome-tt'].look.arc && B.BALL['tm-tp5'].look.lines && B.BALL['bs-e6'].look.mark === 'b');
   ok('the Noodle, then a Bridgestone, come next', BL[1].name === 'Noodle' && /Bridgestone/.test(BL[2].name));
-  ok('prices go up the shelf, and the U.S. Kids Golf 4 is the dearest', BL.every((b, i) => !i || b.coins > BL[i - 1].coins) && BL[BL.length - 1] === top && top.coins === 3000, BL.map((b) => b.coins));
+  // career round: prices are real dollars for a dozen, and the pink U.S. Kids Golf 4 is a tour prize, not for sale
+  ok('prices are dollars a dozen ($20 to $60), the Range Ball free, the U.S. Kids Golf 4 a tour prize', BL.every((b) => b === top || b === BL[0] || (b.coins >= 20 && b.coins <= 60)) && BL[BL.length - 1] === top && top.prize && !top.coins, BL.map((b) => b.coins));
   ok('round 16.3.1: the pink ball is called U.S. Kids Golf, with the 4 still printed on it', top.name === 'U.S. Kids Golf' && top.look.no === '4' && top.id === 'uskids-4');
   ok('the U.S. Kids Golf 4 is the best on every stat', BL.every((b) => b === top || (top.fx.carryMul > b.fx.carryMul && top.fx.spinMul > b.fx.spinMul && top.fx.devMul < b.fx.devMul && top.fx.puttDevMul < b.fx.puttDevMul)));
   ok('the pink 4: pink, blue name and 4, a flag; no other marks', top.look.base === '#f0a3cb' && top.look.text === top.look.num && top.look.no === '4' && top.look.flag === true);
   ok('ball effects stay small (carry under 2%, spin within 6%, straighter by under 5%, putts by under 5%)', BL.every((b) => Math.abs(b.fx.carryMul - 1) < 0.02 && Math.abs(b.fx.spinMul - 1) < 0.06 && b.fx.devMul > 0.95 && b.fx.puttDevMul > 0.95));
   { const eq = B.kidsEq(), plain = B.SLOTS.map((s) => { const c = B.slotClub(eq, s); return c ? B.clubFx(c, eq.ss) : null; });
     ok('the Range Ball plays exactly as before (same club numbers)', JSON.stringify(B.bagSpec(eq)) === JSON.stringify(plain));
-    const s = { coins: 2999, eq };
-    ok('not enough coins for the pink 4', B.buyBall(s, 'uskids-4') === 'Not enough coins' && s.coins === 2999 && B.ballOf(eq).id === 'range');
-    s.coins = 3500; ok('buy the pink 4: 3,000 coins, now in play', B.buyBall(s, 'uskids-4') === null && s.coins === 500 && B.ballOf(eq) === top);
+    const s = { coins: 3500, eq };
+    ok('the pink 4 can\'t be bought: win it on the tour', B.buyBall(s, 'uskids-4') === 'Win it on the tour' && s.coins === 3500 && B.ballOf(eq).id === 'range');
+    s.coins = 57; ok('not enough money for a Pro V1 ($55 a dozen, you have $57 then $2)', B.buyBall(s, 'tl-prov1') === null && s.coins === 2 && B.buyBall(s, 'tm-tp5') === 'Not enough money');
+    ok('won on the tour: the pink 4 is yours and goes in play', B.giveBall(eq, 'uskids-4') && B.useBall(eq, 'uskids-4') === null && B.ballOf(eq) === top);
     const dr = B.bagSpec(eq)[0], dr0 = plain[0];
     ok('the pink 4 adds its carry, spin and straightness to every club', Math.abs(dr.carryMul / dr0.carryMul - top.fx.carryMul) < 1e-9 && dr.spinMul > dr0.spinMul && dr.devMul < dr0.devMul, [dr.carryMul / dr0.carryMul]);
     ok('and to the putter (truer roll)', B.bagSpec(eq)[B.PT].puttDevMul < plain[B.PT].puttDevMul);
     ok('a round snapshot keeps the ball', B.snapshot(eq).ball === 'uskids-4');
-    ok('switch back to the Range Ball (always yours), and buying an owned ball is free', B.useBall(eq, 'range') === null && B.ballOf(eq).id === 'range' && B.buyBall(s, 'uskids-4') === null && s.coins === 500);
-    ok('a ball you don\'t own can\'t be put in play', B.useBall(eq, 'tl-prov1') === 'Not yours yet'); }
+    ok('switch back to the Range Ball (always yours), and buying an owned ball is free', B.useBall(eq, 'range') === null && B.ballOf(eq).id === 'range' && B.buyBall(s, 'uskids-4') === null && s.coins === 2);
+    ok('a ball you don\'t own can\'t be put in play', B.useBall(eq, 'vice-pro') === 'Not yours yet'); }
 
   /* ---------- 2. the game ---------- */
   { const r = boot({}); await wait(100); const T = r.T, S = T.save();
     r.byId.nKeep.click(); S.coins = 6000; r.byId.mShop.click();
-    ok('the shop opens on Titleist, every kind grouped', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 5 && r.byId.shopMakers.children[0].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length >= 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
+    ok('the shop opens on Titleist (All brands first), every kind grouped', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 6 && r.byId.shopMakers.children[0].textContent === 'All' && r.byId.shopMakers.children[1].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length >= 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
     const cards = r.byId.shopList.querySelectorAll('.citem');
     ok('cards: a picture, a name, three bars and a price each', cards.length > 30 && cards.every((c) => c.querySelectorAll('IMG').length === 1 && /rk-bars mini/.test(c.innerHTML) && (c.innerHTML.match(/<span>/g) || []).length >= 3 && /rk-price/.test(c.innerHTML)), cards.length);
     const driverCard = cards.find((c) => /Driver/.test(c.textContent)); driverCard.dispatch('click', { target: driverCard });
-    ok('a driver\'s page: the case, the maker on the sign, Stats with every bar, and a Buy bar', !r.byId.sCase.hidden && r.byId.sSign.textContent === 'Titleist' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Forgiveness|Spin|Launch|Workability)<\/span>/g) || []).length === 5 && /rk-buybar/.test(r.byId.shopClub.innerHTML));
+    ok('a driver\'s page: the case, the maker on the sign, Stats with every bar, and a Buy bar', !r.byId.sCase.hidden && r.byId.sSign.textContent === 'Titleist' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Forgiveness|Spin|Height|Shot shaping)<\/span>/g) || []).length === 5 && /rk-buybar/.test(r.byId.shopClub.innerHTML));
     ok('the bars mark the driver in your bag', /<em style="left:/.test(r.byId.shopClub.innerHTML) && /rk-legend/.test(r.byId.shopClub.innerHTML));
     ok('the carry tag compares with your driver', /on yours|same as yours/.test(r.byId.shopClub.innerHTML), (r.byId.shopClub.innerHTML.match(/rk-carry">[^<]*<small>[^<]*/) || [])[0]);
     const seg = r.byId.shopClub.querySelectorAll('.rk-seg')[0];
@@ -54,12 +56,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // the Balls shelf
     r.byId.shopCats.children.find((c) => c.textContent === 'Balls').click();
     const balls = r.byId.shopList.querySelectorAll('.citem');
-    ok('Balls: all 11, cheapest first, maker tabs hidden', balls.length === 11 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf/.test(balls[10].textContent) && r.byId.shopMakers.hidden);
+    ok('Balls: all 11, cheapest first, the tour prize last, maker tabs hidden', balls.length === 11 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf/.test(balls[10].textContent) && /Tour prize/.test(balls[10].innerHTML) && r.byId.shopMakers.hidden);
     balls[10].dispatch('click', { target: balls[10] });
-    ok('the pink 4\'s page: four ball bars and the price', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && /3000 coins/.test(r.byId.shopClub.innerHTML));
+    const pinkB = r.byId.shopClub.querySelectorAll('.buy').pop();
+    ok('the pink 4\'s page: four ball bars, and a prize you win (no Buy)', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && pinkB.disabled && /Win/.test(pinkB.innerHTML));
     const c0 = T.E.CLUBS[0].carry;
-    r.byId.shopClub.querySelectorAll('.buy').pop().click();
-    ok('bought: in play, 3,000 coins spent, the driver carries farther', T.Bag.ballOf(S.eq).id === 'uskids-4' && S.coins === 3000 && T.E.CLUBS[0].carry > c0 * 1.015 && !r.errs.length, [c0, T.E.CLUBS[0].carry, S.coins]);
+    T.Bag.giveBall(S.eq, 'uskids-4'); T.renderShop(); r.byId.shopClub.querySelectorAll('.buy').pop().click();   // as if won on the tour
+    ok('won it: Play this ball puts it in play, no money spent, the driver carries farther', T.Bag.ballOf(S.eq).id === 'uskids-4' && S.coins === 6000 && T.E.CLUBS[0].carry > c0 * 1.015 && !r.errs.length, [c0, T.E.CLUBS[0].carry, S.coins]);
     ok('the page now says In play', /In play/.test(r.byId.shopClub.querySelectorAll('.buy').pop().textContent));
     r.byId.sBack.click(); r.byId.sBack.click();
     ok('back from the list goes to the menu', !r.byId.scrMenu.hidden);

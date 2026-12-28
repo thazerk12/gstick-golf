@@ -16,9 +16,18 @@
 
   /* ---------- swing speed and fit ---------- */
   const SS_NEW = 75, SS_HOUSE = 105, SS_CAP = 115;
-  // distance by swing speed: 105 mph is the game's adult bag; slower players lose less with the short clubs (economy file 0)
-  const SENS = { DR: 1, '3W': 1, '4H': 0.9, '5I': 0.75, '6I': 0.75, '7I': 0.75, '8I': 0.75, '9I': 0.75, PW: 0.6, GW: 0.5, SW: 0.5, LW: 0.5 };
-  function speedMul(slot, ss) { return 1 + (SENS[slot] || 0) * 0.20 * (ss - 105) / 30; }
+  // distance by swing speed: 105 mph is the game's adult bag (E.BASE). Career round (stats to scale): carry grows as a power of
+  // the speed, fitted to TrackMan's tour averages (PGA Tour driver 113 mph -> 275 yd carry, LPGA 94 mph -> 218 yd: exponent 1.26;
+  // 7 irons 90 -> 172 and 76 -> 141: 1.17; PW 136 and 107 yd). Until round 19 it was linear with half that slope (a 75 mph
+  // swing carried an adult driver 196 yd; a real one carries about 160 to 165)
+  const SPEED_P = { DR: 1.25, '3W': 1.2, '4H': 1.15, '5I': 1.15, '6I': 1.15, '7I': 1.15, '8I': 1.15, '9I': 1.15, PW: 1.2, GW: 1.2, SW: 1.2, LW: 1.2 };
+  function speedMul(slot, ss) { return SPEED_P[slot] ? Math.pow(Math.max(30, ss) / 105, SPEED_P[slot]) : 1; }
+  // U.S. Kids clubs are built for a kid's speed: at 75 mph and below they carry like an adult club at that speed (their heads take
+  // a few percent off), and past 75 they gain only half as fast (light heads, short soft shafts), so faster players outgrow them
+  const KIDS_SS = 75;
+  function kidsSpeedMul(slot, ss) { return ss <= KIDS_SS ? speedMul(slot, ss) : speedMul(slot, KIDS_SS) * Math.pow(ss / KIDS_SS, (SPEED_P[slot] || 1) / 2); }
+  // the carry of a plain fitted adult driver at a swing speed: how the game shows a swing speed (no mph on screen)
+  function driverYd(ss) { return E.BASE[0].carry * speedMul('DR', ss); }
   // shafts.md 4.3 and 4.4: the flex that fits a driver speed, and what a mismatch does (m > 0 too stiff, m < 0 too soft)
   function idealFlex(v) { return clamp((v - 66) / 10.8, -1, 5); }
   function flexErr(flex, v) { const m = flex - idealFlex(v); return Math.sign(m) * Math.min(3, Math.max(0, Math.abs(m) - 0.5)); }
@@ -35,10 +44,13 @@
   // the fit as the bag screen shows it: 0 fitted (green), 1 a little off (amber), 2 well off (red); and a one-line hint
   function fitInfo(flex, v) {
     const e = flexErr(flex, v), a = Math.abs(e);
-    return { e, level: a === 0 ? 0 : a <= 1 ? 1 : 2, text: a === 0 ? 'Fitted' : e > 0 ? 'Too stiff: lower and right' : 'Too soft: higher and left' };
+    // career round: plain words, no mph (Taylor: "I don't really understand miles per hour swing speed stuff")
+    return { e, level: a === 0 ? 0 : a <= 1 ? 1 : 2, text: a === 0 ? 'Fits you' : e > 0 ? 'Too stiff' : 'Too soft', hint: a === 0 ? 'right for your swing' : e > 0 ? 'flies lower and leaks right' : 'flies higher and hooks left' };
   }
   // the speed windows each flex fits (shown under the speed): the flex index fits within ±0.5 of the ideal
   function flexWindow(flex) { return [66 + (flex - 0.5) * 10.8, 66 + (flex + 0.5) * 10.8]; }
+  // the same windows as driver carries (yards), the way the bag screen shows them
+  function flexYd(flex) { const w = flexWindow(flex); return [driverYd(w[0]), driverYd(w[1])]; }
   // the flex label of a shaft that fits a speed best
   function bestFlex(shaft, v) {
     const ideal = idealFlex(v); let best = null, bd = 1e9;
@@ -48,12 +60,12 @@
 
   /* ---------- prices ---------- */
   const round5 = (v) => Math.round(v / 5) * 5;
-  function coinsFor(usd) { return round5(usd * 3); }   // 1 dollar = 3 coins
-  const LABOR = 60;     // a re-shaft or flex change
+  function coinsFor(usd) { return Math.round(usd); }   // career round: money is dollars (it was 1 dollar = 3 coins)
+  const LABOR = 20;     // a re-shaft or flex change, in dollars
   const SET_OFF = 0.05; // a whole iron or wedge set
   function priceFor(head, slots) {
     const one = coinsFor(head.usd || 0);
-    return slots.length > 1 ? round5(one * slots.length * (1 - SET_OFF)) : one;
+    return slots.length > 1 ? Math.round(one * slots.length * (1 - SET_OFF)) : one;
   }
 
   /* ---------- the save ---------- */
@@ -146,7 +158,7 @@
      +1° = about 3 yd shorter, launch +0.8, spin +3%; 1° upright = drawBias +0.015. Grinds and bounce change spin, start-line
      error and how much a wedge keeps from sand, rough and tight lies. */
   const BUILD_KEYS = ['lo', 'wb', 'hz', 'op', 'bd', 'fin', 'spec', 'gr', 'gc', 'gs', 'pl', 'pn', 'pf'];
-  const BEND = 15, FIT_PUTTER = 90, REGRIP_LABOR = 40;
+  const BEND = 5, FIT_PUTTER = 30, REGRIP_LABOR = 10;   // dollars
   function parseWedge(code) {
     const m = /^([\d.]+)\.(\d{2})([A-Z]+)$/.exec(code || '');
     return m ? { loft: +m[1], bounce: +m[2], grind: m[3], code: m[2] + m[3] } : null;
@@ -248,9 +260,9 @@
     const gx = gp ? Object.assign({}, gp.g.fx) : {};
     if (gp && gp.g.sizeFx && gp.g.sizeFx[gp.size]) addFx(gx, gp.g.sizeFx[gp.size]);
     if (vis) vis.shaft = sh ? sh.id : null;
-    const kidsK = h.maker === 'uskids' ? KIDS_K : 1;
-    return {
-      carryMul: speedMul(c.slot, ss) * kidsK * clamp(loftCarry, 0.85, 1.15) * clamp(hx.carryMul * ff.carryMul, 0.85, 1.08),
+    const kids = h.maker === 'uskids';
+    const out = {
+      carryMul: (kids ? kidsSpeedMul : speedMul)(c.slot, ss) * clamp(loftCarry, 0.85, 1.15) * clamp(hx.carryMul * ff.carryMul, 0.85, 1.08),
       launchDelta: clamp(hx.launchDelta + (sx.launchDelta || 0) + ff.launchDelta + (gx.launchDelta || 0), -3, 3),
       spinMul: clamp(hx.spinMul * (sx.spinMul || 1) * ff.spinMul, 0.80, 1.25),
       devMul: clamp(hx.devMul * (sx.devMul || 1) * ff.devMul * (gx.devMul || 1), 0.70, 1.50),
@@ -260,9 +272,18 @@
       keeps, lieFx: h.lieFx || null, maxCarry: h.maxCarryYd || null,
       fit: ff.e, item: h.id, label: label(h), vis,
     };
+    if (kids) {   // career round (Taylor): kids clubs much more forgiving, with less spin; applied after the adult caps
+      out.devMul = Math.max(0.5, out.devMul * KIDS_FX.devMul); out.curveMul = Math.max(0.4, out.curveMul * KIDS_FX.curveMul);
+      out.spinMul = Math.max(0.75, out.spinMul * KIDS_FX.spinMul); out.mishitKeep = Math.min(0.985, out.mishitKeep + KIDS_FX.mishitAdd);
+    }
+    return out;
   }
-  // U.S. Kids clubs carry about 15% less than an adult head at the same speed (round 15: Taylor asked for a good bit shorter)
-  const KIDS_K = 0.85;
+  // U.S. Kids clubs: round 15 made them carry 15% less (KIDS_K 0.85). The career round puts every club on the real speed scale
+  // (kidsSpeedMul above does the kids' part), so KIDS_K is 1, kept for old callers. KIDS_FX: Taylor asked for "way more
+  // forgiveness and less spin" on the kids clubs: a miss starts 30% nearer the line, curves 35% less and keeps more of its
+  // distance; spin is 18% lower (the UL7 driver and K-Flex used to spin 18% more than an adult club, now about 4% less)
+  const KIDS_K = 1;
+  const KIDS_FX = { devMul: 0.7, curveMul: 0.65, spinMul: 0.82, mishitAdd: 0.025 };
   // what a build costs to buy: the head per club, a finish's surcharge, a non-stock shaft and a grip (per club)
   function shaftPrice(h, shaftId) { const sh = SHAFT[shaftId]; if (!sh || h.shafts.indexOf(shaftId) >= 0) return 0; return coinsFor(sh.msrp != null ? sh.msrp : 50); }
   function gripPrice(gr) { const g = GRIP[gr]; return g ? coinsFor(g.usd || 0) : 0; }
@@ -276,6 +297,123 @@
     return { stock, more };
   }
   function gripsFor(h) { const k = h.kind === 'putter' ? 'putter' : 'swing'; return (Q.GRIPS || []).filter((g) => g.kind === k); }
+  /* ---------- career round: a shorter shop list (Taylor: "just keep like the main ones in each brand ... but I do like having
+     the stiffness options") ----------
+     The catalog keeps every shaft and grip, so a save that owns one plays exactly as before; the shop only offers fewer.
+     Shafts: about three a club, from the head's own stock lineup first: its stock shaft, one that flies higher (lighter, softer
+     tip) and one that flies lower (firmer, less spin). Where the head has no such stock shaft the pick comes from each shaft
+     maker's main models below. Every flex those shafts come in stays, and if the three leave out a flex that the full list had
+     (an L or A for a slow swing, a TX for a fast one), one more shaft that has it is added. A club you own keeps its own shaft
+     on the list. Grips: two or three main models a maker. */
+  const MAIN_SHAFTS = {
+    wood: ['tensei-1k-blue', 'tensei-1k-black', 'tensei-1k-red', 'fujikura-ventus-blue', 'ventus-black', 'air-speeder', 'px-hzrdus-g5-black', 'px-denali-blue', 'px-denali-red',
+      'gd-tour-ad-vf', 'gd-tour-ad-di', 'ust-helium-nct', 'ust-linq-m40x-blue', 'aldila-ascent-red', 'aldila-rogue-silver-130', 'aretera-ec1-blue',
+      'mitsubishi-tensei-1k-blue-hy', 'px-hzrdus-g5-black-hy', 'fujikura-air-speeder-hy', 'px-denali-red-hy'],
+    iron: ['tt-dg', 'tt-dg-105', 'tt-elevate-mph-95', 'kbs-tour', 'kbs-max-85', 'kbs-tgi', 'modus-105', 'modus-120', 'nippon-950gh-neo', 'px-lz', 'px-cypher-2-iron',
+      'fujikura-axiom-75', 'fujikura-mci-80', 'mitsubishi-mmt', 'ust-recoil-dart', 'tt-dg-wedge', 'kbs-hi-rev-2'],
+    putter: ['kbs-ct-putter-120', 'bgt-stability-tour'],
+  };
+  const MAIN_GRIPS = ['stock-swing', 'golfpride-tour-velvet', 'golfpride-mcc', 'golfpride-cp2-wrap', 'lamkin-crossline', 'lamkin-utx', 'winn-dri-tac', 'winn-excel',
+    'superstroke-s-tech', 'superstroke-cross-comfort', 'iomic-sticky-2-3', 'ping-dyla-wired',
+    'stock-putter', 'golfpride-pro-only', 'golfpride-tour-snsr', 'lamkin-sink-fit', 'lamkin-deep-etched', 'superstroke-zenergy-tour', 'superstroke-zenergy-flatso',
+    'superstroke-zenergy-pistol-gt', 'lab-press-ii-1-5', 'lab-press-ii-3', 'lab-press-pistol', 'winn-pistol', 'winn-jumbo', 'odyssey-stroke-lab-pistol', 'scotty-cameron-pistolero', 'garsen-quad-tour'];
+  const shaftKind = (h) => (h.kind === 'putter' ? 'putter' : h.kind === 'wood' ? 'wood' : 'iron');
+  const fitsHead = (s, h, slot) => s && s.kind === shaftKind(h) && (!s.only || s.only === h.maker) && (!s.hybrid || slot === '4H') && (!s.wedge || h.kind === 'wedge');
+  const shaftHi = (s) => (s.fx.launchDelta || 0) + 4 * ((s.fx.spinMul || 1) - 1);   // how high and spinny it flies
+  const flexSet = (list) => { const o = new Set(); for (const s of list) for (const k of Object.keys(s.flexes)) o.add(Math.round(s.flexes[k].flex)); return o; };
+  // the shop's shafts for a head in a slot: [{ id, why }] with why 'stock' | 'higher' | 'lower' | 'flex' | 'yours'
+  function shopShafts(h, slot, cur) {
+    const old = shaftsFor(h, slot), stock = old.stock.map((id) => SHAFT[id]).filter((s) => fitsHead(s, h, slot) || h.shafts.indexOf(s.id) >= 0);
+    const main = (MAIN_SHAFTS[shaftKind(h)] || []).map((id) => SHAFT[id]).filter((s) => s && fitsHead(s, h, slot) && stock.indexOf(s) < 0
+      && (h.kind === 'wedge' ? !!s.wedge : !s.wedge));   // wedges: stock or wedge shafts; irons: no wedge-only shafts
+    const out = [], have = (s) => out.some((o) => o.id === s.id);
+    if (stock[0]) out.push({ id: stock[0].id, why: 'stock' });
+    if (h.kind !== 'putter' && stock[0]) {
+      const p0 = shaftHi(stock[0]);
+      const side = (dir) => {
+        const ok = (s) => !have(s) && (dir > 0 ? shaftHi(s) > p0 + 0.15 : shaftHi(s) < p0 - 0.15);
+        const best = (list) => list.filter(ok).sort((a, b) => dir * (shaftHi(b) - shaftHi(a)))[0];
+        return best(stock) || best(main);
+      };
+      const hi = side(1); if (hi) out.push({ id: hi.id, why: 'higher' });
+      const lo = side(-1); if (lo) out.push({ id: lo.id, why: 'lower' });
+    }
+    for (const s of stock.concat(main)) { if (out.length >= 3) break; if (!have(s)) out.push({ id: s.id, why: 'stock' }); }
+    // every flex the full list had stays on offer
+    if (h.kind !== 'putter') {
+      const all = flexSet(stock.concat(h.kind === 'wedge' ? main : old.more)), got = () => flexSet(out.map((o) => SHAFT[o.id]));
+      for (let n = 0; n < 2; n++) {
+        const g = got(), miss = [...all].filter((f) => !g.has(f)); if (!miss.length) break;
+        const pool = stock.concat(main, old.more).filter((s) => !have(s));
+        let best = null, bn = 0;
+        for (const s of pool) { const fs = flexSet([s]), k = miss.filter((f) => fs.has(f)).length; if (k > bn) { bn = k; best = s; } }
+        if (!best) break;
+        out.push({ id: best.id, why: 'flex' });
+      }
+    }
+    if (cur && SHAFT[cur] && !out.some((o) => o.id === cur)) out.push({ id: cur, why: 'yours' });
+    return out;
+  }
+  // the shop's grips for a head (main models only), plus the one on your club
+  function shopGrips(h, cur) {
+    const list = gripsFor(h).filter((g) => MAIN_GRIPS.indexOf(g.id) >= 0);
+    if (cur && GRIP[cur] && list.indexOf(GRIP[cur]) < 0 && GRIP[cur].kind === (h.kind === 'putter' ? 'putter' : 'swing')) list.push(GRIP[cur]);
+    return list;
+  }
+  /* ---------- career round: what a club does for you, in plain words, and whether it suits you ---------- */
+  // perks(fx, h): up to three short phrases from the club's numbers as built (clubFx at a 105 mph reference, so the speed
+  // doesn't colour them), strongest first
+  function perks(fx, h, slot) {
+    if (!fx) return [];
+    const out = [];
+    if (h.kind === 'putter') {
+      if (fx.torqueFree) out.push([3, 'Face stays square']);
+      if (fx.puttDevMul <= 0.9) out.push([2.5, 'Holds its line']); else if (fx.puttDevMul <= 0.95) out.push([1.5, 'Starts putts on line']);
+      if (fx.moi === 'high') out.push([2, 'Steady on mishits']); else if (fx.moi === 'low') out.push([1, 'Feels crisp, rewards a good stroke']);
+      if (fx.speedNoiseMul != null && fx.speedNoiseMul <= 0.95) out.push([1.8, 'Rolls the right distance']);
+      if (fx.lineMul > 1.03) out.push([1.2, 'Shows more of the line']);
+    } else {
+      const carry = fx.carryMul / speedMul(slot || h.slots[0], 105), kids = h.maker === 'uskids';
+      if (kids) out.push([5, 'Built for a beginner’s swing']);
+      if (carry >= 1.015) out.push([2 + (carry - 1) * 40, 'Goes farther']);
+      if (fx.devMul <= 0.9 || fx.mishitKeep >= 0.955) out.push([2 + (0.95 - fx.devMul) * 10, 'Straighter on misses']);
+      if (fx.launchDelta >= 0.8) out.push([1.5 + fx.launchDelta, 'Easier to get up']);
+      if (fx.launchDelta <= -0.6 && fx.spinMul <= 0.96) out.push([1.5 - fx.launchDelta, 'Lower, boring flight']);
+      if (fx.drawBias >= 0.03) out.push([1.8, 'Helps fight a slice']);
+      if (fx.spinMul >= 1.05 && h.kind !== 'wood') out.push([1.5 + (fx.spinMul - 1) * 10, 'Stops quicker on greens']);   // a spinny driver is no perk
+      if (fx.spinMul <= 0.94 && fx.launchDelta > -0.6) out.push([1.2, 'Less spin, more roll']);
+      if (fx.curveMul >= 1.05) out.push([1.4, 'Easy to shape shots']);
+      if ((fx.keeps && fx.keeps.sand >= 1.03) || (fx.lieFx && fx.lieFx.sand)) out.push([1.6, 'Good out of sand']);
+      if (fx.keeps && fx.keeps.tight >= 1.03) out.push([1.4, 'Nips it off tight lies']);
+      if (fx.maxCarry) out.push([3, 'Chips like a putt']);
+      if (!out.length) out.push([1, carry < 0.99 ? 'Control over distance' : 'All-round']);
+    }
+    return out.sort((a, b) => b[0] - a[0]).slice(0, 3).map((q) => q[1]);
+  }
+  // the tiers each swing suits (driver carry): beginners and slow swings want help; fast swings can use a players club
+  function tierFits(tier, ss) {
+    if (tier === 'kids') return ss <= 80;
+    if (ss < 85) return tier === 'super-game-improvement' || tier === 'game-improvement';
+    if (ss < 97) return tier === 'game-improvement' || tier === 'super-game-improvement' || tier === 'players-distance';
+    if (ss < 106) return tier !== 'super-game-improvement' && tier !== 'kids';
+    return tier === 'players' || tier === 'tour' || tier === 'players-distance';
+  }
+  // is this head a good fit for you in this slot? { ok, why } where why is one plain sentence (Taylor asked how the shop knows):
+  // built for your swing, and it either fills an empty slot, goes at least 3 yd farther than your club or is clearly more forgiving
+  function goodFit(eq, h, slot, build) {
+    if (!h || h.kind === 'putter' || h.hidden) return { ok: false, why: '' };
+    if (!tierFits(h.tier, eq.ss)) return { ok: false, why: '' };
+    const sl = slot || h.slots[0], b = Object.assign({ uid: 'x', item: h.id, slot: sl, shaft: (build && build.shaft) || h.shafts[0], flex: build && build.flex }, build || {});
+    b.slot = sl; if (b.wb && typeof b.wb === 'object') b.wb = b.wb[sl]; if (b.lo && typeof b.lo === 'object') b.lo = b.lo[sl];
+    const fx = clubFx(b, eq.ss), mine = slotClub(eq, sl), mfx = mine ? clubFx(mine, eq.ss) : null;
+    if (!fx) return { ok: false, why: '' };
+    const easy = h.tier === 'super-game-improvement' || h.tier === 'game-improvement' ? 'made to help a swing like yours' : 'made for a swing as fast as yours';
+    if (!mfx) return { ok: true, why: 'It’s ' + easy + ' and fills the empty ' + SLOT_NAME[sl].toLowerCase() + ' slot in your bag.' };
+    const base = E.BASE[SLOTS.indexOf(sl)].carry, d = base * (fx.carryMul - mfx.carryMul);
+    if (d >= 3) return { ok: true, why: 'It’s ' + easy + ' and carries about ' + Math.round(d) + ' yd farther than your ' + SLOT_NAME[sl].toLowerCase() + '.' };
+    if (fx.devMul <= mfx.devMul * 0.93 && d > -4) return { ok: true, why: 'It’s ' + easy + ' and keeps your misses straighter than your ' + SLOT_NAME[sl].toLowerCase() + '.' };
+    return { ok: false, why: '' };
+  }
   function bendRange(h) { return h.kind === 'wood' || h.kind === 'putter' ? 0 : h.forged ? 2 : 1; }
   function label(h) { return (h.maker === 'house' ? '' : Q.MAKERS[h.maker] + ' ') + h.name; }
   // one entry per slot for E.calibrateBag (null = empty), from the bag as it is or from a round's snapshot
@@ -289,29 +427,30 @@
      in the game and the dearest thing in the shop: it carries farther, spins more into greens, flies straighter and rolls truer. A ball is bought once and kept; the one in play goes into a round's snapshot like the clubs. Names are plain text, no marks */
   // looks: base colour, name and number colours, the printed name in plain text (each ball its own ordinary font: ff family, fw
   // weight, fs style, big size, sub a second line, arc the name arched over the number, mark 'b' a drawn sharp B; never a copy of a
-  // maker's wordmark or logo), and optional putting lines either side of the name, an alignment track (three lines) or a flag. Real balls in their real colours; prices are one-off, in coins
+  // maker's wordmark or logo), and optional putting lines either side of the name, an alignment track (three lines) or a flag. Real balls in their real colours; prices are one dozen at its 2026 list price in dollars (stymie.golf price chart; the Noodle
+  // about $20, an estimate). The U.S. Kids Golf 4 isn't sold: it's the prize for winning the Tennessee Junior PGA (career round)
   const BALLS = [
     { id: 'range', name: 'Range Ball', maker: 'Range', coins: 0, tag: 'Practice', look: { base: '#f6f6f1', shade: '#d8d8cf', text: '#1c1c1c', num: '#1c1c1c', label: 'RANGE', no: '', ff: 'Archivo, sans-serif', fw: 800, big: 1.25 },
       blurb: 'The white range ball everyone starts with. It plays the way every ball always has.', fx: { carryMul: 1.0, spinMul: 1.0, devMul: 1.0, puttDevMul: 1.0 } },
-    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 150, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Noodle', no: '3', ff: "Pacifico, 'Marker Felt', cursive", fw: 400, big: 1.3 },
+    { id: 'tm-noodle', name: 'Noodle', maker: 'TaylorMade', coins: 20, tag: 'Long and soft', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Noodle', no: '3', ff: "Pacifico, 'Marker Felt', cursive", fw: 400, big: 1.3 },
       blurb: 'Long and soft: a little more carry and less spin, so it runs out but checks up less.', fx: { carryMul: 1.0066, spinMul: 0.967, devMul: 0.9918, puttDevMul: 1.0 } },
-    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 300, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'B', no: '2', mark: 'b' },
+    { id: 'bs-e6', name: 'Bridgestone e6', maker: 'Bridgestone', coins: 24, tag: 'Straight distance', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'B', no: '2', mark: 'b' },
       blurb: 'A plain white ball with a sharp black B. Built to go straight: low spin off the long clubs keeps it on line.', fx: { carryMul: 1.0082, spinMul: 0.9725, devMul: 0.9835, puttDevMul: 0.9945 } },
-    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 450, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1', ff: 'Archivo, sans-serif', fw: 800, fs: 'italic' },
+    { id: 'srixon-qstar-tour', name: 'Srixon Q-Star Tour', maker: 'Srixon', coins: 40, tag: 'Soft urethane', look: { base: '#f3e33a', shade: '#d4c425', text: '#1c1c1c', num: '#1c1c1c', label: 'Q-STAR TOUR', no: '1', ff: 'Archivo, sans-serif', fw: 800, fs: 'italic' },
       blurb: 'Tour yellow with a soft urethane cover: more spin around the greens than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.0165, devMul: 0.9918, puttDevMul: 0.9835 } },
-    { id: 'vice-tour', name: 'Vice Tour', maker: 'Vice', coins: 520, tag: 'Tour, white', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice', no: '2', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.45 },
+    { id: 'vice-tour', name: 'Vice Tour', maker: 'Vice', coins: 30, tag: 'Tour, white', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice', no: '2', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.45 },
       blurb: 'The plain white Vice: a urethane tour cover for a bit more bite than the distance balls.', fx: { carryMul: 1.0055, spinMul: 1.022, devMul: 0.9918, puttDevMul: 0.981 } },
-    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 600, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice Pro', no: '3', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.3 },
+    { id: 'vice-pro', name: 'Vice Pro', maker: 'Vice', coins: 40, tag: 'Tour, neon', look: { base: '#c9ef3a', shade: '#a8cc22', text: '#1c1c1c', num: '#1c1c1c', label: 'Vice Pro', no: '3', ff: "'Dancing Script', 'Snell Roundhand', cursive", fw: 700, big: 1.3 },
       blurb: 'Neon lime and a three-piece tour cover: spin into greens without giving up much distance.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.9918, puttDevMul: 0.9808 } },
-    { id: 'cw-chrome-tt', name: 'Chrome Soft Triple Track', maker: 'Callaway', coins: 800, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Chrome Soft', no: '4', arc: true, track: ['#c8312f', '#2b4fb3', '#c8312f'], ff: "'Trebuchet MS', 'Liberation Sans', sans-serif", fw: 700, fs: 'italic' },
+    { id: 'cw-chrome-tt', name: 'Chrome Soft Triple Track', maker: 'Callaway', coins: 58, tag: 'Tour, lines', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Chrome Soft', no: '4', arc: true, track: ['#c8312f', '#2b4fb3', '#c8312f'], ff: "'Trebuchet MS', 'Liberation Sans', sans-serif", fw: 700, fs: 'italic' },
       blurb: 'Soft tour ball, its name arched over the number and three lines round it. Lining them up makes putts start truer.', fx: { carryMul: 1.0066, spinMul: 1.0275, devMul: 0.989, puttDevMul: 0.9615 } },
-    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 900, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TaylorMade', no: '5', lines: true, ff: "'Helvetica Neue', Arial, 'Liberation Sans', sans-serif", fw: 900 },
+    { id: 'tm-tp5', name: 'TaylorMade TP5', maker: 'TaylorMade', coins: 58, tag: 'Tour, five layers', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'TaylorMade', no: '5', lines: true, ff: "'Helvetica Neue', Arial, 'Liberation Sans', sans-serif", fw: 900 },
       blurb: 'Five layers: fast off the driver and soft with the wedges. A long putting line runs either side of the name.', fx: { carryMul: 1.011, spinMul: 1.033, devMul: 0.9862, puttDevMul: 0.978 } },
-    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 1050, tag: 'Tour', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Titleist', sub: 'Pro V1', no: '1', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
+    { id: 'tl-prov1', name: 'Titleist Pro V1', maker: 'Titleist', coins: 55, tag: 'Tour', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#1c1c1c', label: 'Titleist', sub: 'Pro V1', no: '1', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
       blurb: 'The tour standard: long, very consistent, with lots of spin into the greens.', fx: { carryMul: 1.0099, spinMul: 1.0385, devMul: 0.9808, puttDevMul: 0.9752 } },
-    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 1100, tag: 'Tour, higher flight', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Titleist', sub: 'Pro V1x', no: '2', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
+    { id: 'tl-prov1x', name: 'Titleist Pro V1x', maker: 'Titleist', coins: 55, tag: 'Tour, higher flight', look: { base: '#f8f8f4', shade: '#d9d9d0', text: '#1c1c1c', num: '#c8312f', label: 'Titleist', sub: 'Pro V1x', no: '2', ff: "Georgia, 'Times New Roman', 'Liberation Serif', serif", fw: 700, fs: 'italic', big: 1.2 },
       blurb: 'The Pro V1 with red numbers: flies a bit higher and spins a bit more.', fx: { carryMul: 1.0121, spinMul: 1.044, devMul: 0.9835, puttDevMul: 0.9752 } },
-    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 3000, tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
+    { id: 'uskids-4', name: 'U.S. Kids Golf', maker: 'U.S. Kids Golf', coins: 0, prize: 'tn-junior-pga', tag: 'The best there is', look: { base: '#f0a3cb', shade: '#d982b0', text: '#2f4fb8', num: '#2f4fb8', label: 'U.S. Kids Golf', no: '4', flag: true, ff: 'Archivo, sans-serif', fw: 700 },
       blurb: 'The pink one with the flag and the blue 4, and the best ball in the game: farther off every club, more spin into greens, straighter, and truer on the green.',
       fx: { carryMul: 1.0192, spinMul: 1.055, devMul: 0.956, puttDevMul: 0.956 } },
   ];
@@ -329,11 +468,13 @@
     const eq = save.eq, b = BALL[id];
     if (!b) return 'Unknown ball';
     if (ownsBall(eq, id)) { eq.ball = id; return null; }
+    if (b.prize) return 'Win it on the tour';
     const price = b.coins;
-    if (save.coins < price) return 'Not enough coins';
+    if (save.coins < price) return 'Not enough money';
     save.coins -= price; eq.balls = (eq.balls || []).concat(id); eq.ball = id;
     return null;
   }
+  function giveBall(eq, id) { if (!BALL[id] || ownsBall(eq, id)) return false; eq.balls = (eq.balls || []).concat(id); return true; }
   function useBall(eq, id) { if (!BALL[id]) return 'Unknown ball'; if (!ownsBall(eq, id)) return 'Not yours yet'; eq.ball = id; return null; }
   function speedMuls(ss) { return SLOTS.map((s) => speedMul(s, ss)); }
   // a round keeps the bag it started with (Continue resumes it as it was): a snapshot of the clubs in play
@@ -354,6 +495,9 @@
     if (!todo.length) return { slots: todo, price: 0, extra: 0 };
     let price = priceFor(h, todo);
     if (eq.freeAddon && isKidsAddon(h) && todo.length === 1) price = 0;
+    // career round: a sponsor's discount on its maker's clubs (eq.disc, set by the game from the deal; 'all': the home pro shop's)
+    const dsc = eq.disc ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0;
+    if (dsc && h.maker !== 'uskids') price = Math.round(price * (1 - dsc));
     const b = build || {};
     const extra = todo.length * (shaftPrice(h, b.shaft) + (b.gr && b.gr !== 'stock-swing' && b.gr !== 'stock-putter' ? gripPrice(b.gr) : 0) + finishPrice(h, b.fin));
     return { slots: todo, price: price + extra, extra };
@@ -369,7 +513,7 @@
     if (!sh || sh.kind !== kind || (sh.only && sh.only !== h.maker)) return 'That shaft doesn’t fit this club';
     const q = quote(eq, h, slots, b);
     if (!q.slots.length) return 'Pick the clubs';
-    if ((save.coins || 0) < q.price) return 'Not enough coins';
+    if ((save.coins || 0) < q.price) return 'Not enough money';
     save.coins -= q.price;
     if (isKidsAddon(h) && q.price === 0) eq.freeAddon = false;
     const each = q.slots.length ? Math.round(q.price / q.slots.length) : 0, rounds = (save.stats && save.stats.rounds) || 0;
@@ -399,14 +543,14 @@
     if (Math.abs(lo) > r || Math.abs(li) > r) return 'Bends go ±' + r + '° on this head';
     const was = c.bd || { lo: 0, li: 0 };
     if (was.lo === lo && was.li === li) return null;
-    if ((save.coins || 0) < BEND) return 'Not enough coins';
+    if ((save.coins || 0) < BEND) return 'Not enough money';
     save.coins -= BEND; if (lo || li) c.bd = { lo, li }; else delete c.bd; return null;
   }
   function regrip(save, uid, gr, gc, gs) {
     const c = entry(save.eq, uid), h = c && HEAD[c.item], g = GRIP[gr];
     if (!h || !g || g.kind !== (h.kind === 'putter' ? 'putter' : 'swing')) return 'That grip doesn’t fit';
     const cost = gripPrice(gr) + REGRIP_LABOR;
-    if ((save.coins || 0) < cost) return 'Not enough coins';
+    if ((save.coins || 0) < cost) return 'Not enough money';
     save.coins -= cost; c.gr = gr; c.gc = gc || (g.colors[0] && g.colors[0].k); c.gs = gs || null; if (!c.gs) delete c.gs; return null;
   }
   function regripPrice(gr) { return gripPrice(gr) + REGRIP_LABOR; }
@@ -414,7 +558,7 @@
     const c = entry(save.eq, uid), h = c && HEAD[c.item];
     if (!h || h.kind !== 'putter' || h.maker === 'house') return 'Not a fitting putter';
     const cost = c.pf ? 0 : h.putter && h.putter.fit === 'lab' ? 0 : FIT_PUTTER;
-    if ((save.coins || 0) < cost) return 'Not enough coins';
+    if ((save.coins || 0) < cost) return 'Not enough money';
     save.coins -= cost; c.pf = true; if (len) c.pl = len; if (lean != null) c.pn = lean; return null;
   }
   function fitPrice(h, c) { return c && c.pf ? 0 : h.putter && h.putter.fit === 'lab' ? 0 : FIT_PUTTER; }
@@ -429,8 +573,8 @@
   function sellValue(eq, c, rounds) {
     const h = HEAD[c.item];
     if (!h) return 0;
-    if (h.maker === 'uskids') return 50;
-    if (h.maker === 'house') return 100;
+    if (h.maker === 'uskids') return 15;   // career round: dollars
+    if (h.maker === 'house') return 35;
     const age = Math.max(0, (rounds || 0) - (c.at || 0)), share = age <= 10 ? 0.5 : age >= 40 ? 0.35 : 0.5 - 0.15 * (age - 10) / 30;
     return round5((c.paid || 0) * share);
   }
@@ -451,7 +595,7 @@
     if (!sh || sh.kind !== kind || (sh.only && sh.only !== h.maker) || !sh.flexes[flex]) return 'Not offered';
     if (c.shaft === shaftId && c.flex === flex) return null;
     const cost = c.shaft === shaftId ? LABOR : reshaftPrice(h, shaftId);
-    if ((save.coins || 0) < cost) return 'Not enough coins';
+    if ((save.coins || 0) < cost) return 'Not enough money';
     save.coins -= cost; c.shaft = shaftId; c.flex = flex; return null;
   }
 
@@ -489,11 +633,11 @@
     SLOTS, PT, SLOT_NAME, HEAD, SHAFT, GRIP, GRIPS: Q.GRIPS || [], MAKERS: Q.MAKERS, HEADS: Q.HEADS, BEND, FIT_PUTTER, REGRIP_LABOR, KIDS_K,
     parseWedge, wedgeBuilds, wedgeDefault, grindFx, headLoft, stdLoft, gripOf, shaftsFor, gripsFor, bendRange, shaftPrice, gripPrice, finishPrice, reshaftPrice, regripPrice, fitPrice,
     setHosel, setOpt, bend, regrip, fitPutter, migrate15, STARTER, SS_NEW, SS_HOUSE, SS_CAP, LABOR, FIN,
-    speedMul, speedMuls, idealFlex, flexErr, flexFit, fitInfo, flexWindow, bestFlex, coinsFor, priceFor, quote,
+    speedMul, speedMuls, kidsSpeedMul, driverYd, flexYd, SPEED_P, KIDS_FX, MAIN_SHAFTS, MAIN_GRIPS, shopShafts, shopGrips, perks, tierFits, goodFit, idealFlex, flexErr, flexFit, fitInfo, flexWindow, bestFlex, coinsFor, priceFor, quote,
     newEq, kidsEq, houseEq, upgSpent, refundFor, veteran, migrate, startKids,
     slotClub, entry, clubFx, bagSpec, snapshot, label, owned, isKidsAddon,
     buy, equip, unequip, sell, sellValue, reshaft, ssGain, growSS, finishBand, purse, prize,
-    BALLS, BALL, ballOf, ownsBall, withBall, buyBall, useBall,
+    BALLS, BALL, ballOf, ownsBall, withBall, buyBall, useBall, giveBall,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bag = api;
 })(typeof window !== 'undefined' ? window : this);

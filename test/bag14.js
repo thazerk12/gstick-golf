@@ -18,8 +18,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('House set at 105 mph carries exactly round 13.1 (within 1 yd)', yds().every((v, i) => Math.abs(v - base[i]) < 1), yds());
   ok('House set: every shaft fitted at 105 mph', house.inv.every((c) => { const sh = B.SHAFT[c.shaft]; return B.HEAD[c.item].kind === 'putter' || B.fitInfo(sh.flexes[c.flex].flex, 105).level === 0; }));
   const kids = B.kidsEq(); E.calibrateBag(B.bagSpec(kids), B.speedMuls(kids.ss));
-  const want = { DR: 190, '4H': 164, '6I': 145, '8I': 124, PW: 107, SW: 78 };   // round 15: the kids clubs carry x0.85 (Taylor: a good bit shorter)
-  ok('kids UL7-63 at 75 mph: round 14 carries x0.85 (162 / 139 / 123 / 105 / 91 / 66)', Object.keys(want).every((k) => Math.abs(E.CLUBS.find((c) => c.id === k).carry - want[k] * B.KIDS_K) < 1.5), E.CLUBS.map((c) => c.id + ':' + (c.empty ? '-' : Math.round(c.carry || 0))).join(' '));
+  // career round: carries on the real speed scale (TrackMan tour averages): at 75 mph the kids set carries what an adult club
+  // would at that speed, less its head (round 15: 162 / 139 / 123 / 105 / 91 / 66)
+  const want = { DR: 156, '4H': 136, '6I': 116, '8I': 99, PW: 81, SW: 58 };
+  ok('kids UL7-63 at 75 mph on the real scale (156 / 136 / 116 / 99 / 81 / 58)', Object.keys(want).every((k) => Math.abs(E.CLUBS.find((c) => c.id === k).carry - want[k]) < 1.5), E.CLUBS.map((c) => c.id + ':' + (c.empty ? '-' : Math.round(c.carry || 0))).join(' '));
   ok('kids set: 3W 5I 7I 9I GW LW empty', ['3W', '5I', '7I', '9I', 'GW', 'LW'].every((k) => E.CLUBS.find((c) => c.id === k).empty));
   ok('K-Flex fitted at 75, too soft from about 77', B.fitInfo(0.4, 75).level === 0 && B.fitInfo(0.4, 78).e < 0, [B.flexErr(0.4, 75), B.flexErr(0.4, 78)]);
   ok('refunds: power 2 + control 1 + spin 5 = 4,290; all maxed = 10,890', B.refundFor({ power: 2, control: 1, spin: 5 }) === 4290 && B.refundFor({ power: 5, control: 5, spin: 5 }) === 10890);
@@ -29,7 +31,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   { const q = B.newEq(); q.ss = 75; const g1 = B.growSS(q, 6, 0); q.ss = 100; const g2 = B.growSS(q, 6, 0), g3 = B.growSS(q, 18, 2); ok('speed growth: +0.5 a six-hole round at 75, less later, more for 18 holes and stars', Math.abs(g1 - 0.5) < 1e-9 && g2 < 0.3 && g3 > 0.9, [g1, g2, g3]); }
   { const s = { coins: 0, upg: { power: 0, control: 0, spin: 0 }, stats: { rounds: 0 } }; s.eq = B.kidsEq();
     s.coins = 2000; const h = B.HEAD['titleist-t100-irons'] || B.HEADS.find((x) => x.kind === 'iron' && x.maker === 'titleist' && x.slots.length > 2);
-    const q1 = B.quote(s.eq, h, h.slots); ok('an iron set is 5% off', q1.price === Math.round(B.coinsFor(h.usd) * h.slots.length * 0.95 / 5) * 5, q1);
+    const q1 = B.quote(s.eq, h, h.slots); ok('an iron set is 5% off', q1.price === Math.round(B.coinsFor(h.usd) * h.slots.length * 0.95), q1);
     const add = B.HEAD['uskids-ul7-7i']; ok('round 15: U.S. Kids add-ons are not for sale', add.hidden && B.buy(s, add.id, ['7I']) === 'Not for sale');
     ok('putter can’t come out of the bag', B.unequip(s.eq, 'PT') !== null); }
 
@@ -37,8 +39,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // a. a new player
   { const r = boot({}); await wait(100); const T = r.T, S = T.save();
     ok('new player: no errors', !r.errs.length, r.errs.slice(0, 3));
-    ok('new player: U.S. Kids bag, 75 mph, 300 coins, notice shown', S.eq.ss === 75 && S.coins === 300 && T.migrateNote().kind === 'new' && !r.byId.scrNotice.hidden, { coins: S.coins });
-    ok('new player: the engine plays the kids set', T.E.CLUBS[0].item === 'uskids-ul7-dr' && T.E.CLUBS[1].empty && Math.abs(T.E.CLUBS[0].carry - 190 * B.KIDS_K) < 1.5);
+    ok('new player: U.S. Kids bag, 75 mph, $100 (career round: dollars), notice shown', S.eq.ss === 75 && S.coins === 100 && T.migrateNote().kind === 'new' && !r.byId.scrNotice.hidden, { coins: S.coins });
+    ok('new player: the engine plays the kids set', T.E.CLUBS[0].item === 'uskids-ul7-dr' && T.E.CLUBS[1].empty && Math.abs(T.E.CLUBS[0].carry - 156) < 1.5);
     // the shop: open the woods, a Titleist card, and buy its 3 wood (round 15: kids add-ons are gone, so the player gets coins first)
     r.byId.nKeep.click(); S.coins = 5000; r.byId.mShop.click();
     ok('shop opens', !r.byId.scrShop.hidden && r.byId.shopList.children.length > 0, r.byId.shopList.children.length);
@@ -49,7 +51,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const card = r.byId.shopList.querySelectorAll('.citem')[0]; card.dispatch('click', { target: card });
     ok('round 16.3: a card opens the club page', !r.byId.shopClub.hidden && r.byId.shopBrowse.hidden && !r.byId.sCase.hidden, r.byId.sSign.textContent);
     const buyB = r.byId.shopClub.querySelectorAll('.buy').pop();
-    ok('Titleist fairway card has a price', /coins/.test(buyB.textContent), buyB.textContent);
+    ok('Titleist fairway card has a price', /^Buy .*\d/.test(buyB.textContent), buyB.textContent);
     buyB.click();
     ok('bought: 3W in the bag, coins spent, engine rebuilt', S.coins < 5000 && /^titleist-/.test(T.E.CLUBS[1].item) && !T.E.CLUBS[1].empty, { coins: S.coins, c1: T.E.CLUBS[1].item });
     // every category and maker renders
@@ -86,7 +88,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let load = 0; load < 3; load++) { r = boot({ storage: store, courses: false }); await wait(50); store = r.store; S = r.T.save(); }
     const diff = []; const walk = (a, b, p) => { if (a && typeof a === 'object') { for (const k of Object.keys(a)) walk(a[k], b && b[k], p + '.' + k); } else if (JSON.stringify(a) !== JSON.stringify(b)) diff.push(p); };
     walk(Object.assign({}, before, { coins: 0, upg: 0 }), Object.assign({}, S, { coins: 0, upg: 0 }), 'save');
-    ok(kind + ': refund once over three loads (1234 + 4290)', S.coins === 1234 + 4290 && S.migratedV2, S.coins);
+    ok(kind + ': refund once over three loads ((1234 + 4290) coins = $1841)', S.coins === Math.round((1234 + 4290) / 3) && S.migratedV2, S.coins);
     ok(kind + ': upgrades zeroed, everything else unchanged', S.upg.power === 0 && S.upg.spin === 0 && !diff.length, diff);
     ok(kind + ': backup of the old save written once', store['tempo-golf-v1-backup'] === raw);
     ok(kind + ': round 15: the kids set at 75 mph (the House set is retired)', S.eq.ss === 75 && S.eq.inv.every((c) => c.item.startsWith('uskids-')));
@@ -97,10 +99,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(kind + ': Continue resumes hole 5', T.G.round && T.G.holeIdx === 4 && T.G.scores.join() === '4,5,3,4' && !r.errs.length, { hole: T.G.holeIdx, errs: r.errs.slice(0, 2) });
   }
   { const r = boot({ storage: { 'tempo-golf-v1': old({ upg: { power: 5, control: 5, spin: 5 }, coins: 0 }) } }); await wait(50);
-    ok('maxed save: +10,890 coins, already on the kids set (round 15: no House choice)', r.T.save().coins === 10890 && r.T.migrateNote().refund === 10890 && r.byId.nKids.hidden);
+    ok('maxed save: +10,890 coins = $3630, already on the kids set (round 15: no House choice)', r.T.save().coins === 3630 && r.T.migrateNote().refund === 3630 && r.byId.nKids.hidden);
     r.byId.nKeep.click();
     const S = r.T.save();
-    ok('veteran picks the kids set: kids bag at 75 mph, coins kept', S.eq.ss === 75 && S.eq.bag.DR && S.eq.inv.every((c) => c.item.startsWith('uskids')) && S.coins === 10890 && r.T.E.CLUBS[0].item === 'uskids-ul7-dr');
+    ok('veteran picks the kids set: kids bag at 75 mph, coins kept', S.eq.ss === 75 && S.eq.bag.DR && S.eq.inv.every((c) => c.item.startsWith('uskids')) && S.coins === 3630 && r.T.E.CLUBS[0].item === 'uskids-ul7-dr');
     // buy a whole Titleist iron set at 75 mph, then a fitted adult driver
     const h = B.HEADS.find((x) => x.maker === 'titleist' && x.kind === 'iron' && x.slots.length > 3);
     const e1 = B.buy(S, h.id, h.slots); r.T.applyBag();
@@ -113,7 +115,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     r.T.G.scores = [3, 3, 3, 3, 3, 3]; const coins0 = S.coins, ss0 = S.eq.ss;
     r.T.finishRound();
     const earn = r.byId.resEarn.innerHTML;
-    ok('event 1 finished well under the cut: win prize + stars + speed, new driver in play', /Prize · Win/.test(earn) && S.coins > coins0 && S.eq.ss > ss0 && r.T.E.CLUBS[0].item === dr.id && /Swing speed/.test(earn), { earn: earn.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') });
+    ok('event 1 finished well under the cut: the old tour pays nothing now (career round), speed grows, new driver in play', !/Prize/.test(earn) && S.coins === coins0 && S.eq.ss > ss0 && r.T.E.CLUBS[0].item === dr.id && /Your swing grew/.test(earn) && !/mph/.test(earn), { earn: earn.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') });
     ok('no errors', !r.errs.length, r.errs.slice(0, 3));
   }
 

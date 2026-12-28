@@ -155,6 +155,9 @@
     const tier = cfg.tier, par = cfg.par;
     const C = COURSES[cfg.course];
     const tf = clamp((tier - 1) / 8, 0, 1); // 0..1 difficulty
+    // career round: the driving range (cfg.range): one long, wide, straight, nearly flat fairway, no sand, water or wind, and trees
+    // only well off to the sides. The game puts its yardage flags along the line (game.js, "driving range")
+    const RG = !!cfg.range, RF = RG ? 0.06 : 1;
 
     const n1 = makeNoise(rand), n2 = makeNoise(rand), n3 = makeNoise(rand);
     const ox = rand() * 100, oz = rand() * 100;
@@ -164,12 +167,13 @@
     if (par === 3) yds = 125 + rand() * 70 + tf * 25;
     else if (par === 4) yds = 330 + rand() * 85 + tf * 45;
     else yds = 480 + rand() * 60 + tf * 40;
+    if (RG) yds = 400;   // driving range: room for the longest drive and its roll
     const len = yds / M2YD;
 
     // centerline: quadratic bezier tee -> green
     const dogSign = rand() < 0.5 ? -1 : 1;
-    const dogAmt = par === 3 ? 0 : (rand() < 0.75 ? (0.05 + rand() * 0.13) : 0) * len;
-    const gx = (par === 3 ? (rand() - 0.5) * 0.12 : dogSign * (0.02 + rand() * 0.1)) * len;
+    const dogAmt = RG ? 0 : par === 3 ? 0 : (rand() < 0.75 ? (0.05 + rand() * 0.13) : 0) * len;
+    const gx = RG ? 0 : (par === 3 ? (rand() - 0.5) * 0.12 : dogSign * (0.02 + rand() * 0.1)) * len;
     const P1x = dogSign * dogAmt * 1.6, P1z = len * (0.5 + rand() * 0.15);
     const gzApprox = len;
     const pts = []; // {x,z,s}
@@ -189,10 +193,10 @@
     const green = { x: pts[NSEG].x, z: pts[NSEG].z };
 
     // widths
-    const W = clamp(25 - tf * 10, 14, 25) * (C.key === 'links' ? 1.15 : 1);
+    const W = RG ? 42 : clamp(25 - tf * 10, 14, 25) * (C.key === 'links' ? 1.15 : 1);
     const fwPhase = rand() * 6.28;
-    const fwStart = par === 3 ? Ls - 32 : clamp(Ls * 0.27, 85, 150);
-    const obDist = W + 46 - tf * 6;
+    const fwStart = RG ? 12 : par === 3 ? Ls - 32 : clamp(Ls * 0.27, 85, 150);
+    const obDist = RG ? W + 90 : W + 46 - tf * 6;
 
     // green shape
     const gr = clamp(13.5 - tf * 3.2 + rand() * 3, 9, 17);
@@ -228,6 +232,7 @@
 
     function fwHalf(s) {
       if (s < fwStart || s > Ls + 2) return 0;
+      if (RG) return W * Math.sqrt(clamp((s - fwStart) / 14, 0, 1));
       let w = W * (1 + 0.16 * Math.sin(s * 0.024 + fwPhase));
       if (par === 3) w = Math.min(w * 0.55, grx0 * 0.8);
       if (s > Ls - 70 && par !== 3) w *= lerp(1, 0.72, smoothstep(Ls - 70, Ls - 20, s));
@@ -254,7 +259,7 @@
     }
 
     // greenside bunkers
-    const nGB = 1 + Math.floor(rand() * (2 + tf * 1.5));
+    const nGB = RG ? 0 : 1 + Math.floor(rand() * (2 + tf * 1.5));
     const frontAng = Math.atan2(-(green.x - pts[NSEG - 8].x), -(green.z - pts[NSEG - 8].z));
     for (let i = 0; i < nGB; i++) {
       // angle around green avoiding dead-front opening (+-25deg) unless hard
@@ -268,7 +273,7 @@
       });
     }
     // fairway bunkers
-    if (par !== 3) {
+    if (par !== 3 && !RG) {
       const nFB = Math.floor(rand() * (1.6 + tf * 2.2));
       for (let i = 0; i < nFB; i++) {
         const s = clamp(205 + rand() * 60 + (par === 5 && rand() < 0.5 ? 150 : 0), fwStart + 20, Ls - 60);
@@ -282,7 +287,7 @@
     }
     // water
     const waterChance = (0.18 + tf * 0.5) * C.water;
-    if (rand() < waterChance) {
+    if (!RG && rand() < waterChance) {
       const type = par === 3 ? 'front' : (rand() < 0.5 ? 'side' : (rand() < 0.6 ? 'cross' : 'front'));
       if (type === 'front') {
         const p = pointAtS(Ls - Math.max(grx0, grz0) - 13 - rand() * 6);
@@ -324,13 +329,13 @@
 
     // heights -------------------------------------------------
     const tmpCI = { d: 0, s: 0, side: 1 };
-    const teeElev = C.teeElev * (0.4 + rand() * 0.8) * (par === 3 ? 1.4 : 1);
+    const teeElev = C.teeElev * (0.4 + rand() * 0.8) * (par === 3 ? 1.4 : 1) * RF;
     function baseH(x, z, d) {
-      let h = C.hills * (n1(x * 0.0055 + ox, z * 0.0055 + oz) * 0.72 + n1(x * 0.014 + 7.3, z * 0.014 - 3.1) * 0.28);
+      let h = RF * C.hills * (n1(x * 0.0055 + ox, z * 0.0055 + oz) * 0.72 + n1(x * 0.014 + 7.3, z * 0.014 - 3.1) * 0.28);
       const corr = 1 - smoothstep(W * 0.5, W + 40, d);
       h *= (1 - 0.55 * corr);
-      h += C.dunes * n2(x * 0.045 + 3, z * 0.045 + 9) * (1 - 0.75 * corr);
-      h += 0.35 * n3(x * 0.03 + 11, z * 0.03 + 4) * corr;
+      h += RF * C.dunes * n2(x * 0.045 + 3, z * 0.045 + 9) * (1 - 0.75 * corr);
+      h += RF * 0.35 * n3(x * 0.03 + 11, z * 0.03 + 4) * corr;
       h += teeElev * Math.exp(-(x * x + z * z) / (2 * 42 * 42));
       return h;
     }
@@ -444,7 +449,7 @@
       const key = Math.floor(t.x / tcell) + ',' + Math.floor(t.z / tcell);
       let a = treeGrid.get(key); if (!a) { a = []; treeGrid.set(key, a); } a.push(t);
     }
-    const nTrees = Math.floor((60 + Ls * 0.32 + tf * 60) * C.trees);
+    const nTrees = Math.floor((60 + Ls * 0.32 + tf * 60) * C.trees * (RG ? 0.7 : 1));
     let tries = 0;
     while (trees.length < nTrees && tries < nTrees * 12) {
       tries++;
@@ -452,7 +457,7 @@
       const p = pointAtS(s);
       const side = rand() < 0.5 ? -1 : 1;
       const fh = Math.max(fwHalf(s), W * 0.55);
-      const minOff = fh + 9 + (s < 70 ? 10 : 0);
+      const minOff = fh + 9 + (s < 70 ? 10 : 0) + (RG ? 40 : 0);   // driving range: the trees stand well off the hitting line
       const off = side * (minOff + Math.pow(rand(), 0.8) * (obDist + 40 - minOff));
       const x = p.x + p.nx * off + (rand() - 0.5) * 6, z = p.z + p.nz * off + (rand() - 0.5) * 6;
       if (footQ(x, z) < 2.3) continue;
@@ -485,7 +490,7 @@
 
     // conditions
     const windMax = Math.min(1.5 + tf * 5.5 + rand() * 1.2, 7);
-    const windSpd = rand() * windMax;
+    const windSpd = RG ? 0 : rand() * windMax;   // driving range: calm, so the numbers are the club's
     const windDir = rand() * Math.PI * 2;
     const stimp = clamp(9 + tf * 3 + (rand() - 0.5) * 0.6, 8.5, 12.2);
     const greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
