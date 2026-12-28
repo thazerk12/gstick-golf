@@ -8,6 +8,9 @@
   // nothing at `gentle` m/s or slower (it topples in), rising to `need` at `firm` m/s; faster than `max` it always rides out
   const BALL_GREEN_K = 1.25, GREEN_R = BALL_R * BALL_GREEN_K;
   const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05 };
+  // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
+  // the nudge (m/s) it topples in with
+  const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
   const RPM = 2 * Math.PI / 60;
@@ -817,7 +820,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -840,7 +843,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -849,7 +852,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
   };
 
   function windAt(hole, hag, out) {
@@ -964,6 +967,16 @@
   };
 
   Ball.prototype.stepRoll = function (hole, dt, ev) {
+    if (this.hangE > 0) {   // round 20: hanging on the lip (state stays 'roll' until it drops or settles)
+      this.hangT += dt; this.vx = this.vy = this.vz = 0;
+      if (this.hangT < this.hangE) return;
+      this.hangE = 0;
+      if (this.hangDrop) {   // it topples in: a nudge toward the centre, then the drop as any other
+        const cx = hole.pin.x - this.x, cz = hole.pin.z - this.z, l = Math.hypot(cx, cz) || 1;
+        this.vx = cx / l * LIP.nudge; this.vz = cz / l * LIP.nudge; this.holeOut(hole, ev); return;
+      }
+      this.state = 'rest'; ev.push({ type: 'rest' }); return;
+    }
     hole.normal(this.x, this.z, _n);
     const surf = hole.surface(this.x, this.z);
     if (surf === S.WATER) { this.state = 'water'; ev.push({ type: 'water' }); return; }
@@ -981,7 +994,17 @@
     // time-out with the camera waiting (13 of 30,000 bot putts; 67 over 20 s)
     if (sp < 0.05 && gmag < rollC) {
       // round 19: a ball that stops with its centre over the cup drops in (it stopped on top of the hole 60 times in 295,000 bot shots)
-      { const cx = this.x - hole.pin.x, cz = this.z - hole.pin.z; if (cx * cx + cz * cz < CUP_R * CUP_R) { this.holeOut(hole, ev); return; } }
+      { const cx = this.x - hole.pin.x, cz = this.z - hole.pin.z; if (cx * cx + cz * cz < CUP_R * CUP_R) { this.holeOut(hole, ev); return; }
+        // round 20: a ball that stops hanging over the lip (its centre within one drawn ball radius outside the cup's edge) waits a
+        // moment, then drops in with a chance that rises with how far it hangs over (LIP: 0 just touching, 50% half over, all of it
+        // with the centre on the edge). Seeded from where it stopped, so a replay of the same putt does the same
+        const o = 1 - (Math.sqrt(cx * cx + cz * cz) - CUP_R) / GREEN_R;
+        if (o > 0 && !this.hung) {
+          this.hung = 1; this.hangT = 0; this.hangE = LIP.t0 + (LIP.t1 - LIP.t0) * hash01(this.z * 7919 + 0.37, this.x * 7919 - 0.71);
+          this.hangDrop = hash01(this.x * 7919 + 1.3, this.z * 7919 + 2.9) < LIP.k * Math.min(1, o);
+          this.vx = this.vy = this.vz = 0; this.y = hole.height(this.x, this.z) + BALL_R;
+          ev.push({ type: 'hang', o, drop: this.hangDrop, T: this.hangE }); return;
+        } }
       this.vx = this.vy = this.vz = 0; this.state = 'rest';
       this.y = hole.height(this.x, this.z) + BALL_R;
       ev.push({ type: 'rest' }); return;
@@ -1447,7 +1470,7 @@
   }
 
   const api = {
-    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
+    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, LIP, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
