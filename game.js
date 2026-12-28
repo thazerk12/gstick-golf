@@ -226,7 +226,12 @@
     $('loading').textContent = 'WEBGL IS NOT AVAILABLE IN THIS BROWSER';
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // round 26 (Taylor: a speed setting): Graphics trades sharpness for smoothness. Pixels a point in play and in the flyover /
+  // intro / cutscenes (on a 3x iPhone: Sharp 2.5 / 3, Balanced 2 / 2.5 = rounds 24-25, Smooth 1.5 / 1.5, about half the pixels of Balanced)
+  const GFX = { sharp: { play: 2.5, cut: 3 }, balanced: { play: 2, cut: 2.5 }, smooth: { play: 1.5, cut: 1.5 } }, GFX_ORDER = ['balanced', 'smooth', 'sharp'];
+  const gfxLabel = () => ({ sharp: 'Sharp', balanced: 'Balanced', smooth: 'Smooth' }[(save.settings && save.settings.gfx) || 'balanced'] || 'Balanced');
+  const gfxOf = () => GFX[(typeof save !== 'undefined' && save.settings && save.settings.gfx) || 'balanced'] || GFX.balanced;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfxOf().play));
   const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   // round 9: one colour grade for the whole course (a gentle S-curve and a little more colour), just before the fog
   THREE.ShaderChunk.fog_fragment = '{ vec3 gc = clamp(gl_FragColor.rgb, 0.0, 1.0); gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.12); float gl9 = dot(gc, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = clamp(mix(vec3(gl9), gc, 1.06), 0.0, 1.0); }\n' + THREE.ShaderChunk.fog_fragment;
@@ -267,7 +272,7 @@
   // window resize, orientation change and visualViewport changes
   let VW = 1, VH = 1, DPR = 1;
   function resize() {
-    const w = app.clientWidth || window.innerWidth, hh = app.clientHeight || window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = app.clientWidth || window.innerWidth, hh = app.clientHeight || window.innerHeight, d = Math.min(window.devicePixelRatio || 1, gfxOf().play);   // round 26: Graphics
     if (w === VW && hh === VH && d === DPR) return;
     VW = w; VH = hh; DPR = d;
     renderer.setPixelRatio(DPR); if (typeof SHARP !== 'undefined') SHARP.on = false;
@@ -281,11 +286,11 @@
   // (play stays at 2), so they're as sharp as the screen. If those frames run slow, it drops back to 2 for the session
   const SHARP = { on: false, off: false, slow: 0, n: 0 };
   function sharpStep(raw) {
-    const dev = window.devicePixelRatio || 1, want = !SHARP.off && dev > 2.2 && (G.mode === 'flyover' || G.mode === 'intro' || G.mode === 'cut') && !menuCovers();
+    const dev = window.devicePixelRatio || 1, gx = gfxOf(), want = !SHARP.off && gx.cut > gx.play && dev > gx.play + 0.2 && (G.mode === 'flyover' || G.mode === 'intro' || G.mode === 'cut') && !menuCovers();
     if (want && PACE.P > 0) { SHARP.n++; if (raw > PACE.P * 1.6) SHARP.slow++; if (SHARP.n > 40 && SHARP.slow > SHARP.n * 0.25) SHARP.off = true; }
     const on = want && !SHARP.off;
     if (on === SHARP.on) return;
-    SHARP.on = on; renderer.setPixelRatio(on ? Math.min(dev, 2.5) : DPR); renderer.setSize(VW, VH, false);
+    SHARP.on = on; renderer.setPixelRatio(on ? Math.min(dev, gx.cut) : DPR); renderer.setSize(VW, VH, false);
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); });
@@ -514,6 +519,7 @@
   // green height tint (drawing only): brightness x (1 + A*tanh((y - pinY)/H)), faded to 0 across the fringe by a vertex weight
   const greenTint = { uPinY: { value: 0 }, uTintA: { value: 0 }, uTintH: { value: 1 }, uRelief: { value: 1 } };
   // round 10: the course picture is about 15 cm a pixel, which blurs at your feet; round the ball it is painted again at NEAR.half * 200 / NEAR.px cm
+  const SHADOWS = { on: true };   // round 26: the structures' painted shadows (a switch for tests)
   const NEAR = { x: 1e9, z: 0, half: 20, px: 1024, cv: document.createElement('canvas'), rect: { value: new THREE.Vector4(1e9, 0, 1, 0) }, map: { value: null } };
   NEAR.cv.width = NEAR.cv.height = NEAR.px;
   function paintNear(x, z) {
@@ -1185,6 +1191,20 @@
       }
       blob(p.x, p.z, (p.t || 0.25) * 3 + 0.7, 0x0c1e08, 0.22);
     }
+    // round 26: the course's structures and carts (sceneryCourse), thrown away from this hole's sun
+    if (hole.real && SCN.ready && SCN.key === hole.courseKey && SCN.shTris && SCN.shTris.length && SHADOWS.on) {
+      if (!SCN.shHole || SCN.shHole.hole !== hole || SCN.shHole.src !== SCN.shTris) {   // this hole's part, in the hole's frame, once
+        const T = SCN.shTris, B0 = hole.bounds, mg0 = 120, qq = { x: 0, z: 0 }, o = [];
+        for (let i = 0; i < T.length; i += 9) {
+          map2hole(hole, T[i], T[i + 1], qq); if (qq.x < B0.minX - mg0 || qq.x > B0.maxX + mg0 || qq.z < B0.minZ - mg0 || qq.z > B0.maxZ + mg0) continue;
+          o.push(qq.x, qq.z, T[i + 2]); for (const k of [3, 6]) { map2hole(hole, T[i + k], T[i + k + 1], qq); o.push(qq.x, qq.z, T[i + k + 2]); }
+        }
+        let hm = 0; for (let i = 2; i < o.length; i += 3) hm = Math.max(hm, o[i]);
+        SCN.shHole = { hole, src: SCN.shTris, T: new Float32Array(o), hMax: hm };
+      }
+      const sk = Math.hypot(sun.x, sun.z) / sy;   // a shadow's reach per metre of height
+      paintShadowTris(g, SCN.shHole.T, (x, z, q) => { q[0] = x; q[1] = z; }, -sun.x / sy, -sun.z / sy, (x, z, h) => { const mg = 30 + h * sk; return x > b.minX - mg && x < b.maxX + mg && z > b.minZ - mg && z < b.maxZ + mg; }, 'rgba(22,48,20,0.34)');
+    }
 
     // very light large-scale mottling only (the pixel grain pass is gone: cleaner, less photographic)
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1687,8 +1707,9 @@
   // round 18: the far land is coloured toward the haze by distance itself (aerial perspective, at most 85%), not by the scene's fog,
   // so the real skyline still shows as a soft ridge line kilometres out
   const matFarLand = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-  matFarLand.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.12, 0.12, 0.12);\n#include <fog_fragment>'); };
-  matFarLand.customProgramCacheKey = () => 'farland18';
+  // round 26: both sides lit as the front (the normals face up, farLandBuild), so a fold seen from below isn't a dark band at the horizon
+  matFarLand.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/\( ?gl_FrontFacing ?\) \? (\w+)Front : \w+Back/g, '$1Front').replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.12, 0.12, 0.12);\n#include <fog_fragment>'); };
+  matFarLand.customProgramCacheKey = () => 'farland26';
 
   /* ---- buildings ---- */
   function roofOn(B, fr, u, v, w, d, y, roof, roofH, col, eave) {
@@ -2128,6 +2149,37 @@
   }
   /* ---- round 18: the course's own meshes, built once (structures, nets, roads beyond the survey, carts, the ground picture of the
      whole course, the land out to the horizon), and the lists each hole needs (paths, paint, far trees) ---- */
+  // round 26: shadows of the course's structures (buildings, bridges, walls, stands, towers, carts...), painted into the ground the
+  // way the trees' and the patrons' are: every triangle of a structure that stands above its base, kept as map points (e, n) with
+  // their height over the structure's lowest point; each ground picture throws them away from its own sun and fills them as one
+  // shape (all wound the same way, so overlaps don't darken)
+  function shadowTris(P, ranges, ground) {
+    const out = [], hg = (i) => Math.max(0, P[i + 1] - ground(P[i], -P[i + 2]));   // each corner's height over the ground under it (a row of houses on a hill)
+    for (let r = 0; r < ranges.length; r += 2) {
+      const a = ranges[r], b = ranges[r + 1];
+      for (let i = a; i < b; i += 9) {
+        const h0 = hg(i), h1 = hg(i + 3), h2 = hg(i + 6);
+        if (Math.max(h0, h1, h2) < 0.35) continue;   // flat on the ground: no shadow worth drawing
+        out.push(P[i], -P[i + 2], h0, P[i + 3], -P[i + 5], h1, P[i + 6], -P[i + 8], h2);
+      }
+    }
+    return new Float32Array(out);
+  }
+  // fill the structures' shadows on a 2D context already set to draw in (x, y) = to(e, n) units: dx, dy = the shadow's step per metre
+  // of height in those units; keep(x, y, h) culls a triangle by its first corner as given (before it is moved) and its tallest corner
+  function paintShadowTris(g, T, to, dx, dy, keep, col) {
+    if (!T || !T.length) return 0;
+    const q = [0, 0], A = [0, 0, 0, 0, 0, 0]; let n = 0;
+    g.beginPath();
+    for (let i = 0; i < T.length; i += 9) {
+      if (keep && !keep(T[i], T[i + 1], Math.max(T[i + 2], T[i + 5], T[i + 8]))) continue;
+      for (let k = 0; k < 3; k++) { to(T[i + k * 3], T[i + k * 3 + 1], q); const h = T[i + k * 3 + 2]; A[k * 2] = q[0] + dx * h; A[k * 2 + 1] = q[1] + dy * h; }
+      const cr = (A[2] - A[0]) * (A[5] - A[1]) - (A[3] - A[1]) * (A[4] - A[0]); if (Math.abs(cr) < 1e-6) continue;
+      g.moveTo(A[0], A[1]); if (cr > 0) { g.lineTo(A[2], A[3]); g.lineTo(A[4], A[5]); } else { g.lineTo(A[4], A[5]); g.lineTo(A[2], A[3]); } g.closePath(); n++;
+    }
+    if (n) { g.fillStyle = col; g.fill('nonzero'); }
+    return n;
+  }
   function sceneryDispose() {
     for (const g of SCN.geos) { SHARED.delete(g); g.dispose(); }
     SCN.geos = []; if (SCN.tex) SCN.tex.dispose(); SCN.tex = null; SCN.holder = null; SCN.ready = false; SCN.key = null; SCN.S = null;
@@ -2144,10 +2196,10 @@
     WINB.t = new GB(); WINB.p = new GB();   // round 24
     const waterY = (e, n) => { let best = null, bd = 80; for (const w of D.water) for (const v of w.lev) { const d = Math.hypot(v[0] - e, v[1] - n); if (d < bd) { bd = d; best = v[2]; } } return best; };
     const skip = light ? { houses: 1, town: 1, statue: 1 } : {};
-    let nS = 0;
+    let nS = 0; const shR = [];
     for (const s of S.structures || []) {
       if (skip[s.kind] || light && s.kind === 'footprint' && !s.name && (s.h || 6) < 9) continue;
-      const p0 = B.p.length + RB.p.length;
+      const p0 = B.p.length + RB.p.length, b0 = B.p.length;
       try {
         switch (s.kind) {
           case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
@@ -2168,9 +2220,11 @@
           default: break;
         }
         nS++; (SCN.kindTris = SCN.kindTris || {})[s.kind] = (SCN.kindTris[s.kind] || 0) + (B.p.length + RB.p.length - p0) / 9;
+        if (s.kind !== 'road' && s.kind !== 'plaza' && B.p.length > b0) shR.push(b0, B.p.length);   // round 26: casts a shadow
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
     }
-    for (const c of S.carts || []) cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15);
+    for (const c of S.carts || []) { const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
+    SCN.shTris = shadowTris(B.p, shR, ground); SCN.shHole = null;   // round 26: buildings, bridges, walls, stands and carts cast shadows
     for (const m of [...B.tiles(matStruct, 320), ...WINB.t.tiles(matWinT, 320), ...WINB.p.tiles(matWinP, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles (round 24: windows in their own)
     const nWinTris = (WINB.t.p.length + WINB.p.p.length) / 9; WINB.t = WINB.p = null;
     SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9 + nWinTris;
@@ -2327,6 +2381,8 @@
     g.fillStyle = 'rgba(22,52,20,0.26)';
     const FT = (SCN.fill && SCN.fill.trees) || [];
     for (const L of [R.trees2, FT]) for (const t of L) { const r = Math.min(t[3], 8), o = t[2] * 0.45; g.beginPath(); g.ellipse(t[0] + sx * o, -t[1] + sz * o, r, r * 0.85, 0, 0, 6.2832); g.fill(); }
+    { const ev = (S.light && S.light.elev) || [27, 45], k = 1 / Math.tan((ev[0] + ev[1]) / 2 * D2R);   // round 26: the structures', the sun at its middle height
+      paintShadowTris(g, SCN.shTris, (e, n, q) => { q[0] = e; q[1] = -n; }, sx * k, sz * k, null, 'rgba(22,40,20,0.3)'); }
     // round 20: under the filled-in woods the ground is the woods' own (shaded, a little of the crowns' colour), so from afar, where
     // only the nearest of them stand as trees, the woods still read as woods
     g.globalAlpha = 0.55;
@@ -2375,12 +2431,15 @@
   }
   // the land out to the horizon: rings round the horizon file's centre from the survey's edge out to 20 km (past 4 km drawn nearer
   // and lower, keeping each ridge's angle above the course), sea where the file says, coloured toward the haze with distance
+  // round 26: the far land's haze stops short of the sky's colour (was 0.85; with the land lit from above again it read as a white
+  // strip on the hazier courses, Santaluz most)
+  const FAR_HAZE = 0.68;
   function farLandBuild(holder, S, th, size, GR, co) {
     const F = S.far, c = F ? F.c : [size / 2, size / 2], ground = GR.ground, eye = ground(c[0], c[1]) + 25;
     const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
     const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water);
     const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6, WT = woodsTint(S, th);
-    const pos = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
+    const pos = [], posR = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
     for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
       const b = k / NA * 6.2832, d = RR[j], e = c[0] + Math.sin(b) * d, n = c[1] + Math.cos(b) * d;
       let y, isSea = false;
@@ -2389,14 +2448,23 @@
       FH[j * NA + k] = y;
       let dd = d, yy = y;
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
-      pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd));
+      pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd)); posR.push(e, y, -n);
       if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)).lerp(WT.c, WT.k); }   // round 20: toward the woods
-      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, 0.85)); col.push(cc.r, cc.g, cc.b);
+      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, FAR_HAZE)); col.push(cc.r, cc.g, cc.b);
     }
     // no triangle wholly inside the survey (a long one would cut through the course's valleys)
     const idx = [], tri = (a, b2, c) => { if (!(ins[a] && ins[b2] && ins[c])) idx.push(a, b2, c); };
     for (let j = 0; j < RR.length - 1; j++) for (let k = 0; k < NA; k++) { const a = j * NA + k, b2 = j * NA + (k + 1) % NA; tri(a, a + NA, b2); tri(b2, a + NA, b2 + NA); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    // round 26: lit as the land really lies. Past 4 km the rings are drawn nearer and lifted toward the eye, a steep strip that
+    // the sun lit as a dark wall at the horizon (Taylor's jagged band): the normals come from the land's true shape instead
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(posR, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    { // the rings are wound facing down, so the land was lit from below wherever its front faces showed: every normal faces up, leaning
+      // a little with the true slope (matFarLand lights both sides alike), so the hills keep a touch of shape and none goes dark
+      const N = geo.attributes.normal.array;
+      for (let i = 0; i < N.length; i += 3) { let x = N[i], y = N[i + 1], z = N[i + 2]; if (y < 0) { x = -x; y = -y; z = -z; } x *= 0.45; z *= 0.45; y = y * 0.45 + 0.55; const l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+      geo.attributes.normal.needsUpdate = true;
+    }
     // the mesh's own height at a point (so the trees past the course stand on what is drawn, not on the finer ground under it)
     SCN.farMeshH = (e, n) => {
       const de = e - c[0], dn = n - c[1], d = Math.hypot(de, dn); if (d >= 4000) return ground(e, n);
@@ -2770,6 +2838,10 @@
     cutscene('intro', { stop: P.stop, seed: P.seed }, () => {
       if (G.introTok !== tok) return; G.introTok = null;
       G.mode = 'intro'; G.timer = 0; G.introP = null; G.fromFly = false;   // round 20's intro plans its own move from where the scene left the camera
+      // round 26: put the camera on the intro's first spot now. A scene that ends by itself hands back inside this frame's update,
+      // after the mode switch, so the frame was drawn from the camera saved before the scene (with no flyover: the pin view
+      // startHole parks it at) - a one-frame flash of the green between the scene and the intro
+      introStep(0);
       const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
     });
     return true;
@@ -6910,44 +6982,94 @@
       for (const id of ['toast', 'banner']) { const e = $(id); if (e && e.classList.contains('show')) { const r = e.getBoundingClientRect(); if (r.height > 0 && r.height < VH * 0.4 && r.top < VH * 0.5) y = Math.max(y, r.bottom + 8); } }
       return y;
     }
+    // ---- round 26 (Taylor: "sometimes it like pops up over their head, like overlapping the person ... a little bit cleaner, a
+    // little bit more polished"; earlier: next to the people): the bubble sits BESIDE the speaker's head, comic style, never over
+    // their head or body. figAt gives the speaker's figure on screen: the head top (1.78 h), the mouth (1.58 h) and a hull that
+    // takes in the arms (a cheer raises the hands to about 2.05 h and 0.5 h out; a point keeps them within 0.32 h). fits tries
+    // the side of the head toward the screen's middle, then the other side (each in the normal box, then a narrower, taller one),
+    // then above the hull with a clear gap, and scores them by order, by other patrons' heads covered and by how far the box had
+    // to move from its ideal spot; the side once chosen is kept while it still fits (no jumping), and draw eases the box's offset
+    // from the head so a clamp never snaps it
     const _h = new V3();
     function headAt(p) { _h.set(p.x, p.y + 1.78 * p.h, p.z).project(camera); return _h.z < 1 && _h.z > -1 ? [(_h.x * 0.5 + 0.5) * VW, (0.5 - _h.y * 0.5) * VH] : null; }
-    function fits(hx, hy, w, h, avoid, cam) {
-      const top = bandTop(), bot = VH - safeBottom() - 90;
-      if (hx < 12 || hx > VW - 12 || hy > bot || hy < 0) return null;
-      const bx = clamp(hx - w / 2, 12, VW - 12 - w);
-      // above the head; or, when the head sits up in the card band (the holed camera looks down at the cup), below it with a
-      // longer tail up to the head (at most 150 px)
-      let by = hy - 8 - h, below = false;
-      if (by < top) { by = Math.max(top, hy + 8); below = true; if (by - hy > 150 || by + h > bot) return null; }
-      const bs = cam ? null : ballScreen(); if (bs && Math.hypot(bs[0] - hx, bs[1] - hy) < 60) return null;
-      if (bs && bs[0] > bx - 30 && bs[0] < bx + w + 30 && bs[1] > by - 30 && bs[1] < hy + 30) return null;
-      const dl = cam ? null : G.distLabel; if (dl && dl.x != null && Math.abs(dl.x - hx) < w / 2 + 50 && Math.abs(dl.y - (by + h / 2)) < h / 2 + 30) return null;
-      for (const a of avoid) if (bx < a.x + a.w + 6 && bx + w + 6 > a.x && by < a.y + a.h + 6 && by + h + 6 > a.y) return null;
-      return { x: bx, y: by, below };
+    const shown = (p) => { const e = p.m && p.m.elements; return !e || e[0] * e[0] + e[1] * e[1] + e[2] * e[2] > 1e-4; };   // not hidden out of the address line
+    function figAt(p, big) {
+      _h.set(p.x, p.y + 1.78 * p.h, p.z).applyMatrix4(camera.matrixWorldInverse); const dep = -_h.z; if (dep < 0.05) return null;
+      _h.applyMatrix4(camera.projectionMatrix); if (!(_h.z < 1 && _h.z > -1)) return null;
+      const hx = (_h.x * 0.5 + 0.5) * VW, hy = (0.5 - _h.y * 0.5) * VH, s = p.h * VH / (2 * Math.tan(camera.fov * D2R / 2) * dep);   // px a model metre
+      const hw = Math.max(3, (big ? 0.5 : 0.32) * s);
+      return { hx, hy, s, my: hy + 0.2 * s, x0: hx - hw, x1: hx + hw, y0: hy - Math.max(2, (big ? 0.28 : 0.05) * s), y1: hy + 1.78 * s };
     }
-    function layout(line) {
+    // other patrons' heads on screen (for the score), the speaker left out
+    function headsNear(except) {
+      const out = [], c = camera.position;
+      for (let i = 0; i < CR.drawN; i++) { if (i === except || CR.fixed.has(i)) continue; const p = CR.list[i]; if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 > 4900 || !shown(p)) continue; const hp = headAt(p); if (hp && hp[0] > -20 && hp[0] < VW + 20 && hp[1] > -20 && hp[1] < VH + 20) out.push(hp); }
+      return out;
+    }
+    function fits(F, lays, avoid, cam, keep, heads) {
+      const top = bandTop(), bot = VH - safeBottom() - 90;
+      if (!F || F.hx < 12 || F.hx > VW - 12 || F.hy > bot || F.hy < 0) return null;
+      const bs = cam ? null : ballScreen(); if (bs && Math.hypot(bs[0] - F.hx, bs[1] - F.hy) < 60) return null;
+      const dl = cam ? null : G.distLabel, gx = clamp(0.04 * F.s, 6, 12);
+      const ok = (x, y, w, h) => {
+        if (x < 12 || x + w > VW - 12 || y < top || y + h > bot) return false;
+        if (x < F.x1 + 2 && x + w > F.x0 - 2 && y < F.y1 + 2 && y + h > F.y0 - 2) return false;   // the speaker
+        for (const a of avoid) if (x < a.x + a.w + 6 && x + w + 6 > a.x && y < a.y + a.h + 6 && y + h + 6 > a.y) return false;
+        // the ball clear of the box and of the tail's reach to the head; the distance label clear of the box
+        if (bs && bs[0] > Math.min(x, F.hx) - 24 && bs[0] < Math.max(x + w, F.hx) + 24 && bs[1] > Math.min(y, F.hy) - 24 && bs[1] < Math.max(y + h, F.my) + 24) return false;
+        if (dl && dl.x != null && dl.box && dl.box[0] < x + w + 12 && dl.box[2] > x - 12 && dl.box[1] < y + h + 12 && dl.box[3] > y - 12) return false;
+        return true;
+      };
+      const tryKind = (kind, Ls) => {
+        if (kind === 'above') {
+          const L = Ls[0], w = L.w, h = L.h, x = clamp(F.hx - w / 2, 12, VW - 12 - w), y = F.y0 - 8 - h;
+          return ok(x, y, w, h) ? { x, y, kind, lay: L, shift: Math.abs(x - (F.hx - w / 2)) } : null;
+        }
+        for (const L of Ls) {
+          const w = L.w, h = L.h, x = kind === 'R' ? F.x1 + gx : F.x0 - gx - w, y0 = F.hy - 0.6 * h, y = clamp(y0, top, bot - h);
+          if (Math.abs(y - y0) > 120) continue;
+          if (ok(x, y, w, h)) return { x, y, kind, lay: L, shift: Math.abs(y - y0) };
+        }
+        return null;
+      };
+      if (keep) { const r = tryKind(keep.kind, [keep.lay]); if (r) return r; }
+      const order = F.hx < VW / 2 ? ['R', 'L', 'above'] : ['L', 'R', 'above'];
+      let best = null, bsc = 1e9;
+      order.forEach((k, o) => {
+        const r = tryKind(k, k === 'above' ? [lays[0]] : lays); if (!r) return;
+        let n = 0; if (heads) for (const hp of heads) if (hp[0] > r.x - 2 && hp[0] < r.x + r.lay.w + 2 && hp[1] > r.y - 2 && hp[1] < r.y + r.lay.h + 6) n++;
+        const sc = o + 1.5 * Math.min(n, 4) + r.shift / 80 + (r.lay !== lays[0] ? 0.3 : 0);
+        if (sc < bsc) { bsc = sc; best = r; }
+      });
+      return best;
+    }
+    // the box for a line: the normal one (lines up to 150 px, two at most, as before) and a narrower one for beside a big head
+    // (up to 106 px a line, four lines at most; null when a word won't fit)
+    function layout(line, maxW, maxL) {
       fx.font = '600 13px Archivo, system-ui, sans-serif';
       const words = line.split(' '), lines = []; let s = '';
-      for (const w of words) { const t = s ? s + ' ' + w : w; if (fx.measureText(t).width > 150 && s) { lines.push(s); s = w; } else s = t; }
+      for (const w of words) { const t = s ? s + ' ' + w : w; if (fx.measureText(t).width > (maxW || 150) && s) { lines.push(s); s = w; } else s = t; }
       if (s) lines.push(s);
-      const L = lines.slice(0, 2), w = Math.min(168, Math.ceil(Math.max(...L.map((t) => fx.measureText(t).width))) + 18), h = L.length * 16 + 12;
+      if (maxL && (lines.length > maxL || Math.max(...lines.map((t) => fx.measureText(t).width)) > maxW + 8)) return null;
+      const L = lines.slice(0, maxL || 2), w = Math.min(168, Math.ceil(Math.max(...L.map((t) => fx.measureText(t).width))) + 18), h = L.length * 16 + 12;
       return { lines: L, w, h };
     }
+    function lays(line) { const a = layout(line), b = layout(line, 106, 4); return b && b.w < a.w - 20 ? [a, b] : [a]; }
     function speak(q, only) {
       if (G.mode === 'swing' || G.paused || G.mode === 'card' || G.mode === 'menu' || !CR.drawN) return false;
       if (st.shown.has(txt(q.line))) { q.line = pick(q.key, q.big); if (!q.line) return false; }   // picked earlier, shown since
       why.head = 0; why.fit = 0; why.tries = (why.tries || 0) + 1;
       camera.updateMatrixWorld();
-      const lay = layout(txt(q.line)), avoid = cur.map((c) => c.box).filter(Boolean), c = camera.position, cand = [];
+      const Ls = lays(txt(q.line)), lay = Ls[0], avoid = cur.map((c) => c.box).filter(Boolean), c = camera.position, cand = [], big = !!q.big;
       const half = q.second && cur.length ? (cur[cur.length - 1].hx < VW / 2 ? 1 : -1) : 0;
       for (let i = 0; i < CR.drawN; i++) {
         if (CR.fixed.has(i) || (only != null && i !== only)) continue;
         const p = CR.list[i], d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > 4900 || (d < 9 && only == null)) continue;
-        const hp = headAt(p); if (!hp) { why.head++; continue; }
-        if (half && (hp[0] - VW / 2) * half < 0) continue;
-        const f = fits(hp[0], hp[1], lay.w, lay.h, avoid, !!G.crowdCam); if (!f) { why.fit++; why.last = hp.map(Math.round); continue; }
-        cand.push([d, i, hp, f]);
+        if (!shown(p)) continue;   // round 26: hidden out of the address line
+        const F = figAt(p, big); if (!F) { why.head++; continue; }
+        if (half && (F.hx - VW / 2) * half < 0) continue;
+        const f = fits(F, Ls, avoid, !!G.crowdCam); if (!f) { why.fit++; why.last = [Math.round(F.hx), Math.round(F.hy)]; continue; }
+        cand.push([d, i, F, f]);
       }
       if (!cand.length && only != null) return false;
       if (!cand.length) {
@@ -6963,9 +7085,11 @@
         cand.push([bd, bi, null, { x: x0, y: top, edge: side }]);
       }
       cand.sort((a, b) => a[0] - b[0]);
-      const [, i, hp, f] = cand[Math.floor(Math.random() * Math.min(3, cand.length))], t = txt(q.line), p = CR.list[i];
-      const dur = showT(t);   // round 20: longer for longer lines (it was min(3.2, 1.6 + 0.04 x length))
-      cur.push({ t0: G.time, dur, read: readT(t), i, lay, hx: hp ? hp[0] : f.x + (f.edge > 0 ? lay.w : 0), hy: hp ? hp[1] : null, below: f.below, edge: f.edge || 0, box: { x: f.x, y: f.y, w: lay.w, h: lay.h }, out: null });
+      const [, i, F] = cand[Math.floor(Math.random() * Math.min(3, cand.length))], t = txt(q.line), p = CR.list[i];
+      // round 26: for the one who speaks, the spot is chosen again with the other patrons' heads counted (the cheapest first)
+      let f = cand.find((x) => x[1] === i)[3]; if (F) f = fits(F, Ls, avoid, !!G.crowdCam, null, headsNear(i)) || f;
+      const L = f.lay || lay, dur = showT(t);   // round 20: longer for longer lines (it was min(3.2, 1.6 + 0.04 x length))
+      cur.push({ t0: G.time, dur, read: readT(t), i, big, lay: L, kind: f.kind || null, hx: F ? F.hx : f.x + (f.edge > 0 ? L.w : 0), hy: F ? F.hy : null, F, edge: f.edge || 0, box: { x: f.x, y: f.y, w: L.w, h: L.h }, ox: F ? f.x - F.hx : 0, oy: F ? f.y - F.hy : 0, lt: G.time, pop: G.time, out: null });
       st.shown.add(t); remember(t); st.count++; st.holeN++; st.lastT = G.time; if (tagsOf(q.line).indexOf('event') >= 0) st.events++;
       p.act = [CLIPS.indexOf(q.big ? 'cheer' : 'point'), shaderTime.value, 1];
       const j = CR.nearIdx.indexOf(i); if (j >= 0) { CR.near.geometry.attributes.iAct.setXYZ(j, p.act[0], p.act[1], 1); CR.near.geometry.attributes.iAct.needsUpdate = true; }
@@ -7042,47 +7166,93 @@
       let top = null; for (let k = 0; k < cur.length; k++) if (!cur[k].out && cur[k].box) top = cur[k];
       const want = !!top && !G.paused && !CUT.on && !!G.hole && G.mode !== 'menu' && G.mode !== 'card' && G.mode !== 'cut';
       if (want) {
-        const B = top.box, w = 74, h = 30;
-        let x = G.crowdCam ? VW - w - 16 : clamp(B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
+        const B = top.box, w = 74, h = 30;   // round 26: under the box's outer end (away from the speaker)
+        let x = G.crowdCam ? VW - w - 16 : clamp(top.kind === 'L' ? Math.min(B.x, B.x + B.w - w) : top.kind === 'R' ? Math.max(B.x, B.x + B.w - w) : B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
         if (!G.crowdCam && y + h > VH - safeBottom() - 8) y = Math.max(8, B.y - h - 8);
         x = Math.round(x); y = Math.round(y);
         if (x !== pill.x || y !== pill.y) { pill.x = x; pill.y = y; el.style.left = x + 'px'; el.style.top = y + 'px'; }
       }
       if (want !== pill.on) { pill.on = want; el.classList.toggle('on', want); }
     }
+    // round 26: the tail, from the box's edge nearest the speaker's mouth toward it, ending just off the speaker's face
+    // (min 7 px, max 110 px); base on the bottom edge by the inner corner when the mouth is lower than the box, else on the side
+    function tailOf(c, B) {
+      const F = c.F; if (!F) return null;
+      const mx = F.hx, my = F.my; let bx, by, ex = 1, ey = 0;
+      if (my > B.y + B.h - 6) { bx = clamp(mx, B.x + 16, B.x + B.w - 16); by = B.y + B.h - 1; }
+      else if (my < B.y + 6) { bx = clamp(mx, B.x + 16, B.x + B.w - 16); by = B.y + 1; }
+      else { bx = mx < B.x + B.w / 2 ? B.x + 1 : B.x + B.w - 1; by = clamp(my, B.y + 11, B.y + B.h - 11); ex = 0; ey = 1; }
+      const dx = bx - mx, dy = by - my, D = Math.hypot(dx, dy) || 1;
+      let t = 1;
+      // above: the space over the head is open (a cheer's hands are out to the sides), so the tail runs down to just over the head
+      if (c.kind === 'above') { const ay = Math.min(F.hy - 5, by + 110); return tailPts(bx, by, bx + clamp(F.hx - bx, -12, 12), Math.max(by + 7, ay), 1, 0); }
+      // beside: the tail points at the mouth and stops just off the face (it may cross a raised arm; the box never does)
+      const fw = Math.max(2, 0.2 * F.s) + 3, fy0 = F.hy - 0.05 * F.s - 3, fy1 = F.hy + 0.34 * F.s + 3;
+      if (dx > 0) t = Math.min(t, (mx + fw - mx) / dx); else if (dx < 0) t = Math.min(t, (mx - fw - mx) / dx);
+      if (dy > 0) t = Math.min(t, (fy1 - my) / dy); else if (dy < 0) t = Math.min(t, (fy0 - my) / dy);
+      const L = clamp((1 - clamp(t, 0, 1)) * D, 7, 110);
+      return tailPts(bx, by, bx - dx / D * L, by - dy / D * L, ex, ey);
+    }
+    function tailPts(bx, by, ax, ay, ex, ey) {
+      const L = Math.hypot(ax - bx, ay - by) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
+      const wb = clamp(4 + L * 0.08, 5, 9), bend = 0.1 * L * (ax < bx ? 1 : -1), nx = -uy, ny = ux;
+      return { bx, by, ax, ay, b1x: bx - ex * wb, b1y: by - ey * wb, b2x: bx + ex * wb, b2y: by + ey * wb,
+        c1x: (bx - ex * wb + ax) / 2 + nx * bend, c1y: (by - ey * wb + ay) / 2 + ny * bend, c2x: (bx + ex * wb + ax) / 2 + nx * bend, c2y: (by + ey * wb + ay) / 2 + ny * bend };
+    }
+    const backOut = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;   // a small overshoot (about 4%)
     function draw() {
       if (!cur.length) return;
-      const PL = PALETTE;
+      const PL = PALETTE, cam = !!G.crowdCam;
       for (let k = cur.length - 1; k >= 0; k--) {
-        const c = cur[k], p = CR.list[c.i], age = G.time - c.t0;
+        const c = cur[k], p = CR.list[c.i], age = G.time - c.t0, dt = Math.max(0, G.time - (c.lt || G.time)); c.lt = G.time;
         if (!p) { cur.splice(k, 1); continue; }
         if (!c.out && age > c.dur) c.out = G.time;   // (round 20: a tap shortens dur to read)
-        const hp = c.edge ? null : headAt(p);
-        if (c.edge) { /* a voice from the gallery: the box stays put */ }
-        else if (hp && !c.out) { const f = fits(hp[0], hp[1], c.lay.w, c.lay.h, cur.filter((o) => o !== c).map((o) => o.box), !!G.crowdCam); if (!f) c.out = G.time; else { c.box.x = f.x; c.box.y = f.y; c.below = f.below; c.hx = hp[0]; c.hy = hp[1]; } }
-        else if (!hp && !c.out) c.out = G.time;
-        const fin = clamp(age / 0.12, 0, 1), fo = c.out ? 1 - clamp((G.time - c.out) / 0.2, 0, 1) : 1;
+        if (c.edge) {
+          // a voice from the gallery: the box stays at its edge; round 26: it eases down clear of a banner that comes up over it
+          // (the hole-out's), below any earlier box on its side
+          if (!c.out) {
+            let y = Math.max(c.box.y, bandTop() + 6);
+            for (const o of cur) if (o !== c && o.box && o.t0 <= c.t0 && o.box.x < c.box.x + c.box.w + 6 && o.box.x + o.box.w + 6 > c.box.x && y < o.box.y + o.box.h + 6 && y + c.box.h + 6 > o.box.y) y = o.box.y + o.box.h + 10;
+            if (y + c.box.h > VH - safeBottom() - 90) c.out = G.time; else c.box.y += (y - c.box.y) * (1 - Math.exp(-dt * 20));
+          }
+        }
+        else if (!c.out) {
+          // round 26: the same side while it still fits; a new side only when it doesn't (with a fresh pop there, never a slide
+          // across the head); the box rides with the head, its offset eased
+          const F = figAt(p, c.big), others = cur.filter((o) => o !== c).map((o) => o.box);
+          let f = F ? fits(F, [c.lay], others, cam, c.kind ? { kind: c.kind, lay: c.lay } : null) : null;
+          if (f && f.kind !== c.kind) f = fits(F, lays(c.lay.lines.join(' ')), others, cam, null, headsNear(c.i)) || f;
+          if (!f) c.out = G.time;
+          else {
+            if (f.kind !== c.kind || f.lay !== c.lay) { c.kind = f.kind; c.lay = f.lay; c.box.w = f.lay.w; c.box.h = f.lay.h; c.ox = f.x - F.hx; c.oy = f.y - F.hy; c.pop = G.time; }
+            else { const e = 1 - Math.exp(-dt * 14); c.ox += (f.x - F.hx - c.ox) * e; c.oy += (f.y - F.hy - c.oy) * e; }
+            c.box.x = clamp(F.hx + c.ox, 12, VW - 12 - c.box.w); c.box.y = clamp(F.hy + c.oy, Math.min(f.y, bandTop()), VH - safeBottom() - 90 - c.box.h);
+            c.F = F; c.hx = F.hx; c.hy = F.hy;
+          }
+        }
+        const pa = G.time - (c.pop != null ? c.pop : c.t0), fin = clamp(pa / 0.2, 0, 1), fo = c.out ? 1 - clamp((G.time - c.out) / 0.2, 0, 1) : 1;
         if (fo <= 0) { cur.splice(k, 1); continue; }
-        const a = Math.min(fin, fo), sc = 0.9 + 0.1 * fin, B = c.box;
+        const a = Math.min(clamp(pa / 0.1, 0, 1), fo), sc = (0.82 + 0.18 * backOut(fin)) * (0.96 + 0.04 * fo), B = c.box;
+        const T = c.edge ? null : tailOf(c, B), px = T ? T.bx : B.x + B.w / 2, py = T ? T.by : B.y + B.h;
         fx.save();
         fx.globalAlpha = a;
-        const cx = B.x + B.w / 2, cy = B.y + B.h;
-        fx.translate(cx, cy); fx.scale(sc, sc); fx.translate(-cx, -cy);
-        fx.fillStyle = rgba(PL.cream, 0.96); fx.shadowColor = rgba(PL.green, 0.25); fx.shadowBlur = 4;
-        roundRect(B.x, B.y, B.w, B.h, 9); fx.fill();
-        // the tail, to the head
-        const tx = clamp(c.hx != null ? c.hx : cx, B.x + 12, B.x + B.w - 12), hx2 = c.hx != null ? c.hx : tx;
-        fx.beginPath();
-        if (c.edge) { const ex = c.edge > 0 ? B.x + B.w : B.x, ey = B.y + B.h / 2; fx.moveTo(ex - 0.5 * c.edge, ey - 6); fx.lineTo(ex + 9 * c.edge, ey - 1); fx.lineTo(ex - 0.5 * c.edge, ey + 4); }
-        else if (c.below) { const hy2 = (c.hy != null ? c.hy : B.y - 8) + 4, w2 = clamp((B.y - hy2) * 0.12, 4, 6); fx.moveTo(tx - w2, B.y + 0.5); fx.lineTo(hx2, hy2); fx.lineTo(tx + w2, B.y + 0.5); }
-        else { fx.moveTo(tx - 6, B.y + B.h - 0.5); fx.lineTo(hx2, Math.min(B.y + B.h + 6, (c.hy || B.y + B.h + 8) - 2)); fx.lineTo(tx + 6, B.y + B.h - 0.5); }
-        fx.closePath(); fx.fill();
-        fx.shadowBlur = 0; fx.fillStyle = css(PL.green); fx.font = '600 13px Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
+        fx.translate(px, py); fx.scale(sc, sc); fx.translate(-px, -py);
+        const shape = () => {
+          roundRect(B.x, B.y, B.w, B.h, 10); fx.fill();
+          fx.beginPath();
+          if (c.edge) { const ex = c.edge > 0 ? B.x + B.w : B.x, ey = B.y + B.h / 2; fx.moveTo(ex - 0.5 * c.edge, ey - 6); fx.lineTo(ex + 9 * c.edge, ey - 1); fx.lineTo(ex - 0.5 * c.edge, ey + 4); }
+          else if (T) { fx.moveTo(T.b1x, T.b1y); fx.quadraticCurveTo(T.c1x, T.c1y, T.ax, T.ay); fx.quadraticCurveTo(T.c2x, T.c2y, T.b2x, T.b2y); }
+          fx.closePath(); fx.fill();
+        };
+        // one soft shadow under the box and tail together, then the box and tail again on top (no seam where they meet)
+        fx.fillStyle = rgba(PL.cream, 0.97); fx.shadowColor = rgba(PL.green, 0.28); fx.shadowBlur = 7; fx.shadowOffsetY = 2; shape();
+        fx.shadowColor = 'rgba(0,0,0,0)'; fx.shadowBlur = 0; fx.shadowOffsetY = 0; shape();
+        fx.fillStyle = css(PL.green); fx.font = '600 13px Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
         c.lay.lines.forEach((t, j) => fx.fillText(t, B.x + 9, B.y + 6 + 8 + j * 16));
         fx.restore();
       }
     }
-    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, pillSync, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur })), queue: queue.length }), strokeKey, pick, layers, why };
+    return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, pillSync, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur, i: c.i, kind: c.kind, edge: c.edge })), queue: queue.length }), strokeKey, pick, layers, why };
   })();
 
   { const ls = $('lineSkip'); if (ls) { ls.addEventListener('pointerdown', (e) => e.stopPropagation()); ls.addEventListener('click', (e) => { e.stopPropagation(); Snd.play('tick'); Bub.skip(); }); } }   // career round: the patron-line Skip pill
@@ -8456,6 +8626,7 @@
     $('tSoundV').textContent = save.settings.sound ? 'On' : 'Off';
     $('tUnitsV').textContent = yd() ? 'Yards' : 'Meters';
     $('tGuideV').textContent = save.settings.guide ? 'On' : 'Off';
+    if ($('tGfxV')) $('tGfxV').textContent = gfxLabel();   // round 26
     renderDev();   // round 23
   }
 
@@ -9779,6 +9950,7 @@
     if (k === 'crowd') { const o = ['full', 'light', 'off'], c = o.indexOf(save.settings.crowd); save.settings.crowd = o[(c + 1 + o.length) % o.length]; if (G.hole && world.group) { if (CR.far || save.settings.crowd !== 'off') crowdRebuild(); } }   // round 17
     if (k === 'scenery') { save.settings.scenery = save.settings.scenery === 'light' ? 'full' : 'light'; if (G.hole && world.group && G.hole.real) { sceneryDispose(); buildWorld(G.hole); paintNear(G.ball.x, G.ball.z); } }   // round 18
     if (k === 'flyover') save.settings.flyover = save.settings.flyover === false;
+    if (k === 'gfx') { const c = GFX_ORDER.indexOf(save.settings.gfx || 'balanced'); save.settings.gfx = GFX_ORDER[(c + 1) % GFX_ORDER.length]; DPR = -1; SHARP.on = false; SHARP.off = false; SHARP.n = SHARP.slow = 0; resize(); }   // round 26: Graphics
     if (k === 'chatter') { const o = ['cam', 'bubbles', 'off'], c = Bub.mode(); save.settings.chatter = o[(o.indexOf(c) + 1) % 3]; if (save.settings.chatter === 'off') Bub.camEnd(); }   // round 17.2: Crowd cam / Bubbles / Off
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
@@ -10089,6 +10261,7 @@
   $('pChat').addEventListener('click', () => toggleSetting('chatter'));
   $('pScen').addEventListener('click', () => toggleSetting('scenery'));   // round 18
   $('pFly').addEventListener('click', () => toggleSetting('flyover'));
+  for (const id of ['pGfx', 'tGfx']) { const b = $(id); if (b) b.addEventListener('click', () => { Snd.play('tick'); toggleSetting('gfx'); }); }   // round 26
 
   // pause
   let quitArm = false;
@@ -10099,6 +10272,7 @@
     $('pCrowdV').textContent = { full: 'Full', light: 'Light', off: 'Off' }[save.settings.crowd] || 'Full';   // round 17
     $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
     $('pScenV').textContent = save.settings.scenery === 'light' ? 'Light' : 'Full'; $('pFlyV').textContent = save.settings.flyover === false ? 'Off' : 'On';   // round 18
+    $('pGfxV').textContent = gfxLabel();   // round 26
     sizeInfoDirty();
     try { markCounts(); } catch (e) { /* round 24 */ }
   }
