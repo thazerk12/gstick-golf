@@ -4302,6 +4302,7 @@
     if (def.kind === 'tour') return (evNo(def.idx) ? 'Event ' + evNo(def.idx) + ' · ' : '') + E.EVENTS[def.idx].name;
     if (def.kind === 'daily') return 'Daily Round · ' + def.date + ' · ' + E.COURSES[def.course].name;
     if (def.kind === 'career') { const St = CAR.STOPS[def.stop]; return St.event + (def.playoff ? ' · Playoff' : St.rounds > 1 ? ' · Round ' + (def.r + 1) : ''); }
+    if (def.kind === 'range') return 'Driving Range';   // career round: the driving range
     return 'Quick Play · ' + E.COURSES[def.course].name + (def.nine ? (def.nine === 'back' ? ' · Back 9' : ' · Front 9') : '');
   }
 
@@ -4574,6 +4575,7 @@
     flushAfter();
     G.trEnd = G.time;
     shotLogEnd(shot, b, h);
+    if (isRange()) { rangeShotEnded(); return; }   // career round: the driving range (no score, the ball goes back to the tee)
     if (b.state === 'holed') { holeOut(); return; }
     if (b.state === 'water') {
       G.strokes++;
@@ -4707,13 +4709,14 @@
     G.look = null; G.vptr = null; G.pinch = null; G.view = { px: 0, pz: 0, zoom: 1 };
   }
   function nextShot() {
-    const h = G.hole;
+    const h = G.hole, rng = isRange();   // career round: on the driving range every ball is teed up again, with the club and aim you had
+    if (rng) { G.pending = { x: 0, z: 0.6 }; G.strokes = 0; G.sinkS = null; }
     if (G.pending) { G.ball.place(h, G.pending.x, G.pending.z); G.pending = null; }
     else G.ball.state = 'rest';
     G.lie = h.surface(G.ball.x, G.ball.z);
     if (G.lie === S.WATER || G.lie === S.OB) G.lie = S.ROUGH;
     if (G.strokes >= h.par + 5) { pickUp(); return; }
-    G.club = autoClub(); autoAim();
+    if (rng) G.aim = G.shot && G.shot.aim != null ? G.shot.aim : 0; else { G.club = autoClub(); autoAim(); }
     resetClub(); G.bprev.ok = false;
     addrReset();
     {
@@ -4726,6 +4729,7 @@
     G.previewDirty = true;
     hideTransients();   // round 5: the last shot's toast goes as the camera moves to the new address, so it never crosses the aim line
     G.mode = 'aim'; G.trAim = G.time; paintNear(G.ball.x, G.ball.z);
+    if (rng) { G.camOrbit = null; addressCam(); camHardSet(); }   // driving range: straight back to the tee, no long camera ride
     updateHUD(true);
   }
 
@@ -7087,6 +7091,7 @@
     const on = hudOn, m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     const strip = on && !!(G.shot && G.shot.stats) && (m === 'flight' || m === 'settle');
     hudSet('hudTop', 'hidden', !(on && !look && !strip));
+    hudSet('rangeCard', 'hidden', !(on && !look && !strip && isRange() && !G.paused));   // career round: the driving range's card
     hudSet('hudStats', 'hidden', !strip);
     hudSet('hudBot', 'hidden', !(on && !look));
     // the look button stands on the horizon, where a leaning beam's far end or a moving camera's landing spot can pass, so it
@@ -7209,6 +7214,7 @@
     hudVis();
     const interactive = G.mode === 'aim';
     hudSet('hudBot', 'opacity', interactive ? 1 : G.mode === 'swing' ? FEEL.hudSwingDim : 0.45);
+    rangeHUD();   // career round: the driving range's card in place of the hole card
     pEnd('updateHUD');
   }
 
@@ -7252,7 +7258,7 @@
   }
 
   /* =================== screens =================== */
-  const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket'];
+  const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
   function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
@@ -7450,6 +7456,9 @@
   function renderCourses() {
     $('qMoney').textContent = fmtN(save.coins);
     const box = $('courseList'); box.innerHTML = '';
+    { const card = elx('div', 'qp-card qp-range');   // career round: the driving range, first (Taylor: "Definitely want to include the driving range")
+      card.appendChild(elx('div', '', '<div class="nm">Driving Range</div><div class="sb">Hit any club in your bag as often as you like and see how far each one really goes. No score, no money.</div>'));
+      const row = elx('div', 'qp-row'), b = elx('button', 'qp-go main', 'Hit balls'); b.onclick = () => startRange(); row.appendChild(b); card.appendChild(row); box.appendChild(card); }
     const intro = elx('p', 'tr-note', 'Play any course you’ve opened on the tour, with your own clubs. Quick Play pays no money.'); intro.style.color = 'var(--cr)'; box.appendChild(intro);
     const road = elx('div', 'tr-road');
     for (const key of CAR.quickCourses(save.career)) {
@@ -7465,6 +7474,137 @@
     box.appendChild(road);
   }
   $('qBack').addEventListener('click', () => { Snd.play('tick'); renderMenu(); showScreen('scrMenu'); });
+
+  /* =================== career round: the driving range ===================
+     Taylor: "Definitely want to include the driving range" (earlier: "a driving range to test gear"). Quick Play's first card. A range
+     session is def.kind 'range': one generated hole with cfg.range (engine.js: 400 yd long, a fairway 92 yd wide, straight, nearly
+     flat, calm, no sand or water, the trees well off to the sides), with yardage flags, boards and target rings at 50 to 250 yd (or m,
+     with the units setting). Any club in the bag, as many balls as you like; no score, no money, no crowd, no swing-speed growth.
+     After each ball settles the toast gives its carry, total and how far left or right of your line it finished; then it is teed up
+     again with the same club and aim. The session (RNG.log: every ball by club) lives only in memory. It never writes save.round
+     (Continue still resumes the round that was in progress) and never touches the tour, the career or the money. */
+  const RNG = { log: {}, n: 0, last: null, targets: [], tex: [], mats: [] };
+  const RANGE_YDS = [50, 100, 150, 200, 250], RANGE_COLS = [0xb94529, 0xe3b93f, 0xf3ecd8, 0x2b4fb3, 0x2f5641];
+  const isRange = () => !!(G.def && G.def.kind === 'range');
+  function startRange() {
+    if (G.loadingCourse) return;
+    Snd.init(); Snd.play('tick');
+    applyBag(save.eq);   // the bag as it is now (a round in progress keeps its own snapshot in save.round for Continue)
+    const def = { kind: 'range', course: 0, seed: 'driving-range', tier: 1 };
+    G.def = def; G.flyPending = false; G.scores = []; G.bonus = []; G.marks = null;
+    G.round = { seedStr: def.seed, tier: 1, course: def.course, par: 5, holes: [{ seed: E.hashStr(def.seed), par: 5, tier: 1, course: def.course, index: 0, range: true }] };
+    RNG.log = {}; RNG.n = 0; RNG.last = null;
+    hideScreens();
+    startHole(0);
+    G.aim = 0; G.previewDirty = true;
+    rangeBuild();
+    showBanner('DRIVING RANGE', 'Any club in your bag · as many balls as you like', '', 2600);
+    updateHUD(true);
+  }
+  // the targets: a flag and a ring on the line at each distance, and a board with the number just right of it, all larger the
+  // farther out so the far ones still read from the tee
+  function rangeBuild() {
+    for (const t of RNG.tex) t.dispose(); for (const m of RNG.mats) m.dispose(); RNG.tex.length = 0; RNG.mats.length = 0; RNG.targets = [];
+    const h = G.hole, grp = world.group; if (!h || !grp) return;
+    const toM = yd() ? 1 / E.M2YD : 1, unit = yd() ? 'YD' : 'M';
+    const mat = (o, kind) => { const m = kind === 'basic' ? new THREE.MeshBasicMaterial(o) : new THREE.MeshLambertMaterial(o); RNG.mats.push(m); return m; };
+    const post = mat({ color: 0x3a3a34 }), ringM = mat({ color: 0xf6f3e6, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'basic');
+    RANGE_YDS.forEach((d, k) => {
+      const z = d * toM, s = 0.7 + z / 110, col = RANGE_COLS[k], gy = (x) => h.height(x, z);
+      // the ring on the ground (draped, so it never sinks into the turf)
+      { const N = 56, R = 6.5 * s, w = 0.32 * s, P = [], I = [];
+        for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; for (const r of [R - w, R]) { const x = Math.sin(a) * r, zz = z + Math.cos(a) * r; P.push(x, h.height(x, zz) + 0.04, zz); } }
+        for (let j = 0; j < N; j++) { const a = j * 2, b = ((j + 1) % N) * 2; I.push(a, b, a + 1, a + 1, b, b + 1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+        const m = new THREE.Mesh(g, ringM); m.renderOrder = 2; grp.add(m); }
+      // the flag: a pole and a coloured cloth (double sided, plain colour)
+      const fl = new THREE.Group(); fl.position.set(0, gy(0), z);
+      fl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035 * s, 0.035 * s, 3.2 * s, 6).translate(0, 1.6 * s, 0), post));
+      fl.add(new THREE.Mesh(new THREE.PlaneGeometry(1.2 * s, 0.75 * s).translate(0.6 * s, 2.8 * s, 0), mat({ color: col, side: THREE.DoubleSide, emissive: new THREE.Color(col).multiplyScalar(0.18) })));
+      grp.add(fl);
+      // the board: cream with a green edge, the distance in the brand face, on two posts, facing the tee
+      const c = document.createElement('canvas'); c.width = 256; c.height = 136; const g2 = c.getContext('2d');
+      if (g2) {
+        g2.fillStyle = css(PALETTE.cream); g2.fillRect(0, 0, 256, 136); g2.strokeStyle = css(PALETTE.green); g2.lineWidth = 12; g2.strokeRect(6, 6, 244, 124);
+        g2.fillStyle = css(col === 0xf3ecd8 ? PALETTE.green2 : col); g2.fillRect(12, 104, 232, 20);
+        g2.fillStyle = css(PALETTE.green); g2.textAlign = 'center'; g2.textBaseline = 'alphabetic';
+        g2.font = 'italic 900 84px Fraunces, Georgia, serif'; g2.fillText(String(d), 112, 96);
+        g2.font = '800 26px Archivo, system-ui, sans-serif'; g2.fillText(unit, 214, 94);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = maxAniso; RNG.tex.push(tex);
+      const bw = 3.4 * s, bh = bw * 136 / 256, bx = -(bw / 2 + 1.6 * s), by = gy(bx) + 0.6 * s;
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh).rotateY(Math.PI), mat({ map: tex }, 'basic')); board.position.set(bx, by + bh / 2, z); grp.add(board);
+      const ph = 0.6 * s + bh * 0.5;   // the posts: from the ground to halfway up the board, just behind it
+      for (const sx of [-0.36, 0.36]) grp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06 * s, 0.06 * s, ph, 6).translate(bx + sx * bw, by - 0.6 * s + ph / 2, z + 0.05), post));
+      RNG.targets.push({ d, z, unit });
+    });
+  }
+  const rangeU = (m) => (yd() ? m * E.M2YD : m);
+  function rangeSide(off) {   // + = right of the line
+    const v = Math.round(Math.abs(rangeU(off)));
+    return v === 0 ? 'right on your line' : v + (yd() ? ' yd ' : ' m ') + (off > 0 ? 'right' : 'left') + ' of your line';
+  }
+  function rangeShotEnded() {
+    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), dx = b.x - shot.sx, dz = b.z - shot.sz;
+    const total = Math.hypot(dx, dz), carry = shot.putt ? 0 : shot.landed ? shot.carry : total, off = dz * ax - dx * az;
+    const c = E.CLUBS.find((k) => k.id === shot.club) || {}, rec = { c: carry, t: total, o: off, putt: !!shot.putt, item: c.item || null };
+    (RNG.log[shot.club] || (RNG.log[shot.club] = [])).push(rec);
+    RNG.n++; RNG.last = Object.assign({ club: shot.club }, rec);
+    lieDecal(null);
+    const q = shot.putt ? 'ROLLED ' + fmtD(total).toUpperCase() : (shot.label || '').split(' · ')[0];
+    const det = (shot.putt ? '' : 'Carry ' + fmtD(carry) + ' · Total ' + fmtD(total) + ' · ') + rangeSide(off);
+    showToast(q, det.charAt(0).toUpperCase() + det.slice(1), 2600);
+    G.mode = 'settle'; G.timer = 2.2;   // a tap brings the next ball sooner
+    updateHUD(true);
+  }
+  // per club: its last few carries and the average (putter: the roll)
+  function rangeStats(id) {
+    const L = RNG.log[id] || [], v = L.map((r) => (r.putt ? r.t : r.c));
+    return { n: L.length, last: v.slice(-5).map((x) => Math.round(rangeU(x))), avg: L.length ? rangeU(v.reduce((a, x) => a + x, 0) / L.length) : null,
+      tot: L.length ? rangeU(L.reduce((a, r) => a + r.t, 0) / L.length) : null, off: L.length ? rangeU(L.reduce((a, r) => a + Math.abs(r.o), 0) / L.length) : null, putt: !!(L[0] && L[0].putt) };
+  }
+  function rangeHUD() {
+    const on = isRange(); hudSet('holeCard', 'hidden', on);
+    if (!on || !G.hole) return;
+    const c = E.CLUBS[G.club], st = rangeStats(c.id), u = yd() ? ' yd' : ' m', sn = CLUB_SHORT[c.id] || c.id;
+    hudSet('rangeCard', 'html', '<span class="rh"><span class="cap">RANGE</span><b class="brandtxt">' + esc(sn) + '</b></span><span class="rb">' +
+      (st.n ? '<span class="l1">' + (c.putter ? 'Avg roll' : 'Avg carry') + ' <b class="brandtxt num">' + Math.round(st.avg) + '</b>' + u + '</span><span class="l2 num">Last ' + st.last.slice(-3).join(' · ') + '</span>'
+        : '<span class="l1">No balls yet</span><span class="l2">' + (c.putter ? 'Roll a few' : 'Full carry ' + fmtD(effCarry(c))) + '</span>') +
+      '<span class="l3">' + RNG.n + ' ball' + (RNG.n === 1 ? '' : 's') + ' · All clubs ›</span></span>');
+  }
+  // the session: every club you've hit, in bag order, with its last five carries and the averages; Keep hitting or Done
+  function rangeSheet(open) {
+    if (!open) { $('scrRange').hidden = true; if (isRange() && G.round) { G.paused = false; showHUD(true); updateHUD(true); last = performance.now(); } return; }
+    if (!isRange() || G.mode !== 'aim' || G.look || G.map) return;
+    G.paused = true; G.swing = null; G.press = null; G.aimDrag = null;
+    const u = yd() ? 'yd' : 'm', ids = E.CLUBS.map((k) => k.id).filter((id) => RNG.log[id] && RNG.log[id].length);
+    let h = '';
+    if (!ids.length) h = '<p class="lede">Hit a few balls and each club’s carries show up here, so you can see how far your clubs really go.</p>';
+    else {
+      h = '<table class="rg"><tr><th>CLUB</th><th>LAST</th><th>AVG</th></tr>';
+      for (const id of ids) {
+        const st = rangeStats(id), L = RNG.log[id], hd = L[L.length - 1].item && B.HEAD[L[L.length - 1].item];
+        h += '<tr><td><b class="brandtxt">' + esc(CLUB_SHORT[id] || id) + '</b>' + (hd && hd.maker !== 'house' ? '<small>' + esc(hd.name) + '</small>' : '') + '</td><td class="num">' + st.last.join(' · ') +
+          '<small>' + st.n + ' ball' + (st.n === 1 ? '' : 's') + ' · ' + Math.round(st.off) + ' ' + u + ' off line on average</small></td><td class="num"><b class="brandtxt">' + Math.round(st.avg) + '</b>' +
+          '<small>' + (st.putt ? 'roll' : 'carry · total ' + Math.round(st.tot)) + '</small></td></tr>';
+      }
+      h += '</table>';
+    }
+    $('rgSub').textContent = RNG.n ? RNG.n + ' ball' + (RNG.n === 1 ? '' : 's') + ' · distances in ' + (yd() ? 'yards' : 'meters') + ' · calm and flat' : 'Calm and flat · no score';
+    $('rgBody').innerHTML = h;
+    showHUD(false); showScreen('scrRange');
+  }
+  function rangeDone() {
+    for (const t of RNG.tex) t.dispose(); for (const m of RNG.mats) m.dispose(); RNG.tex.length = 0; RNG.mats.length = 0;
+    Snd.play('tick'); G.round = null; goMenu(); renderCourses(); showScreen('scrCourses');
+  }
+  function rangePause() {
+    const on = isRange(); $('pCard').hidden = on;
+    if (on) { $('pauseSub').textContent = 'Driving Range · ' + RNG.n + ' ball' + (RNG.n === 1 ? '' : 's'); $('pQuit').textContent = 'Leave the range'; }
+  }
+  $('rangeCard').addEventListener('click', () => { if (G.mode === 'aim' && !G.look) { Snd.play('tick'); rangeSheet(true); } });
+  $('rgKeep').addEventListener('click', () => { Snd.play('tick'); rangeSheet(false); });
+  $('rgDone').addEventListener('click', rangeDone);
 
   /* ---------- the trophy room: a shelf for every stop, filled as you win; the green jacket up top ---------- */
   const DINNER = [
@@ -8444,6 +8584,7 @@
     G.paused = true; G.swing = null; G.press = null; G.aimDrag = null; if (G.mode === 'swing') G.mode = 'aim';
     quitArm = false; $('pQuit').textContent = 'Quit round';
     $('pauseSub').textContent = roundTitle(G.def) + ' · Hole ' + holeNo(G.holeIdx);
+    rangePause();   // career round: the driving range has no hole or scorecard
     renderPause(); showHUD(false); showScreen('scrPause');
   }
   function resume() { G.paused = false; hideScreens(); showHUD(true); updateHUD(true); last = performance.now(); }
@@ -8458,7 +8599,7 @@
   });
   $('pHow').addEventListener('click', () => { G.howFrom = 'pause'; $('howGo').hidden = true; showScreen('scrHow'); });
   $('pQuit').addEventListener('click', () => {
-    if (!quitArm) { quitArm = true; $('pQuit').textContent = 'Tap again to quit · progress is saved'; return; }
+    if (!quitArm) { quitArm = true; $('pQuit').textContent = isRange() ? 'Tap again to leave the range' : 'Tap again to quit · progress is saved'; return; }
     G.round = null; G.paused = false; goMenu();
   });
 
@@ -8524,6 +8665,7 @@
   // round 19: material names, for the perf rig's per-layer costs (names change nothing drawn)
   { const M = { matBall, matShadow, matRing, matFlag, matPole, matFerrule, matTrace, matBeam, matTerrain, matGreen, matBack, matPeak, matFar, matInst, matLeaf, matPine, matShrub, matPalm, matWood, matGrid, matCupWall, matCupBottom, matCupMask, matDivot, matWater, matBackTree, matStruct, matNet, matRoad, matEstate, matFarLand, matFarTree, matGoose, matCloud, matDivotV, matCrater, matMark, matScuff, matLie, matClub, matPatronFar, matPatronNear, matRope, skyMat }; for (const k in M) if (M[k] && !M[k].name) M[k].name = k; }
   window.__tempo = { CAR, startStop, careerRoundDone, renderTour, renderStop, renderCourses, renderTrophies, showLetter, showJacket, boardHTML, payBonus, finishHole, quickDef, careerDef, TR, holeNo,   // career round
+    startRange, rangeSession: () => RNG, rangeDone, rangeSheet, rangeTargets: () => RNG.targets,   // career round: the driving range
     puttPlays, ballBlur, updateHUD, clubShot, brandFont: () => G.brandFont, G, E, startRound, startHole, defFor, takeShot, save: () => save, cam, CV, stepClub, clubCommit, setupClub, PERF, setPerf, tick: testTick, renderer, FEEL, PV,
     state: () => ({ holeOut: G.sinkS ? { t: G.sinkS.t, x: G.sinkS.x, y: G.sinkS.y, z: G.sinkS.z, still: G.sinkS.still, hits: G.sinkS.hits.slice(), rattles: G.sinkS.rattles } : null, timeScale: 1, tau: CV.tau, Test: CV.Test, Traw: CV.Traw, alpha: CV.alpha, alphaT: CV.alphaT, bend: CV.bend, flagScale: world.flag ? world.flag.scale.x : null, pinMarker: G.pinMarker, ballScale: G.ballScale, mode: G.mode, phase: CV.phase, a: CV.a, b: CV.b, v: CV.v,
       rev: !!(G.swing && G.swing.rev), u: G.swing ? G.swing.u : null, tRev: G.swing ? G.swing.tRev : null, whoosh: Snd.whoosh(),

@@ -98,6 +98,20 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 .holecard .sb { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; min-width: 52px; }
 .holecard .sb b { font-size: 30px; line-height: 0.95; }
 .holecard .sb span { font-size: 11px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+.holecard[hidden] { display: none; }
+/* career round: the driving range's card (in the hole card's place, top right; a button, so it takes taps) */
+#rangeCard { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(16px, env(safe-area-inset-right, 0px)); width: min(176px, calc(100vw - 218px)); min-width: 138px;
+  padding: 0; border: 0; text-align: left; display: flex; flex-direction: column; overflow: hidden; font-family: var(--f-body); color: var(--green); }
+#rangeCard[hidden] { display: none; }
+#rangeCard:active { background: var(--cream2); }
+#rangeCard .rh { background: var(--green); color: var(--cream); display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; }
+#rangeCard .rh .cap { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; }
+#rangeCard .rh b { font-size: 22px; line-height: 1.05; }
+#rangeCard .rb { display: flex; flex-direction: column; gap: 2px; padding: 5px 10px 7px; }
+#rangeCard .l1 { font-size: 12px; font-weight: 700; white-space: nowrap; }
+#rangeCard .l1 b { font-size: 19px; margin-left: 2px; }
+#rangeCard .l2 { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rangeCard .l3 { font-size: 10.5px; font-weight: 800; letter-spacing: 0.03em; color: var(--green2); white-space: nowrap; }
 
 .hud-bot {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
@@ -370,12 +384,24 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 @media (prefers-reduced-motion: reduce) { #toast, #banner { transition: none; } }
 
 /* ---------- hole card and results (round 4): cream cards on a dim green backdrop ---------- */
-#scrCard.screen, #scrResults.screen { background: var(--dimgreen); }
-#scrCard .panel, #scrResults .panel {
+#scrCard.screen, #scrResults.screen, #scrRange.screen { background: var(--dimgreen); }
+#scrCard .panel, #scrResults .panel, #scrRange .panel {
   background: var(--cream); color: var(--green); border-radius: 10px; border-left: 4px solid var(--green);
   box-shadow: 0 2px 2px rgba(0, 0, 0, 0.28); padding: 16px 14px 16px 14px; gap: 14px; box-sizing: border-box; margin-top: 2vh;
 }
 #scrCard .h2 { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 34px; line-height: 1; color: var(--green); }
+/* career round: the range session's table */
+#scrRange .h2 { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 34px; line-height: 1; color: var(--green); }
+#scrRange .lede { color: var(--green2); font-size: 13px; font-weight: 600; line-height: 1.4; }
+#scrRange table.rg { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#scrRange table.rg th { font-size: 10px; letter-spacing: 0.06em; color: var(--green2); font-weight: 800; text-align: left; padding: 0 4px 6px; }
+#scrRange table.rg th:first-child { width: 30%; } #scrRange table.rg th:last-child { width: 24%; text-align: right; }
+#scrRange table.rg td { padding: 8px 4px; border-top: 1px solid var(--cream2); color: var(--green); font-size: 14px; font-weight: 700; vertical-align: top; }
+#scrRange table.rg td:last-child { text-align: right; }
+#scrRange table.rg b { font-size: 22px; line-height: 1; }
+#scrRange table.rg small { display: block; font-size: 10.5px; font-weight: 600; color: var(--green2); margin-top: 3px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+#scrRange .ctarow .cta { font-family: var(--f-body); font-weight: 800; font-size: 16px; letter-spacing: 0.02em; min-height: 48px; border-radius: 10px; padding: 12px 14px; }
+#scrRange .ctarow .cta.ghost { background: var(--cream); color: var(--green); border: 2px solid var(--green); box-shadow: none; }
 #scrCard .lede, #scrResults .lede { color: var(--green2); font-size: 13px; font-weight: 600; line-height: 1.4; }
 #scrCard .cardwrap, #scrResults .cardwrap { overflow-x: auto; }
 #scrCard table.sc, #scrResults table.sc { min-width: 0; width: 100%; table-layout: fixed; }
@@ -793,7 +819,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <div class="tx"><span class="val num"><b id="windSpd">0</b><span class="unit" id="windUnit">MPH</span></span><span class="sub" id="windDesc">Calm</span></div>
       </div>
     </div>
-    <div class="card holecard">
+    <div class="card holecard" id="holeCard">
       <div class="hb">
         <div class="hn"><span class="cap">HOLE</span><b id="hHole" class="brandtxt num">1</b></div>
         <div class="pl"><span id="hL1" class="num">PAR 4</span><span id="hLen" class="num">412 YD</span></div>
@@ -801,6 +827,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="sb"><b class="brandtxt num" id="relChip" title="Round score vs par">E</b><span class="num" id="hShot">Shot 1</span></div>
     </div>
   </div>
+
+  <!-- career round: the driving range's card, where the hole card sits; a tap opens the session (every club's carries) -->
+  <button class="card" id="rangeCard" aria-label="Range session: every club's carries" hidden></button>
 
   <div class="hud hud-stats" id="hudStats" hidden>
     <div class="card scard" id="stSpeed"><span class="sl">SPEED</span><b class="brandtxt num" id="stSpeedV"></b></div>
@@ -1020,6 +1049,16 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="cardwrap"><table class="sc" id="cardTable"></table></div>
       <div class="lbwrap" id="cardBoard" hidden></div>
       <div class="ctarow"><button class="cta" id="cardNext">Next hole</button></div>
+    </div>
+  </div>
+
+  <!-- DRIVING RANGE (career round): the session, every club you've hit -->
+  <div class="screen dim" id="scrRange" hidden>
+    <div class="panel">
+      <h2 class="h2">The range</h2>
+      <p class="lede" id="rgSub"></p>
+      <div id="rgBody"></div>
+      <div class="ctarow"><button class="cta" id="rgKeep">Keep hitting</button><button class="cta ghost" id="rgDone">Done</button></div>
     </div>
   </div>
 
