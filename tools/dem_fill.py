@@ -45,8 +45,8 @@ for t in tiles:
     A = tifffile.imread(t).astype(np.float32); R, Cn = A.shape
     A = cv2.GaussianBlur(A, (0, 0), 1.0)
     r = (la0 + 1 - lat) * R - 0.5; c = (lon - lo0) * Cn - 0.5
-    ok = (r >= 0) & (r < R - 1) & (c >= 0) & (c < Cn - 1)
-    v = cv2.remap(A, c.astype(np.float32), r.astype(np.float32), cv2.INTER_LINEAR)
+    ok = (r >= -0.5) & (r <= R - 0.5) & (c >= -0.5) & (c <= Cn - 0.5)
+    v = cv2.remap(A, c.astype(np.float32), r.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     D[ok] = v[ok]
 assert not np.isnan(D).any(), 'DEM tiles do not cover the square'
 # datum: the median difference on gentle ground near the play (surely lidar there)

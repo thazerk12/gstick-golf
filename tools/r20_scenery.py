@@ -262,3 +262,14 @@ if key in ('torrey-south', 'torrey-north'):
     d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
     sys.stderr.write('%s: %d canopy trees\n' % (key, len(cn)))
     save()
+
+if key == 'santaluz':
+    C = course(); strip_r20()
+    T = d['theme']
+    # 1. stripes, not checkers (research 4.9): fairway2 within a shade of the fairway
+    T['fairway2'] = '#90bd4d'
+    # 2. the oaks along the draws and the eucalyptus groves the survey's tree list missed (low wide oaks: from 5 m)
+    cn = canopy(['--spacing', '1.0', '--hmin', '5'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('santaluz: %d canopy trees\n' % len(cn))
+    save()
