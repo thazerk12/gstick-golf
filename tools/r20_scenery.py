@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Round 20 (course looks): the data edits to scenery/<key>.js for Augusta National and Sage Valley, as one repeatable script.
+"""Round 20 (course looks): the data edits to scenery/<key>.js, one repeatable script per course (Augusta National, Sage Valley,
+and the later courses below; the coast courses then run tools/r20_coast.py).
 
-  python3 tools/r20_scenery.py augusta|sage-valley [REFCACHE]
+  python3 tools/r20_scenery.py KEY [REFCACHE]
 REFCACHE: look_ref.py's cache (default /mnt/project-files/gstick-golf/round-20/eyes/refcache); it gives the canopy height model
 (tools/canopy_fill.py) and the OpenStreetMap outlines (via Overture) for the Par 3 course. Re-running starts again from the file as it
 was at the start of round 20's course looks (git BASE below), so it gives the same file every time.
@@ -210,4 +211,13 @@ if key == 'sage-valley':
     # 7. lakes a shade darker (research 4: dark pine-framed lakes, #4f9fb0 / #2b6c84)
     T['water'] = '#4f9fb0'; T['waterDeep'] = '#2b6c84'
     sys.stderr.write('sage-valley: %d azaleas, %d canopy trees\n' % (len(az), len(cn)))
+    save()
+
+if key == 'pebble-beach':
+    C = course(); strip_r20()
+    # the woods the survey's tree list missed (look.js truth: tree cover near the holes 0.17 game vs 0.29 real); the file's rules
+    # give them cypress near the shore, Monterey pine inland, eucalyptus on the hill behind 2 and 15
+    cn = canopy(['--spacing', '1.0', '--hmin', '8'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('pebble-beach: %d canopy trees\n' % len(cn))
     save()
