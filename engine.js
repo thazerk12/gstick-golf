@@ -1266,7 +1266,21 @@
   // Round 16.1 and before: 0.55 + 0.45 x speed for every club, so part-swing wedges and short irons landed with little bite and ran out
   const ROLL = { keepLo: 0.55, keepHi: 0.82, loftLo: 18, loftHi: 34 };
   function partialSpin(club, sf) { const k = ROLL.keepLo + (ROLL.keepHi - ROLL.keepLo) * smoothstep(ROLL.loftLo, ROLL.loftHi, club.loft); return k + (1 - k) * Math.min(sf, 1); }
-  function shotParams(club, power, dev, lie, upg) {
+  // round 22 (Taylor: "A right leaning slant is a draw and a fade is left leaning. The degree of the spin is determine by the degree of
+  // slant"): a shaped shot. shape > 0 = draw, < 0 = fade, 1 = a full shape. Its curve is SHAPE.k of a swipe's (dev) curve; it starts
+  // out on the other side so it bends back across the aim and finishes past it by `past` of its bend (so a draw finishes a little left).
+  // The start angle comes from one flight per club on the flat hole (cached): the bend at landing / carry
+  const SHAPE = { k: 0.26, past: 0.3 }, SHAPED = {};
+  function shapeBend(club) {
+    const key = club.id + '|' + club.speed + '|' + club.loft + '|' + club.curve + '|' + club.spin;
+    if (SHAPED[key] != null) return SHAPED[key];
+    const F = (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve, b = new Ball();
+    b.place(FLAT, 0, 0); b.launch(club.speed, club.loft, 0, club.spin * partialSpin(club, 1), -SHAPE.k * F);
+    const ev = []; let n = 0; while (b.state === 'air' && !b.landed && n < 20000) { b.step(FLAT, DT, ev); n++; }
+    const d = Math.hypot(b.x, b.z);
+    return (SHAPED[key] = d > 1 ? b.x / d : 0);   // + = bends left (a draw)
+  }
+  function shotParams(club, power, dev, lie, upg, shape) {
     upg = upg || { power: 0, control: 0, spin: 0 };
     const L = SP[lie];
     let ls = L.ls, lsp = L.lsp;
@@ -1275,7 +1289,7 @@
     { const kp = lieKeep(club, lie); ls *= kp.ls; lsp *= kp.lsp; }
     const sf = speedFrac(club, power);
     const ctl = 1 - 0.11 * upg.control;
-    return {
+    const out = {
       speed: club.speed * sf * ls * (1 + 0.022 * upg.power),
       launch: club.loft + (lie === S.ROUGH ? 1.5 : 0) + (lie === S.SAND ? 2.5 : 0),
       spin: club.spin * partialSpin(club, sf) * lsp * (1 + 0.12 * upg.spin),
@@ -1286,6 +1300,13 @@
       side: (dev * ctl - (club.drawBias || 0)) * (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve,
       aimOff: dev * (4.6 + 8 * smoothstep(22, 38, club.loft)) / (1 + 0.45 * Math.abs(dev)) * club.dev * ctl * Math.PI / 180,
     };
+    // round 22: a shaped shot adds its own bend and start line
+    if (shape) { const r = shotParamsShape(club, shape); out.side += r.side; out.aimOff += r.aimOff; }
+    return out;
+  }
+  function shotParamsShape(club, shape) {
+    const F = (1900 + 900 * smoothstep(13, 16, club.loft)) * club.curve;
+    return { side: -shape * SHAPE.k * F, aimOff: -shape * (1 - SHAPE.past) * Math.atan(shapeBend(club)) };
   }
   function puttSpeed(hole, dist) { return Math.sqrt(2 * hole.greenRoll * G * Math.max(dist, 0.05)); }
   // round 16.2: rolling resistance (x g) on a surface at speed v: the green from its stimp, other grass from SP (rough adds rollV per m/s)
@@ -1480,7 +1501,7 @@
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
+    ROLL, TREE, SHAPE, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

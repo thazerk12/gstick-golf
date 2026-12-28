@@ -24,7 +24,7 @@ const put = (key, value, unit, how) => { if (value == null || (typeof value === 
 const CLUBS = { driver: 0, '7iron': 5, wedge: 10, putter: 12 };           // wedge = the sand wedge, as test/fluid9.js and thumb10.js
 const PULLS = o.quick ? [1, 0.5] : [1, 0.75, 0.5];
 const FLICKS = o.quick ? [100, 180] : [100, 180, 300];                     // ms from the top to the start line (quadratic, accelerating)
-const STD = { pull: 1, up: 180, hold: 100 };                               // the swing compared with the reference
+const STD = { pull: 1, up: 180, hold: 750 };                               // the swing compared with the reference (round 22: the thumb parks 750 ms at the bottom, as in Taylor's Golf Dreams phone videos; was 100)                               // the swing compared with the reference
 const PUTTS_FT = [5, 10, 20, 40];
 const TURN_STEP_MAX = 15;                                                   // deg/s per 60 fps frame (change in the camera's turn rate): above this its turn visibly jerks (round 19)
 
@@ -219,6 +219,11 @@ function analyseSwing(r, putter) {
   out.topDeg = +aMax.toFixed(1);
   out.transitionMs = +(F[k].t - (600 + r.hold)).toFixed(1);   // the thumb reverses at 600 + hold ms; the club's first frame going down
   out.topHoldMs = +(F.slice(0, r.ci).filter((f) => f.a >= 0.97 * aMax).length * fms).toFixed(1);
+  // round 22: the heavy club. Thumb parks (600 ms) -> the club within 3% of its top; the head folding past the top (deg of hinge
+  // above where it sits at the turn); thumb starts up (600 + hold) -> contact
+  { const j = F.findIndex((f) => f.a >= 0.97 * aMax); out.topAfterParkMs = j >= 0 ? +(F[j].t - 600).toFixed(1) : null;
+    const back = F.slice(0, k).filter((f) => f.ph === 'back'); out.headOvershootDeg = back.length ? +(Math.max(...back.map((f) => f.b)) - F[Math.max(0, k - 1)].b).toFixed(1) : null; }
+  out.upToContactMs = +(tContact - (600 + r.hold)).toFixed(1);
   // backswing lag behind the thumb: when the club reaches a share c of its pull-scaled top, the thumb got there t(c) earlier
   if (r.aTop) {
     const lag = [];
@@ -463,6 +468,9 @@ async function record(base) {
           put(`swing.${name}.back_lag_ms${sx}`, a.backLagMs, 'ms', how + ': median time the club trails the thumb in the backswing');
           put(`swing.${name}.transition_ms${sx}`, a.transitionMs, 'ms', how + ': thumb turns at the bottom -> first frame the club comes down');
           put(`swing.${name}.top_hold_ms${sx}`, a.topHoldMs, 'ms', how + ': time the club is within 3% of its top');
+          put(`swing.${name}.top_after_park_ms${sx}`, a.topAfterParkMs, 'ms', how + ': thumb parks at the bottom -> club within 3% of its top');
+          put(`swing.${name}.head_overshoot_deg${sx}`, a.headOvershootDeg, 'deg', how + ': the head folding past the top (hinge above where it sits at the turn)');
+          put(`swing.${name}.up_to_contact_ms${sx}`, a.upToContactMs, 'ms', how + ': thumb starts up -> contact');
           put(`swing.${name}.downswing_ms${sx}`, a.downswingMs, 'ms', how + ': top frame -> contact');
           put(`swing.${name}.downswing_frames${sx}`, a.downswingFrames, 'frames', how + ': frame steps from the top frame to the contact frame');
           put(`swing.${name}.cross_to_contact_ms${sx}`, a.crossToContactMs, 'ms', how + ': thumb crosses the start line -> contact');

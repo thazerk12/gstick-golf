@@ -61,14 +61,14 @@
   "unit": "ms",
   "tol": 15,
   "source": "needed",
-  "note": "needs the thumb in view: a second camera (RECORDINGS.md, clip H)"
+  "note": "superseded by top_after_park_ms (round 22): their club doesn't track the thumb; it reaches its top ~0.7 s after the thumb parks"
  },
  "swing.driver.transition_ms": {
-  "value": null,
+  "value": 75,
   "unit": "ms",
-  "tol": 20,
-  "source": "needed",
-  "note": "thumb turns at the bottom -> club starts down; needs the thumb in view"
+  "tol": 60,
+  "source": "Taylor's second-phone videos 2026-12-27 (120 fps stills)",
+  "note": "phone video 2: finger starts up -> club starts down ~0.05-0.1 s (sand wedge ~0.15 s)"
  },
  "swing.driver.top_hold_ms": {
   "value": 150,
@@ -996,5 +996,40 @@
   "tol": 0,
   "source": "recording-1 2026-12-26 + recording-2 2026-12-26",
   "note": "a fast-forward button (two arrows) shows during some flights and putts (ours: hold on the screen or the FF button in flight, x4)"
+ },
+ "swing.driver.top_after_park_ms": {
+  "value": 700,
+  "unit": "ms",
+  "tol": 150,
+  "source": "Taylor's second-phone videos 2026-12-27 (120 fps stills)",
+  "note": "phone video 2: the finger parks at the bottom ~6.4 s, the club reaches its top ~7.1 s"
+ },
+ "swing.7iron.top_after_park_ms": {
+  "value": 750,
+  "unit": "ms",
+  "tol": 150,
+  "source": "Taylor's second-phone videos 2026-12-27 (120 fps stills)",
+  "note": "[inferred from the sand wedge] phone video 1: finger parks ~2.13 s, club at its top ~2.9 s"
+ },
+ "swing.driver.up_to_contact_ms": {
+  "value": 200,
+  "unit": "ms",
+  "tol": 80,
+  "source": "Taylor's second-phone videos 2026-12-27 (120 fps stills)",
+  "note": "phone video 2: the finger starts up ~7.45 s, contact ~7.65 s"
+ },
+ "swing.7iron.up_to_contact_ms": {
+  "value": 300,
+  "unit": "ms",
+  "tol": 120,
+  "source": "Taylor's second-phone videos 2026-12-27 (120 fps stills)",
+  "note": "[inferred: between the driver (0.20 s) and the sand wedge (0.40 s)]"
+ },
+ "swing.driver.head_overshoot_deg": {
+  "value": 20,
+  "unit": "deg",
+  "tol": 12,
+  "source": "Taylor's second-phone videos 2026-12-27 (120 fps stills)",
+  "note": "[inferred] screen recording-1 3-wood, 3.53-3.83 s: the grip stops, the head folds well past it, then settles back with one bob"
  }
 }

@@ -15,7 +15,8 @@ const src = fs.readFileSync(boot.KIT, 'utf8').split('\n');
   const LEARN = process.env.LEARN || 'carry';
   const g = boot(site); await new Promise((r) => setTimeout(r, 300));
   const w = g.win; w.__sim = g.sim;
-  vm.runInContext('(' + src.slice(95, 198).join('\n').replace(/^function pageLib\(\) \{/, 'function () {').replace('window.__feel = { begin, swing,', 'window.__feel = { prep, begin, swing,') + ')()', w);
+  const p0 = src.findIndex((l) => /^function pageLib\(\) \{/.test(l)), p1 = src.findIndex((l, i) => i > p0 && /^\}/.test(l));   // round 22: found, not line numbers
+  vm.runInContext('(' + src.slice(p0, p1 + 1).join('\n').replace(/^function pageLib\(\) \{/, 'function () {').replace('window.__feel = { begin, swing,', 'window.__feel = { prep, begin, swing,') + ')()', w);
   const F = w.__feel, T = w.__tempo, G = T.G, E = T.E, sim = g.sim;
   const info = F.begin();
   const save = T.save();
