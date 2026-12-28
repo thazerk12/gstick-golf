@@ -264,12 +264,34 @@ if key in ('torrey-south', 'torrey-north'):
     save()
 
 if key == 'santaluz':
-    C = course(); strip_r20()
+    C = course(); SIZE = C['size']; strip_r20()
     T = d['theme']
     # 1. stripes, not checkers (research 4.9): fairway2 within a shade of the fairway
     T['fairway2'] = '#90bd4d'
     # 2. the oaks along the draws and the eucalyptus groves the survey's tree list missed (low wide oaks: from 5 m)
     cn = canopy(['--spacing', '1.0', '--hmin', '5'])
-    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
-    sys.stderr.write('santaluz: %d canopy trees\n' % len(cn))
+    # 3. sage mounds in the gold native grass (research 4.2: "grey-green sage mounds (#8f9476) scattered in it, denser on steep
+    #    slopes... this one change does most of the work"; look.js: 45% of 14's high view flat tan): low shrubs 1-1.6 m, in clumps,
+    #    in the native band 26-90 m off the fairways, greens and tees, clear of bunkers and water
+    import numpy as np, cv2
+    cell = 2.0; N = int(SIZE / cell); fm = np.zeros((N, N), np.uint8); bw = np.zeros((N, N), np.uint8)
+    for P in C['feat']: cv2.fillPoly(fm, [np.round(np.array(P).reshape(-1, 2) / cell).astype(np.int32)], 1)
+    for P in C['bunk'] + C['water']: cv2.fillPoly(bw, [np.round(np.array(P).reshape(-1, 2) / cell).astype(np.int32)], 1)
+    df = cv2.distanceTransform(1 - fm, cv2.DIST_L2, 5) * cell; db = cv2.distanceTransform(1 - bw, cv2.DIST_L2, 5) * cell
+    SG = [('#8f9476', 1.05), ('#a3a58a', 1.25), ('#7a8460', 1.45)]
+    sage = []; st = 15.0; y = st / 2; row = 0
+    while y < SIZE:
+        x = st / 2 + (st / 2 if row & 1 else 0)
+        while x < SIZE:
+            jx, jy = x + (h01(x, y) - 0.5) * 7, y + (h01(y, x) - 0.5) * 7
+            i, j = int(jx / cell), int(jy / cell)
+            if 0 <= i < N and 0 <= j < N and 26 <= df[j, i] <= 90 and db[j, i] > 4:
+                clump = math.sin(jx * 0.021 + 1.3) * math.sin(jy * 0.017 + 0.4) + 0.6 * math.sin((jx + jy) * 0.043)
+                if clump > 0.2:
+                    k = int(h01(jx * 3.1, jy) * 3); sage.append([round(jx, 1), round(jy, 1), SG[k][1], round(0.9 + 0.7 * h01(jy, jx * 1.9), 2), 0])
+            x += st
+        y += st * 0.87; row += 1
+    d['trees'] = [{'kit': 'shrub', 'when': {'hMin': h - 0.09, 'hMax': h + 0.09}, 'foliage': [c], 'trunk': '#6b6350', 'r20': 'azalea'} for c, h in SG] + d['trees']
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': sage})
+    sys.stderr.write('santaluz: %d canopy trees, %d sage mounds\n' % (len(cn), len(sage)))
     save()
