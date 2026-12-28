@@ -475,3 +475,11 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 ## Round 25 (putting by feel; read before touching putts)
 - `FEEL.puttFeel` (on): no roll / plays numbers or target dashes on a putt, the lie card reads the green in words (`puttReadWords`, `E.puttRead(hole, x, z, tx, tz)` -> { slope, rise, dist, off }), the strip hides the putt stroke number; the putter head on its own springs (omega, zeta, downOmega), contact `commit` s after the flick, `followTf`; `puttLoad()` cuts the pull when the head had not got back (`load`). `on: false` = round 22 putting (ticks22.js and putt6.js run that way).
 - Tests: `test/rig25/hud.js` (browser), `test/rig25/stroke.js` (rig16), `test/rig25/putts.js` (make rates by distance, Node).
+
+## Round 26 (horizon, patron bubbles, structure shadows, Graphics; read before touching the far land, bubbles or pixel ratio)
+- **Far land (`farLandBuild`):** rings are wound facing down; normals come from the true (unsqueezed) positions, flipped up and leaned 55% to vertical, and `matFarLand` lights both faces as the front (regex on r128's `gl_FrontFacing` ternaries, cache key `farland26`). Haze cap `FAR_HAZE` 0.68. Don't reintroduce lighting that depends on which side faces the camera: the squeezed strip past 4 km folds.
+- **Bubbles (`Bub`):** `figAt` (the speaker's screen outline, arms included), `fits` (beside the head toward the screen's middle, other side, above; narrow `lays` boxes), `headsNear`, kept side with eased offset, `tailOf` / `tailPts`, Skip pill on the box's outer end.
+- **Structure shadows:** `shadowTris(B.p, ranges, ground)` per course (heights over the ground under each corner), `paintShadowTris` fills one wound-alike path; hole pictures use `SCN.shHole` (hole frame, cached), the estate the course's mid sun height. `SHADOWS.on` switch.
+- **Graphics:** `save.settings.gfx` = balanced (default, rounds 24-25) / smooth / sharp; `GFX[k] = { play, cut }` pixels a point; `resize()` and `sharpStep()` read `gfxOf()`.
+- **Intro:** `introCut`'s end calls `introStep(0)`. The haze dip hides the intro's cut back to the tee (look.js reads only the 3D canvas, so it reports it as a jump).
+- Tests: `test/rig26/horizon.js` (before/after pictures, `--views flight,pano90,pano270,high,bld --hide matName --pre JS`), `bubbles.js` (+ `bubbles_sheet.py`), `introjump26.js`, `careerintro26.js`.
