@@ -6468,8 +6468,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 18: the far land is coloured toward the haze by distance itself (aerial perspective, at most 85%), not by the scene's fog,
   // so the real skyline still shows as a soft ridge line kilometres out
   const matFarLand = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-  matFarLand.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.12, 0.12, 0.12);\n#include <fog_fragment>'); };
-  matFarLand.customProgramCacheKey = () => 'farland18';
+  // round 26: both sides lit as the front (the normals face up, farLandBuild), so a fold seen from below isn't a dark band at the horizon
+  matFarLand.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/\( ?gl_FrontFacing ?\) \? (\w+)Front : \w+Back/g, '$1Front').replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.12, 0.12, 0.12);\n#include <fog_fragment>'); };
+  matFarLand.customProgramCacheKey = () => 'farland26';
 
   /* ---- buildings ---- */
   function roofOn(B, fr, u, v, w, d, y, roof, roofH, col, eave) {
@@ -7161,7 +7162,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
     const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water);
     const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6, WT = woodsTint(S, th);
-    const pos = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
+    const pos = [], posR = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
     for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
       const b = k / NA * 6.2832, d = RR[j], e = c[0] + Math.sin(b) * d, n = c[1] + Math.cos(b) * d;
       let y, isSea = false;
@@ -7170,14 +7171,23 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       FH[j * NA + k] = y;
       let dd = d, yy = y;
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
-      pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd));
+      pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd)); posR.push(e, y, -n);
       if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)).lerp(WT.c, WT.k); }   // round 20: toward the woods
       cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, 0.85)); col.push(cc.r, cc.g, cc.b);
     }
     // no triangle wholly inside the survey (a long one would cut through the course's valleys)
     const idx = [], tri = (a, b2, c) => { if (!(ins[a] && ins[b2] && ins[c])) idx.push(a, b2, c); };
     for (let j = 0; j < RR.length - 1; j++) for (let k = 0; k < NA; k++) { const a = j * NA + k, b2 = j * NA + (k + 1) % NA; tri(a, a + NA, b2); tri(b2, a + NA, b2 + NA); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    // round 26: lit as the land really lies. Past 4 km the rings are drawn nearer and lifted toward the eye, a steep strip that
+    // the sun lit as a dark wall at the horizon (Taylor's jagged band): the normals come from the land's true shape instead
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(posR, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    { // the rings are wound facing down, so the land was lit from below wherever its front faces showed: every normal faces up, leaning
+      // a little with the true slope (matFarLand lights both sides alike), so the hills keep a touch of shape and none goes dark
+      const N = geo.attributes.normal.array;
+      for (let i = 0; i < N.length; i += 3) { let x = N[i], y = N[i + 1], z = N[i + 2]; if (y < 0) { x = -x; y = -y; z = -z; } x *= 0.45; z *= 0.45; y = y * 0.45 + 0.55; const l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+      geo.attributes.normal.needsUpdate = true;
+    }
     // the mesh's own height at a point (so the trees past the course stand on what is drawn, not on the finer ground under it)
     SCN.farMeshH = (e, n) => {
       const de = e - c[0], dn = n - c[1], d = Math.hypot(de, dn); if (d >= 4000) return ground(e, n);
@@ -7551,6 +7561,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     cutscene('intro', { stop: P.stop, seed: P.seed }, () => {
       if (G.introTok !== tok) return; G.introTok = null;
       G.mode = 'intro'; G.timer = 0; G.introP = null; G.fromFly = false;   // round 20's intro plans its own move from where the scene left the camera
+      // round 26: put the camera on the intro's first spot now. A scene that ends by itself hands back inside this frame's update,
+      // after the mode switch, so the frame was drawn from the camera saved before the scene (with no flyover: the pin view
+      // startHole parks it at) - a one-frame flash of the green between the scene and the intro
+      introStep(0);
       const h = G.hole; showBanner('HOLE ' + holeNo(G.holeIdx), 'PAR ' + h.par + ' · ' + fmtD(h.len).toUpperCase(), '', 2600);
     });
     return true;
