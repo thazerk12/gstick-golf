@@ -439,3 +439,12 @@ The paths to Playwright and Chromium are hard-coded for this sandbox (round 11: 
 - **Free relief:** a ball that stops inside a building drops just outside, no nearer the hole ("FREE DROP" toast). Buildings still have no walls in flight.
 - **Fixed in the look:** the clubhouse menu art's three SVG paths (lost in 14.1), the shop cards' stat bars, the putt pull readout (two lines), the bag's add pill, scenery waiting for the course file, Old Course carts on greens, Santaluz clubhouse, two camera hitches after the swing (`FEEL.cam.tiltSoft`).
 - **Proposals waiting on Taylor:** REPORT-beta-round-19.md, "Proposals for Taylor".
+
+## Round 20 (course looks; read before touching the flyover, hole intro, the land round a course, course data or crowd code)
+
+- **Bots' eyes:** `test/kit/look.js` (header has usage): flyover/intro camera metrics per frame, stills of every hole, oddity checks (bare land, pink/unnatural colours, spikes, floating objects), top-down truth vs canopy height, OSM/Overture outlines and Sentinel-2. Run it per course after any course or render change.
+- **Flyover and intro:** `flyBuild` (course flyover, Catmull-Rom path, one height and speed, look rate capped) and `introPlan` / `introStep` (one glide per hole, haze dip, landing on the address). `test/rig20/fly20.js` measures them.
+- **Land round a course:** `SURROUND` per course, `surroundBuild`, `surroundField`, `estateBuild`, `farLandBuild`; `FAR_FOG` for far trees; flower beds paint as green beds with bloom clumps. A course's scenery file can carry `woodsMask` (read by `woodsMaskAt`, both `{cell, n, b}` and `{e0, n0, nx, ny, cell, b}` shapes) and `native.tone` / `woodsTone`.
+- **Course data:** `tools/r20_scenery.py <key>` rebuilds each course's round 20 scenery from the round 20 base (canopy trees from Meta canopy height via `tools/canopy_fill.py`, shrubs, colours); `tools/r20_coast.py` (coasts, beaches, cliffs, walls), `tools/dem_fill.py` (fills survey gaps from Copernicus 30 m; needs the tiles), `tools/far_sea.js`.
+- **Aim:** `E.autoAim` aims at the flag whenever the club can reach it; lay-ups only when the pin is out of reach. `test/kit/aim.js`, `aimshots.js`.
+- **Flow and crowd:** waits in `FEEL.flow` and `FEEL.cam.backT`; crowd, gallery rope (`ROPE`, `buildRopes`) and patron lines all sit between `CROWD + PATRON LINES: BEGIN` and `END` in game.js. Ball on the lip: engine.js drops it in with a seeded chance after a short pause (`test/kit/lip.js`).
