@@ -221,3 +221,12 @@ if key == 'pebble-beach':
     d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
     sys.stderr.write('pebble-beach: %d canopy trees\n' % len(cn))
     save()
+
+if key == 'cypress-point':
+    C = course(); strip_r20()
+    # the woods the survey's tree list missed (look.js truth: 12% of the ground near the holes under real canopy with no tree
+    # drawn): the Monterey pine forest of 3-6 and 10-11 and the cypress near the sea, by the file's own rules
+    cn = canopy(['--spacing', '1.0', '--hmin', '8'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    sys.stderr.write('cypress-point: %d canopy trees\n' % len(cn))
+    save()

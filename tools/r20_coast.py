@@ -13,6 +13,7 @@
 4. Pebble's 18th seawall: its line followed the foot of the bank, so each 4 m box stood at its own ground height and the top
    stepped up and down above the fairway. It now follows the 1.6 m contour (the wall's foot in the sea, its top 3 m up, below
    the fairway's edge), so the top runs level.
+5. The horizon rings' sea (tools/far_sea.js) on the bearings the research gives.
 The course file always starts from git BASE (re-runs give the same file). Paint and walls are tagged r20c and replaced on a re-run.
 """
 import sys, os, json, re, math, subprocess, base64
@@ -26,8 +27,8 @@ CF = os.path.join(REPO, 'courses', key + '.js'); SC = os.path.join(REPO, 'scener
 
 CFG = {
     'pebble-beach': dict(sea=0.3, junk=[(600, 1000, 700, 1110, 10), (1000, 1070, 690, 1000, 1.8)], cliff=32, rock='#8a6a48', rock2='#6f5a45', native='#a7a462',
-                         sand='#efe3c4', seawall='The seawall on 18'),
-    'cypress-point': dict(sea=0.3, junk=[], cliff=32, rock='#7d6a55', rock2='#5f574c', native='#b3a56e', sand='#f3ead2'),
+                         sand='#efe3c4', seawall='The seawall on 18', farSea=(140, 260, 1.6)),
+    'cypress-point': dict(sea=0.35, junk=[(0, 230, 870, 1270, 12)], cliff=32, rock='#9a8f80', rock2='#77705f', native='#b3a56e', sand='#f3ead2', farSea=(220, 10, 1.5)),
 }[key]
 
 # ---- the course file, from BASE ----
@@ -134,4 +135,6 @@ if C.get('seawall'):
     rep['seawall on the sea floor'] = '%d of %d' % (sum(hh(x, y) < 0.6 for x, y in B), len(B))
 ss = ss[:m.start(1)] + json.dumps(d, separators=(',', ':')) + ss[m.end(1):]
 open(SC, 'w').write(ss)
+if C.get('farSea'):   # 5. the horizon rings' near-shore sea (research: the 30 m tiles give it as ~1 m, so it was drawn as low land)
+    a = C['farSea']; rep['far sea'] = subprocess.run(['node', os.path.join(HERE, 'far_sea.js'), key] + [str(v) for v in a], capture_output=True, text=True, check=True).stdout.strip()
 print(key, json.dumps(rep))
