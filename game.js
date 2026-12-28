@@ -7975,10 +7975,10 @@
   function unitHtml(t) { const i = t.lastIndexOf(' '); return i < 0 ? t : t.slice(0, i) + '<small>' + t.slice(i + 1) + '</small>'; }
   function fillStats() {
     const st = G.shot && G.shot.stats; if (!st) return;
-    for (const id of ['stSpeed', 'stBack', 'stTempo']) hudSet(id, 'hidden', st.putt);
+    for (const id of ['stBack', 'stTempo']) hudSet(id, 'hidden', st.putt);
+    hudSet('stSpeed', 'hidden', true);   // career round (Taylor): no mph on screen; the strip keeps power, path and tempo
     if (st.putt) hudSet('stPowerV', 'html', unitHtml(fmtFt(st.roll)));
     else {
-      hudSet('stSpeedV', 'html', Math.round(st.speed) + '<small>mph</small>');
       hudSet('stPowerV', 'html', Math.round(st.power) + '<small>%</small>');
       hudSet('stPowerV', 'class', 'brandtxt num' + (st.over ? ' warn' : ''));   // round 13.1: power stops at 100%; warn marks an overswing
       hudSet('stBackV', 'text', angTxt(st.back));
@@ -8626,7 +8626,29 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const SHOP_CATS = [['all', 'All', null], ['DR', 'Drivers', ['DR']], ['FW', 'Woods', ['3W']], ['HY', 'Hybrids', ['4H']], ['IR', 'Irons', ['5I', '6I', '7I', '8I', '9I', 'PW']], ['WG', 'Wedges', ['GW', 'SW', 'LW']], ['PT', 'Putters', ['PT']], ['BL', 'Balls', null]];
   const catOfSlot = (sl) => SHOP_CATS.find((q) => q[2] && q[2].indexOf(sl) >= 0);
-  const SHOP_MAKERS = ['titleist', 'ping', 'taylormade', 'callaway', 'lab'];   // round 15: the kids set isn't for sale
+  const SHOP_MAKERS = ['all', 'titleist', 'ping', 'taylormade', 'callaway', 'lab'];   // round 15: the kids set isn't for sale (career round: All brands first, Taylor F-030)
+  const makerName = (k) => (k === 'all' ? 'All' : B.MAKERS[k]);
+  // career round (Taylor F-029): what each club is for, in plain words; short on a card, a full sentence on its page
+  const FOR = {
+    DR: ['Longest club, off the tee', 'Your longest club, for tee shots on the long holes.'],
+    '3W': ['Long shots off the grass', 'Long second shots on par 5s, and tee shots that need to stay in play.'],
+    '4H': ['Easy long shots', 'An easier way to hit a long shot from the fairway or the rough than a long iron.'],
+    '5I': ['Long approach shots', 'Long shots into the green.'], '6I': ['Approach shots', 'Mid-length shots into the green.'], '7I': ['Approach shots', 'Mid-length shots into the green.'],
+    '8I': ['Short approach shots', 'Shorter shots into the green that fly higher and stop sooner.'], '9I': ['Short approach shots', 'Shorter shots into the green that fly higher and stop sooner.'],
+    PW: ['Full shots from close in', 'Full shots from close to the green, and longer chips.'],
+    GW: ['Between PW and SW', 'Fills the distance between your pitching wedge and sand wedge.'],
+    SW: ['Bunkers and short pitches', 'Out of the sand, and short pitches over trouble.'],
+    LW: ['High, soft shots', 'Very high, soft shots that stop fast near the green.'],
+    PT: ['On the green', 'Rolling the ball into the hole once you are on the green.'],
+  };
+  function forOf(h, long) {
+    const i = long ? 1 : 0;
+    if (h.kind === 'iron' && h.slots.length > 1) return long ? 'A set of irons, one for each distance into the green, long to short.' : 'A set for approach shots';
+    if (h.kind === 'wedge' && h.slots.length > 1) return long ? 'Wedges for the short game: full shots from close in, chips, pitches and bunkers.' : 'Short shots and bunkers';
+    const f = FOR[h.slots[0]]; return f ? f[i] : '';
+  }
+  // career round (Taylor F-029): the slots your bag has no club for, so the shop can say what you are missing
+  function bagMissing() { const bag = save.eq && save.eq.bag; if (!bag) return []; return B.SLOTS.filter((sl) => !bag[sl]); }
   // career round: who a club is for, in plain words (the trade's names, game improvement and the rest, sit under Details)
   const TIER = { kids: 'For kids', 'game-improvement': 'Easy to hit', 'super-game-improvement': 'Easiest to hit', 'players-distance': 'Long, for good players', players: 'For good players', tour: 'For tour players' };
   const TIER_TRADE = { kids: 'Junior', 'game-improvement': 'Game improvement', 'super-game-improvement': 'Super game improvement', 'players-distance': 'Players distance', players: 'Players', tour: 'Tour' };
@@ -8852,7 +8874,7 @@
     if (ball) { $('shopMakers').hidden = true; $('shopBrowse').hidden = true; $('shopClub').hidden = false; $('sCase').hidden = false; $('sBody').classList.add('club'); $('sSign').textContent = 'Balls'; renderBallPage(ball, msg); return; }
     if (club) { renderShopClub(club, msg); return; }
     const mk = $('shopMakers'); mk.innerHTML = '';
-    for (const k of SHOP_MAKERS) { const b = elx('button', 'rk-tab' + (SH.maker === k ? ' on' : '')); b.textContent = B.MAKERS[k]; b.onclick = () => { SH.maker = k; Snd.play('tick'); renderShop(); }; mk.appendChild(b); }
+    for (const k of SHOP_MAKERS) { const b = elx('button', 'rk-tab' + (SH.maker === k ? ' on' : '')); b.textContent = makerName(k); b.onclick = () => { SH.maker = k; Snd.play('tick'); renderShop(); }; mk.appendChild(b); }
     const cats = $('shopCats'); cats.innerHTML = '';
     for (const [k, nm] of SHOP_CATS) { const b = elx('button', 'rk-chip' + (SH.cat === k ? ' on' : '')); b.textContent = nm; b.onclick = () => { SH.cat = k; Snd.play('tick'); renderShop(); }; cats.appendChild(b); }
     { const b = elx('button', 'rk-chip era' + (SH.era === 'old' ? ' on' : '')); b.textContent = 'Earlier models'; b.onclick = () => { SH.era = SH.era === 'old' ? 'new' : 'old'; Snd.play('tick'); renderShop(); }; cats.appendChild(b); }
@@ -8868,10 +8890,21 @@
       return;
     }
     const groups = SH.cat === 'all' ? SHOP_CATS.filter((c) => c[2]) : SHOP_CATS.filter((c) => c[0] === SH.cat);
+    { // career round: what your bag is missing, with a chip to the clubs that fill it
+      const miss = bagMissing();
+      if (miss.length) {
+        const nb = elx('div', 'rk-missing'), names = miss.map((sl) => (B.SLOT_NAME[sl] || sl).replace(/^(\d) /, '$1 ').toLowerCase());
+        const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
+        nb.appendChild(elx('p', '', '<b>Your bag has no ' + esc(list) + '.</b> ' + (miss.length > 1 ? 'These fill the gaps:' : 'This fills the gap:')));
+        const row = elx('div', 'rk-missrow');
+        for (const c of SHOP_CATS.filter((q) => q[2] && q[2].some((sl) => miss.indexOf(sl) >= 0))) { const b = elx('button', 'rk-chip' + (SH.cat === c[0] ? ' on' : '')); b.textContent = c[1]; b.onclick = () => { SH.cat = c[0]; Snd.play('tick'); renderShop(); }; row.appendChild(b); }
+        nb.appendChild(row); box.appendChild(nb);
+      }
+    }
     let shown = 0;
     for (const [, nm, slots] of groups) {
-      const list = B.HEADS.filter((h) => !h.hidden && h.maker === SH.maker && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev))
-        .sort((a, b) => (b.year - a.year) || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0));
+      const list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' ? SHOP_MAKERS.indexOf(h.maker) > 0 : h.maker === SH.maker) && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev))
+        .sort((a, b) => (b.year - a.year) || (SH.maker === 'all' && a.maker !== b.maker ? (SHOP_MAKERS.indexOf(a.maker) - SHOP_MAKERS.indexOf(b.maker)) : 0) || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0));
       if (!list.length) continue;
       box.appendChild(elx('div', 'rk-h', esc(nm)));
       const grid = elx('div', 'rk-grid');
@@ -8888,8 +8921,10 @@
     else if (fitOf(h).ok) pic.appendChild(elx('span', 'rk-good', 'Good fit for you'));
     lazyPic(im, h, slot, {}, picView(h, false), 150);
     el.appendChild(pic);
+    el.appendChild(elx('div', 'rk-brand', esc(B.MAKERS[h.maker] || '')));   // career round (Taylor F-029): the brand on every card, in every list
     el.appendChild(elx('div', 'rk-nm', esc(h.name)));
     el.appendChild(elx('div', 'rk-sub', esc(kindName(h) + ' · ' + (TIER[h.tier] || h.tier))));
+    { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); }
     const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk)));
     el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 3), null, true)));
     el.appendChild(elx('div', 'rk-price', coinHTML + (h.slots.length > 1 && h.kind !== 'wood' ? one + ' a club' : one)));
@@ -8926,9 +8961,10 @@
     // name, maker line, carry against the club in your bag
     const top = elx('div', 'rk-title'), nm = elx('div', 'rk-tt');
     nm.appendChild(elx('h3', '', esc(h.name)));
-    nm.appendChild(elx('p', '', esc([kindName(h), TIER[h.tier] || h.tier].concat(h.slots.some((x) => B.owned(eq, h.id, x)) ? ['In your bag'] : []).join(' · '))));
+    nm.appendChild(elx('p', '', esc([B.MAKERS[h.maker], kindName(h), TIER[h.tier] || h.tier].concat(h.slots.some((x) => B.owned(eq, h.id, x)) ? ['In your bag'] : []).join(' · '))));
     const pk = perksOf(h, build, rep);
     if (pk.length) nm.appendChild(elx('div', 'rk-perks', pk.map((t) => '<span>' + esc(t) + '</span>').join('')));
+    { const f = forOf(h, true); if (f) nm.appendChild(elx('p', 'rk-forl', esc(f))); }   // career round: what the club is for
     top.appendChild(nm);
     if (h.kind !== 'putter') {
       const cy = carryOf(h.id, rep, sel.shaft, sel.flex, bAt(rep)), oc = B.slotClub(eq, rep);
@@ -9185,6 +9221,7 @@
   function rowName(h, c) {
     let n = h.name.replace(/\s+(Irons?|Wedges?|Driver|Fairway|Hybrid|Putter)$/i, '');
     if (h.kind === 'wedge' && typeof c.wb === 'string') { const p = B.parseWedge(c.wb); if (p && p.loft) n = p.loft + '° ' + n; }   // the loft first: short rows cut the end
+    if (h.maker !== 'house' && B.MAKERS[h.maker]) n = B.MAKERS[h.maker].replace(/ Golf$/, '') + ' ' + n;   // career round (Taylor F-029): the brand on every row
     return n;
   }
   function bagRow(sl, i, frac) {
@@ -9385,8 +9422,8 @@
     $('resStars').innerHTML = stars >= 0 ? '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span>' : '';
     $('resStars').hidden = stars < 0;
     cardTable($('resTable'), G.scores.length);
-    $('resEarn').innerHTML = earn.map((e) => '<div><span>' + e[0] + '</span><b>+' + e[1] + '</b></div>').join('') + '<div><span>Wallet</span><b>' + save.coins + ' coins</b></div>' +
-      (gain > 0 ? '<div><span>Swing speed +' + gain.toFixed(1) + ' mph</span><b>' + (Math.round(save.eq.ss * 10) / 10) + ' mph</b></div>' : '');
+    $('resEarn').innerHTML = earn.map((e) => '<div><span>' + e[0] + '</span><b>+' + money(e[1]) + '</b></div>').join('') + '<div><span>Wallet</span><b>' + money(save.coins) + '</b></div>' +
+      (gain > 0 ? '<div><span>Your swing grew</span><b>driver ' + Math.round(yd() ? B.driverYd(save.eq.ss) : B.driverYd(save.eq.ss) / E.M2YD) + (yd() ? ' yd' : ' m') + '</b></div>' : '');   // career round: dollars, and no mph
     showHUD(false);
     showScreen('scrResults');
     Snd.play(ok ? 'fanfare' : 'sad');

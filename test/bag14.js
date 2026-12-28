@@ -115,7 +115,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     r.T.G.scores = [3, 3, 3, 3, 3, 3]; const coins0 = S.coins, ss0 = S.eq.ss;
     r.T.finishRound();
     const earn = r.byId.resEarn.innerHTML;
-    ok('event 1 finished well under the cut: win prize + stars + speed, new driver in play', /Prize · Win/.test(earn) && S.coins > coins0 && S.eq.ss > ss0 && r.T.E.CLUBS[0].item === dr.id && /Swing speed/.test(earn), { earn: earn.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') });
+    ok('event 1 finished well under the cut: win prize + stars + speed, new driver in play', /Prize · Win/.test(earn) && S.coins > coins0 && S.eq.ss > ss0 && r.T.E.CLUBS[0].item === dr.id && /Your swing grew/.test(earn) && !/mph/.test(earn), { earn: earn.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') });
     ok('no errors', !r.errs.length, r.errs.slice(0, 3));
   }
 

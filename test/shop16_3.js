@@ -40,7 +40,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   /* ---------- 2. the game ---------- */
   { const r = boot({}); await wait(100); const T = r.T, S = T.save();
     r.byId.nKeep.click(); S.coins = 6000; r.byId.mShop.click();
-    ok('the shop opens on Titleist, every kind grouped', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 5 && r.byId.shopMakers.children[0].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length >= 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
+    ok('the shop opens on Titleist (All brands first), every kind grouped', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 6 && r.byId.shopMakers.children[0].textContent === 'All' && r.byId.shopMakers.children[1].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length >= 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
     const cards = r.byId.shopList.querySelectorAll('.citem');
     ok('cards: a picture, a name, three bars and a price each', cards.length > 30 && cards.every((c) => c.querySelectorAll('IMG').length === 1 && /rk-bars mini/.test(c.innerHTML) && (c.innerHTML.match(/<span>/g) || []).length >= 3 && /rk-price/.test(c.innerHTML)), cards.length);
     const driverCard = cards.find((c) => /Driver/.test(c.textContent)); driverCard.dispatch('click', { target: driverCard });
