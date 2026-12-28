@@ -369,3 +369,25 @@ if key == 'old-course':
     d['paint'] += keep
     sys.stderr.write('old-course: hotel in %d blocks, %d neighbouring links shapes painted (of %d OSM)\n' % (len(blocks) if H else 0, len(keep), len(allp)))
     save()
+
+if key in ('royal-melbourne-west', 'royal-melbourne-composite'):
+    # a heath-and-sand island in a leafy bayside suburb (research 1 and 4). look.js truth: tree cover near the holes 0.04 in the game
+    # against 0.18 real (Meta canopy), and the suburb's rows of orange-brick, tile-roofed houses stood in the open, seen from the
+    # tees (6W) as a bright orange band; real streets are gum- and paperbark-lined, roofs glimpsed through trees
+    C = course(); SIZE = C['size']
+    strip_r20()
+    # 1. the gums and tea-tree the survey's list missed near the holes (the course's own copses: the 3E manna gums, the 6W heath
+    #    corner), and the land past them following the real canopy
+    cn = canopy(['--hmin', '7', '--spacing', '1.1'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    d['woodsMask'] = woods_mask_box(SIZE)
+    # 2. the suburb: twice the street and garden trees, and the brightest orange brick toned to the red-brown of 1950s-70s
+    #    Melbourne brick veneer (the research's palette had three orange walls of five)
+    nh = 0
+    for s in d['structures']:
+        if s.get('kind') == 'houses':
+            s['trees'] = min(int(s.get('n') or 0) * 2, int(round((s.get('trees') or 0) * 2))) or s.get('trees'); nh += 1
+            C2 = s.get('colours') or {}
+            C2['walls'] = ['#a8735c' if w == '#c98f6e' else '#9a5f4b' if w == '#b9775a' else w for w in C2.get('walls', [])]
+    sys.stderr.write('%s: %d canopy trees, %d house rows\n' % (key, len(cn), nh))
+    save()
