@@ -61,13 +61,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // the Balls shelf
     r.byId.shopCats.children.find((c) => c.textContent === 'Balls').click();
     const balls = r.byId.shopList.querySelectorAll('.citem');
-    ok('Balls: all 11, cheapest first, the tour prize last, maker tabs hidden', balls.length === 11 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf/.test(balls[10].textContent) && /Tour prize/.test(balls[10].innerHTML) && r.byId.shopMakers.hidden);
-    balls[10].dispatch('click', { target: balls[10] });
+    ok('round 27: Balls: all 12 in ladder order, the pink 4 second and the green-jacket Pro V1x last (both tour prizes), maker tabs hidden', balls.length === 12 && /Range Ball/.test(balls[0].textContent) && /U.S. Kids Golf/.test(balls[1].textContent) && /Tour prize/.test(balls[1].innerHTML) && /Pro V1x/.test(balls[11].textContent) && /Tour prize/.test(balls[11].innerHTML) && r.byId.shopMakers.hidden);
+    ok('round 27: a new career sees the rest waiting for their stops ("Opens at")', /Opens at Legends Junior/.test(balls[2].innerHTML) && balls[2].classList.contains('shut') && /Opens at THE PLAYERS/.test(balls[10].innerHTML));
+    balls[1].dispatch('click', { target: balls[1] });
     const pinkB = r.byId.shopClub.querySelectorAll('.buy').pop();
     ok('the pink 4\'s page: four ball bars, and a prize you win (no Buy)', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && pinkB.disabled && /Win/.test(pinkB.innerHTML));
     const c0 = T.E.CLUBS[0].carry;
     T.Bag.giveBall(S.eq, 'uskids-4'); T.renderShop(); r.byId.shopClub.querySelectorAll('.buy').pop().click();   // as if won on the tour
-    ok('won it: Play this ball puts it in play, no money spent, the driver carries farther', T.Bag.ballOf(S.eq).id === 'uskids-4' && S.coins === 6000 && T.E.CLUBS[0].carry > c0 * 1.015 && !r.errs.length, [c0, T.E.CLUBS[0].carry, S.coins]);
+    ok('won it: Play this ball puts it in play, no money spent, the driver carries farther', T.Bag.ballOf(S.eq).id === 'uskids-4' && S.coins === 6000 && T.E.CLUBS[0].carry > c0 * 1.004 && !r.errs.length, [c0, T.E.CLUBS[0].carry, S.coins]);
     ok('the page now says In play', /In play/.test(r.byId.shopClub.querySelectorAll('.buy').pop().textContent));
     r.byId.sBack.click(); r.byId.sBack.click();
     ok('back from the list goes to the menu', !r.byId.scrMenu.hidden);
@@ -79,7 +80,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const full = w.filter((v, i) => v != null && !rows[i].classList.contains('empty'));
     ok('longer clubs fly farther down the range', full.every((v, i) => !i || v <= full[i - 1] + 0.01), w);
     r.byId.bBall.click();
-    ok('the ball row opens the Balls shelf, and back returns to the bag', !r.byId.scrShop.hidden && r.byId.shopList.querySelectorAll('.citem').length === 11);
+    ok('the ball row opens the Balls shelf, and back returns to the bag', !r.byId.scrShop.hidden && r.byId.shopList.querySelectorAll('.citem').length === 12);
     r.byId.sBack.click(); ok('(back in the bag)', !r.byId.scrBag.hidden);
     // a club picture with the ink outline draws without errors
     let err = null; try { T.clubShot({ item: 'titleist-t100-irons', slot: '7I', build: {} }, 'back', 300, 3); } catch (e) { err = e.message; }

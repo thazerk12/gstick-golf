@@ -1,0 +1,70 @@
+// round 27: the pros' lines on screen (before and after rounds only), the Augusta welcome, the rival on the board and the results
+// screen, the ball ladder in the shop, the bag's names above the bars. Plain Node through the real frame loop (test/stubdom14.js):
+//   node test/cutscene27.js
+const boot = require('./stubdom14');
+let fails = 0;
+const ok = (name, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (info !== undefined ? '  ' + JSON.stringify(info) : '')); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stack) || String(x)).join(' ')); };
+(async () => {
+  const r = boot({ courses: true }); await wait(100);
+  const T = r.T, G = T.G, d = r.w.document, CS = T.CAR.STOPS, S = T.save(), $ = (id) => d.getElementById(id), P = r.w.Pros;
+  S.career.name = 'Taylor Hays'; S.seenHow = true;
+  const tickS = (s) => { for (let k = 0; k < Math.round(s * 60); k++) T.tick(1 / 60, true); };
+  const run = (maxS) => { let n = 0; while (T.CUT.on && n < maxS * 60) { T.tick(1 / 60, true); n++; } return n; };
+  // step a scene and note when the speech card shows, and what it says
+  const watch = () => { const seen = []; let n = 0; while (T.CUT.on && n < 12 * 60) { T.tick(1 / 60, true); n++; if ($('cutSay').classList.contains('on')) seen.push(T.CUT.t); } return { from: seen[0], to: seen[seen.length - 1], n: seen.length }; };
+  ok('pros.js is in the game', !!P && T.CUT_PRO.fleetwood && T.CUT_PRO.fleetwood.hairLong === true);
+  { const f = T.cutFigure(T.CUT_PRO.fleetwood), g = T.cutFigure(T.CUT_PRO.rose); ok('Fleetwood\u2019s long hair adds a few triangles', f.tris > g.tris && f.tris <= 600, [f.tris, g.tris]); }
+
+  // 1. Augusta: Tiger says "Big dog." on the first tee, then Matsuyama welcomes you, then hole 1
+  S.career.open = 15; S.career.ev = null; T.startStop(15); await wait(40);
+  const t1 = { kind: T.CUT.kind, who: $('cutSayW').textContent, line: $('cutSayL').textContent }, w1 = watch();
+  const t2 = { on: T.CUT.on, who: $('cutSayW').textContent, line: $('cutSayL').textContent, cap: $('cutS').textContent }, w2 = watch();
+  ok('Augusta, first tee: Tiger says \u201CBig dog.\u201D while he tips his cap', t1.kind === 'intro' && t1.who === 'T. Woods' && t1.line === '\u201CBig dog.\u201D' && w1.n > 60 && w1.from > 3, [t1, w1]);
+  ok('then Matsuyama welcomes you to Augusta, in a scene of his own', t2.on && t2.who === 'H. Matsuyama' && /Welcome to Augusta/.test(t2.line) && /Augusta National/.test(t2.cap) && w2.n > 60, [t2, w2]);
+  tickS(4); ok('then hole 1 as usual, the card gone', !T.CUT.on && G.mode === 'aim' && !$('cutSay').classList.contains('on'));
+
+  // 2. every cast stop: a line in the intro and in the walk-off, the card off again at the end
+  for (const id of ['grey-oaks', 'farmers', 'us-open', 'aus-open', 'players', 'open', 'pga', 'cypress']) {
+    const i = T.CAR.stopIdx(id); S.career.open = i; S.career.ev = null; T.startStop(i); await wait(40);
+    const k = T.cutCast(i, S.career.ev.seed), a = $('cutSayL').textContent; watch(); run(12); tickS(3);
+    T.cutscene('walkoff', { stop: i, seed: 'w', won: false, res: { won: false, pos: 30, passed: false } }, () => {});
+    const b = $('cutSayL').textContent, wb = watch();
+    ok(id + ': ' + T.CUT_PRO[k].name + ' has a line before round 1 and after the final round', a.length > 6 && b === '\u201C' + P.LINES[k].poor[0] + '\u201D' && wb.from >= 3.9 && !$('cutSay').classList.contains('on'), [a, b, wb]);
+  }
+  { const i = T.CAR.stopIdx('masters'); S.career.open = i; S.career.ev = null; T.startStop(i); await wait(40); run(12); run(12); tickS(3);
+    T.cutscene('jacket', { stop: i }, () => {}); const j = $('cutSayL').textContent, wj = watch();
+    ok('the green jacket: Tiger says \u201CWelcome to the club.\u201D as you shake hands', j === '\u201CWelcome to the club.\u201D' && wj.from >= 5.5, [j, wj]); }
+  ok('no line during play: the card is only in cutscenes', !$('cutSay').classList.contains('on') && $('cutLayer').hidden);
+
+  // 3. the rival: tagged on the board and always on it; his line on the results screen after an event you both played
+  S.career.open = 4; S.career.ev = null; T.startStop(4); await wait(40); run(12); tickS(3);
+  for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par - 1, false); }
+  T.showCard(); T.finishRound(); run(12);
+  const rv = $('resRival'), bd = $('resBoard').innerHTML;
+  ok('Grey Oaks at -18: the results show Rickie Fowler noticed (first meeting, you beat him)', !rv.hidden && /Rickie Fowler/.test(rv.innerHTML) && /first pro event/.test(rv.innerHTML) && /Head to head: you 1, Rickie 0/.test(rv.innerHTML), rv.innerHTML);
+  ok('the board tags him RIVAL and shows his row even outside the top 10', /Rickie Fowler<span class="rv">RIVAL<\/span>/.test(bd), bd.length);
+  ok('the save keeps the head-to-head', S.career.rival && S.career.rival.met === 1 && S.career.rival.wins === 1);
+  { S.career.open = 0; S.career.ev = null; T.startStop(0); await wait(40); run(12); tickS(3);
+    for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par, false); }
+    T.showCard(); T.finishRound(); run(12);
+    ok('no rival at the local events', $('resRival').hidden && !/RIVAL/.test($('resBoard').innerHTML)); }
+
+  // 4. the shop's ball ladder and the bag's names
+  { S.career.open = 4; T.renderShop && 0; $('mShop') && $('mShop').click(); await wait(10);
+    const cat = $('shopCats') && $('shopCats').children.find((c) => c.textContent === 'Balls'); if (cat) cat.click();
+    const cards = $('shopList').querySelectorAll('.citem'), txt = cards.map((c) => c.textContent);
+    ok('the shelf at Grey Oaks: the Soft Feel is open, the Q-Star Tour opens at Santaluz', cards.length === 12 && /Srixon Soft Feel/.test(txt[4]) && !cards[4].classList.contains('shut') && /Opens at Santaluz/.test(txt[5]), txt.slice(3, 7));
+    cards[5].dispatch('click', { target: cards[5] });
+    const bb = $('shopClub').querySelectorAll('.buy').pop();
+    ok('a ball that isn\u2019t open yet can\u2019t be bought, and says where it opens', bb.disabled && /Opens when the tour reaches the Santaluz Classic/.test(bb.textContent), bb.textContent);
+    $('sBack').click(); $('sBack').click(); }
+  { $('mBag').click(); await wait(10);
+    const rows = $('bagList').children.filter((e) => !e.classList.contains('empty'));
+    const named = rows.every((e) => /class="rk-nml"/.test(e.innerHTML) && !/rk-fly[^>]*><span>/.test(e.innerHTML));
+    ok('the bag: every club\u2019s full name on its own line above its bar', rows.length > 5 && named, rows.map((e) => e.innerHTML.slice(0, 80)).slice(0, 2));
+    ok('the U.S. Kids pitching wedge row has its whole name', rows.some((e) => /U\.S\. Kids[^<]*Pitching|U\.S\. Kids[^<]*PW|UL7/.test(e.innerHTML))); }
+  ok('no errors', !r.errs.length && !cerr.length, r.errs.concat(cerr).slice(0, 3));
+  console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
+})();

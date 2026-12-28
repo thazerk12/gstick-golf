@@ -26,7 +26,7 @@ const cerr = []; const ce = console.error; console.error = (...a) => { cerr.push
   for (const k of pros) tris[k] = T.cutFigure(T.CUT_PRO[k]).tris;
   tris.you = T.cutFigure(T.CUT_YOU).tris; tris.caddie = T.cutFigure(T.CUT_CADDIE).tris;
   const jk = T.cutFigure(T.CUT_YOU, { jacket: true }).jTris;
-  ok('seven pros, you and the caddie: 400 to 600 triangles each (the green jacket ' + jk + ' more)', pros.length === 7 && Object.values(tris).every((n) => n >= 400 && n <= 600), tris);
+  ok('eleven pros (round 27 added four), you and the caddie: 400 to 600 triangles each (the green jacket ' + jk + ' more)', pros.length === 11 && Object.values(tris).every((n) => n >= 400 && n <= 600), tris);
   const looks = pros.map((k) => { const P = T.CUT_PRO[k]; return [P.h, P.w, P.hat, P.col.shirt, P.col.pants, P.col.hat, P.col.hair].join(); });
   ok('every pro looks different (height, build, hat, shirt, trousers, hair)', new Set(looks).size === pros.length && new Set(pros.map((k) => T.CUT_PRO[k].h)).size >= 6);
   const fow = T.CUT_PRO.fowler, tw = T.CUT_PRO.tiger;
@@ -36,10 +36,10 @@ const cerr = []; const ce = console.error; console.error = (...a) => { cerr.push
   { const f = T.cutFigure(T.CUT_PRO.tiger); let tex = 0; f.root.traverse((o) => { if (o.material && o.material.map) tex++; }); ok('a pro carries no texture (no name, no marks): one flat vertex-colour material', tex === 0 && f.root.children.filter((c) => c.isMesh).length === 1); }
 
   /* ---------- 2. the cast by stop: one pro a scene ---------- */
-  const want = { 4: ['george'], 5: ['wesley'], 6: ['george', 'wesley'], 7: ['rose'], 8: ['scheffler'], 11: ['fowler'], 12: ['spieth'], 15: ['tiger'] };
+  const want = { 4: ['george'], 5: ['wesley'], 6: ['george', 'wesley'], 7: ['rose'], 8: ['scheffler'], 10: ['fleetwood'], 11: ['fowler'], 12: ['spieth'], 13: ['schauffele'], 14: ['morikawa'], 15: ['tiger'] };   // round 27: Fleetwood, Schauffele, Morikawa
   const castOk = CS.every((St, i) => { const k = T.cutCast(i, 'seed' + i); return want[i] ? want[i].includes(k) : k == null; });
   const sage = new Set(); for (let s = 0; s < 40; s++) sage.add(T.cutCast(6, 'x' + s));
-  ok('cast: Bryans on the development stops, Rose at Torrey North, Scheffler at the U.S. Open, Fowler at Sawgrass, Spieth at The Open, Tiger at Augusta; nobody else', castOk, CS.map((St, i) => St.id + ':' + T.cutCast(i, 's')));
+  ok('cast: Bryans on the development stops, Rose at Torrey North, Scheffler at the U.S. Open, Fleetwood at the Australian Open, Fowler at Sawgrass, Spieth at The Open, Schauffele at the PGA, Morikawa at Cypress Point, Tiger at Augusta; nobody else', castOk, CS.map((St, i) => St.id + ':' + T.cutCast(i, 's')));
   ok('Sage Valley gets one Bryan brother or the other', sage.size === 2 && sage.has('george') && sage.has('wesley'));
 
   /* ---------- 3. the first-tee intro at every stop, through the real flow (startStop -> the course -> hole 1 -> the scene) ---------- */
@@ -53,18 +53,21 @@ const cerr = []; const ce = console.error; console.error = (...a) => { cerr.push
     const capOk = $('cutT').textContent.indexOf(CS[i].event.toUpperCase()) === 0 && /ROUND 1/.test(cap) && /1st tee/.test(cap) && /Taylor Hays/.test(cap) && (!name || cap.indexOf(name) >= 0);
     const hudHid = $('hudTop').hidden && $('hudBot').hidden && !$('cutLayer').hidden;
     const kids = T.scene.children.length;
-    const n = run(12), L = T.CUT.last; costs.push(L.ms);
+    let n = run(12), wel = null;
+    if (T.CUT.on) { wel = { kind: T.CUT.kind, figs: T.CUT.sc.figs.length, who: $('cutN').textContent }; n += run(12); }   // round 27: Augusta's welcome follows Tiger
+    const L = T.CUT.last; costs.push(L.ms);
+    const welOk = i === 15 ? !!wel && wel.kind === 'intro' && wel.figs === 2 && /H\. Matsuyama/.test(wel.who) : !wel;
     const back = atDone && { pos: atDone.pos, q: atDone.q, fov: atDone.fov, mode: atDone.mode, hud: atDone.hud }; atDone = null;
     const after = !T.CUT.on && L.why === 'done' && G.mode === 'intro' && $('banner').classList.contains('show') && $('cutLayer').hidden && T.scene.children.length === kids - nFig - (sc && sc.extra ? sc.extra.length : 0);
     tickS(4);
     ok('stop ' + (i + 1) + ' ' + CS[i].id + ': intro with ' + (P ? 'you and ' + name : 'you and the crowd') + ', ' + L.t.toFixed(1) + ' s, then hole 1 as usual',
-      on && hudHid && capOk && nFig === (P ? (i === 15 ? 3 : 2) : 1) && after && same(back, saved) && L.t >= 4.9 && L.t <= 8.1 && G.mode === 'aim' && !$('hudTop').hidden, { on, hudHid, capOk, after, cam: same(back, saved), nFig, cap, why: L.why, mode: G.mode, n });
+      on && hudHid && capOk && welOk && nFig === (P ? (i === 15 ? 3 : 2) : 1) && after && same(back, saved) && L.t >= 4.9 && L.t <= 8.1 && G.mode === 'aim' && !$('hudTop').hidden, { on, hudHid, capOk, welOk, wel, after, cam: same(back, saved), nFig, cap, why: L.why, mode: G.mode, n });
   }
 
   /* ---------- 4. the walk-off at every stop with a pro, and the jacket: done once, the camera, HUD, mode and scene come back ---------- */
   const proStops = Object.keys(want).map(Number);
   for (const i of proStops) {
-    S.career.open = i; S.career.ev = null; T.startStop(i); await wait(40); run(12); tickS(4);
+    S.career.open = i; S.career.ev = null; T.startStop(i); await wait(40); run(12); run(12); tickS(4);
     for (const kind of i === 15 ? ['walkoff', 'jacket'] : ['walkoff']) {
       const before = snap(); let calls = 0, disposed = 0;
       T.cutscene(kind, { stop: i, seed: 'abc', won: kind === 'walkoff' && i % 2 === 0, line: '2nd at -4' }, () => calls++);

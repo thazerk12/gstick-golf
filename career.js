@@ -161,7 +161,7 @@
         if (k === rIdx) { today = sum(c.slice(0, n)) - sum(pars.slice(0, n)); done = n; }
       }
       if (mc) { strokes = sum(p.cards[0]) + sum(p.cards[1]); par = 2 * parT; }
-      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra };
+      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra, rival: p.name === RIVAL };
     });
     let ys = 0, yp = 0;
     for (let k = 0; k < rIdx; k++) { const c = ev.you[k] || []; ys += sum(c); yp += sum(pars.slice(0, c.length)); }
