@@ -475,7 +475,7 @@ async function opening(pg, c, hn) {
   await pg.waitForFunction(() => !window.__tempo.G.loadingCourse, null, { timeout: 180000 });
   const F = [], S = [];
   let done = false, k = 0, fly = null;
-  fly = await pg.evaluate(() => { const T = window.__tempo; return { mode: T.G.mode, T: T.fly.on && T.fly.P ? T.fly.P.T : 0, pts: T.fly.on && T.fly.P ? T.fly.P.pts.length : 0 }; });
+  fly = await pg.evaluate(() => { const T = window.__tempo; return { mode: T.G.mode, T: T.fly.on && T.fly.P ? T.fly.P.T : 0, pts: T.fly.on && T.fly.P ? (T.fly.P.pts ? T.fly.P.pts.length : T.fly.P.N) : 0 }; });
   while (!done && k < 60 * 45) {
     const r = await pg.evaluate(({ k0, every, n }) => {
       const V = window.__look, T = window.__tempo, G = T.G, F = [], S = []; let k = k0, done = false;
