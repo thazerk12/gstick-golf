@@ -6853,7 +6853,24 @@
     }
     function hurry() { for (const q of queue) if (q.at > G.time) q.at = G.time; }
     function swingStart() { for (const c of cur) if (!c.out) c.out = G.time - 0.1; queue.length = 0; }
+    // career round (Taylor, Dec 27): a tap or a held thumb no longer clears a line; a small Skip pill sits by the newest line, and
+    // only the pill skips (lines still leave on their own time)
+    const pill = { el: null, x: -1, y: -1, on: false };
+    function pillSync() {
+      const el = pill.el || (pill.el = $('lineSkip')); if (!el) return;
+      const live = cur.filter((c) => !c.out && c.box);
+      const want = live.length > 0 && !G.paused && G.mode !== 'menu' && G.mode !== 'card' && G.mode !== 'cut';
+      if (want) {
+        const B = live[live.length - 1].box, w = 74, h = 30;
+        let x = G.crowdCam ? VW - w - 16 : clamp(B.x + B.w - w, 8, VW - w - 8), y = G.crowdCam ? VH - h - Math.max(24, safeBottom() + 12) : B.y + B.h + 10;
+        if (!G.crowdCam && y + h > VH - safeBottom() - 8) y = Math.max(8, B.y - h - 8);
+        x = Math.round(x); y = Math.round(y);
+        if (x !== pill.x || y !== pill.y) { pill.x = x; pill.y = y; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+      }
+      if (want !== pill.on) { pill.on = want; el.classList.toggle('on', want); }
+    }
     function draw() {
+      pillSync();
       if (!cur.length) return;
       const PL = PALETTE;
       for (let k = cur.length - 1; k >= 0; k--) {
@@ -6887,6 +6904,9 @@
     }
     return { offer, shotEnd, holed, holeStart, step, draw, swingStart, skip, tap, holds, hurry, camEnd, mode, state: () => ({ count: st.count, per: st.per, plan: st.plan, holeN: st.holeN, cur: cur.map((c) => ({ text: c.lay.lines.join(' '), box: c.box, age: +(G.time - c.t0).toFixed(2), read: c.read, dur: c.dur })), queue: queue.length }), strokeKey, pick, layers, why };
   })();
+
+  { const ls = $('lineSkip'); if (ls) { ls.addEventListener('pointerdown', (e) => e.stopPropagation()); ls.addEventListener('click', (e) => { e.stopPropagation(); Snd.play('tick'); Bub.skip(); }); } }   // career round: the patron-line Skip pill
+  /* =================== CROWD + PATRON LINES: END =================== */
 
   /* =================== career round: cutscenes (one pro per scene) ===================
      The career code calls cutscene(kind, info, done): 'intro' on the first tee before round 1 of an event, 'walkoff' off the last
@@ -7299,7 +7319,6 @@
   $('cutSkip').addEventListener('click', (e) => { e.stopPropagation(); cutSkip(); });
   function safeTop() { const k = VW + 'x' + VH; if (k !== stKey) { stKey = k; stVal = parseFloat(getComputedStyle($('safeProbe')).paddingTop) || 0; } return stVal; }
   let stKey = '', stVal = 0;
-  /* =================== CROWD + PATRON LINES: END =================== */
 
   /* =================== main loop =================== */
   let last = performance.now();
@@ -7464,7 +7483,7 @@
   function onDown(e) {
     Snd.init();
     if (G.paused || e.button > 0) return;
-    if (G.crowdCam) { Bub.tap(); return; }   // round 17.2: a tap skips the crowd cam (round 20: once the line has been read)
+    if (G.crowdCam) return;   // career round: only the Skip pill skips a patron's line (round 17.2-20: a tap skipped the crowd cam)
     if (G.mode === 'flyover') { FLY.hold = true; return; }   // round 18: hold to go faster
     if (G.mode === 'intro') { G.timer = 99; return; }   // round 20: straight to the address
     if (G.mode === 'impact') return;
