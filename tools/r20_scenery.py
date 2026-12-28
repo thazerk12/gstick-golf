@@ -295,3 +295,29 @@ if key == 'santaluz':
     d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn}, azaleas={'addTrees': sage})
     sys.stderr.write('santaluz: %d canopy trees, %d sage mounds\n' % (len(cn), len(sage)))
     save()
+
+if key == 'grey-oaks-palm':
+    C = course(); strip_r20()
+    # 1. tall crowns are palms and oaks, not pines (research 5.2: "under the current rule, 26% of the surveyed crowns (over 13 m)
+    #    would turn into pines... only crowns inside the woods outlines and over 13 m are slash pines"; a narrow crown (r < 4 m) is
+    #    a palm: coconut near water, royal if taller than 14 m, sabal elsewhere; wide crowns are live oaks). The round 18 rules
+    #    also made every crown over 15 m by 9, 14 and 17 a pine, which stood bare dark trunks by the greens and in the waste sand
+    R = d['trees']; byk = lambda k, i=0: [r for r in R if r['kit'] == k][i]
+    royal, pine, coco, sabal, fan, oak = byk('palm-royal'), byk('pine-tall'), byk('palm-coconut'), byk('palm-sabal'), byk('palm-fan'), byk('live-oak')
+    club = R[0]
+    d['trees'] = [club,
+                  dict(royal, when={'holes': [10, 11, 18], 'hMin': 13, 'rMax': 4.5}, share=0.7),
+                  dict(pine, when={'inWoods': True, 'hMin': 13}, share=0.8),
+                  dict(coco, when={'nearWater': 30, 'rMax': 4, 'hMax': 16}, share=0.7),
+                  dict(royal, when={'hMin': 14, 'rMax': 4}, share=0.8),
+                  dict(sabal, when={'rMax': 4}, share=0.85),
+                  dict(fan, when={'rMax': 4.5, 'hMax': 18}, share=0.5),
+                  dict(oak, when={'rMin': 5}, share=0.9),
+                  [r for r in R if r['kit'] == 'oak-round'][0]]
+    # 2. the woods the survey's tree list missed (canopy height model), and the land past the holes as canopy where it is
+    cn = canopy(['--spacing', '1.0', '--hmin', '8'])
+    d['holeEdits'] = dict(d.get('holeEdits') or {}, canopy={'addTrees': cn})
+    # 3. light: research 5.10 (fog 450-2,200 m, pale blue-white)
+    d['light'].update(fogNear=450, fogFar=2200)
+    sys.stderr.write('grey-oaks-palm: %d canopy trees\n' % len(cn))
+    save()
