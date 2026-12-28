@@ -8,6 +8,9 @@
   // nothing at `gentle` m/s or slower (it topples in), rising to `need` at `firm` m/s; faster than `max` it always rides out
   const BALL_GREEN_K = 1.25, GREEN_R = BALL_R * BALL_GREEN_K;
   const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05 };
+  // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
+  // the nudge (m/s) it topples in with
+  const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
   const RPM = 2 * Math.PI / 60;
@@ -817,7 +820,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -840,7 +843,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -849,7 +852,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
   };
 
   function windAt(hole, hag, out) {
@@ -964,6 +967,16 @@
   };
 
   Ball.prototype.stepRoll = function (hole, dt, ev) {
+    if (this.hangE > 0) {   // round 20: hanging on the lip (state stays 'roll' until it drops or settles)
+      this.hangT += dt; this.vx = this.vy = this.vz = 0;
+      if (this.hangT < this.hangE) return;
+      this.hangE = 0;
+      if (this.hangDrop) {   // it topples in: a nudge toward the centre, then the drop as any other
+        const cx = hole.pin.x - this.x, cz = hole.pin.z - this.z, l = Math.hypot(cx, cz) || 1;
+        this.vx = cx / l * LIP.nudge; this.vz = cz / l * LIP.nudge; this.holeOut(hole, ev); return;
+      }
+      this.state = 'rest'; ev.push({ type: 'rest' }); return;
+    }
     hole.normal(this.x, this.z, _n);
     const surf = hole.surface(this.x, this.z);
     if (surf === S.WATER) { this.state = 'water'; ev.push({ type: 'water' }); return; }
@@ -981,7 +994,17 @@
     // time-out with the camera waiting (13 of 30,000 bot putts; 67 over 20 s)
     if (sp < 0.05 && gmag < rollC) {
       // round 19: a ball that stops with its centre over the cup drops in (it stopped on top of the hole 60 times in 295,000 bot shots)
-      { const cx = this.x - hole.pin.x, cz = this.z - hole.pin.z; if (cx * cx + cz * cz < CUP_R * CUP_R) { this.holeOut(hole, ev); return; } }
+      { const cx = this.x - hole.pin.x, cz = this.z - hole.pin.z; if (cx * cx + cz * cz < CUP_R * CUP_R) { this.holeOut(hole, ev); return; }
+        // round 20: a ball that stops hanging over the lip (its centre within one drawn ball radius outside the cup's edge) waits a
+        // moment, then drops in with a chance that rises with how far it hangs over (LIP: 0 just touching, 50% half over, all of it
+        // with the centre on the edge). Seeded from where it stopped, so a replay of the same putt does the same
+        const o = 1 - (Math.sqrt(cx * cx + cz * cz) - CUP_R) / GREEN_R;
+        if (o > 0 && !this.hung) {
+          this.hung = 1; this.hangT = 0; this.hangE = LIP.t0 + (LIP.t1 - LIP.t0) * hash01(this.z * 7919 + 0.37, this.x * 7919 - 0.71);
+          this.hangDrop = hash01(this.x * 7919 + 1.3, this.z * 7919 + 2.9) < LIP.k * Math.min(1, o);
+          this.vx = this.vy = this.vz = 0; this.y = hole.height(this.x, this.z) + BALL_R;
+          ev.push({ type: 'hang', o, drop: this.hangDrop, T: this.hangE }); return;
+        } }
       this.vx = this.vy = this.vz = 0; this.state = 'rest';
       this.y = hole.height(this.x, this.z) + BALL_R;
       ev.push({ type: 'rest' }); return;
@@ -1379,17 +1402,26 @@
   // which on a real hole can run straight through the trees at a dogleg's corner (Pebble Beach 3). Returns aim0 when that shot is
   // clear; otherwise the nearest aim within maxDeg (tried 1 degree at a time, either side) whose shot is clear and lands on the tee,
   // fairway, fringe or green, else the nearest clear one that lands anywhere but water or out of bounds, else aim0
-  function clearAim(hole, x, y, z, club, lie, upg, aim0, maxDeg) {
+  // the full-power shot (no wind, no error) along aim: { tree: true } if it touches a tree before it first lands, else where it
+  // lands { tree: false, surf, x, z } (round 20: shared by clearAim and autoAim)
+  // roll: also run it on to where it stops (rest: { surf, x, z }; a tree touched after landing doesn't count)
+  function flyFull(hole, x, y, z, club, lie, upg, roll) {
     const sim = Object.create(hole); sim.wind = { x: 0, z: 0, speed: 0 }; sim.pin = { x: 1e9, z: 1e9, y: 0 };
     const sp = shotParams(club, 1, 0, lie, upg), b = new Ball(), ev = [];
-    const fly = (a) => {
+    const surf = () => (b.state === 'water' ? S.WATER : b.state === 'ob' ? S.OB : hole.surface(b.x, b.z));
+    return (a) => {
       b.x = x; b.y = y; b.z = z; b.tIgn = null; b.launch(sp.speed, sp.launch, a + (sp.aimOff || 0), sp.spin, sp.side || 0); b.path = null;
       for (let n = 0; n < 6000 && b.state === 'air' && !b.landed; n++) {
         ev.length = 0; b.step(sim, DT * 2, ev);
         for (let i = 0; i < ev.length; i++) if (ev[i].type === 'tree') return { tree: true };
       }
-      return { tree: false, surf: b.state === 'water' ? S.WATER : hole.surface(b.x, b.z) };
+      const r = { tree: false, surf: surf(), x: b.x, z: b.z };
+      if (roll) { for (let n = 0; n < 20000 && (b.state === 'air' || b.state === 'roll'); n++) { ev.length = 0; b.step(sim, DT, ev); } r.rest = { surf: surf(), x: b.x, z: b.z }; }
+      return r;
     };
+  }
+  function clearAim(hole, x, y, z, club, lie, upg, aim0, maxDeg) {
+    const fly = flyFull(hole, x, y, z, club, lie, upg);
     if (!fly(aim0).tree) return aim0;
     const good = (sf) => sf === S.FAIRWAY || sf === S.GREEN || sf === S.FRINGE || sf === S.TEE;
     let fallback = null;
@@ -1402,13 +1434,48 @@
     return fallback == null ? aim0 : fallback;
   }
 
+  // round 20: the opening aim at address (game.js autoAim calls this, and test/kit/aim.js sweeps it over every course). Taylor
+  // (Dec 27): "sometimes off the tee, but sometimes near the green, you're aimed not at the flag". The rule now: at the flag whenever
+  // the club reaches it, and on a lay-up whenever the flag's line is as good a lay-up as the line of play.
+  //  - the putter: at the hole
+  //  - a club that reaches (the pin within carry x 1.05 + 12 m, which is past every club's full roll-out) or anything within NEAR_PIN
+  //    of the pin: at the flag, tree or no tree on the line (the player sees it and turns). Round 19 ran clearAim here too, and
+  //    clearAim flies a FULL swing: a 14 m chip with a 60 m wedge "hit" the trees 40 m behind the green and opened turned up to
+  //    25 deg off the flag (Augusta 1; about 1 place in 25 that a club reaches, on every course but the Old Course)
+  //  - out of reach: at the flag if the full shot along the flag's line misses every tree, lands on this hole's own fairway or green
+  //    with short grass LAY_SIDE m either side, and stops on it too (a par 3: anywhere but water or out of bounds, as its line of play runs at the green anyway). Round 19 always
+  //    aimed at the line of play's point at the club's carry, a few degrees off the flag even on a straight hole and on a par 3
+  //    the club can't reach (the line ends at the green's middle, not the pin). Otherwise that lay-up, turned off a tree (clearAim,
+  //    round 13.1: Pebble Beach 3)
+  // Returns { aim, why: 'putt' | 'pin' | 'flag-layup' | 'layup' | 'layup-tree' }
+  const NEAR_PIN = 60, LAY_SIDE = 6;
+  function autoAim(hole, x, y, z, club, lie, carry, maxDeg) {
+    const dx = hole.pin.x - x, dz = hole.pin.z - z, dist = Math.hypot(dx, dz), pin = Math.atan2(dx, dz);
+    if (club.putter) return { aim: pin, why: 'putt' };
+    const reach = carry * 1.05;
+    if (dist <= reach + 12 || dist <= NEAR_PIN) return { aim: pin, why: 'pin' };
+    const fly = flyFull(hole, x, y, z, club, lie, null, true), f = fly(pin);
+    const ci = hole.centerInfo(x, z, {});
+    if (!f.tree && f.surf !== S.WATER && f.surf !== S.OB) {
+      if (hole.par === 3) return { aim: pin, why: 'flag-layup' };
+      // short grass either side, and the landing on this hole's own green or fairway (another hole's fairway reads as fairway too:
+      // Augusta 9's flag line from the 1st fairway)
+      const short = (sf) => sf === S.FAIRWAY || sf === S.GREEN || sf === S.FRINGE;
+      const own = (q) => { if (q.surf === S.GREEN || q.surf === S.FRINGE) return true; const fc = hole.centerInfo(q.x, q.z, {}); return q.surf === S.FAIRWAY && fc.d <= hole.fwHalf(fc.s) + 1; };
+      if (own(f) && own(f.rest) && short(hole.surface(f.x + dz / dist * LAY_SIDE, f.z - dx / dist * LAY_SIDE)) && short(hole.surface(f.x - dz / dist * LAY_SIDE, f.z + dx / dist * LAY_SIDE))) return { aim: pin, why: 'flag-layup' };
+    }
+    const p = hole.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, hole.len));
+    const aim = Math.atan2(p.x - x, p.z - z), a2 = clearAim(hole, x, y, z, club, lie, null, aim, maxDeg);
+    return { aim: a2, why: a2 !== aim ? 'layup-tree' : 'layup' };
+  }
+
   const api = {
-    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
+    G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, LIP, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim,
+    ROLL, TREE, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
