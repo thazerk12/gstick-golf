@@ -21,14 +21,21 @@
   // $1,000 to $1,600, Sage Valley $1,200 to $1,700, Farmers $1,500 to $1,800, Royal Melbourne $1,600 to $1,900, Australian Open
   // $2,000 to $2,100) so from Sned's to the Australian Open each stop (the U.S. Open aside) still pays more than the one before. tools/pacebot.js: the average bot affords the full bag at Grey Oaks.
   // The Masters prize is the green-jacket Pro V1x (bag.js), won only by winning it.
+  // round 31 (clubs, not swing speed, set the distance): the robot golfers (test/kit/bots.js BOTS_BAG) found an Easy driver, which
+  // most players buy after Sned's, worth about as much at Franklin Bridge as the old swing speed and adult driver were there, and a
+  // full Easy bag worth about a stroke more than the old bag at Legends; so the Tennessee Junior and Legends Junior targets went
+  // from +8 to +7. On the development tour the Easy-to-hit bag most players carry by then plays 1 to 3 strokes better than the old
+  // adult bag at that stage's swing speed (Grey Oaks 0.1 against 3.0 over, Torrey North 2.3 against 3.5), so Grey Oaks, Santaluz
+  // and Sage Valley each went down a stroke (+7, +6, +6 to +6, +5, +5). Purses stay. tools/pacebot.js: an Easy driver after Sned's, a full Easy bag around Legends, the Easy-to-hit
+  // (step 2) bag around Santaluz, the good players' bag around the U.S. Open and tour gear around The Open (the average bot).
   const STOPS = [
     { id: 'sned', course: 'little-course', event: 'Sned\u2019s Tour Championship', level: 'local', rounds: 1, win: 600, target: 4, field: 12, trophy: 'sned', ld: 0, fact: 'Where it all starts: nine par 3s.' },
-    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 900, target: 8, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
-    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 1100, target: 8, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
+    { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 900, target: 7, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
+    { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 1100, target: 7, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
     { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 1250, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
-    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 1500, target: 7, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
-    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1600, target: 6, field: 30, trophy: 'santaluz', ld: 245 },
-    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1700, target: 6, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
+    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 1500, target: 6, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
+    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1600, target: 5, field: 30, trophy: 'santaluz', ld: 245 },
+    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1700, target: 5, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
     { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1800, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
     { id: 'us-open', course: 'torrey-south', event: 'U.S. Open', level: 'major', rounds: 4, win: 3000, target: 5, field: 50, trophy: 'us-open', ld: 270, fact: 'Jon Rahm won here in 2021 at -6. Tiger won here in 2008 in a playoff.' },
     { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1900, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
@@ -50,7 +57,15 @@
 
   /* ---------- the save ---------- */
   function newCareer() { return { v: 1, open: 0, best: {}, wins: {}, played: {}, ev: null, jacket: false, beaten: false, mode: 'normal' }; }
-  function fix(c) { const d = newCareer(); c = Object.assign(d, c || {}); for (const k of ['best', 'wins', 'played']) c[k] = Object.assign({}, c[k]); return c; }
+  function fix(c) {
+    const d = newCareer(); c = Object.assign(d, c || {}); for (const k of ['best', 'wins', 'played']) c[k] = Object.assign({}, c[k]);
+    // round 31: every rival's record in one place; older saves bring Rickie's (career.rival) and the juniors' (career.jr)
+    c.rivals = Object.assign({}, c.rivals || {});
+    if (c.rival && !c.rivals[RIVAL]) c.rivals[RIVAL] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival);
+    for (const n in c.jr || {}) if (!c.rivals[n]) c.rivals[n] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.jr[n]);
+    RV_NOW = c.rv || null;
+    return c;
+  }
   const stopIdx = (id) => STOPS.findIndex((s) => s.id === id);
   // Quick Play (Taylor, Dec 27): the courses opened on the tour so far, in tour order
   function quickCourses(c) { const out = []; for (let i = 0; i <= Math.min(c.open, STOPS.length - 1); i++) if (out.indexOf(STOPS[i].course) < 0) out.push(STOPS[i].course); return out; }
@@ -65,6 +80,27 @@
   const MUST = ['Scottie Scheffler', 'Rory McIlroy', 'Rickie Fowler', 'Justin Rose', 'Tiger Woods'];
   // round 27: your rival (pros.js has his lines) is in every pro field from your first pro stop on, the development stops too
   const RIVAL = 'Rickie Fowler';
+  // round 31 (Taylor, Dec 28): Jackson Herrington and Blades Brown are your rivals on the local stops (strong at the Little Course
+  // and Franklin Bridge), and they turn pro with you: they're in every pro field after that, without being stars (Z_JR_PRO)
+  const JR_RIVALS = ['Blades Brown', 'Jackson Herrington'], Z_JR_PRO = -0.6, JR_HOME = { sned: 1, 'tn-junior-pga': 1 };   // +1 z at their home stops
+  // round 31 (Taylor, Dec 28: "I want to have different rivals as well. Don't want to stay stuck on one rival the whole time"):
+  // each stage of the tour has its own rival, rising in skill. Local stops: the two juniors. Development stops: the Bryan
+  // brothers. Tour stops: Rickie. Majors: Scottie Scheffler. The Masters: Tiger. A player who finishes just ahead of you (within
+  // 2 strokes) three events in a row takes over as your rival until the stage changes. Every rival's head-to-head is kept
+  // (career.rivals: { name: { met, wins, losses, last } }); career.rival (Rickie's) and career.jr stay in step for older code.
+  const STAGE = { local: 'jr', dev: 'bryan', tour: 'tour', major: 'major', masters: 'masters' };
+  const STAGE_RIVALS = { jr: JR_RIVALS, bryan: ['Wesley Bryan', 'George Bryan'], tour: [RIVAL], major: ['Scottie Scheffler'], masters: ['Tiger Woods'] };
+  const BRYANS = [{ name: 'Wesley Bryan', z: 1.0 }, { name: 'George Bryan', z: 0.7 }];   // in the development fields
+  const TAKE_N = 3, TAKE_GAP = 2;
+  let RV_NOW = null;   // the takeover rival of the career in play ({ stage, name }), set by fix() and record()
+  const stageOf = (S) => (S ? STAGE[S.level] || 'tour' : 'tour');
+  // S: a stop (STOPS entry) or its index. Returns the names of your rival(s) there: [name] or the stage's pair
+  function rivalsAt(S, c) {
+    if (typeof S === 'number') S = STOPS[S];
+    const st = stageOf(S), t = c ? c.rv : RV_NOW;
+    return t && t.stage === st && t.name ? [t.name] : STAGE_RIVALS[st] || [];
+  }
+  const isRival = (S, name, c) => rivalsAt(S, c).indexOf(name) >= 0;
   // round 27: each new pro shows up at his own stop (Taylor, Dec 28: Schauffele, Morikawa, Matsuyama, Fleetwood), so he's always in
   // that field and on its board; the biggest names are saved for the majors
   const GUESTS = { 'aus-open': ['Tommy Fleetwood'], pga: ['Xander Schauffele'], cypress: ['Collin Morikawa'], masters: ['Hideki Matsuyama'], 'grey-oaks': [], santaluz: [], 'sage-valley': [] };
@@ -82,10 +118,12 @@
     if (S.level === 'dev') pool = P.filter((p) => p.rank === 0 || p.rank > 25);
     else pool = P.slice();
     const want = (S.level === 'dev' ? [RIVAL] : MUST).concat(GUESTS[S.id] || []);
+    const bry = S.level === 'dev' ? BRYANS.map((b) => ({ name: b.name, country: 'USA', rank: 0, avg: 70.3 - 0.8 * b.z, z: b.z, guest: true })) : [];
     const must = P.filter((p) => want.indexOf(p.name) >= 0);
-    const rest = pool.filter((p) => must.indexOf(p) < 0);
+    const rest = pool.filter((p) => must.indexOf(p) < 0 && JR_RIVALS.indexOf(p.name) < 0);   // round 31: Blades Brown plays as the junior, once
     for (let k = rest.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = rest[k]; rest[k] = rest[j]; rest[j] = t; }
-    return must.concat(rest).slice(0, S.field - 1);
+    const jr = S.level === 'masters' ? [] : JR_RIVALS.map((name) => ({ name, country: 'USA', rank: 0, avg: 70.3 - 0.8 * Z_JR_PRO, z: Z_JR_PRO, junior: true }));
+    return must.concat(bry, jr, rest).slice(0, S.field - 1);
   }
   // one round's hole scores for a simulated player: hole by hole around his round's mean (strokes over par for the holes)
   function simRound(key, pars, mean) {
@@ -94,7 +132,7 @@
   }
   function roundMean(p, S, H, mode, rIdx, key) {
     const r = rng('m:' + key), day = gauss(r) * 1.2 * Math.sqrt(H / 18);
-    if (p.local) return (mode === 'real' ? 4 - 2 * p.z : S.target + 1.5 - 1.8 * p.z) * H / 18 + day;
+    if (p.local) { const z = p.z + (JR_HOME[S.id] && JR_RIVALS.indexOf(p.name) >= 0 ? JR_HOME[S.id] : 0); return (mode === 'real' ? 4 - 2 * z : S.target + 1.5 - 1.8 * z) * H / 18 + day; }
     if (mode === 'real') return (p.avg - 72 + (S.level === 'major' ? 2.5 : S.level === 'tour' ? 0.8 : 0)) * H / 18 + day;   // majors play harder
     return (S.target + 1.5 - 1.8 * p.z) * H / 18 + day;
   }
@@ -161,7 +199,7 @@
         if (k === rIdx) { today = sum(c.slice(0, n)) - sum(pars.slice(0, n)); done = n; }
       }
       if (mc) { strokes = sum(p.cards[0]) + sum(p.cards[1]); par = 2 * parT; }
-      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra, rival: p.name === RIVAL };
+      return { name: p.name, rel: strokes - par, strokes, today, thru: mc ? 'CUT' : done, mc, local: !!p.local, extra: !!p.extra, rival: isRival(S, p.name) };
     });
     let ys = 0, yp = 0;
     for (let k = 0; k < rIdx; k++) { const c = ev.you[k] || []; ys += sum(c); yp += sum(pars.slice(0, c.length)); }
@@ -245,21 +283,48 @@
     return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival };
   }
 
-  // round 27: the rival. At every stop where he's in the field (all the pro stops) the career keeps score: met, beat (you finished
-  // ahead of him) and lost. Returns null where he isn't playing, else { first, beat, lost, his: his position, met, wins, losses }
-  function rivalMeet(c, ev, res) {
-    const S = STOPS[ev.stop]; if (S.level === 'local' || !res || !res.board) return null;
-    const his = res.board.find((r) => r.name === RIVAL), me = res.board.find((r) => r.you);
-    if (!his || !me) return null;
-    let beat, lost;
-    if (ev.po && ev.po.won) { beat = true; lost = false; }
-    else if (ev.po && ev.po.log.length && RIVAL in ev.po.log[0].others) { lost = ev.po.left.indexOf(RIVAL) >= 0; beat = !lost; }   // review fix: a playoff with him
-    else if (me.mc || his.mc) { beat = !me.mc && his.mc; lost = me.mc && !his.mc; }
-    else { beat = me.rel < his.rel; lost = me.rel > his.rel; }
-    const R = c.rival = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival || {});
-    R.met++; if (beat) R.wins++; if (lost) R.losses++; R.last = S.id;
-    return { first: R.met === 1, beat, lost, bothCut: !!(me.mc && his.mc), his: his.pos, met: R.met, wins: R.wins, losses: R.losses };
+  // the head-to-head after an event: for each of this stage's rivals in the field, met / beat (you finished ahead) / lost, kept
+  // in career.rivals; then the takeover check. Returns the rival the results screen talks about (the one who beat you, else the
+  // nearest), or null where none played: { name, first, beat, lost, bothCut, his, met, wins, losses, took }
+  function h2h(me, his, ev, name) {
+    if (ev.po && ev.po.won) return [true, false];
+    if (ev.po && ev.po.log && ev.po.log.length && name in ev.po.log[0].others) { const l = ev.po.left.indexOf(name) >= 0; return [!l, l]; }
+    if (me.mc || his.mc) return [!me.mc && his.mc, me.mc && !his.mc];
+    return [me.rel < his.rel, me.rel > his.rel];
   }
+  function rivalMeet(c, ev, res) {
+    const S = STOPS[ev.stop];
+    if (!res || !res.board) return null;
+    const me = res.board.find((r) => r.you); if (!me) return null;
+    const st = stageOf(S), names = rivalsAt(S, c);
+    c.rivals = Object.assign({}, c.rivals || {});
+    let pick = null;
+    for (const name of names) {
+      const his = res.board.find((r) => r.name === name); if (!his) continue;
+      const [beat, lost] = h2h(me, his, ev, name);
+      const R = c.rivals[name] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rivals[name] || {});
+      R.met++; if (beat) R.wins++; if (lost) R.losses++; R.last = S.id;
+      if (name === RIVAL) c.rival = Object.assign({}, R);
+      if (JR_RIVALS.indexOf(name) >= 0) { c.jr = Object.assign({}, c.jr || {}); c.jr[name] = Object.assign({}, R); }
+      const out = { name, first: R.met === 1, beat, lost, bothCut: !!(me.mc && his.mc), his: his.pos, met: R.met, wins: R.wins, losses: R.losses };
+      const gap = Math.abs((his.rel || 0) - (me.rel || 0));
+      if (!pick || (lost && !pick.lost) || (lost === pick.lost && gap < pick.gap)) pick = Object.assign(out, { gap });
+    }
+    // the takeover: someone else finishing just ahead of you, event after event (not at the Masters)
+    const t = c.rv && c.rv.stage === st ? c.rv : { stage: st, name: null, streak: {} };
+    const ahead = st === 'masters' || me.mc ? [] : res.board.filter((r) => !r.you && !r.mc && r.rel < me.rel && r.rel >= me.rel - TAKE_GAP && names.indexOf(r.name) < 0).map((r) => r.name);
+    const streak = {}; for (const n of ahead) streak[n] = ((t.streak || {})[n] || 0) + 1;
+    t.streak = streak;
+    let took = null;
+    for (const n of ahead) if (streak[n] >= TAKE_N) { took = n; break; }
+    if (took) { t.name = took; t.streak = {}; const R = c.rivals[took] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rivals[took] || {}); R.took = (R.took || 0) + 1; R.met += TAKE_N; R.losses += TAKE_N; R.last = S.id; }   // review fix: the three events that made him your rival count
+    c.rv = t; RV_NOW = t;
+    if (took) return { name: took, took: true, first: true, beat: false, lost: true, his: (res.board.find((r) => r.name === took) || {}).pos, met: c.rivals[took].met, wins: c.rivals[took].wins, losses: c.rivals[took].losses };
+    if (pick) delete pick.gap;
+    return pick;
+  }
+  // round 31: the juniors' head-to-head (read only: rivalMeet keeps it)
+  function localRivals(c) { const o = {}; for (const n of JR_RIVALS) if (c && c.rivals && c.rivals[n]) o[n] = c.rivals[n]; return o; }
   // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
   function marks(parsArr, lens) {
     let ld = -1, ctp = -1, best = -1;
@@ -276,13 +341,25 @@
      checks (IMMERSION-IDEAS.md 1). */
   const BRANDS = ['titleist', 'ping', 'taylormade', 'callaway'];
   const BRAND_NAME = { titleist: 'Titleist', ping: 'PING', taylormade: 'TaylorMade', callaway: 'Callaway', home: 'the pro shop' };
+  // round 31 (Taylor, Dec 28: "Is that too complicated or no?"): a deal is one line. Money off the brand's gear in the shop,
+  // plus a check for every event you play with its one signature item in your bag (a driver, an iron set, its ball or its
+  // putter). No free gear and no clubs to count. Better results bring better deals: a bigger discount and a bigger check.
   const TIERS = [
-    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 10, disc: 0.10, home: true },
-    { id: 'ambassador', name: 'Brand ambassador', req: 3, sign: 150, per: 20, disc: 0.20 },
-    { id: 'staff', name: 'Staff player', req: 8, sign: 500, per: 50, disc: 0.35 },
-    { id: 'tour', name: 'Tour staff', req: 11, sign: 1000, per: 100, disc: 0.50 },
-    { id: 'fullbag', name: 'Full bag', req: 12, sign: 2000, per: 150, disc: 1.0 },
+    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 40, disc: 0.10, home: true, item: null },
+    { id: 'ambassador', name: 'Brand ambassador', req: 0, sign: 150, per: 100, disc: 0.20, item: 'driver' },
+    { id: 'staff', name: 'Staff player', req: 0, sign: 500, per: 200, disc: 0.30, item: 'irons' },
+    { id: 'tour', name: 'Tour staff', req: 0, sign: 1000, per: 350, disc: 0.35, item: 'ball' },
+    { id: 'fullbag', name: 'Signature player', req: 0, sign: 2000, per: 500, disc: 0.40, item: 'putter' },
   ];
+  // the signature item of a deal: PING makes no ball, so its ball deal is its putter
+  function dealItem(sp) { if (!sp) return null; const T = TIERS[sp.tier]; let it = T && T.item; if (it === 'ball' && sp.brand === 'ping') it = 'putter'; return it || null; }
+  const ITEM_WORD = { driver: 'driver', irons: 'irons', ball: 'ball', putter: 'putter' };
+  // the deal in one sentence: "30% off Titleist gear, plus $300 each event you play their irons."
+  function dealLine(sp, money) {
+    if (!sp) return ''; const T = TIERS[sp.tier], m = money || ((n) => '$' + n), it = dealItem(sp);
+    if (T.home) return Math.round(T.disc * 100) + '% off the whole pro shop, plus ' + m(T.per) + ' each event you play.';
+    return Math.round(T.disc * 100) + '% off ' + BRAND_NAME[sp.brand] + ' gear, plus ' + m(T.per) + ' each event you play their ' + ITEM_WORD[it] + '.';
+  }
   // the tier an event result earns (-1: none)
   function tierEarned(i, res) {
     const S = STOPS[i]; let t = -1;
@@ -306,20 +383,19 @@
   }
   function accept(c, o) { c.sponsor = { tier: o.tier, brand: o.brand, since: o.stop, events: 0, earned: 0 }; delete c.declined; c.letter = null; return TIERS[o.tier].sign; }
   function decline(c, o) { c.declined = o.tier; c.letter = null; }
-  // the sponsor's pay for a finished event: the check for playing (with enough of its clubs) and bonuses. Returns { pay, lines, ok }
-  function sponsorPay(c, res, brandClubs) {
+  // the sponsor's check for a finished event. carried: is the deal's signature item in your bag (the game checks the bag).
+  // Returns { pay, lines, ok }: one line either way, "+$300 Titleist bonus" or why it didn't pay this week
+  function sponsorPay(c, res, carried) {
     const sp = c.sponsor; if (!sp) return { pay: 0, lines: [], ok: true };
-    const T = TIERS[sp.tier], ok = T.home || brandClubs >= T.req, lines = [];
-    if (!ok) return { pay: 0, lines: [['No sponsor check: ' + brandClubs + ' of ' + T.req + ' ' + BRAND_NAME[sp.brand] + ' clubs in your bag', 0]], ok };
-    let pay = T.per; lines.push([BRAND_NAME[sp.brand] + ' check', T.per]);
-    if (res.won) { pay += T.per * 3; lines.push(['Sponsor win bonus', T.per * 3]); }
-    else if (res.pos && res.pos <= 10) { pay += T.per; lines.push(['Sponsor top 10 bonus', T.per]); }
-    sp.events++; sp.earned += pay;
-    return { pay, lines, ok };
+    const T = TIERS[sp.tier], it = dealItem(sp), name = T.home ? 'Pro shop' : BRAND_NAME[sp.brand];
+    const ok = T.home || carried === true || (typeof carried === 'number' && carried > 0 && !it);
+    if (!ok) return { pay: 0, lines: [['No ' + name + ' bonus this week: their ' + ITEM_WORD[it] + (it === 'irons' ? ' weren\u2019t' : ' wasn\u2019t') + ' in your bag', 0]], ok };
+    sp.events++; sp.earned += T.per;
+    return { pay: T.per, lines: [[name + ' bonus', T.per]], ok };
   }
   const discount = (c) => (c.sponsor && !TIERS[c.sponsor.tier].home ? { [c.sponsor.brand]: TIERS[c.sponsor.tier].disc } : c.sponsor ? { all: TIERS[0].disc } : {});
 
-  const api = { BRANDS, BRAND_NAME, TIERS, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, GUESTS, rivalMeet, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);

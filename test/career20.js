@@ -13,7 +13,7 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   ok('majors are four rounds: U.S. Open at Torrey South, The Open at the Old Course, PGA at Pebble, the Masters', ['us-open', 'open', 'pga', 'masters'].every((id) => C.STOPS[C.stopIdx(id)].rounds === 4) && C.STOPS.filter((s) => s.rounds === 4).length === 4);
   const M = C.data.masters19;
   ok('2019 Masters: 87 players, every card adds up, Tiger 70-68-67-70', M.field.length === 87 && M.field[0][0] === 'Tiger Woods' && M.field[0].slice(4).map((r) => sum(r.split('').map(Number))).join() === '70,68,67,70');
-  ok('local field: Keith Hays and Taylor Hays', C.pickField(0, 'x').slice(0, 2).map((p) => p.name).join() === 'Keith Hays,Taylor Hays');
+  ok('local field (round 31): Blades Brown and Jackson Herrington, your rivals; the Hays names are out', C.pickField(0, 'x').slice(0, 2).map((p) => p.name).join() === 'Blades Brown,Jackson Herrington' && !C.pickField(4, 'x').some((p) => /Hays/.test(p.name)) && C.pickField(4, 'x').some((p) => p.name === 'Blades Brown'));
   { const F = C.pickField(8, 'x').map((p) => p.name); ok('a major\'s field has Scheffler, McIlroy, Fowler, Rose and Tiger', ['Scottie Scheffler', 'Rory McIlroy', 'Rickie Fowler', 'Justin Rose', 'Tiger Woods'].every((n) => F.includes(n)), F.length); }
   // the Masters plays the real cards: a par golfer shoots 288 and Tiger wins; Scheffler (an extra) stays behind Tiger
   { const ev = C.startEvent(C.MASTERS, 't1', 'normal'), par = M.par;
@@ -48,8 +48,8 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   // sponsors: a top 3 at a local stop brings a pro shop letter; a dev top 5 a staff offer from the maker you carry most
   { const c = C.newCareer(); const o = C.offer(c, 0, { pos: 2, passed: true }, {}, 's'); ok('local top 3: the pro shop writes', o && o.tier === 0 && o.brand === 'home');
     C.accept(c, o); const o2 = C.offer(c, 5, { pos: 4, passed: true }, { ping: 4, titleist: 1 }, 's'); ok('dev top 5 with mostly PING: a PING staff offer', o2 && o2.tier === 2 && o2.brand === 'ping', o2);
-    C.accept(c, o2); const p = C.sponsorPay(c, { pos: 1, won: true }, 8), p2 = C.sponsorPay(c, { pos: 30 }, 5);
-    ok('staff pays $50 an event, x3 more for a win, nothing short of 8 PING clubs', p.pay === 200 && p2.pay === 0 && C.discount(c).ping === 0.35, [p, p2]); }
+    C.accept(c, o2); const p = C.sponsorPay(c, { pos: 1, won: true }, true), p2 = C.sponsorPay(c, { pos: 30 }, false);
+    ok('round 31: staff pays $200 an event with PING irons in the bag, nothing without, and takes 30% off PING', p.pay === 200 && p2.pay === 0 && C.discount(c).ping === 0.3, [p, p2]); }
 
   /* ---------- 2. the game ---------- */
   const r = boot({ courses: true }); await wait(100); const T = r.T, w = r.w, d = w.document;
@@ -91,7 +91,7 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   ok('Quick Play pays nothing', T.save().coins === before);
   T.renderTrophies(); ok('trophy room: 16 shelves, one won', (d.getElementById('trophyRoom').innerHTML.match(/tr-tile/g) || []).length === 16 && /Won/.test(d.getElementById('trophyRoom').innerHTML));
   T.save().career.letter = { tier: 0, brand: 'home', stop: 0 }; const m0 = T.save().coins; T.showLetter(() => {});
-  ok('a letter shows; signing pays $50', /Signing check/.test(d.getElementById('letterBody').innerHTML));
+  ok('round 31: a letter shows the deal in one sentence and an Accept button', /% off the whole pro shop, plus \$40 each event you play/.test(d.getElementById('letterBody').innerHTML) && /id="letYes">Accept/.test(d.getElementById('letterBody').innerHTML));
   T.save().career.jacket = true; T.showJacket(); ok('the jacket screen and the Champions Dinner menu', /Champions Dinner/.test(d.getElementById('jacketBody').innerHTML));
   ok('no errors', !r.errs.length, r.errs.slice(0, 3).map(String));
   console.log(fails ? fails + ' failed' : 'all passed');

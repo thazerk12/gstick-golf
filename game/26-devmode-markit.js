@@ -2,9 +2,9 @@
      The switch (menu gear > Developer mode) asks once, flips DEV_KEY and reloads, so the game boots on the test save (on) or the
      real save (off). Turning it on also copies the real save's settings (sound, units, camera...) into the test save; that is the
      only thing ever read across, and nothing is ever written to the real save while it's on. The test tools show only while on. */
-  const DEV_SS = [[75, 'Kids'], [90, 'Junior'], [105, 'Adult'], [115, 'Tour']];
-  function devSSLabel() { const ss = save.eq ? save.eq.ss : 75, d = B.driverYd(ss), m = DEV_SS.find((o) => Math.abs(o[0] - ss) < 0.5);
-    return (m ? m[1] : Math.round(ss) + ' mph') + ' · driver ' + (yd() ? Math.round(d) + ' yd' : Math.round(d / E.M2YD) + ' m'); }
+  // round 31: no swing speed any more (clubs set the distance), so the test tools' speed picker is gone; its button stays in the
+  // markup (game.src.html) and is hidden here
+  { const b = $('tDevSS'); if (b) b.hidden = true; }
   const devCourses = () => CS.map((St) => St.course).filter((k, j, a) => a.indexOf(k) === j && courseIdx(k) >= 0);
   function devHoles(ci) { const C = E.COURSES[ci]; return C && C.par === 27 ? 9 : 18; }
   function devFillHoles() { const ci = +$('dvCourse').value, n = devHoles(ci), sel = $('dvHole'), was = +sel.value || 1; sel.innerHTML = '';
@@ -15,7 +15,6 @@
     try { markCounts(); renderName(); } catch (e) { /* round 24: not set up yet at load */ }
     $('devBox').hidden = !DEV; $('devBadge').hidden = !DEV; delete hudLast['devBadge.hidden'];
     if (!DEV) return;
-    $('tDevSSV').textContent = devSSLabel();
     const cs = $('dvCourse');
     if (!cs.options.length) { for (const k of devCourses()) { const ci = courseIdx(k), o = document.createElement('option'); o.value = ci; o.textContent = E.COURSES[ci].name; cs.appendChild(o); } devFillHoles(); }
   }
@@ -35,13 +34,6 @@
       }
     } catch (e) { alert('This browser won’t let the game save, so Developer mode can’t switch.'); return; }
     location.reload();
-  });
-  $('tDevSS').addEventListener('click', () => {
-    Snd.play('tick'); if (!DEV || !save.eq) return;
-    const ss = save.eq.ss, k = DEV_SS.findIndex((o) => Math.abs(o[0] - ss) < 0.5), up = DEV_SS.findIndex((o) => o[0] > ss);
-    const nx = DEV_SS[k >= 0 ? (k + 1) % DEV_SS.length : up >= 0 ? up : 0];
-    save.eq.ss = nx[0]; if (save.round && save.round.eq && save.round.eq.inv) save.round.eq.ss = nx[0];   // a saved test round plays at the new speed too
-    persist(); applyBag(playEq()); renderMenu();
   });
   $('dvCourse').addEventListener('change', () => devFillHoles());
   $('dvGo').addEventListener('click', () => {

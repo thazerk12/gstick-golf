@@ -70,8 +70,8 @@
 
   /* ---------- the leaderboard (Taylor: it pops up like a tournament's). The Masters' is the white board with red under par ---------- */
   function boardHTML(rows, top, live, title, masters) {
-    const me = rows.findIndex((r) => r.you), rv = rows.findIndex((r) => r.rival); let show = rows.slice(0, top);
-    for (const k of [me, rv].filter((k) => k >= top).sort((a, b) => a - b)) show = show.concat(show[show.length - 1] === rows[k - 1] ? [rows[k]] : [{ gap: true }, rows[k]]);   // round 27: the rival too
+    const me = rows.findIndex((r) => r.you), rvs = rows.map((r, k) => (r.rival ? k : -1)).filter((k) => k >= 0); let show = rows.slice(0, top);   // round 31: a stage can have two rivals
+    for (const k of [me].concat(rvs).filter((k) => k >= top).sort((a, b) => a - b)) show = show.concat(show[show.length - 1] === rows[k - 1] ? [rows[k]] : [{ gap: true }, rows[k]]);   // round 27: the rival too
     const fin = G.round ? G.round.holes.length : 18;
     let h = '<table class="lb' + (masters ? ' masters' : '') + '">' + (title ? '<tr><td class="ttl" colspan="4">' + esc(title) + '</td></tr>' : '') +
       '<tr><th>POS</th><th class="nm">PLAYER</th><th>TOTAL</th><th>' + (live ? 'THRU' : 'TODAY') + '</th></tr>';
@@ -139,7 +139,7 @@
     if (St.fact) p.appendChild(elx('div', 'tr-note', esc(St.fact)));
     p.appendChild(elx('div', 'tr-note', esc(fieldPreview(i))));
     if (St.prize && B.BALL[St.prize]) p.appendChild(elx('div', 'tr-note', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
-    if (c.sponsor) { const T = CAR.TIERS[c.sponsor.tier]; p.appendChild(elx('div', 'tr-note', esc(CAR.BRAND_NAME[c.sponsor.brand] + ' (' + T.name.toLowerCase() + ') pays ' + money(T.per) + ' for playing' + (T.req ? ' with ' + T.req + ' of its clubs in your bag' : '') + '.'))); }
+    if (c.sponsor) { const T = CAR.TIERS[c.sponsor.tier]; p.appendChild(elx('div', 'tr-note', esc((T.home ? 'Pro shop deal: ' : CAR.BRAND_NAME[c.sponsor.brand] + ' deal: ') + CAR.dealLine(c.sponsor, money)))); }   // round 31: the deal in one line
     if (best) p.appendChild(elx('div', 'tr-note', 'Replays pay half the prize money unless you beat your best finish here.'));
     let nameIn = null;
     if (!c.name) {   // round 24: first and last name (the leaderboard shows both, the caddie's bib the last)
@@ -359,11 +359,10 @@
       '<p>Dear ' + esc(yourName()) + ',</p>' +
       '<p>' + (T.home ? 'We watched you finish at ' + esc(CS[o.stop].event) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
         : 'Your play at ' + esc(CS[o.stop].event) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
-      '<div class="terms"><div><span>Signing check</span><b>' + money(T.sign) + '</b></div><div><span>Every event you play</span><b>' + money(T.per) + '</b></div><div><span>Top 10 / win bonus</span><b>' + money(T.per) + ' / ' + money(T.per * 3) + '</b></div><div><span>Off ' + (T.home ? 'the whole shop' : brand + ' clubs') + '</span><b>' + Math.round(T.disc * 100) + '%</b></div>' +
-      (T.req ? '<div><span>Your bag</span><b>' + T.req + ' of 12 clubs ' + esc(brand) + '</b></div>' : '') + '</div>' +
+      '<p class="deal"><b>' + esc(CAR.dealLine(o, money)) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
       (c.sponsor && c.sponsor.brand !== o.brand && !CAR.TIERS[c.sponsor.tier].home ? '<p>Signing with us ends your deal with ' + esc(CAR.BRAND_NAME[c.sponsor.brand]) + '.</p>' : '') +
       '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br>' + esc(T.home ? 'The head pro' : 'The ' + brand + ' tour rep') + '</p>' +
-      '<div class="ctarow"><button class="cta gold" id="letYes">Sign it · ' + money(T.sign) + '</button><button class="cta ghost" id="letNo">Not now</button></div>';
+      '<div class="ctarow"><button class="cta gold" id="letYes">Accept</button><button class="cta ghost" id="letNo">Not now</button></div>';
     $('letYes').onclick = () => { const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
     $('letNo').onclick = () => { CAR.decline(c, o); persist(); Snd.play('tick'); back(); };
     showScreen('scrLetter');
@@ -412,8 +411,7 @@
       const res = CAR.result(ev), stop = ev.stop, seed = ev.seed;
       const rec = CAR.record(c, ev, res);
       if (rec.pay) { save.coins += rec.pay; earn.push(['Prize money · ' + (res.won ? 'win' : ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '')) + (rec.half ? ' · replay, half' : ''), rec.pay]); }
-      const T = c.sponsor && CAR.TIERS[c.sponsor.tier], mc = makerCounts();
-      const sp = CAR.sponsorPay(c, res, c.sponsor ? (T.home ? 12 : mc[c.sponsor.brand] || 0) : 0);
+      const sp = CAR.sponsorPay(c, res, !!(c.sponsor && B.carries(save.eq, c.sponsor.brand, CAR.dealItem(c.sponsor))));   // round 31: the deal's one item
       if (sp.pay) save.coins += sp.pay;
       for (const l of sp.lines) earn.push(l);
       if (res.won && St.prize && B.BALL[St.prize]) { const got = B.giveBall(save.eq, St.prize), nm = St.prize === 'tl-prov1x' ? 'green-jacket Pro V1x' : B.BALL[St.prize].name + ' 4 ball'; if (got || St.prize === 'tl-prov1x') earn.push(['Prize: the ' + nm + (got ? ' (in your bag)' : ' (already in your bag)'), 0]); }   // round 27
@@ -422,7 +420,7 @@
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
       ok = res.passed || res.won;
       if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
-      const o = CAR.offer(c, stop, res, mc, seed + ':' + stop);
+      const o = CAR.offer(c, stop, res, makerCounts(), seed + ':' + stop);
       if (o) { c.letter = o; $('resLetter').hidden = false; }
       if (rec.jacket) after = 'jacket';
       else if (res.won && St.level === 'masters') next = { label: 'The green jacket', go: showJacket };
@@ -442,8 +440,8 @@
     cardTable($('resTable'), G.scores.length);
     const rb = $('resBoard');
     if (rivalSaid && rivalSaid.line) {   // round 27: your rival noticed
-      const rr = rivalSaid.r, first = (window.Pros ? Pros.RIVAL_NAME : 'Your rival').split(' ')[0];
-      $('resRival').innerHTML = '<div class="rv-h"><span class="rv-tag">RIVAL</span><b>' + esc(window.Pros ? Pros.RIVAL_NAME : '') + '</b></div><div class="rv-l">\u201C' + esc(rivalSaid.line) + '\u201D</div><div class="rv-s">Head to head: you ' + rr.wins + ', ' + esc(first) + ' ' + rr.losses + '</div>';
+      const rr = rivalSaid.r, rname = rr.name || (window.Pros ? Pros.RIVAL_NAME : 'Your rival'), first = rname.split(' ')[0];   // round 31: rivals change by stage
+      $('resRival').innerHTML = '<div class="rv-h"><span class="rv-tag">' + (rr.took ? 'NEW RIVAL' : 'RIVAL') + '</span><b>' + esc(rname) + '</b></div><div class="rv-l">\u201C' + esc(rivalSaid.line) + '\u201D</div><div class="rv-s">Head to head: you ' + rr.wins + ', ' + esc(first) + ' ' + rr.losses + '</div>';
       $('resRival').hidden = false;
     }
     if (rows) { rb.innerHTML = boardHTML(rows, 10, live, St.level === 'masters' ? 'Leaders' : 'Leaderboard', St.level === 'masters'); rb.hidden = false; } else rb.hidden = true;
