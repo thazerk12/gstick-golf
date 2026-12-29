@@ -582,7 +582,7 @@
       if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && oldAt(x, z) < (th.coast.y || 0) + 4)) continue; }
       if (SB && SB.kits && SB.kits.length) {   // round 20: each tree its own kit and colours; tall pines as a crown on a trunk, not a spike
         let u = rnd(), K = SB.kits[0]; for (const q of SB.kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
-        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = landAt(x, z) - 0.8;
+        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = Math.min(landAt(x, z), oldAt(x, z)) - 0.8;   // round 29: down onto the land drawn where it stood above it; one sunk into it as before stays (the skyline Taylor has seen)
         let c = cs[(rnd() * cs.length) | 0]; if (K.bloom && rnd() < 0.5) c = farBloom(c, hexN(K.bloom));
         const sh = 0.85 + rnd() * 0.25, rot = rnd() * 6.28, P = seen(x, z, hgt) ? PT : none;   // round 29
         if (/cedar|pine-cone|cypress-column/.test(kit)) P.cone.push([x, y0, z, hgt * 0.5, hgt, rot, c, sh]);
@@ -594,7 +594,7 @@
       }
       const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
       const cols = fol && fol.length ? fol : pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
-      (seen(x, z, hgt) ? PT : none)[pine ? 'cone' : 'blob'].push([x, landAt(x, z) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
+      (seen(x, z, hgt) ? PT : none)[pine ? 'cone' : 'blob'].push([x, Math.min(landAt(x, z), oldAt(x, z)) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
     }
     for (const k of ['blob', 'cone', 'stick']) {
       const L = PT[k]; if (!L.length) continue;
