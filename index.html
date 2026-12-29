@@ -14702,7 +14702,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
   // round 16.3: the pro shop and the bag are opaque too
-  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden);
+  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden || (GK.el && !GK.el.hidden));   // round 37: the locker room covers it too
   // the menu's paper grain: a 128 px tile of soft dark specks, made once (no image file, no blend mode)
   (function menuGrain() {
     try {
@@ -16498,7 +16498,6 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   let LOOK = lookOf(save.look);
   lookApply(LOOK);
-  const lookName = (k, v) => { const p = LOOK_PAL[k].find((q) => q[0] === v); return p ? p[1] : ''; };
   const lookHex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 
   /* ---- drawing the golfer: the game's figure, posed in its idle stance, projected and painted far to near ---- */
@@ -16511,7 +16510,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       f.root.updateMatrixWorld(true);
       f.bones.forEach((g) => g.children.forEach((m) => {
         if (!m.isMesh || !m.geometry || !m.visible || !m.geometry.attributes || !m.geometry.attributes.color) return;
-        const P = m.geometry.attributes.position.array, C = m.geometry.attributes.color.array;
+        let P = m.geometry.attributes.position.array, C = m.geometry.attributes.color.array;
+        const ix = m.geometry.index && m.geometry.index.array;
+        if (ix) { const P2 = new Float32Array(ix.length * 3), C2 = new Float32Array(ix.length * 3); for (let k = 0; k < ix.length; k++) for (let q = 0; q < 3; q++) { P2[k * 3 + q] = P[ix[k] * 3 + q]; C2[k * 3 + q] = C[ix[k] * 3 + q]; } P = P2; C = C2; }   // shared corners (if the figure code ever indexes them)
         for (let i = 0; i < P.length; i += 9) {
           const t = new Float32Array(12);
           for (let v = 0; v < 3; v++) { _gkV.set(P[i + v * 3], P[i + v * 3 + 1], P[i + v * 3 + 2]).applyMatrix4(m.matrixWorld); t[v * 3] = _gkV.x; t[v * 3 + 1] = _gkV.y; t[v * 3 + 2] = _gkV.z; }
@@ -16530,8 +16531,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return { proj(x, y, z) { const qx = x, qy = y - ey, qz = z - ez, d = qy * fy + qz * fz; return [w / 2 + qx * foc / d, h / 2 - (qy * uy + qz * uz) * foc / d, d]; }, ex: 0, ey, ez, foc, fx, fy, fz, ux };
   }
   const GK_SUN = (() => { const l = Math.hypot(-0.45, 0.75, 0.55); return [-0.45 / l, 0.75 / l, 0.55 / l]; })();
+  // painted with a depth buffer, pixel by pixel, over whatever the canvas already holds (the room): sorting whole triangles lets
+  // hair show through a face (the dark mark Taylor saw on the figures, F-061), a depth buffer can't
+  let GK_Z = null;   // the depth buffer, kept between paints
   function gkPaint(x, tris, cam, yaw, dy) {
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), list = [];
+    const W = x.canvas.width, H = x.canvas.height, cy = Math.cos(yaw), sy = Math.sin(yaw), list = [];
+    let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
     for (const t of tris) {
       const p = [];
       for (let v = 0; v < 3; v++) { const X = t[v * 3], Y = t[v * 3 + 1] + (dy || 0), Z = t[v * 3 + 2]; p.push(X * cy + Z * sy, Y, -X * sy + Z * cy); }
@@ -16540,13 +16545,33 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const mx = (p[0] + p[3] + p[6]) / 3, my = (p[1] + p[4] + p[7]) / 3, mz = (p[2] + p[5] + p[8]) / 3;
       if (nx * (0 - mx) + ny * (cam.ey - my) + nz * (cam.ez - mz) < 0) { nx = -nx; ny = -ny; nz = -nz; }
       const sh = 0.64 + 0.2 * ny + 0.5 * Math.max(0, nx * GK_SUN[0] + ny * GK_SUN[1] + nz * GK_SUN[2]);
-      const a = cam.proj(p[0], p[1], p[2]), b = cam.proj(p[3], p[4], p[5]), c = cam.proj(p[6], p[7], p[8]);
-      const col = 'rgb(' + Math.min(255, Math.round(t[9] * sh * 255)) + ',' + Math.min(255, Math.round(t[10] * sh * 255)) + ',' + Math.min(255, Math.round(t[11] * sh * 255)) + ')';
-      list.push({ d: (a[2] + b[2] + c[2]) / 3, a, b, c, col });
+      const A = cam.proj(p[0], p[1], p[2]), B = cam.proj(p[3], p[4], p[5]), C = cam.proj(p[6], p[7], p[8]);
+      if (A[2] <= 0 || B[2] <= 0 || C[2] <= 0) continue;
+      list.push([A, B, C, Math.min(255, Math.round(t[9] * sh * 255)), Math.min(255, Math.round(t[10] * sh * 255)), Math.min(255, Math.round(t[11] * sh * 255))]);
+      bx0 = Math.min(bx0, A[0], B[0], C[0]); by0 = Math.min(by0, A[1], B[1], C[1]); bx1 = Math.max(bx1, A[0], B[0], C[0]); by1 = Math.max(by1, A[1], B[1], C[1]);
     }
-    list.sort((u, v) => v.d - u.d);
-    x.lineJoin = 'round'; x.lineWidth = 0.9;
-    for (const q of list) { x.fillStyle = q.col; x.strokeStyle = q.col; x.beginPath(); x.moveTo(q.a[0], q.a[1]); x.lineTo(q.b[0], q.b[1]); x.lineTo(q.c[0], q.c[1]); x.closePath(); x.fill(); x.stroke(); }
+    const X0 = Math.max(0, Math.floor(bx0) - 1), Y0 = Math.max(0, Math.floor(by0) - 1), X1 = Math.min(W, Math.ceil(bx1) + 2), Y1 = Math.min(H, Math.ceil(by1) + 2);
+    const RW = X1 - X0, RH = Y1 - Y0; if (RW <= 0 || RH <= 0) return;
+    let img; try { img = x.getImageData(X0, Y0, RW, RH); } catch (e) { return; }
+    if (!GK_Z || GK_Z.length < RW * RH) GK_Z = new Float32Array(RW * RH); const D = img.data, Z = GK_Z; Z.fill(1e9, 0, RW * RH);
+    for (const [A, B, C, r, g, b] of list) {
+      const area = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6) continue;
+      const ia = 1 / area, i0 = Math.max(X0, Math.floor(Math.min(A[0], B[0], C[0]))), i1 = Math.min(X1 - 1, Math.ceil(Math.max(A[0], B[0], C[0])));
+      const j0 = Math.max(Y0, Math.floor(Math.min(A[1], B[1], C[1]))), j1 = Math.min(Y1 - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
+      // a third of a pixel of slack on each edge so neighbouring triangles meet with no seam
+      const aa = Math.abs(ia), e0 = -0.35 * aa * Math.hypot(C[0] - B[0], C[1] - B[1]), e1 = -0.35 * aa * Math.hypot(A[0] - C[0], A[1] - C[1]), e2 = -0.35 * aa * Math.hypot(B[0] - A[0], B[1] - A[1]);
+      for (let j = j0; j <= j1; j++) {
+        const py = j + 0.5; let o = (j - Y0) * RW + (i0 - X0);
+        for (let i = i0; i <= i1; i++, o++) {
+          const px = i + 0.5;
+          const w0 = ((B[0] - px) * (C[1] - py) - (B[1] - py) * (C[0] - px)) * ia, w1 = ((C[0] - px) * (A[1] - py) - (C[1] - py) * (A[0] - px)) * ia, w2 = 1 - w0 - w1;
+          if (w0 < e0 || w1 < e1 || w2 < e2) continue;
+          const z = w0 * A[2] + w1 * B[2] + w2 * C[2]; if (z >= Z[o]) continue;
+          Z[o] = z; const k = o * 4; D[k] = r; D[k + 1] = g; D[k + 2] = b; D[k + 3] = 255;
+        }
+      }
+    }
+    x.putImageData(img, X0, Y0);
   }
   // the room: brown wall, baseboard, dark wood floor, a hitting mat that stays put, soft shadows under the golfer
   const GK_MAT = { X: 0.62, Z: 0.48, b: 0.045, h: 0.025 };
@@ -16576,7 +16601,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* ---- the screen ---- */
-  const GK = { el: null, from: 'menu', tab: 'shirt', yaw: 0.42, tris: null, cv: null, panel: null, tabs: [], twn: null, menuBtn: null, bagBtn: null, w: 0, h: 0 };
+  const GK = { heads: {}, want: false, el: null, from: 'menu', tab: 'shirt', yaw: 0.42, tris: null, cv: null, panel: null, tabs: [], twn: null, menuBtn: null, bagBtn: null, w: 0, h: 0 };
   const GK_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 3 L4 5.5 L2.5 10 L6 11 V21 H18 V11 L21.5 10 L20 5.5 L15.5 3 C15 4.8 13.7 5.8 12 5.8 C10.3 5.8 9 4.8 8.5 3 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/></svg>';
   (function gkCss() {
     const st = document.createElement('style');
@@ -16600,11 +16625,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '#scrGolfer .gk-sw.on::after{content:"";position:absolute;left:50%;top:44%;width:11px;height:6px;border:solid var(--ck,#13221a);border-width:0 0 3.5px 3.5px;transform:translate(-50%,-50%) rotate(-45deg)}',
       '#scrGolfer .gk-row{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:2px solid var(--cr2)}',
       '#scrGolfer .gk-row b{display:block;font:800 17px var(--f-body)} #scrGolfer .gk-row small{display:block;margin-top:3px;font:600 13px var(--f-body);color:var(--sub)}',
-      '#scrGolfer .gk-tog{margin-left:auto;flex:none;position:relative;width:58px;height:34px;border-radius:17px;border:2.5px solid var(--ink);background:#e6ddc4;padding:0}',
-      '#scrGolfer .gk-tog::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-sizing:border-box;transition:left .15s}',
-      '#scrGolfer .gk-tog.on{background:var(--g3)} #scrGolfer .gk-tog.on::after{left:26px;background:var(--gold)}',
+      '#scrGolfer .gk-row{cursor:pointer} #scrGolfer .gk-tog{margin-left:auto;flex:none;position:relative;width:62px;height:40px;border-radius:17px;border:2.5px solid var(--ink);background:#e6ddc4;padding:0}',
+      '#scrGolfer .gk-tog::after{content:"";position:absolute;left:6px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-sizing:border-box;transition:left .15s;top:6px}',
+      '#scrGolfer .gk-tog.on{background:var(--g3)} #scrGolfer .gk-tog.on::after{left:28px;background:var(--gold)}',
       '#scrGolfer .gk-belt{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;border-radius:14px;background:var(--cr2)}',
-      '#scrGolfer .gk-belt b{font:800 15px var(--f-body);margin-right:auto} #scrGolfer .gk-belt .gk-sw{width:32px;height:32px}',
+      '#scrGolfer .gk-belt b{font:800 15px var(--f-body);margin-right:auto} #scrGolfer .gk-belt .gk-sw{width:36px;height:36px}',
       '#scrGolfer .gk-hats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}',
       '#scrGolfer .gk-hat{display:flex;flex-direction:column;align-items:center;padding:4px 2px 8px;border-radius:14px;background:var(--cr2);border:2.5px solid #d6ccb2;font:800 13px var(--f-body);color:var(--ink)}',
       '#scrGolfer .gk-hat.on{background:#fff8e2;border-color:var(--gold);box-shadow:0 0 0 2px var(--ink)}',
@@ -16618,13 +16643,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   })();
   function gkBuild() {
     const el = elx('div', 'screen rk'); el.id = 'scrGolfer'; el.hidden = true;
-    const head = elx('div', 'rk-head', '<div class="rk-hin"><div class="rk-bar"></div></div>');
-    const bar = elx('div', 'rk-bar'); head.innerHTML = ''; const hin = elx('div', 'rk-hin'); hin.appendChild(bar); head.appendChild(hin);
+    const head = elx('div', 'rk-head');
+    const bar = elx('div', 'rk-bar'); const hin = elx('div', 'rk-hin'); hin.appendChild(bar); head.appendChild(hin);
     const back = elx('button', 'rk-sq', '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     back.setAttribute('aria-label', 'Back'); back.onclick = () => gkClose();
     const mid = elx('div', 'rk-mid', '<div class="rk-sign">Your Golfer</div>'), pad = elx('div'); pad.style.width = '46px'; pad.style.flex = 'none';
     bar.appendChild(back); bar.appendChild(mid); bar.appendChild(pad);
-    const stage = elx('div', 'gk-stage'), cv = elx('canvas'); cv.setAttribute('aria-label', 'Your golfer');
+    const stage = elx('div', 'gk-stage'), cv = elx('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Your golfer, drag to turn');
     stage.appendChild(cv); stage.appendChild(elx('div', 'gk-hint', 'Drag to turn'));
     const tl = elx('button', 'gk-turn l', '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     const tr = elx('button', 'gk-turn r', '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="#13221a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
@@ -16633,9 +16658,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     stage.appendChild(tl); stage.appendChild(tr);
     // drag to turn
     let drag = null;
-    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, yaw: GK.yaw }; GK.twn = null; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
-    cv.addEventListener('pointermove', (e) => { if (!drag) return; GK.yaw = drag.yaw + (e.clientX - drag.x) * 0.012; gkDraw(); });
-    const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; drag = { x: e.clientX, yaw: GK.yaw }; GK.twn = null; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
+    cv.addEventListener('pointermove', (e) => { if (!drag) return; GK.yaw = drag.yaw + (e.clientX - drag.x) * 0.012; gkSoon(); });
+    const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
     const body = elx('div', 'rk-body'), bin = elx('div', 'rk-bin'), card = elx('div', 'gk-card'), seg = elx('div', 'gk-seg');
     seg.setAttribute('role', 'tablist');
     GK.tabs = [['shirt', 'Shirt'], ['pants', 'Pants'], ['hat', 'Hat'], ['shoes', 'Shoes']].map(([k, t]) => {
@@ -16650,12 +16675,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const ref = $('scrBag'); if (ref && ref.parentNode) ref.parentNode.insertBefore(el, ref.nextSibling || null); else document.body.appendChild(el);
     GK.el = el; GK.cv = cv; GK.panel = panel; GK.stage = stage;
     if (SCREENS.indexOf('scrGolfer') < 0) SCREENS.push('scrGolfer');
-    window.addEventListener('resize', () => { if (!el.hidden) gkDraw(); });
+    window.addEventListener('resize', () => { if (!el.hidden) gkSoon(); });
   }
   function gkSet(k, v) {
     if (LOOK[k] === v) return;
     LOOK[k] = v; LOOK = lookOf(LOOK); save.look = Object.assign({}, LOOK); persist(); lookApply(LOOK);
+    const fl = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('aria-label') : null;
     Snd.play('tick'); GK.tris = null; gkDraw(); gkPanel(); gkFaces();
+    if (fl && GK.panel.querySelectorAll) { const again = [...GK.panel.querySelectorAll('button')].find((b) => b.getAttribute && b.getAttribute('aria-label') === fl); if (again && again.focus) again.focus(); }   // keep your place for keyboards and screen readers
   }
   function gkSwatches(k, four) {
     const box = elx('div', 'gk-sws' + (four ? ' four' : ''));
@@ -16675,7 +16702,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       p.appendChild(key('Color')); p.appendChild(gkSwatches('shirt'));
       const row = elx('div', 'gk-row', '<div><b>Tucked in</b><small>Shows your belt</small></div>');
       const tog = elx('button', 'gk-tog' + (LOOK.tucked ? ' on' : '')); tog.setAttribute('aria-label', 'Tucked in'); tog.setAttribute('aria-pressed', LOOK.tucked ? 'true' : 'false');
-      tog.onclick = () => gkSet('tucked', !LOOK.tucked); row.appendChild(tog); p.appendChild(row);
+      tog.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); gkSet('tucked', !LOOK.tucked); }; row.onclick = () => gkSet('tucked', !LOOK.tucked); row.appendChild(tog); p.appendChild(row);
       if (LOOK.tucked) {
         const bl = elx('div', 'gk-belt', '<b>Belt</b>');
         for (const [c, name] of LOOK_PAL.belt) {
@@ -16704,19 +16731,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   const gkDpr = () => Math.min(2, window.devicePixelRatio || 1);
   function gkHead(c, hat) {
-    const x = c.getContext && c.getContext('2d'); if (!x) return;
-    const W = 132, H = 108; c.width = W; c.height = H;
-    const cam = gkCam(W, H, 0.78, 1.62, 0.05, 26);
-    try { gkPaint(x, gkTris(lookFig(LOOK, hat)), cam, 0.55, 0); } catch (e) { /* a head that can't be drawn just stays blank */ }
+    const x = c.getContext && c.getContext('2d', { willReadFrequently: true }); if (!x) return;
+    const W = 198, H = 162; c.width = W; c.height = H;
+    const cam = gkCam(W, H, 0.78, 1.62, 0.05, 26), key = hat + ':' + LOOK.hatCol + ':' + LOOK.shirt;
+    try { if (!GK.heads[key]) GK.heads[key] = gkTris(lookFig(LOOK, hat)); gkPaint(x, GK.heads[key], cam, 0.55, 0); } catch (e) { /* a head that can't be drawn just stays blank */ }
   }
-  function gkDraw() {
+  function gkDraw() { GK.want = false; try { gkDraw0(); } catch (e) { /* keep the screen usable */ } }
+  function gkSoon() { if (GK.want) return; GK.want = true; requestAnimationFrame(() => { if (GK.want) gkDraw(); }); }
+  function gkDraw0() {
     const cv = GK.cv; if (!cv || GK.el.hidden) return;
-    const x = cv.getContext && cv.getContext('2d'); if (!x) return;
+    const x = cv.getContext && cv.getContext('2d', { willReadFrequently: true }); if (!x) return;
     const r = GK.stage.getBoundingClientRect(), dpr = gkDpr(), w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    if (!GK.tris) GK.tris = gkTris(lookFig(LOOK));
+    try { if (!GK.tris) GK.tris = gkTris(lookFig(LOOK)); } catch (e) { GK.tris = []; }   // a figure that can't be built leaves the room empty, never a broken tap
     // frame the golfer to the stage: head to mat in view, a little wider when the stage is wider than tall
-    const dist = w / h < 0.9 ? 4.3 : 4.6, cam = gkCam(w, h, dist, 0.88, 0.1, 26);
+    const dist = w / h < 0.9 ? 4.5 : 4.7, cam = gkCam(w, h, dist, 0.95, 0.1, 26);
     x.setTransform(1, 0, 0, 1, 0, 0);
     gkRoom(x, w, h, cam);
     const cy = Math.cos(GK.yaw), sy = Math.sin(GK.yaw), rot = (px, pz) => [px * cy + pz * sy, -px * sy + pz * cy];
