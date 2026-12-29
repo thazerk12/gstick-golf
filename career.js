@@ -344,6 +344,9 @@
      your bag, bonuses for a top 10 and a win, and takes money off that maker's clubs in the shop. Dollars, sized against the tour's
      checks (IMMERSION-IDEAS.md 1). */
   const BRANDS = ['titleist', 'ping', 'taylormade', 'callaway'];
+  // round 34 (Taylor, Dec 29: the letter is signed with a made-up rep's name and "Titleist Tour Representative" under it): one
+  // invented rep per brand, no real people
+  const REPS = { titleist: 'Dan Whitford', ping: 'Marcus Ellery', taylormade: 'Chris Navarro', callaway: 'Brett Oakley' };
   const BRAND_NAME = { titleist: 'Titleist', ping: 'PING', taylormade: 'TaylorMade', callaway: 'Callaway', home: 'the pro shop' };
   // round 31 (Taylor, Dec 28: "Is that too complicated or no?"): a deal is one line. Money off the brand's gear in the shop,
   // plus a check for every event you play with its one signature item in your bag (a driver, an iron set, its ball or its
@@ -455,7 +458,7 @@
     return { pro, title: pro ? 'Tour money list' : 'Junior rankings', rows, rank: me.rank, of: rows.length, you: me.earn, events: done.length };
   }
 
-  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
+  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, REPS, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);

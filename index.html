@@ -775,6 +775,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .letter .terms { font: 600 13px/1.5 var(--f-body); background: #F3ECD8; border: 2px solid #13221a; border-radius: 10px; padding: 10px 12px; margin: 6px 0 16px; }
 .letter .terms div { display: flex; justify-content: space-between; gap: 10px; }
 .letter .sig { font-style: italic; margin-top: 4px; }
+.letter .sig .rep { display: inline-block; margin-top: 8px; font: italic 700 19px/1.2 Georgia, 'Times New Roman', serif; }   /* round 34: the rep's name and title */
+.letter .sig .rt { font: 700 11.5px var(--f-body); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #4d7a4a; }
+.letter .let-name { margin: 0 0 14px; }
 .letter .ctarow { margin-top: 18px; }
 #scrJacket.screen { padding: 0; background: #0f3d24; color: #F3ECD8; }
 .jk { max-width: 460px; margin: 0 auto; padding: max(calc(env(safe-area-inset-top, 0px) + 20px), 4vh) 20px calc(env(safe-area-inset-bottom, 0px) + 28px); text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
@@ -967,6 +970,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .th-ml th:nth-child(3) { text-align: right; padding-right: 9px; }
 .th-note { font: 600 12px/1.4 var(--f-body); color: var(--sub); }
 .th-note.warn { color: #9b3a20; font-weight: 800; }
+.th-note.ok { color: var(--g3); font-weight: 800; }
+.th-line1 { font: 700 14px/1.4 var(--f-body); color: var(--ink); }
 .th-rival { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 10px; background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 12px; }
 .th-rival svg { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid #F07A1E; box-sizing: border-box; }
 .th-rival .nm { display: flex; align-items: center; gap: 6px; font: 800 14.5px var(--f-body); }
@@ -4696,6 +4701,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
      your bag, bonuses for a top 10 and a win, and takes money off that maker's clubs in the shop. Dollars, sized against the tour's
      checks (IMMERSION-IDEAS.md 1). */
   const BRANDS = ['titleist', 'ping', 'taylormade', 'callaway'];
+  // round 34 (Taylor, Dec 29: the letter is signed with a made-up rep's name and "Titleist Tour Representative" under it): one
+  // invented rep per brand, no real people
+  const REPS = { titleist: 'Dan Whitford', ping: 'Marcus Ellery', taylormade: 'Chris Navarro', callaway: 'Brett Oakley' };
   const BRAND_NAME = { titleist: 'Titleist', ping: 'PING', taylormade: 'TaylorMade', callaway: 'Callaway', home: 'the pro shop' };
   // round 31 (Taylor, Dec 28: "Is that too complicated or no?"): a deal is one line. Money off the brand's gear in the shop,
   // plus a check for every event you play with its one signature item in your bag (a driver, an iron set, its ball or its
@@ -4807,7 +4815,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     return { pro, title: pro ? 'Tour money list' : 'Junior rankings', rows, rank: me.rank, of: rows.length, you: me.earn, events: done.length };
   }
 
-  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
+  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, REPS, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -15005,14 +15013,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const T = CAR.TIERS[o.tier], brand = CAR.BRAND_NAME[o.brand], who = T.home ? 'The pro shop at ' + E.COURSES[courseIdx(CS[o.stop].course)].name : brand + ' Golf, tour department';
     const el = $('letterBody');
     el.innerHTML = '<div class="from">' + esc(who) + '</div>' +
-      '<p>Dear ' + esc(yourName()) + ',</p>' +
-      '<p>' + (T.home ? 'We watched you finish at ' + esc(CS[o.stop].event) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
-        : 'Your play at ' + esc(CS[o.stop].event) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
+      '<p>Dear ' + esc(c.name || 'golfer') + ',</p>' +   // round 34: the name you entered at the start of the tour
+
+      '<p>' + (T.home ? 'We watched you finish at ' + esc(theEvent(CS[o.stop].event)) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
+        : 'Your play at ' + esc(theEvent(CS[o.stop].event)) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
       '<p class="deal"><b>' + esc(CAR.dealLine(o, money)) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
       (c.sponsor && c.sponsor.brand !== o.brand && !CAR.TIERS[c.sponsor.tier].home ? '<p>Signing with us ends your deal with ' + esc(CAR.BRAND_NAME[c.sponsor.brand]) + '.</p>' : '') +
-      '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br>' + esc(T.home ? 'The head pro' : 'The ' + brand + ' tour rep') + '</p>' +
+      // round 34 (Taylor): signed by the brand's own (made-up) rep, his title under the name
+      '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br><span class="rep">' + esc(T.home ? 'The head pro' : (CAR.REPS && CAR.REPS[o.brand]) || 'The ' + brand + ' tour rep') + '</span>' + (T.home ? '' : '<br><span class="rt">' + esc(brand) + ' Tour Representative</span>') + '</p>' +
+      (c.name ? '' : '<div class="tr-name let-name" id="letName"></div>') +   // round 34: no name on the save yet: asked once here
       '<div class="ctarow"><button class="cta gold" id="letYes">Accept</button><button class="cta ghost" id="letNo">Not now</button></div>';
-    $('letYes').onclick = () => { const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
+    const nameIn = c.name ? null : nameInputs($('letName'));
+    $('letYes').onclick = () => { if (nameIn && !nameSet(c, nameIn)) return; const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
     $('letNo').onclick = () => { CAR.decline(c, o); persist(); Snd.play('tick'); back(); };
     showScreen('scrLetter');
   }
@@ -15162,7 +15174,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!now.length) for (let j = i + 1; j < CS.length && !next; j++) { const r = rivalsAt(j, c); if (r.length) next = { names: r, stop: j }; }
     return { now: now.map((n) => rivalRec(c, n)), past, next };
   }
-  const shortName = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
+  const initName = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
   // your group for a stop: you, the pro you meet in its first-tee scene, and your rival when he's in the field (locals: the two
   // strongest juniors). A made-up tee time that stays the same for the stop
   function pairingFor(i) {
@@ -15228,8 +15240,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const P = pairingFor(i), g = elx('div', 'th-group');
     g.appendChild(elx('div', 'th-gl', 'Your group · ' + esc(P.tee)));
     const row = elx('div', 'th-gr');
-    row.appendChild(elx('div', 'th-p you', faceSVG(null) + '<span>' + esc(c.name ? shortName(c.name) : 'You') + '</span>'));
-    for (const p of P.group) row.appendChild(elx('div', 'th-p' + (p.rival ? ' rv' : ''), faceSVG(p.look) + '<span>' + esc(shortName(p.name)) + '</span>' + (p.rival ? '<i>RIVAL</i>' : '')));
+    row.appendChild(elx('div', 'th-p you', faceSVG(null) + '<span>' + esc(c.name ? initName(c.name) : 'You') + '</span>'));
+    for (const p of P.group) row.appendChild(elx('div', 'th-p' + (p.rival ? ' rv' : ''), faceSVG(p.look) + '<span>' + esc(initName(p.name)) + '</span>' + (p.rival ? '<i>RIVAL</i>' : '')));
     g.appendChild(row); el.appendChild(g);
     if (St.prize && B.BALL[St.prize] && !(c.wins[St.id] || 0)) el.appendChild(elx('div', 'th-prize', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
     const go = elx('button', 'tr-btn th-go', live ? (live.phase === 'playoff' ? 'Playoff · tee off' : 'Continue · round ' + (live.r + 1)) : 'Tee off');
@@ -15306,7 +15318,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       el.appendChild(row);
     }
     if (!V.now.length && V.next) el.appendChild(elx('div', 'th-note', 'Your next rival' + (V.next.names.length > 1 ? 's' : '') + ': ' + esc(V.next.names.join(' and ')) + ', from ' + esc(CS[V.next.stop].event) + '.'));
-    if (V.past.length) el.appendChild(elx('div', 'th-past', '<span class="pl">Past rivals</span>' + V.past.map((r) => '<span class="pr">' + esc(shortName(r.name)) + ' <b>' + r.wins + '–' + r.losses + '</b></span>').join('')));
+    if (V.past.length) el.appendChild(elx('div', 'th-past', '<span class="pl">Past rivals</span>' + V.past.map((r) => '<span class="pr">' + esc(initName(r.name)) + ' <b>' + r.wins + '–' + r.losses + '</b></span>').join('')));
     return el;
   }
 
@@ -15327,21 +15339,26 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* ---------- 5. sponsor and gear ---------- */
-  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop’s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Pro debut stop makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major for the full bag.'];
+  // what earns the next deal (career.js tierEarned), in a golfer's words
+  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop\u2019s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Pro debut stop makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major to become a signature player.'];
   function sponsorCard() {
     const c = save.career, el = elx('div', 'th-card th-spon'), sp = c.sponsor, T = sp && CAR.TIERS[sp.tier];
     if (c.letter) {
       const o = c.letter, OT = CAR.TIERS[o.tier];
-      const b = elx('button', 'th-offer', '<span class="env"></span><div><b>An offer is waiting</b>' + esc(OT.home ? 'From the home pro shop' : CAR.BRAND_NAME[o.brand] + ' · ' + OT.name.toLowerCase()) + '</div><span class="go">Read ›</span>');
+      const b = elx('button', 'th-offer', '<span class="env"></span><div><b>An offer is waiting</b>' + esc(OT.home ? 'From the home pro shop' : CAR.BRAND_NAME[o.brand] + ' \u00b7 ' + OT.name.toLowerCase()) + '</div><span class="go">Read \u203a</span>');
       b.onclick = () => { Snd.init(); Snd.play('tick'); showLetter(() => { renderTour(); showScreen('scrTour'); }); };
       el.appendChild(b);
     }
     if (sp && T) {
-      const brand = T.home ? 'Home pro shop' : CAR.BRAND_NAME[sp.brand];
+      // round 31: a deal is one line (a discount on the brand, a check each event you play its one signature item)
+      const brand = T.home ? 'Home pro shop' : CAR.BRAND_NAME[sp.brand], it = CAR.dealItem ? CAR.dealItem(sp) : null;
       el.appendChild(elx('div', 'th-deal', '<div class="bn">' + esc(brand) + '</div><div class="tr">' + esc(T.home ? 'Your local deal' : T.name) + '</div>'));
-      el.appendChild(elx('div', 'th-perks', '<div><b>' + Math.round(T.disc * 100) + '%</b>off ' + esc(T.home ? 'the whole shop' : brand + ' clubs') + '</div><div><b>' + money(T.per) + '</b>every event</div><div><b>' + money(sp.earned || 0) + '</b>earned so far</div>'));
-      if (T.req) { const have = (makerCounts()[sp.brand] || 0); el.appendChild(elx('div', 'th-note' + (have < T.req ? ' warn' : ''), have < T.req ? 'Carry ' + T.req + ' ' + esc(brand) + ' clubs to get paid. You carry ' + have + '.' : 'Your bag meets the deal: ' + have + ' ' + esc(brand) + ' clubs.')); }
-      if (sp.tier < CAR.TIERS.length - 1) el.appendChild(elx('div', 'th-note', 'Next: ' + esc(NEXT_DEAL[sp.tier + 1])));
+      el.appendChild(elx('div', 'th-line1', esc(CAR.dealLine ? CAR.dealLine(sp, money) : Math.round(T.disc * 100) + '% off, plus ' + money(T.per) + ' each event.')));
+      if (it && B.carries) {
+        const has = B.carries(save.eq, sp.brand, it), w = (CAR.ITEM_WORD && CAR.ITEM_WORD[it]) || it;
+        el.appendChild(elx('div', 'th-note' + (has ? ' ok' : ' warn'), has ? (it === 'ball' ? 'You play a ' + esc(brand) + ' ball, so the check is on.' : 'Your ' + esc(brand) + ' ' + esc(w) + (it === 'irons' ? ' are' : ' is') + ' in the bag, so the check is on.') : (it === 'irons' ? 'Put ' + esc(brand) + ' irons in your bag' : it === 'ball' ? 'Play a ' + esc(brand) + ' ball' : 'Put a ' + esc(brand) + ' ' + esc(w) + ' in your bag') + ' to get the ' + money(T.per) + ' check.'));
+      }
+      el.appendChild(elx('div', 'th-note', money(sp.earned || 0) + ' from ' + esc(brand) + ' so far' + (sp.tier < CAR.TIERS.length - 1 ? '. Next: ' + esc(NEXT_DEAL[sp.tier + 1]) : '.')));
     } else if (!c.letter) {
       el.appendChild(elx('div', 'th-deal none', '<div class="bn">No sponsor yet</div><div class="tr">' + esc(NEXT_DEAL[0]) + '</div>'));
     }

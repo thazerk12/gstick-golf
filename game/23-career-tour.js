@@ -358,14 +358,18 @@
     const T = CAR.TIERS[o.tier], brand = CAR.BRAND_NAME[o.brand], who = T.home ? 'The pro shop at ' + E.COURSES[courseIdx(CS[o.stop].course)].name : brand + ' Golf, tour department';
     const el = $('letterBody');
     el.innerHTML = '<div class="from">' + esc(who) + '</div>' +
-      '<p>Dear ' + esc(yourName()) + ',</p>' +
-      '<p>' + (T.home ? 'We watched you finish at ' + esc(CS[o.stop].event) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
-        : 'Your play at ' + esc(CS[o.stop].event) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
+      '<p>Dear ' + esc(c.name || 'golfer') + ',</p>' +   // round 34: the name you entered at the start of the tour
+
+      '<p>' + (T.home ? 'We watched you finish at ' + esc(theEvent(CS[o.stop].event)) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
+        : 'Your play at ' + esc(theEvent(CS[o.stop].event)) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
       '<p class="deal"><b>' + esc(CAR.dealLine(o, money)) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
       (c.sponsor && c.sponsor.brand !== o.brand && !CAR.TIERS[c.sponsor.tier].home ? '<p>Signing with us ends your deal with ' + esc(CAR.BRAND_NAME[c.sponsor.brand]) + '.</p>' : '') +
-      '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br>' + esc(T.home ? 'The head pro' : 'The ' + brand + ' tour rep') + '</p>' +
+      // round 34 (Taylor): signed by the brand's own (made-up) rep, his title under the name
+      '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br><span class="rep">' + esc(T.home ? 'The head pro' : (CAR.REPS && CAR.REPS[o.brand]) || 'The ' + brand + ' tour rep') + '</span>' + (T.home ? '' : '<br><span class="rt">' + esc(brand) + ' Tour Representative</span>') + '</p>' +
+      (c.name ? '' : '<div class="tr-name let-name" id="letName"></div>') +   // round 34: no name on the save yet: asked once here
       '<div class="ctarow"><button class="cta gold" id="letYes">Accept</button><button class="cta ghost" id="letNo">Not now</button></div>';
-    $('letYes').onclick = () => { const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
+    const nameIn = c.name ? null : nameInputs($('letName'));
+    $('letYes').onclick = () => { if (nameIn && !nameSet(c, nameIn)) return; const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
     $('letNo').onclick = () => { CAR.decline(c, o); persist(); Snd.play('tick'); back(); };
     showScreen('scrLetter');
   }

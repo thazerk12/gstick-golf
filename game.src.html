@@ -759,6 +759,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .letter .terms { font: 600 13px/1.5 var(--f-body); background: #F3ECD8; border: 2px solid #13221a; border-radius: 10px; padding: 10px 12px; margin: 6px 0 16px; }
 .letter .terms div { display: flex; justify-content: space-between; gap: 10px; }
 .letter .sig { font-style: italic; margin-top: 4px; }
+.letter .sig .rep { display: inline-block; margin-top: 8px; font: italic 700 19px/1.2 Georgia, 'Times New Roman', serif; }   /* round 34: the rep's name and title */
+.letter .sig .rt { font: 700 11.5px var(--f-body); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #4d7a4a; }
+.letter .let-name { margin: 0 0 14px; }
 .letter .ctarow { margin-top: 18px; }
 #scrJacket.screen { padding: 0; background: #0f3d24; color: #F3ECD8; }
 .jk { max-width: 460px; margin: 0 auto; padding: max(calc(env(safe-area-inset-top, 0px) + 20px), 4vh) 20px calc(env(safe-area-inset-bottom, 0px) + 28px); text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
@@ -951,6 +954,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .th-ml th:nth-child(3) { text-align: right; padding-right: 9px; }
 .th-note { font: 600 12px/1.4 var(--f-body); color: var(--sub); }
 .th-note.warn { color: #9b3a20; font-weight: 800; }
+.th-note.ok { color: var(--g3); font-weight: 800; }
+.th-line1 { font: 700 14px/1.4 var(--f-body); color: var(--ink); }
 .th-rival { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 10px; background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 12px; }
 .th-rival svg { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid #F07A1E; box-sizing: border-box; }
 .th-rival .nm { display: flex; align-items: center; gap: 6px; font: 800 14.5px var(--f-body); }

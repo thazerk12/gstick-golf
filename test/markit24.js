@@ -114,7 +114,8 @@ const store0 = (() => { const j = JSON.parse(fs.readFileSync(FX, 'utf8')); const
     await pg.waitForTimeout(400); if (await pg.evaluate(() => !document.getElementById('scrNotice').hidden)) await pg.click('#nKeep');
     await pg.evaluate(() => { const T = window.__tempo; T.renderTour && T.renderTour(); });
     await pg.click('#mTour'); await pg.waitForTimeout(500);
-    const first = await pg.$('#tourList button.tr-stop');
+    // round 34: the tour opens on its home screen; Tee off there with no name opens the stop page with the name boxes
+    const first = await pg.$('#tourHome .th-go');
     if (first) await first.click(); await pg.waitForTimeout(400);
     const nIn = await pg.evaluate(() => document.querySelectorAll('#tourEvent .tr-name input').length);
     ok(nIn === 2, 'tour: two name boxes (' + nIn + ')');

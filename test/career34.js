@@ -36,7 +36,7 @@ ok('fix runs twice without changing the estimate', C.fix(JSON.parse(JSON.stringi
   ok('your money on it is your pro prize money', M.you === C.payFor(4, 4) + C.payFor(5, 1) + C.payFor(6, 3), M.you);
   ok('it is the same every time you open it', JSON.stringify(M.rows) === JSON.stringify(M2.rows));
   ok('it is sorted and ranked', M.rows.every((r, k) => !k || (M.rows[k - 1].earn >= r.earn && M.rows[k - 1].rank <= r.rank)));
-  ok('every pro in the game is on it', M.of === C.data.pros.length + 1, M.of); }
+  ok('every pro in the game is on it', M.of >= C.data.pros.length + 1 && C.data.pros.every((p) => M.rows.some((r) => r.name === p[0])), M.of); }
 { // the Masters counts the real 2019 finishes
   const c = C.fix({ open: 15, best: { masters: { pos: 1, rel: -14 } }, wins: { masters: 1 }, played: { masters: 1 } });
   const M = C.moneyList(c), dj = M.rows.find((r) => r.name === 'Dustin Johnson');
