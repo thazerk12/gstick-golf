@@ -16,7 +16,9 @@
   // the course until it climbs back up, when that stretch gets `deep` m below both the top and the line of play (or, `beachH`, under
   // 1.6 m and `beachDrop` m below both: the beach under the bluffs); `edge`: m inside the survey's edge; `still`: a ball rolling slower
   // than this (m/s) on such ground stops there (it crept down cliff faces for the 40 s time-out)
-  const OFF = { ds: 2, dO: 2, run: 10, drop: 6, face: 2, deep: 8, beachH: 1.6, beachDrop: 3, chasm: 80, span: 12, edge: 4, still: 0.25,
+  // below, belowOut: (Beta 1 gate) ground more than `below` m under the line of play beside it and at least `belowOut` m out from it is
+  // down a canyon wall too, however gradual the wall (Torrey's canyon sides fall 20-30 m at 25-30 degrees, under the cliff test's 6 m in 10)
+  const OFF = { ds: 2, dO: 2, run: 10, drop: 6, face: 2, deep: 8, beachH: 1.6, beachDrop: 3, chasm: 80, span: 12, edge: 4, still: 0.25, below: 18, belowOut: 15,
     sea: ['pebble-beach', 'cypress-point', 'torrey-south', 'torrey-north'] };   // sea: the courses with a beach under bluffs (the beach rule)
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
@@ -881,6 +883,10 @@
       };
       for (let i = 0; i < ns; i++) { const h0 = href[i], sh = () => h0; walk(i * nw + no, 1, no + 1, OFF.dO, sh, false); walk(i * nw + no, -1, no + 1, OFF.dO, sh, false); }   // out from the line
       for (let j = 0; j < nw; j++) { walk(j, nw, ns, OFF.ds, (t) => href[t], true); walk((ns - 1) * nw + j, -nw, ns, OFF.ds, (t) => href[ns - 1 - t], true); }   // along it, both ways
+      // well below the line of play beside it (Beta 1 gate: Torrey South 3, 6, 13, North 12, 17; Pebble 9, 13): down a canyon wall or on
+      // the beach under a bluff. Out from the line only (OFF.belowOut m on), so a hole that dips doesn't mark its own valley
+      const jo = Math.ceil(OFF.belowOut / OFF.dO);
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) { if (Math.abs(j - no) < jo) continue; const k = i * nw + j; if (!M[k] && hs[k] < href[i] - OFF.below) M[k] = sea && hs[k] < OFF.beachH ? 2 : 1; }
       // a spot marked by only a walk or two (a stripe one row wide) is noise in the survey: keep a mark with 4 of its 9 neighbours marked
       const K = M.slice();
       for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) {
@@ -923,7 +929,11 @@
       const w = waterAt(x, z, 0); if (w) return S.WATER;
       const g = sdPoly(GP, x, z, fringeW);
       if (g < 0) return S.GREEN;
-      if (inAny(sand, x, z)) return offAt(centerInfo(x, z, tmpCI)) ? S.OB : S.SAND;   // round 33: the beach under the bluffs, sand on a canyon floor
+      if (inAny(sand, x, z)) {   // round 33: the beach under the bluffs, sand on a canyon floor; past the OB line too (Pebble 9, 13's beach)
+        if (offAt(centerInfo(x, z, tmpCI))) return S.OB;
+        if (tmpCI.d > obDist) { const sc = clamp(tmpCI.s, 0, Ls), p = pointAtS(sc); if (ground(x, z) < ground(p.x, p.z) - OFF.below) return S.OB; }
+        return S.SAND;
+      }
       if (g < fringeW) return S.FRINGE;
       centerInfo(x, z, tmpCI);
       if (tmpCI.d > obDist || tmpCI.s < -45 || tmpCI.s > Ls + 48) return S.OB;
