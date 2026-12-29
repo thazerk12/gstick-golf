@@ -245,7 +245,10 @@
     // (THEMES[key].flag, else white with dark green lettering); plain lettering only, no club's emblem. Generated courses keep the G$
     const FL = hole.real ? courseFlag(hole, th) : null;
     matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
-    matFlag.emissive.setHex(FL ? new THREE.Color(FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
+    matFlag.emissive.setHex(FL ? new THREE.Color(FL.d33 ? FL.d33.bg : FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
+    // round 33: the pin marker glyph (20-fx-ticks) in this flag's own colours (Taylor: "the flag pin icon ... from when you're swinging")
+    { const D = FL && FL.d33 ? Object.assign({}, FL.d33, (FL.d33.byHole && FL.d33.byHole[String(FL.n)]) || {}) : null;
+      world.flagCol = D ? { bg: D.bg || '#ffffff', bg2: D.pattern ? D.bg2 : null, ink: D.border || D.ink || '#1f3a2a' } : FL ? { bg: css(FL.bg), bg2: FL.pattern || FL.fly != null ? css(FL.fly != null ? FL.fly : FL.bg2) : null, ink: css(FL.ink) } : null; }
     flag.add(pole); flag.add(new THREE.Mesh(fg, matFlag));
     flag.position.set(pin.x, pin.y, pin.z);
     group.add(flag);
@@ -270,9 +273,101 @@
   // round 13.1: a real course's flag: { bg, ink, name } for this hole. `byHole` (the Old Course) gives other colours to some holes
   function courseFlag(hole, th) {
     const F = th.flag || {}, n = hole.cfg.index + 1, o = (F.byHole && F.byHole(n)) || {};
+    if (F.d33) return { d33: F.d33, n };   // round 33
     return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: F.script ? (F.name || E.COURSES[hole.course].name) : (F.name || E.COURSES[hole.course].name).toUpperCase(), emblem: F.emblem || null, pattern: F.pattern || null, bg2: F.bg2, fly: F.fly != null ? F.fly : null, script: !!F.script };
   }
+  /* ---- round 33: every course's flag redrawn from its real flag (Taylor, Dec 28: "look at Google Images of that course and the flag"):
+     its own colours, lettering and layout, the course name and the hole number, no club emblem; where the real flag has one, a
+     simple drawing of our own or nothing. The scenery file's `flag` with v: 33: { bg, ink, name, font: serif | sans | script | fun,
+     italic, upper, lines: [..] (stacked name), sub (a small line under the name), layout: top | stack | emblem-mid, emblem:
+     cypress | pine | wheat | kid | arch, emblemInk, border, pattern: checker | diag, bg2, cells: [nx, ny], numInk, byHole: { n: {..} } }.
+     The lettering waits for its font (fonts/, loaded once) and the flag is drawn again when it arrives ---- */
+  let flagFontState = 0, flagLast = null;
+  function flagFonts() {
+    if (flagFontState || typeof FontFace !== 'function' || !document.fonts) return;
+    flagFontState = 1;
+    const list = [['Libre Baskerville', 'fonts/libre-baskerville-700.woff2', '700'], ['Pacifico', 'fonts/pacifico-400.woff2', '400']];
+    Promise.all(list.map(([f, u, w]) => new FontFace(f, 'url(' + u + ')', { weight: w }).load().then((ff) => { document.fonts.add(ff); }, () => null))).then(() => {
+      flagFontState = 2;
+      if (flagLast && world.flag && matFlag.map) { matFlag.map.dispose(); matFlag.map = flagTexture33(flagLast.d33, flagLast.n); matFlag.needsUpdate = true; }
+    });
+  }
+  const FLAG_FACE = { serif: '"Libre Baskerville", Georgia, "Times New Roman", serif', sans: 'Archivo, system-ui, sans-serif', script: '"Dancing Script", "Snell Roundhand", cursive', fun: 'Pacifico, "Dancing Script", cursive' };
+  function flagTexture33(D0, num) {
+    flagFonts(); flagLast = { d33: D0, n: num };
+    const D = Object.assign({}, D0, (D0.byHole && D0.byHole[String(num)]) || {});
+    const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
+    const g = c.getContext('2d'), ink = D.ink || '#1f3a2a', face = FLAG_FACE[D.font] || FLAG_FACE.serif, wt = D.font === 'fun' ? '400' : '700';
+    const font = (px, it) => (it || D.italic ? 'italic ' : '') + wt + ' ' + Math.round(px) + 'px ' + face;
+    g.fillStyle = D.bg || '#ffffff'; g.fillRect(0, 0, W, Hc);
+    if (D.pattern === 'checker') { const [nx, ny] = D.cells || [4, 3]; g.fillStyle = D.bg2 || '#ffffff'; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2) g.fillRect(i * W / nx, j * Hc / ny, W / nx + 1, Hc / ny + 1); }
+    if (D.pattern === 'diag') { g.fillStyle = D.bg2; g.beginPath(); g.moveTo(W * 0.52, Hc); g.lineTo(W * 0.7, 0); g.lineTo(W, 0); g.lineTo(W, Hc); g.closePath(); g.fill(); }   // white by the pole, the colour out to the fly
+    if (D.border) { g.strokeStyle = D.border; g.lineWidth = 22; g.strokeRect(11, 11, W - 22, Hc - 22); }
+    const halo = D.pattern === 'checker' ? (D.halo || D.bg2 || '#ffffff') : null;
+    const txt = (str, x, y) => { if (halo) { g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = halo; g.strokeText(str, x, y); } g.fillText(str, x, y); };
+    const fit = (str, px, maxW, it) => { g.font = font(px, it); while (px > 14 && g.measureText(str).width > maxW) { px -= 2; g.font = font(px, it); } return px; };
+    const name = D.upper ? String(D.name).toUpperCase() : String(D.name), pad = D.border ? 44 : 30;
+    g.fillStyle = ink; g.textAlign = 'center';
+    let emX = null, emY = null, emR = Hc * 0.2, numX, numY, numPx = Hc * 0.46;
+    if (D.layout === 'stack') {   // the name in stacked lines on the left, the number big on the right (Augusta)
+      const L = D.lines || [name], lh = (Hc - pad * 2) / L.length, x = W * (D.stackX || 0.36), sw = W * (D.stackW || 0.62) - pad;
+      g.textBaseline = 'middle'; let px = lh * 0.86; for (const l of L) px = Math.min(px, fit(l, px, sw, false)); g.font = font(px);
+      L.forEach((l, i) => txt(l, x, pad + lh * (i + 0.5)));
+      numX = W * (D.numX || 0.83); numY = Hc * 0.5; numPx = Hc * 0.56;
+    } else {
+      g.textBaseline = 'top'; const top = D.border ? 34 : D.font === 'fun' ? 8 : 18, px = fit(name, D.font === 'fun' ? 66 : 54, W - pad * 2, false); txt(name, W / 2, top);
+      let y = top + px * (D.font === 'fun' ? 1.45 : 1.18);
+      if (D.sub) { const sp = fit(D.sub, 22, W - pad * 2.4, false); g.font = '700 ' + sp + 'px ' + FLAG_FACE.sans; if (g.letterSpacing !== undefined) g.letterSpacing = '4px'; txt(D.sub, W / 2, y); if (g.letterSpacing !== undefined) g.letterSpacing = '0px'; y += sp * 1.5; }
+      const rest = Hc - y - (D.border ? 30 : 12);
+      if (D.emblem && D.layout === 'emblem-mid') { emX = W * 0.38; emY = y + rest * 0.5; emR = rest * 0.46; numX = W * 0.78; numY = y + rest * 0.52; numPx = rest * 0.86; }
+      else if (D.emblem) { emX = W * 0.27; emY = y + rest * 0.5; emR = rest * 0.48; numX = W * 0.66; numY = y + rest * 0.52; numPx = rest * 0.9; }
+      else { numX = W / 2; numY = y + rest * 0.52; numPx = rest * 0.92; }
+    }
+    if (emX != null) flagEmblem(g, D.emblem, emX, emY, emR, D.emblemInk || ink);
+    g.fillStyle = D.numInk || ink; g.textBaseline = 'middle'; g.font = (D.font === 'sans' ? '800 ' : D.font === 'fun' ? '400 ' : (D.italic ? 'italic ' : '') + '700 ') + Math.round(numPx) + 'px ' + (D.font === 'script' ? FLAG_FACE.serif : face);
+    if (D.numOutline) { g.lineWidth = Math.max(8, numPx * 0.07); g.lineJoin = 'round'; g.strokeStyle = D.numOutline; g.strokeText(String(num), numX, numY + numPx * 0.04); }   // Taylor: a black outline so the number reads over the band
+    txt(String(num), numX, numY + (D.font === 'fun' ? numPx * 0.08 : numPx * 0.04));
+    const t = new THREE.CanvasTexture(c); t.anisotropy = maxAniso; return t;
+  }
+  // round 33: the flags' own small drawings (simple shapes of ours, never a club's emblem), centred on x, y, about r tall either way
+  function flagEmblem(g, kind, x, y, r, col) {
+    g.save(); g.translate(x, y); g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+    const blob = (cx, cy, rx, ry, a) => { g.beginPath(); g.ellipse(cx * r, cy * r, rx * r, ry * r, a || 0, 0, Math.PI * 2); g.fill(); };
+    if (kind === 'cypress') {   // a lone windswept cypress: a leaning, forked trunk and flat layered clumps, on a low rise
+      g.beginPath(); g.moveTo(-0.95 * r, 0.95 * r); g.quadraticCurveTo(-0.1 * r, 0.62 * r, 0.95 * r, 0.95 * r); g.closePath(); g.fill();
+      g.lineWidth = r * 0.13; g.beginPath(); g.moveTo(-0.05 * r, 0.85 * r); g.quadraticCurveTo(-0.12 * r, 0.3 * r, 0.12 * r, -0.05 * r); g.stroke();
+      g.lineWidth = r * 0.08; g.beginPath(); g.moveTo(0.02 * r, 0.25 * r); g.quadraticCurveTo(-0.35 * r, 0.05 * r, -0.55 * r, -0.1 * r); g.stroke();
+      g.beginPath(); g.moveTo(0.1 * r, 0.0); g.quadraticCurveTo(0.4 * r, -0.2 * r, 0.6 * r, -0.28 * r); g.stroke();
+      blob(-0.55, -0.2, 0.38, 0.14, -0.1); blob(0.1, -0.42, 0.62, 0.17, 0.05); blob(0.62, -0.36, 0.34, 0.13, 0.1); blob(-0.18, -0.62, 0.42, 0.13, -0.05); blob(0.3, -0.7, 0.3, 0.1);
+    } else if (kind === 'pine') {   // a windswept Torrey pine: a bending, forking trunk under a broad, uneven, clumped crown
+      g.lineWidth = r * 0.13; g.beginPath(); g.moveTo(-0.05 * r, r); g.quadraticCurveTo(0.12 * r, 0.35 * r, -0.02 * r, -0.1 * r); g.stroke();
+      g.lineWidth = r * 0.08; for (const [ax, ay, bx, by] of [[0.04, 0.3, -0.5, -0.2], [0.02, 0.1, 0.48, -0.32], [0, -0.05, -0.08, -0.5]]) { g.beginPath(); g.moveTo(ax * r, ay * r); g.quadraticCurveTo((ax + bx) / 2 * r, (ay + by) / 2 * r + 0.1 * r, bx * r, by * r); g.stroke(); }
+      blob(-0.52, -0.32, 0.36, 0.2, -0.15); blob(0.5, -0.44, 0.4, 0.21, 0.12); blob(-0.08, -0.62, 0.44, 0.24); blob(-0.3, -0.5, 0.3, 0.18); blob(0.22, -0.66, 0.3, 0.17); blob(0.72, -0.3, 0.22, 0.13, 0.3);
+    } else if (kind === 'wheat') {   // a wheat sprig: a curved stem and paired grains
+      g.lineWidth = r * 0.06; g.beginPath(); g.moveTo(-0.1 * r, r); g.quadraticCurveTo(0.05 * r, 0.1 * r, 0.12 * r, -0.85 * r); g.stroke();
+      for (let k = 0; k < 6; k++) { const t = k / 6, py = (-0.75 + t * 1.15) * r, px = (0.11 - t * 0.12) * r; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(px + sd * 0.13 * r, py, 0.09 * r, 0.2 * r, sd * 0.55, 0, Math.PI * 2); g.fill(); } }
+      g.beginPath(); g.ellipse(0.13 * r, -0.92 * r, 0.07 * r, 0.16 * r, 0, 0, Math.PI * 2); g.fill();
+    } else if (kind === 'kid') {   // a kid golfer at the finish: big head, belt-buckle facing the target, club wrapped behind the shoulders, back heel up
+      g.beginPath(); g.arc(0.02 * r, -0.62 * r, 0.2 * r, 0, Math.PI * 2); g.fill();   // head
+      g.beginPath(); g.moveTo(-0.18 * r, -0.4 * r); g.lineTo(0.2 * r, -0.4 * r); g.lineTo(0.16 * r, 0.12 * r); g.lineTo(-0.16 * r, 0.12 * r); g.closePath(); g.fill();   // body
+      g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(-0.1 * r, 0.1 * r); g.lineTo(-0.2 * r, 0.95 * r); g.stroke();   // lead leg, planted
+      g.beginPath(); g.moveTo(0.1 * r, 0.1 * r); g.quadraticCurveTo(0.22 * r, 0.55 * r, 0.32 * r, 0.62 * r); g.lineTo(0.3 * r, 0.92 * r); g.stroke();   // trail leg, bent, on its toe
+      g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(0.14 * r, -0.32 * r); g.quadraticCurveTo(-0.1 * r, -0.2 * r, -0.28 * r, -0.5 * r); g.stroke();   // arms up over the lead shoulder
+      g.lineWidth = r * 0.05; g.beginPath(); g.moveTo(-0.3 * r, -0.52 * r); g.quadraticCurveTo(0.15 * r, -0.98 * r, 0.62 * r, -0.4 * r); g.stroke();   // the club behind the head, hanging down the back
+      g.beginPath(); g.ellipse(0.64 * r, -0.36 * r, 0.1 * r, 0.05 * r, 1.0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(-0.12 * r, -0.83 * r, 0.24 * r, 0.06 * r, 0, Math.PI, Math.PI * 2); g.fill();   // cap peak
+    } else if (kind === 'arch') {   // a low stone arch bridge
+      g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(-r, 0.3 * r); g.quadraticCurveTo(0, -0.55 * r, r, 0.3 * r); g.stroke();
+      g.beginPath(); g.moveTo(-0.55 * r, 0.42 * r); g.quadraticCurveTo(0, -0.1 * r, 0.55 * r, 0.42 * r); g.lineTo(0.55 * r, 0.6 * r); g.lineTo(-0.55 * r, 0.6 * r); g.closePath(); g.stroke();
+    }
+    g.restore();
+  }
+  if (typeof window !== 'undefined') {   // round 33: for the flag sheet (test/kit/flags.js): a scenery `flag` drawn as the game draws it
+    window.__flag33 = (D, n) => flagTexture33(D, n).image.toDataURL('image/png');
+    window.__flagOld = (S, n) => { const bh = S.byHole && S.byHole[String(n)]; return flagTextureCourse({ bg: hexN((bh && bh.bg) || S.bg, 0xffffff), ink: hexN((bh && bh.ink) || S.ink, PALETTE.green), name: S.script ? S.name : String(S.name).toUpperCase(), emblem: S.emblem || null, pattern: S.pattern || null, bg2: hexN(S.bg2, 0xffffff), fly: S.fly != null ? hexN(S.fly) : null, script: !!S.script }, n).image.toDataURL('image/png'); };
+  }
   function flagTextureCourse(F, num) {
+    if (F.d33) return flagTexture33(F.d33, F.n);
     const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
     const g = c.getContext('2d'), pad = 34;
     g.fillStyle = css(F.bg); g.fillRect(0, 0, W, Hc);

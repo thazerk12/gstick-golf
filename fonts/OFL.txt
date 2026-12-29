@@ -1,3 +1,6 @@
+Libre Baskerville (fonts/libre-baskerville-700.woff2, round 33 flags):
+Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville), with Reserved Font Name Libre Baskerville. SIL Open Font License 1.1 (below).
+
 Dancing Script (fonts/dancing-script-700.woff2):
 Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
 

@@ -25,7 +25,7 @@
     for (const k in S.theme || {}) { const v = S.theme[k]; th[k] = Array.isArray(v) ? v.map((x) => hexN(x)) : hexN(v); }
     if (S.flag) {
       const F = S.flag, o = { bg: hexN(F.bg, 0xffffff), ink: hexN(F.ink, PALETTE.green) };
-      if (F.name) o.name = F.name; if (F.emblem) o.emblem = F.emblem;
+      if (F.name) o.name = F.name; if (F.emblem) o.emblem = F.emblem; if (F.v === 33) o.d33 = F;   // round 33: the redrawn flags (08 flagTexture33)
       if (F.pattern) { o.pattern = F.pattern; o.bg2 = hexN(F.bg2, 0xffffff); } if (F.fly) o.fly = hexN(F.fly); if (F.script) { o.script = true; ballFonts(); }
       if (F.byHole) { const BH = {}; for (const n in F.byHole) BH[n] = { bg: hexN(F.byHole[n].bg), ink: hexN(F.byHole[n].ink) }; o.byHole = (n) => BH[n] || null; }
       else if (base.flag && base.flag.byHole) o.byHole = base.flag.byHole;

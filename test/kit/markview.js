@@ -26,8 +26,12 @@ const path = require('path'), fs = require('fs'), K = require('./lib.js');
       const h = Gm.hole, bx = m.ball[0], bz = m.ball[2], dy = h.height(bx, bz) + m.BALL_UP - m.ball[1];
       const cam = T.camera; Gm.paused = true; T.mark.MK.on = true; window.__mvDy = dy;
       for (const id of ['hud', 'btnMark']) { const el = document.getElementById(id); if (el) el.style.visibility = 'hidden'; }
+      if (m.cam.atPin) {   // round 33: a close look at the flag: the camera at an offset from the pin, looking at the cloth
+        const p = h.pin, o = m.cam.atPin; cam.fov = m.cam.fov || 30; cam.position.set(p.x + o[0], p.y + o[1], p.z + o[2]); cam.lookAt(p.x + 0.3, p.y + 2.08, p.z); cam.updateProjectionMatrix();
+      } else {
       cam.fov = m.cam.fov; cam.position.set(m.cam.pos[0], m.cam.pos[1] + dy, m.cam.pos[2]);
       cam.lookAt(m.cam.pos[0] + m.cam.dir[0], m.cam.pos[1] + dy + m.cam.dir[1], m.cam.pos[2] + m.cam.dir[2]); cam.updateProjectionMatrix();
+      }
       T.tick(1 / 60, true); T.tick(1 / 60, true);
       return T.renderer.domElement.toDataURL('image/png');
     }, Object.assign({ BALL_UP }, m));
