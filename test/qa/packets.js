@@ -69,6 +69,22 @@ for (let i = 0; i < courseNames.length; i += 4) {
     packet('integrity-' + (i / 4 + 1), 'integrity', 'Course integrity (TASTE.md): as the golfer, check each hole against the real course: routing, shape and dogleg direction, which way it plays up or down, hazards, green position, tree lines, and Taylor\u2019s Mark it notes (marks/ in the project folder; his notes outrank the data). For changed holes, say whether the change is closer to the real hole, a bug fix, or lost realism (a blocker). You may propose fixes beyond his notes, with your evidence.', sheets, finds.filter((f) => f.integrity && names.slice(i, i + 4).some((n) => pre(n)(f))));
   }
 }
+// 5. Beta 1 acceptance: every ask Taylor made for the beta (qa/beta1.json), judged pass / fail / not built with proof
+{
+  const B1 = process.env.QA_BETA1 || '/mnt/project-files/gstick-golf/qa/beta1.json';
+  if (fs.existsSync(B1)) {
+    const items = JSON.parse(fs.readFileSync(B1, 'utf8')).items, dir = path.join(PK, 'beta1'); fs.mkdirSync(dir, { recursive: true });
+    const L = ['# Review packet: beta1 (the Beta 1 acceptance list)', '', 'Judge each of Taylor\u2019s asks below on this build: **pass** (built and done well, a picture proves it), **fail** (built but not done well, or broken), **not built** (no sign of it), or **taylor** (only he can judge; say what you saw). Use the pictures in the other packets (listed below) and the source pictures they name, and the measured findings. Be strict: "done well" means the TASTE.md bar, not just present.', '', '## The asks', ''];
+    for (const it of items) L.push('- **' + it.id + '** (' + it.from + ', round ' + it.round + ', ' + it.check + '): ' + it.ask + (it.tester ? ' *Measured by: ' + it.tester + '.*' : '') + (it.captures ? ' *Look at: ' + it.captures + '.*' : ''));
+    L.push('', '## Pictures in this run (other packets)', '');
+    for (const p of list) L.push('- `' + path.relative(RUN, p.dir) + '/` (' + p.area + ', ' + p.sheets + ' sheets)');
+    L.push('', '## Measured findings in this run', '');
+    for (const f of finds.filter((x) => x.sev !== 'info').slice(0, 120)) L.push('- [' + f.tester + ' ' + f.id + '] ' + (f.where ? f.where + ': ' : '') + f.what);
+    L.push('', 'Write `' + path.join(dir, 'acceptance.json') + '`: `{ "items": [ { "id": "B01", "status": "pass | fail | not built | taylor", "proof": "path to the picture (run-relative)", "note": "one plain sentence" } ] }`, every id once. Then reply with one line of counts.');
+    fs.writeFileSync(path.join(dir, 'PACKET.md'), L.join('\n') + '\n');
+    list.push({ name: 'beta1', area: 'acceptance', dir, sheets: 0 });
+  }
+}
 function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50); }
 fs.writeFileSync(path.join(PK, 'index.json'), JSON.stringify(list, null, 1));
 console.log(list.length + ' packets in ' + PK + ': ' + list.map((p) => p.name).join(', '));

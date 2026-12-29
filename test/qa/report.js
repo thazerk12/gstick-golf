@@ -34,6 +34,9 @@ if (fs.existsSync(pk)) for (const d of fs.readdirSync(pk)) {
     all.push({ src: 'reviewer', tester: d, persona: x.persona, pillar: PIL[x.pillar] ? x.pillar : 'ship', sev: RANK[x.sev] != null ? x.sev : 'polish', id: 'review', where: x.where || '', what: x.what, evidence: x.evidence, suggest: x.suggest, img, tile: t || null, integrity: !!x.integrity || false, owner: x.owner === 'taylor' ? 'taylor' : 'we-fix', confidence: x.confidence });
   }
 }
+// findings an open round is already changing: "Recheck after round N" (qa/rounds.json: { open: [ { round, what, match } ] })
+const RJ = '/mnt/project-files/gstick-golf/qa/rounds.json', OPEN = fs.existsSync(RJ) ? JSON.parse(fs.readFileSync(RJ, 'utf8')).open || [] : [];
+for (const f of all) { const t = (f.where + ' ' + f.what + ' ' + (f.id || '')).toLowerCase(); const r = OPEN.find((x) => new RegExp(x.match, 'i').test(t)); if (r && f.owner !== 'taylor') { f.owner = 'recheck'; f.round = r.round; } }
 // lost realism is a blocker (TASTE.md, course integrity)
 for (const f of all) if (f.integrity && f.src === 'reviewer' && /lost realism|away from the real|less like the real/i.test(f.what + ' ' + (f.evidence || ''))) f.sev = 'blocker';
 // group measured findings that are the same problem in many places
@@ -47,21 +50,27 @@ items.sort((a, b) => (b.integrity - a.integrity) || RANK[b.sev] - RANK[a.sev] ||
 let pic = 0; const copy = (p) => { if (!p || !fs.existsSync(p)) return null; const n = String(++pic).padStart(3, '0') + '-' + path.basename(p); fs.copyFileSync(p, path.join(OUT, 'img', n)); return 'img/' + n; };
 const line = (g, i) => {
   const im = copy(g.img);
-  return (i + 1) + '. **' + g.sev + '** [' + (g.owner === 'taylor' ? 'Needs Taylor' : 'We fix it') + '] ' + PIL[g.pillar] + (g.persona ? ', ' + g.persona + '\u2019s eyes' : '') + ': ' + g.what +
+  return (i + 1) + '. **' + g.sev + '** [' + (g.owner === 'taylor' ? 'Needs Taylor' : g.owner === 'recheck' ? 'Recheck after round ' + g.round : 'We fix it') + '] ' + PIL[g.pillar] + (g.persona ? ', ' + g.persona + '\u2019s eyes' : '') + ': ' + g.what +
     (g.where.length ? ' *(' + g.where.slice(0, 6).join('; ') + (g.n > 6 ? '; ' + (g.n - 6) + ' more' : '') + ')*' : '') + (g.n > 1 && g.src === 'measured' ? ' (' + g.n + ' places)' : '') +
     (g.evidence ? '\n   - Evidence: ' + g.evidence : '') + (g.suggest ? '\n   - Good looks like: ' + g.suggest : '') + (im ? '\n   - ![](' + im + ')' : '');
 };
 const cnt = (f) => ({ blocker: f.filter((x) => x.sev === 'blocker').length, fix: f.filter((x) => x.sev === 'fix').length, polish: f.filter((x) => x.sev === 'polish').length });
 const integ = items.filter((g) => g.integrity), rest = items.filter((g) => !g.integrity);
-const c = cnt(items), mine = rest.filter((g) => g.owner === 'we-fix'), his = items.filter((g) => g.owner === 'taylor');
+const c = cnt(items), mine = rest.filter((g) => g.owner === 'we-fix'), his = items.filter((g) => g.owner === 'taylor'), later = rest.filter((g) => g.owner === 'recheck');
+// the Beta 1 acceptance list
+let acc = null; { const f = path.join(pk, 'beta1', 'acceptance.json'); if (fs.existsSync(f)) try { acc = JSON.parse(fs.readFileSync(f, 'utf8')).items; } catch (e) { acc = null; } }
+const B1 = '/mnt/project-files/gstick-golf/qa/beta1.json', asks = fs.existsSync(B1) ? JSON.parse(fs.readFileSync(B1, 'utf8')).items : [];
 const digest = xi('--digest') && fs.existsSync(xi('--digest')) ? fs.readFileSync(xi('--digest'), 'utf8').trim() : '_(the lead writes the five-line digest here after reading the report)_';
 const L = ['# G$tick Golf playtest report' + (xi('--label') ? ': ' + xi('--label') : ''), '', 'Build ' + (build ? build.hash + ' (' + build.label + ')' : '?') + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC. Judged against qa/TASTE.md (signed off Dec 29).', '',
   '## Digest', '', digest, '',
-  '**Counts:** ' + c.blocker + ' blockers, ' + c.fix + ' fixes, ' + c.polish + ' polish. ' + mine.length + ' items the studio fixes, ' + his.length + ' need Taylor. Reviewer scores (App Store readiness, 0-10): ' + (reviews.length ? reviews.map((r) => r.packet + ' ' + r.score).join(', ') : 'no reviews in this run') + '.' + (xi('--usage') ? ' Usage: ' + xi('--usage') + '.' : ''), '',
+  ...(acc ? ['## Beta 1 list', '', ['pass', 'fail', 'not built', 'taylor'].map((st) => '**' + acc.filter((a) => a.status === st).length + ' ' + st + '**').join(' · ') + ' (of ' + asks.length + ')', '',
+    '| | Ask | Status | Note |', '|---|---|---|---|', ...asks.map((a) => { const r = acc.find((x) => x.id === a.id) || { status: 'not checked', note: '' }; const im = r.proof ? copy(path.resolve(RUN, r.proof)) : null; return '| ' + a.id + ' | ' + a.ask.replace(/\|/g, '/').slice(0, 90) + ' | ' + r.status + ' | ' + (r.note || '').replace(/\|/g, '/') + (im ? ' [picture](' + im + ')' : '') + ' |'; }), ''] : []),
+  '**Counts:** ' + c.blocker + ' blockers, ' + c.fix + ' fixes, ' + c.polish + ' polish. ' + mine.length + ' items the studio fixes, ' + later.length + ' wait on open rounds, ' + his.length + ' need Taylor. Reviewer scores (App Store readiness, 0-10): ' + (reviews.length ? reviews.map((r) => r.packet + ' ' + r.score).join(', ') : 'no reviews in this run') + '.' + (xi('--usage') ? ' Usage: ' + xi('--usage') + '.' : ''), '',
   '## Course integrity', '', integ.length ? integ.map(line).join('\n') : 'No course changed away from the real course or his notes in this run.', '',
   '## Needs Taylor', '', his.filter((g) => !g.integrity).length ? his.filter((g) => !g.integrity).map(line).join('\n') : 'Nothing this time.', '',
   '## We fix it (ranked)', ''];
 for (const p of Object.keys(PIL)) { const g = mine.filter((x) => x.pillar === p); if (!g.length) continue; L.push('### ' + PIL[p], '', g.map(line).join('\n'), ''); }
+if (later.length) L.push('## Recheck after the open rounds land (handed to them as input, not fixed now)', '', later.map(line).join('\n'), '');
 L.push('## What the harshest reviewer would write', '');
 for (const r of reviews) L.push('- **' + r.packet + '** (' + r.score + '/10): ' + (r.one || '') + (r.praise.length ? ' *Good: ' + r.praise.slice(0, 3).join('; ') + '.*' : ''));
 if (!reviews.length) L.push('- no reviewer packets in this run');
@@ -69,5 +78,5 @@ L.push('', '## Measurements', '');
 for (const g of [...groups.values()].filter((x) => x.sev === 'note')) L.push('- ' + g.what + (g.where.length ? ' (' + g.where.slice(0, 3).join('; ') + ')' : ''));
 L.push('', '## What the testers can\u2019t judge (left to Taylor)', '', 'How the swing and putting feel under the thumb on a real iPhone; real frame rate and battery on the phone; how sounds actually sound; whether something is funny or fun; new creative calls; course details where no photo or survey exists.', '');
 fs.writeFileSync(path.join(OUT, 'REPORT.md'), L.join('\n'));
-fs.writeFileSync(path.join(OUT, 'findings.json'), JSON.stringify({ build, counts: c, reviews, items: items.map((g) => Object.assign({}, g, { img: undefined })) }, null, 1));
+fs.writeFileSync(path.join(OUT, 'findings.json'), JSON.stringify({ build, counts: c, reviews, acceptance: acc, items: items.map((g) => Object.assign({}, g, { img: undefined })) }, null, 1));
 console.log('report: ' + c.blocker + ' blockers, ' + c.fix + ' fixes, ' + c.polish + ' polish; ' + his.length + ' need Taylor -> ' + path.join(OUT, 'REPORT.md'));

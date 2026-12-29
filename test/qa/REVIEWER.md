@@ -50,3 +50,6 @@ The guard: never propose cutting realism, depth, real choices or golf language t
 - `sev`: blocker (broken, can't continue, lost realism, or a reviewer would stop playing), fix (looks or plays wrong; Taylor would notice), polish (small).
 
 Write valid JSON only, then reply with one line: the packet, the score and the count of findings by severity. Do not edit any game file. Do not call any `mcp__hearthbot__` tool.
+
+## The Beta 1 packet (packets/beta1)
+This one is a checklist, not a sheet of pictures: Taylor's asks for the beta, from `/mnt/project-files/gstick-golf/qa/beta1.json`. Judge each one on this build as **pass** (built and done well: it meets the TASTE.md bar, and a picture proves it), **fail** (built but not done well, or broken), **not built**, or **taylor** (only he can judge it; say what you saw). Look in the other packets' sheets and the source pictures they name, and at the measured findings listed in the packet. Write `acceptance.json` as the packet says, every id once, and reply with one line of counts.
