@@ -1,7 +1,7 @@
-// G$tick Golf service worker. Build 6989872c21.
+// G$tick Golf service worker. Build b0b3864fbf.
 // The page: network first (a new round shows up as soon as you're online), the cached copy when offline or after 4 s.
 // three.js, icons and launch screens: from the cache. Google Fonts: cached the first time they load, then served from the cache.
-const CORE = 'gstick-core-6989872c21', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
+const CORE = 'gstick-core-b0b3864fbf', FONTS = 'gstick-fonts', COURSES = 'gstick-courses';
 const FILES = ["./", "./index.html", "./three.min.js", "./manifest.webmanifest", "./augusta.js", "./sounds.js", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./splash/splash-1179x2556.png", "./splash/splash-1206x2622.png", "./splash/splash-1320x2868.png", "./fonts/barlow-500.woff2", "./fonts/barlow-600.woff2", "./fonts/barlow-700.woff2", "./fonts/barlow-800.woff2", "./fonts/dancing-script-700.woff2", "./fonts/libre-baskerville-700.woff2", "./fonts/pacifico-400.woff2"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

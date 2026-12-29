@@ -14562,6 +14562,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     back(t, B, M, D, w) { set(B, M, 3, 0.6, 0, 0.3); set(B, M, 5, 0.6, 0, -0.3); set(B, M, 4, -0.3, 0, 0); set(B, M, 6, -0.3, 0, 0); add(D, 1, 0.06 * cutR(t, 0.1, 0.5), 0, 0, w); add(D, 2, 0.14 * cutR(t, 0.2, 0.6), 0, 0, w); },
     // a nod the chest follows a beat behind
     nod(t, B, M, D, w) { add(D, 2, 0.22 * cutBump(t, 0, 0.8), 0, 0, w); add(D, 1, 0.04 * cutBump(t, 0.08, 0.9), 0, 0, w); },
+    // round 38 (the 1st tee's starter): the clipboard held against the chest in the left hand, all scene long
+    board(t, B, M, D, w, fg) { fg.ikq.push({ side: 'L', w, pole: [1, -1, -0.3], at: (v) => cutLoc(fg, 0.06, 0.2 + 0.006 * Math.sin(t * 1.7), 0.27, v) }); },
+    // the starter calls you to the tee: the right hand opens toward you, palm up, the head with it, a small bow on your name
+    present(t, B, M, D, w, fg, c) {
+      const up = cutBack((t - 0.05) / 0.5), o = c.to && c.to.root ? c.to : null;
+      fg.ikq.push({ side: 'R', w: w * cutR(t, 0, 0.4), pole: [1, -1, -0.2], at: (v) => {
+        if (!o) return cutLoc(fg, -0.32, 0.12, 0.36, v);
+        o.root.getWorldPosition(v); v.y = fg.root.position.y + 1.05 * (fg.o.h || 1); fg.bones[1].worldToLocal(v);
+        const d = Math.hypot(v.x, v.z) || 1; return v.set((v.x / d) * 0.42 * (fg.o.w || 1), 0.12 + 0.03 * up, Math.max(0.2, (v.z / d) * 0.42) * (fg.o.w || 1));
+      } });
+      add(D, 1, 0.05 * cutBump(t, 0.5, 1.4), 0.08 * up, 0, w); add(D, 2, 0.12 * cutBump(t, 0.6, 1.3), 0, 0, w);
+    },
   };
   function set(A, M, b, x, y, z) { A[b * 3] = x; A[b * 3 + 1] = y; A[b * 3 + 2] = z; M[b] = 1; }
   const _cutB = new Float32Array(33), _cutM = new Uint8Array(11), _cutD = new Float32Array(36);
@@ -14661,18 +14673,176 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     return mk(0.58);
   }
-  // first tee, round 1: you, the stop's pro (or just you and the gallery at the local events), the TV caption
+  // ---- round 38 (Beta 1 gate: the 1st-tee scenes showed you alone on open fairway): the 1st tee itself. The tee's own ground (a
+  // raised, finely mown box, striped, with its edge), the tee markers, a starter with a clipboard, your playing partners (the group
+  // and tee time the tour card shows), and from the Farmers on a gallery behind ropes (a few onlookers before that). Taylor's rule:
+  // the crowd grows event by event, so the gallery follows the course's crowd size (Little Course ~10 a hole up to Augusta ~520)
+  const matTee = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }); matTee.name = 'matTee';
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); g.computeVertexNormals(); const pr = new THREE.Mesh(g, matTee); pr.visible = false; scene.add(pr); }
+  const CUT_STARTER = { w: 1.04, h: 0.97, belly: 1.12, hat: null, long: true, col: { skin: 0xE8BE9C, shirt: 0x1F2D4A, pants: 0x8A8478, shoes: 0x2A2018, hair: 0xB9B3A8, belt: 0x2A2018, collar: 0xF4F1EA } };
+  const CUT_MARK = { local: 0x2F63B5, dev: 0xF4F1EA, tour: 0x1A1A1A, major: 0xC9A43C, masters: 0x1C6B44 };
+  const CUT_LOOK0 = { pants: 0x2B3550, shoes: 0xF4F1EA, belt: 0x2A2420, hair: 0x3A2B22, hat: 0xF4F1EA };
+  function cutRng(seed) { let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0; return (h >>> 8) / 16777216; }; }
+  // flat-shaded pieces in world space: triangles, boxes on three axes, a box along a segment
+  function cutKit() {
+    const p = [], c = [], _c = new THREE.Color(), _a = new V3(), _b = new V3();
+    const tri = (a, b, d, col, up) => {
+      if (up) { _a.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _b.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]); if (_a.cross(_b).y < 0) { const t = b; b = d; d = t; } }
+      _c.setHex(col); for (const v of [a, b, d]) { p.push(v[0], v[1], v[2]); c.push(_c.r, _c.g, _c.b); }
+    };
+    const K = {
+      tri, quad: (a, b, d, e, col, up) => { tri(a, b, d, col, up); tri(a, d, e, col, up); },
+      box(o, ex, ey, ez, col, top) {   // centre o, half axes ex, ey, ez (right-handed); top: another colour on the +y face
+        const P = (x, y, z) => [o[0] + ex[0] * x + ey[0] * y + ez[0] * z, o[1] + ex[1] * x + ey[1] * y + ez[1] * z, o[2] + ex[2] * x + ey[2] * y + ez[2] * z];
+        const F = [[[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1]],
+          [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[-1, -1, -1], [-1, 1, -1], [1, 1, -1], [1, -1, -1]]];
+        F.forEach((q, i) => K.quad(P(...q[0]), P(...q[1]), P(...q[2]), P(...q[3]), i === 2 && top != null ? top : col));
+      },
+      ybox(x, y, z, hx, hy, hz, yaw, col, top) { const cs = Math.cos(yaw), sn = Math.sin(yaw); K.box([x, y, z], [cs * hx, 0, -sn * hx], [0, hy, 0], [sn * hz, 0, cs * hz], col, top); },
+      seg(A, B, r, col) {
+        const d = new V3(B[0] - A[0], B[1] - A[1], B[2] - A[2]), L = d.length(); if (L < 1e-4) return; d.multiplyScalar(1 / L);
+        const ex = new V3(0, 1, 0).cross(d); if (ex.lengthSq() < 1e-6) ex.set(1, 0, 0); ex.normalize(); const ey = new V3().crossVectors(d, ex);
+        K.box([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2], ex.multiplyScalar(r).toArray(), ey.multiplyScalar(r).toArray(), d.multiplyScalar(L / 2).toArray(), col);
+      },
+      mesh(mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return { m: new THREE.Mesh(g, mat), g }; },
+    };
+    return K;
+  }
+  // figures that only stand there, posed once and merged into one mesh (one draw for the whole gallery), shadows into another
+  function cutMerge(list) {
+    const p = [], c = [], sp = [], v = new V3();
+    for (const fg of list) {
+      fg.root.updateMatrixWorld(true);
+      fg.root.traverse((m) => {
+        if (!m.isMesh || !m.geometry) return;
+        const P = m.geometry.getAttribute('position'), C = m.geometry.getAttribute('color');
+        if (m.material === matShadow) { for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); sp.push(v.x, v.y, v.z); } return; }
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); p.push(v.x, v.y, v.z); c.push(C.getX(i), C.getY(i), C.getZ(i)); }
+      });
+      for (const g of fg.geos) g.dispose();
+    }
+    const root = new THREE.Group(), geos = [];
+    if (p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); root.add(new THREE.Mesh(g, matCut)); geos.push(g); }
+    if (sp.length) {   // the shadows' circles come indexed (CircleGeometry): rebuilt as fans per figure
+      const one = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), idx = one.index.array, n = one.getAttribute('position').count, q = [];
+      for (let k = 0; k + n <= sp.length / 3; k += n) for (let i = 0; i < idx.length; i++) { const j = (k + idx[i]) * 3; q.push(sp[j], sp[j + 1], sp[j + 2]); }
+      one.dispose();
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); const m = new THREE.Mesh(g, matShadow); m.renderOrder = 2; root.add(m); geos.push(g);
+    }
+    return { root, geos };
+  }
+  // a figure's look from a pairing (pros.js LOOKS, or the tour home's made-up junior looks), filled out to everything a figure needs
+  const cutLookOf = (L) => { L = L || {}; return Object.assign({ w: 1, h: 1, belly: 1 }, L, { col: Object.assign({}, CUT_LOOK0, L.col || {}) }); };
+  // the group and tee time the tour card shows for this stop (23b's pairingFor), or null
+  function cutPairing(stop) { try { return typeof pairingFor === 'function' ? pairingFor(stop) : null; } catch (e) { return null; } }
+  // the tee: the ground, the markers, the starter (keys/acts set by the scene), and the gallery. Returns { extra, figs, starter, clap(t) }
+  function cutTeeBox(fr, St, info, opts) {
+    const h = G.hole, th = themeFor(h), K = cutKit(), extra = [], figs = [], rnd = cutRng('tee:' + St.id + ':' + (info.seed || ''));
+    const Y = (f, s, up) => { const q = cutW(fr, f, s); return [q[0], cutGround(q[0], q[1]) + (up || 0), q[1]]; };
+    // the ground: a raised box of finer grass, mown in stripes across the line of play, with a darker cut edge round it
+    const f0 = -3.8, f1 = 1.7, s0 = -2.5, s1 = 2.5, E = 0.32, fs = [f0 - E], ss = [s0 - E];
+    for (let f = f0; f < f1 - 1e-6; f += 0.55) fs.push(f); fs.push(f1, f1 + E);
+    for (let s = s0; s < s1 - 1e-6; s += 0.5) ss.push(s); ss.push(s1, s1 + E);
+    const lift = (col, k) => { const q = new THREE.Color(col); q.offsetHSL(0, 0, k); return q.getHex(); };
+    const T0 = lift(th.tee, 0.035), T1 = lift(th.tee, -0.02), EDGE = lift(th.first != null ? th.first : th.tee, -0.06);
+    const yAt = (i, j) => (i === 0 || j === 0 || i === fs.length - 1 || j === ss.length - 1 ? 0.004 : 0.045);
+    for (let i = 0; i < fs.length - 1; i++) for (let j = 0; j < ss.length - 1; j++) {
+      const edge = i === 0 || j === 0 || i === fs.length - 2 || j === ss.length - 2, col = edge ? EDGE : (Math.floor((fs[i] - f0) / 1.1 + 1e-6) % 2 ? T1 : T0);
+      K.quad(Y(fs[i], ss[j], yAt(i, j)), Y(fs[i + 1], ss[j], yAt(i + 1, j)), Y(fs[i + 1], ss[j + 1], yAt(i + 1, j + 1)), Y(fs[i], ss[j + 1], yAt(i, j + 1)), col, true);
+    }
+    const pad = K.mesh(matTee), padRoot = new THREE.Group(); padRoot.add(pad.m); extra.push({ root: padRoot, geos: [pad.g] });
+    // the markers, just ahead of the ball, either side; then the rope, its posts and the gallery behind it
+    const M = cutKit(), mc = CUT_MARK[St.level] || CUT_MARK.tour, yaw = fr.ang;
+    for (const s of [-1.3, 1.3]) { const q = Y(0.45, s, 0.045); M.ybox(q[0], q[1] + 0.025, q[2], 0.1, 0.025, 0.07, yaw, 0x2A2A2A); M.ybox(q[0], q[1] + 0.1, q[2], 0.085, 0.05, 0.06, yaw, mc); }
+    const ropes = St.level === 'tour' || St.level === 'major' || St.level === 'masters';
+    const size = Math.max(crowdSizeFor(G.def, h) || 0, CROWD_SIZE[h.courseKey] || 0) * (CROWD_TIER[save.settings && save.settings.crowd] != null ? CROWD_TIER[save.settings.crowd] : 1);
+    const n = !size ? 0 : ropes ? Math.min(42, Math.max(10, Math.round(6 + size * 0.065))) : Math.round(size * 0.07);
+    const RF = opts && opts.far ? 7.8 : 4.7, SW = 6.2;
+    if (ropes && n) {
+      let prev = null;
+      for (let s = -SW; s <= SW + 1e-6; s += SW / 3.5) {
+        const b = Y(-RF, s, 0), t = [b[0], b[1] + 0.72, b[2]];
+        M.seg(b, t, 0.022, 0x3D4B3A);
+        if (prev) { const mid = [(prev[0] + t[0]) / 2, (prev[1] + t[1]) / 2 - 0.07, (prev[2] + t[2]) / 2]; M.seg(prev, mid, 0.011, 0xF1EAD8); M.seg(mid, t, 0.011, 0xF1EAD8); }
+        prev = t;
+      }
+    }
+    const mk = M.mesh(matCut), mkRoot = new THREE.Group(); mkRoot.add(mk.m); extra.push({ root: mkRoot, geos: [mk.g] });
+    // the gallery: spots behind the rope (or loosely behind the tee), the middle first (what the camera sees), clear of water and trunks
+    const spots = [];
+    for (let r = 0; r < 4; r++) for (let s = -SW + 0.4; s <= SW - 0.4; s += 0.72) {
+      const f = ropes ? -RF - 0.7 - 0.78 * r + (rnd() - 0.5) * 0.25 : -4.3 - 0.95 * r + (rnd() - 0.5) * 0.5, ss2 = s + (rnd() - 0.5) * 0.3 + (r % 2) * 0.36;
+      const q = cutW(fr, f, ss2); if (h.surface(q[0], q[1]) === S.WATER) continue;
+      let bad = false; for (const t of h.treesNear(q[0], q[1])) if ((t.x - q[0]) ** 2 + (t.z - q[1]) ** 2 < 1.1) bad = true; if (bad) continue;
+      spots.push({ f, s: ss2, k: Math.abs(ss2) * (ropes ? 1 : 0.6) + r * 1.4 + rnd() * 0.8 });
+    }
+    spots.sort((a, b) => a.k - b.k);
+    const pick = (A) => A[Math.floor(rnd() * A.length) % A.length], still = [], live = [];
+    spots.slice(0, n).forEach((q, i) => {
+      const hat = rnd(), look = { w: 0.92 + rnd() * 0.18, h: 0.92 + rnd() * 0.14, belly: 0.95 + rnd() * 0.25, hat: hat < 0.45 ? 'cap' : hat < 0.55 ? 'visor' : null, hairLong: rnd() < 0.25,
+        col: { skin: pick(PAT_COL.skin), hair: pick(PAT_COL.hair), shirt: pick(PAT_COL.shirt), pants: pick(PAT_COL.pants), hat: pick(PAT_COL.hat), shoes: rnd() < 0.5 ? 0xF4F1EA : 0x3A2B22, belt: 0x2A2420 } };
+      const fg = cutFigure(look), to = cutYaw(fr, -q.f - 0.4, -q.s * 0.85) + (rnd() - 0.5) * 0.3;
+      if (i < 4) { fg.keys = [{ t: 0, f: q.f, s: q.s, yaw: to }]; fg.acts = []; fg.noFit = true; live.push(fg); return; }
+      const p = Y(q.f, q.s, 0); fg.root.position.set(p[0], p[1], p[2]); fg.root.rotation.set(0, to, 0);
+      CUT_CLIP.idle(rnd() * 20, fg, fg.A); for (let k = 0; k < 11; k++) fg.bones[k].rotation.set(fg.A[k * 3], fg.A[k * 3 + 1], fg.A[k * 3 + 2]);
+      still.push(fg);
+    });
+    if (still.length) extra.push(cutMerge(still));
+    figs.push(...live);
+    // the starter: to the side of the tee, behind you, a clipboard in his left hand
+    const starter = opts && opts.starter === false ? null : cutFigure(CUT_STARTER);
+    if (starter) {
+      const B = cutKit(); B.ybox(0, -0.27, 0.075, 0.11, 0.008, 0.15, 0, 0x8A6A44, 0xF6F4EE);   // board and paper, in the hand's own bone
+      const bm = B.mesh(matCut); bm.m.position.copy(new V3(0.222 - PAT.PIVOT[4][0], 0.83 - PAT.PIVOT[4][1] + 0.27, 0.03 - PAT.PIVOT[4][2])); bm.m.rotation.x = -0.25;
+      starter.bones[4].add(bm.m); starter.geos.push(bm.g); figs.push(starter);
+    }
+    // the live gallery claps at t (and keeps watching the tee)
+    const clap = (t0, t1) => { for (const fg of live) fg.acts.push({ c: 'applaud', t0: t0 + rnd() * 0.3, t1: t1 + rnd() * 0.4 }); };
+    return { extra, figs, starter, clap, n, ropes };
+  }
+  // first tee, round 1: you, the stop's pro (or just you and the gallery at the local events), the TV caption. Round 38: on the
+  // tee box itself, with the starter, your playing partners (the group and tee time the tour card shows) and the gallery
   CUTSC.intro = (info) => {
     const St = CS[info.stop], kind = info.welcome ? 'welcome' : 'intro', key = cutCast(info.stop, info.seed, kind), P = key && CUT_PRO[key], b = G.ball, fr = cutFrame(b.x, b.z, G.aim);
     if (info.welcome && !P) return null;
     const you = cutFigure(CUT_YOU), figs = [you], ev = [], aug = St.level === 'masters' && !info.welcome;
-    const nm = yourName(), cap = { t0: 0.7, t: St.event.toUpperCase() + ' · ROUND 1', s: info.welcome ? 'Augusta National · the 1st tee' : cutTeeTime(info.seed) + ' · 1st tee', n: P ? nm + ', ' + P.name : nm };
+    const pair = info.welcome ? null : cutPairing(info.stop), nm = yourName();
+    const inits = (n) => (typeof initName === 'function' ? initName(n) : n), mates = [];
+    let names = P ? [nm, P.name] : [nm];
+    if (pair) {
+      names = [nm];
+      for (const m of pair.group) { if (P && (m.name === P.full || inits(m.name) === P.name)) { names.push(P.name); continue; } names.push(inits(m.name)); mates.push(m); }
+      if (P && names.indexOf(P.name) < 0) names.push(P.name);   // a pro who isn't in your group still comes over to greet you
+    }
+    const cap = { t0: 0.7, t: St.event.toUpperCase() + ' · ROUND 1', s: info.welcome ? 'Augusta National · the 1st tee' : (pair ? pair.tee : cutTeeTime(info.seed)) + ' · 1st tee', n: names.join(', ') };
+    // the tee: ground, markers, the gallery (in sc.extra), the starter and your partners (posed with the scene, sc.crew)
+    const tee = cutTeeBox(fr, St, info, { far: St.level === 'masters', starter: !info.welcome });
+    const crew = tee.figs.slice(), crewRoot = new THREE.Group(), crewGeos = [];
+    const extra = tee.extra.concat([{ root: crewRoot, geos: crewGeos }]);
+    const at = (fg, f, s, lookF, lookS) => { fg.keys = [{ t: 0, f, s, yaw: cutYaw(fr, lookF - f, lookS - s) }]; };
+    const solo = !P, Yf = solo ? -0.35 : -0.45, Ys = solo ? -0.85 : -0.62, A = aug ? 0.5 : 0.35;   // A: the starter calls you to the tee
+    const slots = solo ? [[-1.3, 0.35], [-1.85, 1.05]] : aug ? [[-1.65, 1.5], [-2.2, 0.55]] : [[-1.5, 1.45], [-1.95, 0.2]];
+    mates.slice(0, 2).forEach((m, i) => {
+      const fg = cutFigure(cutLookOf(m.look)); crew.push(fg);
+      at(fg, slots[i][0], slots[i][1], Yf * 0.5, Ys * 0.4 + (solo ? -0.2 : 0));
+      fg.acts = [{ c: 'applaud', t0: A + 1.0 + 0.2 * i, t1: A + 2.3 + 0.25 * i, to: you }, { c: 'nod', t0: A + 2.6 + 0.3 * i, t1: A + 3.4 + 0.3 * i, to: you }];
+      if (aug) fg.noFit = (t) => t < 2.8;
+    });
+    const st = tee.starter;
+    if (st) {
+      const sf = solo ? -1.55 : -1.35, ss = solo ? -2.3 : aug ? -2.15 : -1.95; at(st, sf, ss, Yf, Ys);
+      st.acts = [{ c: 'board', t0: -1, t1: 99, fi: 0.01, fo: 0.01 }, { c: 'present', t0: A, t1: A + 1.7, to: you }, { c: 'nod', t0: A + 1.9, t1: A + 2.7, to: you }];
+      if (aug) st.noFit = (t) => t < 2.8;
+    }
+    tee.clap(A + 0.9, A + 2.6);
+    for (const fg of crew) { crewRoot.add(fg.root); crewGeos.push(...fg.geos); }
+    const out = (o) => Object.assign(o, { extra, crew });
     if (!P) {
-      you.keys = [{ t: 0, f: -0.35, s: -0.85, yaw: cutYaw(fr, 1, 0.25) }];
-      you.acts = [{ c: 'wave', t0: 1.7, t1: 3.3, to: 'cam' }, { c: 'nod', t0: 3.4, t1: 4.2, to: 'cam' }];
-      ev.push({ t: 1.8, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 80, min: 0.3, snd: 'applause', gain: 0.45 }) });
-      const cam = cutFit(fr, (k) => cutOrbit([-0.35, -0.85, 0.95], 0.45, 4.3 * k, -0.25, 3.7 * k, 1.55, 1.45, 44, 0, 5), [-0.35, -0.85]);
-      return { dur: 5.0, fr, figs, cam, ev, cap };
+      you.keys = [{ t: 0, f: Yf, s: Ys, yaw: cutYaw(fr, 1, 0.25) }];
+      you.acts = [{ c: 'wave', t0: 2.0, t1: 3.6, to: 'cam' }, { c: 'nod', t0: 3.7, t1: 4.5, to: 'cam' }];
+      ev.push({ t: 1.4, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 80, min: 0.3, snd: 'applause', gain: 0.45 }) });
+      const cam = cutFit(fr, (k) => cutOrbit([-0.6, -0.5, 0.95], 0.45, 4.6 * k, -0.25, 4.0 * k, 1.55, 1.45, 44, 0, 5.6), [-0.6, -0.5]);
+      return out({ dur: 5.6, fr, figs, cam, ev, cap });
     }
     const pro = cutFigure(P); figs.push(pro);
     // Augusta opens on a shot from behind your caddie (your name on the jumpsuit), then the same front orbit as everywhere
@@ -14691,17 +14861,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2, to: pro }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3, to: 'cam' }];
     }
     ev.push({ t: dap ? D + 0.4 : tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
-    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, (dap && !aug ? 3.9 : 4.9) * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
+    const front = cutFit(fr, (k) => cutOrbit([-0.55, 0.1, 0.95], 0.3, 5.9 * k, -0.22, (dap && !aug ? 3.9 : 5.1) * k, 1.6, 1.5, 44, T, dur), [-0.55, 0.1]);
     // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
     const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
     const say = said ? (dap ? { t0: D + 0.3, t1: Math.min(dur - 0.25, D + 2.5), who: P.name, line: said } : { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said }) : null;
-    if (!aug) return { dur, fr, figs, cam: front, ev, cap, say };
+    if (!aug) return out({ dur, fr, figs, cam: front, ev, cap, say });
     const cad = cutFigure(CUT_CADDIE); figs.push(cad); cad.noFit = (t) => t < T;   // round 38: the first shot looks past him; after it he stays in the picture
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
     cad.plate = cutNamePlate(cad, bibName(save.career));
     const back = cutFit(fr, (k) => cutKeys([[0, -1.4 - 3.6 * k, -1.5 - 0.4 * k, 1.6, 0, -0.2, 1.05, 44], [T, -1.4 - 3.1 * k, -1.4 - 0.3 * k, 1.55, 0, -0.15, 1.05, 44]]), [-1.4, -1.0]);
     cap.t0 = T + 0.4;
-    return { dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap, say };
+    return out({ dur, fr, figs, cam: (t) => (t < T ? back(t) : front(t)), ev, cap, say });
   };
   // after the final round: off the last green with that stop's pro, a handshake, a cap tip. Round 38: two different walk-offs
   // (alternate stops), so no two stops in a row play the same one. A: you walk off side by side toward the camera, stop, turn in
@@ -14740,7 +14910,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     ev.push({ t: sh + 0.05, fn: () => crowdReact(info.won ? 'cheer' : 'applaud', fr.x, fr.z, { r: 60, fade: 120, min: 0.4, snd: info.won ? 'cheer' : 'applause', gain: info.won ? 0.9 : 0.7, then: info.won ? 'applaud' : null }) });
     const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res, info.rv && (!info.rv.name || info.rv.name === Pros.RIVAL_NAME) ? info.rv : null);   // round 27: a line on the handshake (round 31: only Rickie's own result)
-    return { dur: 7.6, fr, figs, cam, ev, say: said ? { t0: 4.0, t1: 7.3, who: P.name, line: said } : null, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
+    return { dur: 7.6, fr, figs, cam, ev, say: said ? { t0: 4.0, t1: 7.3, who: P.name, line: said } : null, cap: { t0: 0.6, t: St.event.toUpperCase() + (info.res && !info.res.won && !info.res.pos ? ' · MISSED CUT' : St.rounds > 1 ? ' · FINAL ROUND' : ''),   // round 38: a missed cut isn't the final round
+       s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
   };
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
@@ -14824,7 +14995,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const sc = CUT.sc, asp = camera.aspect || 0.46, inv = camera.matrixWorldInverse;
     let need = Math.tan((base * Math.PI) / 360);
     const fit = (v) => { v.applyMatrix4(inv); const dz = -v.z; if (dz < 0.6) return; need = Math.max(need, (v.y > 0 ? v.y / 0.64 : -v.y / 0.6) / dz, Math.abs(v.x) / dz / (0.86 * asp)); };   // clear of the letterbox bars (9% top and bottom), the caption card below and the speech card above
-    for (const fg of sc.figs) {
+    for (const fg of sc.all || sc.figs) {
       if (fg.root.visible === false || (typeof fg.noFit === 'function' ? fg.noFit(CUT.t) : fg.noFit)) continue;
       const W = fg.o.w || 1, H = fg.o.h || 1;
       fit(_fv.copy(fg.root.position));
@@ -14850,12 +15021,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     try {
       CUT.t += dt; const t = CUT.t, sc = CUT.sc;
       while (sc.ev.length && sc.ev[0].t <= t) { const e = sc.ev.shift(); try { e.fn(); } catch (er) { console.error(er); } }
-      for (const fg of sc.figs) cutPose(fg, Math.min(t, sc.dur), dt);
-      for (const fg of sc.figs) fg.root.updateMatrixWorld(true);
-      for (const fg of sc.figs) cutIK(fg);   // round 38: the reaches, once every body is where it is this frame
+      const all = sc.all || (sc.all = sc.figs.concat(sc.crew || []));   // round 38: the scene's people and the tee's (starter, partners, gallery)
+      for (const fg of all) cutPose(fg, Math.min(t, sc.dur), dt);
+      for (const fg of all) fg.root.updateMatrixWorld(true);
+      for (const fg of all) cutIK(fg);   // round 38: the reaches, once every body is where it is this frame
       if (CUT.pop > 0) { CUT.pop = Math.max(0, CUT.pop - dt); const k = 1 + 0.25 * CUT.pop; for (const m of sc.figs[0].jackets) m.scale.set(k, 1 + 0.1 * CUT.pop, k); }
-      for (const fg of sc.figs) fg.root.updateMatrixWorld(true);
+      for (const fg of all) fg.root.updateMatrixWorld(true);
       if (sc.step) sc.step(t);
+      if ($('banner').classList.contains('show') || $('toast').classList.contains('show')) hideTransients();   // round 38: a hole's callout (DOUBLE BOGEY) never carries into a scene
       cutCam(t, dt);
       const capOn = t >= sc.cap.t0 && t < sc.dur - 0.25; if (capOn !== CUT.capOn) { CUT.capOn = capOn; $('cutCap').classList.toggle('on', capOn); }
       const sayOn = !!(sc.say && t >= sc.say.t0 && t < sc.say.t1); if (sayOn !== CUT.sayOn) { CUT.sayOn = sayOn; $('cutSay').classList.toggle('on', sayOn); }   // round 27
