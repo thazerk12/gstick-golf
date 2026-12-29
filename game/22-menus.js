@@ -24,7 +24,7 @@
   } catch (e) { /* no observer: the signs keep the ellipsis */ }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
   // round 16.3: the pro shop and the bag are opaque too
-  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden);
+  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden || (GK.el && !GK.el.hidden));   // round 37: the locker room covers it too
   // the menu's paper grain: a 128 px tile of soft dark specks, made once (no image file, no blend mode)
   (function menuGrain() {
     try {

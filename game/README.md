@@ -43,6 +43,7 @@ Until round 27 all of this was one file, `game.js`. Round 28 cut it into the par
 | `23-career-tour.js` | 8647-9120 | Tour, Quick Play, leaderboards, the driving range, trophies, sponsors, green jacket, end of a tour round (and the small `cutscene()` wrapper that starts the scenes in 17) | Career & Economy |
 | `23b-tour-home.js` | (round 34) | The Tour's home screen: next up with your group, the road of 16 stops, your standing (money list, rivals), trophy case, sponsor and gear; Back from the Trophy Room, bag and shop opened from it | Career & Economy |
 | `24-shop-bag.js` | 9121-9845 | Pro shop, club and ball pictures, the bag, the locker, menu buttons for them | Career & Economy |
+| `24b-golfer-look.js` | (round 37) | Your golfer: the outfit (save.look, applied to CUT_YOU for every cutscene and the tour badge) and the locker room screen, opened from the menu's shirt button and My Bag | Career & Economy |
 | `25-card-settings.js` | 9846-9988 | Scorecard, finishing and beginning rounds, menu buttons, Settings | Career & Economy |
 | `26-devmode-markit.js` | 9989-10329 | Developer mode, your name, Mark it | Career & Economy (Mark it with Courses & Visuals) |
 | `27-boot-api.js` | 10330-10415 | Start-up, `window.__tempo` (the test hooks); closes the script | *shared* |

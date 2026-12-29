@@ -2250,7 +2250,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -2273,7 +2273,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -2282,7 +2282,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
   };
 
   function windAt(hole, hag, out) {
@@ -2345,7 +2345,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       for (let n = 0; n < OBEND.steps && (c.state === 'air' || c.state === 'roll'); n++) { c.ev.length = 0; c.step(hole, dt, c.ev); }
       if (c.state === 'air' || c.state === 'roll') return;
       this.obC = null;
-      if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) this.obGo = c.t; else { this.obAsked = 2; return; }
+      if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) { this.obGo = c.t; this.obFx = c.x; this.obFz = c.z; } else { this.obAsked = 2; return; }   // round 29 review: obFx/obFz, where it would have stopped (the shot log and the range use it)
     }
     if (!this.obGo) {
       if (this.obAsked || (this.obK = (this.obK || 0) + 1) < 8) return;   // looked at every 8th step (1/30 s): it's on every rolling ball
@@ -3545,14 +3545,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     {id:"callaway-odyssey-ten",maker:"callaway",line:"Odyssey Ten",name:"Ten",kind:"putter",slots:["PT"],lofts:{PT:3},year:2022,tier:"game-improvement",usd:299.99,prev:true,shafts:["putter-steel"],blurb:"Older high-MOI mallet that stays stable on mishits.",look:{shape:"mallet",neck:"double",body:0x1A1B1D,face:0xE6E6E6,sight:0xF2F2F2,align:"line",dims:[0.105,0.024,0.1]},pfx:{puttDevMul:0.88,speedNoiseMul:0.92,torqueFree:false,moi:"high",alignAid:"line"}},
     {id:"callaway-odyssey-trihot-5k-seven",maker:"callaway",line:"Odyssey Tri-Hot 5K",name:"Tri-Hot 5K Seven",kind:"putter",slots:["PT"],lofts:{PT:3},year:2023,tier:"players",usd:449.99,prev:true,shafts:["putter-steel"],blurb:"Multi-material fang, the forerunner of the S2S Tri-Hot.",look:{shape:"fang",neck:"double",body:0xB9BDC2,face:0x2A2C2F,sight:0x111111,inlay:0x3C3F44,align:"line",dims:[0.1,0.023,0.088]},pfx:{puttDevMul:0.89,speedNoiseMul:0.9,torqueFree:false,moi:"high",alignAid:"fang"}},
     {id:"callaway-odyssey-white-hot-og-1",maker:"callaway",line:"Odyssey White Hot OG",name:"White Hot OG #1",kind:"putter",slots:["PT"],lofts:{PT:3},year:2023,tier:"players",usd:249.99,prev:true,shafts:["putter-steel"],blurb:"Retro blade with the classic soft white insert.",look:{shape:"anser",neck:"plumber",body:0xBFC3C8,face:0xEEEEEE,sight:0x111111,align:"line",dims:[0.092,0.022,0.034]},pfx:{puttDevMul:0.95,speedNoiseMul:0.93,torqueFree:false,moi:"mid",alignAid:"line"}},
-    {id:"lab-df3",maker:"lab",line:"DF3",name:"DF3",kind:"putter",slots:["PT"],lofts:{PT:3},year:2024,tier:"game-improvement",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Wide flat torque-free mallet; the face stays square.",look:{shape:"labdf",neck:"center",body:0x1C1C1E,face:0x1C1C1E,sight:0xF2F2F2,align:"lines",dims:[0.11,0.021,0.104]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"red",name:"Red",hex:0xB3202A},{k:"blue",name:"Blue",hex:0x1F4E9A}],putter:{lengths:[32,33,34,35,36],lean:[0,2],fit:"lab"},pfx:{puttDevMul:0.92,speedNoiseMul:0.89,torqueFree:true,moi:"high",alignAid:"line"}},
-    {id:"lab-mezz2i",maker:"lab",line:"MEZZ.2i",name:"MEZZ.2i",kind:"putter",slots:["PT"],lofts:{PT:2},year:2026,tier:"players",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Fanged torque-free mid-mallet with a steel insert.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.114,0.023,0.08]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"blue",name:"Blue",hex:0x1F4E9A},{k:"green",name:"Green",hex:0x2E6B3F},{k:"cappuccino",name:"Cappuccino",hex:0x8B6A4E},{k:"charcoal",name:"Charcoal",hex:0x3C3F44},{k:"pink",name:"Pink",hex:0xE58FB0},{k:"red",name:"Red",hex:0xB3202A},{k:"purple",name:"Purple",hex:0x5B3A8C},{k:"blackcherry",name:"Black Cherry",hex:0x4A0F1E}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:0.91,speedNoiseMul:0.91,torqueFree:true,moi:"mid",alignAid:"line"}},
+    {id:"lab-df3",maker:"lab",line:"DF3",name:"DF3",kind:"putter",slots:["PT"],lofts:{PT:3},year:2024,tier:"game-improvement",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Wide flat torque-free mallet; the face stays square.",look:{shape:"labdf",neck:"center",body:0x1C1C1E,face:0x1C1C1E,sight:0xF2F2F2,align:"lines",dims:[0.11,0.021,0.104]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"red",name:"Red",hex:0xB3202A},{k:"blue",name:"Blue",hex:0x262A4A}],putter:{lengths:[32,33,34,35,36],lean:[0,2],fit:"lab"},pfx:{puttDevMul:0.92,speedNoiseMul:0.89,torqueFree:true,moi:"high",alignAid:"line"}},
+    {id:"lab-mezz2i",maker:"lab",line:"MEZZ.2i",name:"MEZZ.2i",kind:"putter",slots:["PT"],lofts:{PT:2},year:2026,tier:"players",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Fanged torque-free mid-mallet with a steel insert.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.114,0.023,0.08]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"blue",name:"Blue",hex:0x262A4A},{k:"green",name:"Green",hex:0x2E6B3F},{k:"cappuccino",name:"Cappuccino",hex:0x8B6A4E},{k:"charcoal",name:"Charcoal",hex:0x3C3F44},{k:"pink",name:"Pink",hex:0xE58FB0},{k:"red",name:"Red",hex:0xB3202A},{k:"purple",name:"Purple",hex:0x5B3A8C},{k:"blackcherry",name:"Black Cherry",hex:0x4A0F1E}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:0.91,speedNoiseMul:0.91,torqueFree:true,moi:"mid",alignAid:"line"}},
     {id:"lab-link21",maker:"lab",line:"LINK.2",name:"LINK.2.1",kind:"putter",slots:["PT"],lofts:{PT:2},year:2026,tier:"tour",usd:500,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Torque-free blade: blade feel without the face release.",look:{shape:"labblade",neck:"single",body:0x202022,face:0x202022,sight:0xF2F2F2,align:"line",dims:[0.124,0.021,0.026]},putter:{lengths:[32,33,34,35,36],lean:[0],fit:"lab"},pfx:{puttDevMul:1,speedNoiseMul:0.98,torqueFree:true,moi:"low",alignAid:"line"}},
     {id:"lab-oz1",maker:"lab",line:"OZ.1",name:"OZ.1",kind:"putter",slots:["PT"],lofts:{PT:3},year:2025,tier:"players",usd:399,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Half-moon torque-free mallet, the cheapest way in.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,face:0x1C1C1E,sight:0xF2F2F2,align:"line",dims:[0.11,0.023,0.07]},finishes:[{k:"black",name:"Matte Black",hex:0x1C1C1E},{k:"green",name:"Green special edition",hex:0x2E6B3F}],putter:{lengths:[32,33,34,35,36],lean:[0,2],fit:"lab"},pfx:{puttDevMul:0.97,speedNoiseMul:0.95,torqueFree:true,moi:"mid",alignAid:"line"}},
-    {id:"lab-df21",maker:"lab",line:"DF",name:"DF 2.1",kind:"putter",slots:["PT"],lofts:{PT:3.5},year:2020,tier:"game-improvement",usd:399.99,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"The original oversize torque-free plate; most forgiving, least feedback.",look:{shape:"labdf",neck:"center",body:0x1C1C1E,face:0x1C1C1E,sight:0xD9D9D9,align:"lines",dims:[0.125,0.02,0.122]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"red",name:"Red",hex:0xB3202A},{k:"blue",name:"Blue",hex:0x1F4E9A}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5,2],fit:"lab"},pfx:{puttDevMul:0.9,speedNoiseMul:0.86,torqueFree:true,moi:"high",alignAid:"line"}},
-    {id:"lab-df3i",maker:"lab",line:"DF3",name:"DF3i",kind:"putter",slots:["PT"],lofts:{PT:3},year:2026,tier:"game-improvement",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"DF3 with a steel insert for a firmer feel and steadier speed.",look:{shape:"labdf",neck:"center",body:0x1C1C1E,face:0xB8BCC0,sight:0xF2F2F2,align:"lines",dims:[0.11,0.021,0.104]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"red",name:"Red",hex:0xB3202A},{k:"blue",name:"Blue",hex:0x1F4E9A}],putter:{lengths:[32,33,34,35,36],lean:[0,2],fit:"lab"},pfx:{puttDevMul:0.92,speedNoiseMul:0.87,torqueFree:true,moi:"high",alignAid:"line"}},
-    {id:"lab-mezz1",maker:"lab",line:"MEZZ.1",name:"MEZZ.1",kind:"putter",slots:["PT"],lofts:{PT:2.5},year:2022,tier:"players",usd:449,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black","bgt-stability-tour"],blurb:"Torque-free mid-mallet with a steel spine and a classic look.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,inlay:0xB8BCC0,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.112,0.023,0.075]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"tan",name:"Tan",hex:0xB49A78},{k:"blue",name:"Blue",hex:0x1F4E9A},{k:"orange",name:"Orange",hex:0xE86A1E},{k:"charcoal",name:"Charcoal",hex:0x3C3F44},{k:"red",name:"Red",hex:0xB3202A},{k:"pink",name:"Pink",hex:0xE58FB0},{k:"green",name:"Green",hex:0x2E6B3F}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:0.95,speedNoiseMul:0.94,torqueFree:true,moi:"mid",alignAid:"line"}},
-    {id:"lab-mezz1-max",maker:"lab",line:"MEZZ.1",name:"MEZZ.1 MAX",kind:"putter",slots:["PT"],lofts:{PT:2.5},year:2022,tier:"game-improvement",usd:469,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black","bgt-stability-tour"],blurb:"Bigger MEZZ.1 with more forgiveness; the long-putter head.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,inlay:0xB8BCC0,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.12,0.023,0.09]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"tan",name:"Tan",hex:0xB49A78},{k:"blue",name:"Blue",hex:0x1F4E9A},{k:"orange",name:"Orange",hex:0xE86A1E},{k:"charcoal",name:"Charcoal",hex:0x3C3F44},{k:"red",name:"Red",hex:0xB3202A},{k:"pink",name:"Pink",hex:0xE58FB0},{k:"green",name:"Green",hex:0x2E6B3F},{k:"platinum",name:"Platinum",hex:0xC9CCCF}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:0.92,speedNoiseMul:0.9,torqueFree:true,moi:"high",alignAid:"line"}},
+    {id:"lab-df21",maker:"lab",line:"DF",name:"DF 2.1",kind:"putter",slots:["PT"],lofts:{PT:3.5},year:2020,tier:"game-improvement",usd:399.99,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"The original oversize torque-free plate; most forgiving, least feedback.",look:{shape:"labdf",neck:"center",body:0x1C1C1E,face:0x1C1C1E,sight:0xD9D9D9,align:"lines",dims:[0.125,0.02,0.122]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"red",name:"Red",hex:0xB3202A},{k:"blue",name:"Blue",hex:0x262A4A}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5,2],fit:"lab"},pfx:{puttDevMul:0.9,speedNoiseMul:0.86,torqueFree:true,moi:"high",alignAid:"line"}},
+    {id:"lab-df3i",maker:"lab",line:"DF3",name:"DF3i",kind:"putter",slots:["PT"],lofts:{PT:3},year:2026,tier:"game-improvement",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"DF3 with a steel insert for a firmer feel and steadier speed.",look:{shape:"labdf",neck:"center",body:0x1C1C1E,face:0xB8BCC0,sight:0xF2F2F2,align:"lines",dims:[0.11,0.021,0.104]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"red",name:"Red",hex:0xB3202A},{k:"blue",name:"Blue",hex:0x262A4A}],putter:{lengths:[32,33,34,35,36],lean:[0,2],fit:"lab"},pfx:{puttDevMul:0.92,speedNoiseMul:0.87,torqueFree:true,moi:"high",alignAid:"line"}},
+    {id:"lab-mezz1",maker:"lab",line:"MEZZ.1",name:"MEZZ.1",kind:"putter",slots:["PT"],lofts:{PT:2.5},year:2022,tier:"players",usd:449,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black","bgt-stability-tour"],blurb:"Torque-free mid-mallet with a steel spine and a classic look.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,inlay:0xB8BCC0,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.112,0.023,0.075]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"tan",name:"Tan",hex:0xB49A78},{k:"blue",name:"Blue",hex:0x262A4A},{k:"orange",name:"Orange",hex:0xE86A1E},{k:"charcoal",name:"Charcoal",hex:0x3C3F44},{k:"red",name:"Red",hex:0xB3202A},{k:"pink",name:"Pink",hex:0xE58FB0},{k:"green",name:"Green",hex:0x2E6B3F}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:0.95,speedNoiseMul:0.94,torqueFree:true,moi:"mid",alignAid:"line"}},
+    {id:"lab-mezz1-max",maker:"lab",line:"MEZZ.1",name:"MEZZ.1 MAX",kind:"putter",slots:["PT"],lofts:{PT:2.5},year:2022,tier:"game-improvement",usd:469,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black","bgt-stability-tour"],blurb:"Bigger MEZZ.1 with more forgiveness; the long-putter head.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,inlay:0xB8BCC0,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.12,0.023,0.09]},finishes:[{k:"black",name:"Black",hex:0x1C1C1E},{k:"tan",name:"Tan",hex:0xB49A78},{k:"blue",name:"Blue",hex:0x262A4A},{k:"orange",name:"Orange",hex:0xE86A1E},{k:"charcoal",name:"Charcoal",hex:0x3C3F44},{k:"red",name:"Red",hex:0xB3202A},{k:"pink",name:"Pink",hex:0xE58FB0},{k:"green",name:"Green",hex:0x2E6B3F},{k:"platinum",name:"Platinum",hex:0xC9CCCF}],putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:0.92,speedNoiseMul:0.9,torqueFree:true,moi:"high",alignAid:"line"}},
     {id:"lab-link1",maker:"lab",line:"LINK",name:"LINK.1",kind:"putter",slots:["PT"],lofts:{PT:2},year:2023,tier:"tour",usd:470,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Heel-toe steel blade with the shaft in the cavity; no face twist.",look:{shape:"labblade",neck:"center",body:0xA9ADB2,face:0xA9ADB2,sight:0x111111,align:"line",dims:[0.125,0.022,0.03]},putter:{lengths:[32,33,34,35,36],lean:[0,1.5],fit:"lab"},pfx:{puttDevMul:1,speedNoiseMul:0.98,torqueFree:true,moi:"low",alignAid:"line"}},
     {id:"lab-oz1i",maker:"lab",line:"OZ.1",name:"OZ.1i",kind:"putter",slots:["PT"],lofts:{PT:3},year:2024,tier:"players",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Half-moon torque-free mallet with a milled steel insert.",look:{shape:"labmezz",neck:"center",body:0x1C1C1E,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.11,0.023,0.07]},putter:{lengths:[32,33,34,35,36],lean:[0,2],fit:"lab"},pfx:{puttDevMul:0.97,speedNoiseMul:0.93,torqueFree:true,moi:"mid",alignAid:"line"}},
     {id:"lab-oz1i-hs",maker:"lab",line:"OZ.1",name:"OZ.1i HS",kind:"putter",slots:["PT"],lofts:{PT:3},year:2025,tier:"players",usd:499,shafts:["putter-steel","lab-accra","lab-gears","lab-diamana","lab-tpt","lab-tour-ad-black"],blurb:"Heel-shafted half-moon on a riser neck, torque-free with a classic look.",look:{shape:"labmezz",neck:"single",body:0x1C1C1E,face:0xB8BCC0,sight:0xF2F2F2,align:"line",dims:[0.11,0.023,0.07]},putter:{lengths:[32,33,34,35,36],lean:[0,1.5,2],fit:"lab"},pfx:{puttDevMul:0.98,speedNoiseMul:0.94,torqueFree:true,moi:"mid",alignAid:"line"}},
@@ -3666,7 +3666,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
      step (the most distinctive trait wins). Last year's models carry 2% less. The U.S. Kids set is step 0: the shortest and most
      forgiving clubs in the game. Builds (loft, hosel, weights, bends, grinds, shaft, grip) still move a club from there. */
   // the steps' names, in the shop's plain words (Taylor, Dec 28: the old card's "Easy to hit" labels read better than step numbers)
-  const STEP_NAME = ['Junior', 'Easiest to hit', 'Easy to hit', 'For good players', 'For tour players'];
+  const STEP_NAME = ['Junior', 'Forgiving', 'All-round', 'Players', 'Tour'];   // round 35 (Taylor: "What does the easiest thing mean?"): one plain word a step, with a picture of four pips beside it in the shop
   const STEP_OF_TIER = { kids: 0, 'super-game-improvement': 1, 'game-improvement': 2, 'players-distance': 3, players: 3, tour: 4 };
   // moved to match their brand's lineup: PING's LST heads are PING's low-spin top step (PING sells no "tour" driver)
   const STEP_FIX = { 'ping-g440lst-dr': 4, 'ping-g430lst-dr': 4, 'ping-g440lst-3w': 4, 'ping-g430lst-3w': 4 };
@@ -6062,7 +6062,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const matGrid = new THREE.ShaderMaterial({
     // round 29: uCup (pin x, pin z, r0, r1): the lines fade out between r1 and r0 m from the pin and are gone inside r0, so no line
     // ever crosses the hole (they were drawn 12 mm over the green, above the cup's depth lid, straight across the hole)
-    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 0) } },
+    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 1e-4) } },
     vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side; varying vec2 vXZ;\n' +
       'void main() { vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec4 b = projectionMatrix * modelViewMatrix * vec4(other, 1.0);\n' +
       '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +
@@ -7171,7 +7171,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (let i = 0; i < nv; i++) { const x = P[i * 3], z = P[i * 3 + 2]; if (x < box.minX) box.minX = x; if (x > box.maxX) box.maxX = x; if (z < box.minZ) box.minZ = z; if (z > box.maxZ) box.maxZ = z; }
     const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(nv); for (let i = 0; i < nv; i++) ix[i] = i;
     g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); t.geometry.boundingSphere.radius += 4; }   // kept with the course, like g (round 29: a little room for the anchors' moves)
+    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); t.geometry.boundingSphere.radius += 6; }   // kept with the course, like g (round 29: room for the anchors' moves, down to 6 m)
     return ms;
   };
   // round 29: anchors. The structures are built once per course on the survey's height, but the course mesh round the hole (the
@@ -7935,7 +7935,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const M = 512, mc = document.createElement('canvas'); mc.width = mc.height = M; const mg = mc.getContext('2d'), id = mg.createImageData(M, M), cf = new THREE.Color(th.water);
       dryMask = document.createElement('canvas'); dryMask.width = dryMask.height = M; const dg = dryMask.getContext('2d'), dd = dg.createImageData(M, M);
       for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4, under = estH(e, n) < co.y + 0.05; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h && under ? 255 : 0; dd.data[o + 3] = under ? 255 : 0; }
-      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0);
+      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0); mc.width = mc.height = 0;   // round 29 review: free the scratch canvas (iOS counts canvas memory)
     }
     // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
     // round 20: only in a band round the holes (as each hole paints it), fading out, not over the whole survey
@@ -7955,11 +7955,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const water = mapPath(D.water.filter((w) => !seaW(w)).map((w) => w.p), 0.1);
     g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
     if (dryMask && D.water.some(seaW)) {
-      const SW = 2048, sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
+      const SW = Math.min(2048, px || 2048), sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
       const sw = mapPath(D.water.filter(seaW).map((w) => w.p), 0.1); sg.lineWidth = 3; sg.strokeStyle = css(th.bank); sg.stroke(sw); sg.fillStyle = css(th.water); sg.fill(sw);
       sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-in'; sg.imageSmoothingEnabled = true; sg.drawImage(dryMask, 0, 0, SW, SW);
-      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size);
+      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size); sc.width = sc.height = 0;
     }
+    if (dryMask) dryMask.width = dryMask.height = 0;   // round 29 review: done with it
     const fw = mapPath(D.fair, 0.1);
     g.lineWidth = 5; g.strokeStyle = css(th.first); g.stroke(fw); g.fillStyle = css(th.fairway); g.fill(fw);
     if (D.fairHoles.length) { g.fillStyle = css(th.rough); g.fill(mapPath(D.fairHoles, 0.1)); }
@@ -9325,19 +9326,23 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // clubs: flat-shaded Lambert in the brand palette, lit by the same sun and sky as the course (no chrome, no reflections).
   // Each club is three meshes on one vertex-coloured material: grip (static), shaft (bent on the CPU), head + ferrule (rides
   // the tip). r128's Lambert lights per vertex, so the facets come from un-indexed geometry with one normal per face.
-  const matClub = new THREE.MeshLambertMaterial({ vertexColors: true }); matClub.flatShading = true; matClub.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * 0.42;\n#include <fog_fragment>'); };   // r128's Lambert takes no flatShading option, so it is set directly
+  const matClub = new THREE.MeshLambertMaterial({ vertexColors: true }); matClub.flatShading = false; matClub.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * 0.42;\n#include <fog_fragment>'); };   // r128's Lambert takes no flatShading option, so it is set directly
   const _cc = new THREE.Color();
   // add one part: col is a palette colour or fn(cx, cy, cz, nx, ny, nz) -> colour per face, in the part's own frame; m places it
+  // round 35 (Taylor F-068: "You can kind of see they're poly"): parts marked smooth (wood heads) and round parts (shafts, grips,
+  // necks) keep shared vertex normals, so they shade round; everything else keeps a normal per face, as before
   function clubPart(list, geo, col, m) {
+    const sm = !!(geo.index && (geo.userData.smooth || geo.type === 'CylinderGeometry'));
+    if (sm && geo.type !== 'CylinderGeometry') geo.computeVertexNormals();   // cylinders already carry true round normals (a recompute would tilt the seam)
     const g = geo.index ? geo.toNonIndexed() : geo;
-    g.computeVertexNormals();
+    if (!sm) g.computeVertexNormals();
     const p = g.attributes.position.array, nn = g.attributes.normal.array, c = new Float32Array(p.length);
     for (let i = 0; i < p.length; i += 9) {
       const hex = typeof col === 'function' ? col((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 1] + p[i + 4] + p[i + 7]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3, nn[i], nn[i + 1], nn[i + 2]) : col;
       _cc.setHex(hex); for (let k = 0; k < 9; k += 3) { c[i + k] = _cc.r; c[i + k + 1] = _cc.g; c[i + k + 2] = _cc.b; }
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    if (m) { g.applyMatrix4(m); g.computeVertexNormals(); }
+    if (m) { g.applyMatrix4(m); if (!sm) g.computeVertexNormals(); }   // round 35: applyMatrix4 carries the smooth normals (uniform scale)
     list.push(g); geo.dispose();
   }
   function mergeParts(list) {
@@ -9382,7 +9387,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function clubSpec(i) {
     const c = E.CLUBS[i], hd = clubHead(i), vis = Object.assign({}, c.vis);
     if (vis.shaft) vis.shaftHex = shaftColour(B.SHAFT[vis.shaft]);
-    if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0, look: hd && hd.look, vis, cat: !!hd };
+    if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0, look: hd && hd.look, vis, cat: !!hd, pname: hd ? hd.name : '' };
     if (i <= 2 && !(hd && hd.kind !== 'wood')) {
       // round 15: woods are drawn at their own size (cc; 460cc = the round 13 driver) and outline preset
       const lk = hd && hd.look, base = WOOD_DIMS[i];
@@ -9470,20 +9475,34 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // pear-shaped head: an outline (wider at the back and heel, a flatter face; round 15: bent by the model's preset), lofted through
       // rings from the sole to a low domed crown. Colours by part: face, top-line, crown (carbon crowns: the rear panel a shade lighter), sole
       const L = sp.dims[0], Hh = sp.dims[1] * K.headH.wood, Dp = sp.dims[2], W = K.wood, lk = sp.look;
-      const O = woodOutline(W.outline, lk && lk.shape), N = O.length, cx = W.crown[0] * L, cz = W.crown[1] * Dp;
+      // round 35: the outline is resampled three times finer along a smooth closed curve, so the head reads round, not faceted
+      const O0 = woodOutline(W.outline, lk && lk.shape), RS = 3, O = [];
+      for (let j = 0; j < O0.length; j++) { const p0 = O0[(j - 1 + O0.length) % O0.length], p1 = O0[j], p2 = O0[(j + 1) % O0.length], p3 = O0[(j + 2) % O0.length];
+        for (let q = 0; q < RS; q++) { const t = q / RS, t2 = t * t, t3 = t2 * t, cr = (a, b, c2, d) => 0.5 * (2 * b + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3); O.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]); } }
+      const N = O.length, cx = W.crown[0] * L, cz = W.crown[1] * Dp;
       const ring = (sc, y) => O.map(([u, v]) => [cx + (u * L - cx) * sc, y, cz + (v * Dp - cz) * sc]);
-      const Rg = { sole: ring(W.sole, 0), skirt: ring(1, W.skirt * Hh), edge: ring(W.edge[0], W.edge[1] * Hh), line: ring(W.line[0], W.line[1] * Hh), c1: ring(W.c1[0], W.c1[1] * Hh), c2: ring(W.c2[0], W.c2[1] * Hh) };
-      const topP = [cx, Hh, cz], front = (j) => j < W.faceN;   // outline segments 0..faceN-1 run along the face
+      const Rg = { sole: ring(W.sole, 0), skirt: ring(1, W.skirt * Hh), edge: ring(W.edge[0], W.edge[1] * Hh), line: ring(W.line[0], W.line[1] * Hh), c1: ring(W.c1[0], W.c1[1] * Hh),
+        c2: ring(W.c2[0], W.c2[1] * Hh), c3: ring(W.c2[0] * 0.48, W.c2[1] * Hh + (1 - W.c2[1]) * Hh * 0.75) };
+      Rg.c1b = ring((W.c1[0] + W.c2[0]) / 2 + 0.02, ((W.c1[1] + W.c2[1]) / 2 + 0.008) * Hh);   // round 35: two more crown rings, for a rounder dome
+      const topP = [cx, Hh, cz], front = (j) => j < W.faceN * RS;   // outline segments 0..faceN-1 (before resampling) run along the face
       const groups = { face: [], line: [], crown: [], crown2: [], sole: [] }, weave = lk && lk.carbon;
       const tri = (g, a, b, c2) => g.push(a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2]);
-      const band = (A, Bq, gFront, gBack, wv) => { for (let j = 0; j < N; j++) { const q = (j + 1) % N, g = front(j) ? gFront : gBack; tri(wv && j % 2 ? groups.crown2 : g, A[j], Bq[q], Bq[j]); tri(wv && j % 2 === 0 ? groups.crown2 : g, A[j], A[q], Bq[q]); } };
+      const band = (A, Bq, gFront, gBack, wv) => { for (let j = 0; j < N; j++) { const q = (j + 1) % N, g = front(j) ? gFront : gBack, jj = Math.floor(j / RS); tri(wv && jj % 2 ? groups.crown2 : g, A[j], Bq[q], Bq[j]); tri(wv && jj % 2 === 0 ? groups.crown2 : g, A[j], A[q], Bq[q]); } };
       band(Rg.sole, Rg.skirt, groups.face, groups.crown);      // lower body: the face at the front, crown colour round the sides
       band(Rg.skirt, Rg.edge, groups.face, groups.crown);
       band(Rg.edge, Rg.line, groups.line, groups.crown);       // the thin top-line along the face only
       band(Rg.line, Rg.c1, groups.crown, groups.crown);
-      band(Rg.c1, Rg.c2, groups.crown, groups.crown);
-      for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(weave ? groups.crown2 : groups.crown, Rg.c2[j], Rg.c2[q], topP); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }   // round 15: a carbon crown's rear panel a shade lighter
-      const mk = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return shearLoft(g, sp.loft); };
+      band(Rg.c1, Rg.c1b, groups.crown, groups.crown);
+      band(Rg.c1b, Rg.c2, groups.crown, groups.crown);
+      band(Rg.c2, Rg.c3, weave ? groups.crown2 : groups.crown, weave ? groups.crown2 : groups.crown);
+      for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(weave ? groups.crown2 : groups.crown, Rg.c3[j], Rg.c3[q], topP); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }   // round 15: a carbon crown's rear panel a shade lighter
+      // round 35: each colour panel is one smooth surface (shared corners, so the light rolls across the crown), with a crease only where
+      // panels meet (face edge, top-line, sole), like the real head
+      const mk = (arr) => {
+        const idx = [], pos = [], seen = new Map();
+        for (let i = 0; i < arr.length; i += 3) { const key = Math.round(arr[i] * 1e6) + ',' + Math.round(arr[i + 1] * 1e6) + ',' + Math.round(arr[i + 2] * 1e6); let v = seen.get(key); if (v == null) { v = pos.length / 3; seen.set(key, v); pos.push(arr[i], arr[i + 1], arr[i + 2]); } idx.push(v); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.userData.smooth = true; return shearLoft(g, sp.loft);
+      };
       const crownC = lk ? lk.crown : CLUB_HEAD;
       H.push([mk(groups.face), lk ? lk.face : PL.green], [mk(groups.line), lk ? lk.accent : PL.cream], [mk(groups.crown), crownC], [mk(groups.sole), lk ? lk.sole : PL.cream2]);
       if (groups.crown2.length) H.push([mk(groups.crown2), lighten(crownC, 0.07)]);
@@ -9517,7 +9536,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       sh.quadraticCurveTo(...P(0.034, 0.035), ...P(0.035, 0.026));
       sh.lineTo(...P(0.035, 0.008)); sh.quadraticCurveTo(...P(0.035, 0), ...P(0.03, 0));
       const T = sp.cat ? ty.T + (ty.back || 0) : 0.0085;
-      const blade = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 3 });
+      const ib = Math.min(0.0007, T * 0.18), blade = new THREE.ExtrudeGeometry(sh, { depth: T - ib * 2, bevelEnabled: true, bevelThickness: ib, bevelSize: ib, bevelOffset: -ib, bevelSegments: 2, curveSegments: 10 });   // round 35: softly rounded edges
+      blade.translate(0, 0, ib);
       blade.translate(0, 0, -T + off); shearLoft(blade, sp.loft);
       const fk = vis.finish || (lk && lk.finish), fin = lk && (FINISH[fk] || FINISH.chrome);   // round 14: the line's finish; round 15: the finish you picked
       const bodyC = lk ? (vis.finishHex != null ? vis.finishHex : lk.body != null && !vis.finish ? lk.body : fin[0]) : CLUB_HEAD, faceC = lk ? (vis.finishHex != null ? darken(vis.finishHex, 0.18) : fin[1]) : PL.cream2;
@@ -9529,7 +9549,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const fl = new THREE.Shape();
       fl.moveTo(...P(0.028, 0)); fl.lineTo(...P(-0.03, 0)); fl.quadraticCurveTo(...P(-0.043, 0.002), ...P(-0.042, flH * cres));
       fl.lineTo(...P(0.03, flH)); fl.quadraticCurveTo(...P(0.032, 0.004), ...P(0.028, 0));
-      const flange = new THREE.ExtrudeGeometry(fl, { depth: flD, bevelEnabled: false, curveSegments: 3 });
+      const fb2 = Math.min(0.0008, flD * 0.15), flange = new THREE.ExtrudeGeometry(fl, { depth: flD - fb2 * 2, bevelEnabled: true, bevelThickness: fb2, bevelSize: fb2, bevelOffset: -fb2, bevelSegments: 2, curveSegments: 10 });
+      flange.translate(0, 0, fb2);
       flange.translate(0, 0, -flD - T * 0.6 + off); shearLoft(flange, sp.loft * 0.5);
       H.push([flange, vis.sole === 'cambered' ? lighten(bodyC, 0.08) : bodyC]);
       if (sp.cat) {
@@ -9554,14 +9575,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // round 15: putter heads by shape (blade, Anser-style, mid mallet, fang, big mallet, L.A.B. styles), drawn low (headH) so the
       // ball shows above them at address; neck by type; sight lines, dots or an arc in the model's paint colour
       const pl = sp.look, Hh = 0.024 * K.headH.putter;
-      const shape = pl ? pl.shape : 'house', D0 = pl && pl.dims ? pl.dims : null;
+      // round 35 (Taylor: "Is the lab DF3 in the game... why doesn't it look like the attached photo?"): each model's real plan-view
+      // family, from its name (round-35/putter-shapes.md): the DF3's bar and ring, two-ball, Spider wings, Jailbird stripes, frames,
+      // half-moons, winged mid-mallets and the VZN's hexagon. Anything not named keeps its catalog shape
+      const shape = pl ? putterArch(sp.pname || '', pl.shape) : 'house', D0 = pl && pl.dims ? pl.dims : null;
       const Lp = clamp(D0 ? D0[0] : shape === 'blade' || shape === 'anser' || shape === 'labblade' ? 0.09 : shape === 'midmallet' ? 0.095 : 0.105, 0.08, 0.125);
       const Dp = clamp(D0 ? D0[2] : { blade: 0.03, anser: 0.03, labblade: 0.032, midmallet: 0.06, fang: 0.09, mallet: 0.09, labdf: 0.1, labmezz: 0.075, house: 0.074 }[shape] || 0.074, 0.026, 0.115);
       const bodyC = pl ? (vis.finishHex != null ? vis.finishHex : pl.body) : PL.green, faceC = pl ? pl.face : PL.green2, sightC = pl ? pl.sight : PL.cream, inlayC = pl && pl.inlay != null ? pl.inlay : null;
-      const ext = (shp, h, y0) => { const g = new THREE.ExtrudeGeometry(shp, { depth: h, bevelEnabled: false, curveSegments: 5 }); g.rotateX(-Math.PI / 2); if (y0) g.translate(0, y0, 0); return g; };
+      // round 35 (Taylor F-068: "You can kind of see they're poly"): bodies get a soft rounded edge and smoother curves; thin inlays stay flat
+      const ext = (shp, h, y0) => {
+        const bv = h > 0.004 ? Math.min(0.0014, h * 0.14) : 0;
+        const g = new THREE.ExtrudeGeometry(shp, bv ? { depth: h - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: 3, curveSegments: 14 } : { depth: h, bevelEnabled: false, curveSegments: 14 });
+        g.rotateX(-Math.PI / 2); g.translate(0, (y0 || 0) + bv, 0); return g;
+      };
+      // through-holes (Taylor: "they're holes if you actually look at it"): wound against the outline, so r128 builds inward-facing walls
+      const hole = (sh, pts) => { if (THREE.ShapeUtils.isClockWise(pts.map((q) => new THREE.Vector2(q[0], q[1])))) pts = pts.slice().reverse(); const pth = new THREE.Path(); pth.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) pth.lineTo(pts[q][0], pts[q][1]); sh.holes.push(pth); return sh; };
+      const holeC = (sh, x, y, r) => { const pth = new THREE.Path(); pth.absarc(x, y, r, 0, Math.PI * 2, false); sh.holes.push(pth); return sh; };
       const half = Lp / 2;
       const outline = (pts) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) { const p = pts[q]; if (p.length === 4) sh.quadraticCurveTo(p[0], p[1], p[2], p[3]); else sh.lineTo(p[0], p[1]); } return sh; };
-      let alignLen = Dp * 0.6, prongX = null;
+      let alignLen = Dp * 0.6, prongX = null, neckZ = null, sightKind = null, tStem = null;
       if (shape === 'house') {   // the round 7 mallet
         const sh = new THREE.Shape(); sh.moveTo(0.056, 0); sh.lineTo(-0.056, 0); sh.bezierCurveTo(-0.064, 0.03, -0.05, 0.072, 0, 0.074); sh.bezierCurveTo(0.05, 0.072, 0.064, 0.03, 0.056, 0);
         H.push([ext(sh, Hh), bodyC]);
@@ -9588,6 +9620,47 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.7, -half * 0.75, Dp], [-half * 0.2, Dp, 0, Dp * 0.8], [half * 0.2, Dp], [half * 0.75, Dp, half, Dp * 0.7], [half, 0]]), Hh), bodyC]);
         if (inlayC != null) H.push([ext(outline([[half * 0.75, Dp * 0.25], [-half * 0.75, Dp * 0.25], [-half * 0.6, Dp * 0.7], [half * 0.6, Dp * 0.7]]), 0.0008, Hh), inlayC]);
         alignLen = Dp * 0.75;
+      } else if (shape === 'labdf3') {   // L.A.B. DF3 (Taylor's photo): a flat face bar, a short bridge, and a D-shaped ring with a ball-sized hole
+        const L = Lp, a = 0.33 * L;
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, 0.19 * L], [-half + 0.05 * L, 0.24 * L], [half - 0.05 * L, 0.24 * L], [half, 0.19 * L]]), Hh), bodyC]);
+        H.push([ext(outline([[0.11 * L, 0.2 * L], [-0.11 * L, 0.2 * L], [-0.11 * L, a + 0.06 * L], [0.11 * L, a + 0.06 * L]]), Hh), bodyC]);
+        H.push([ext(holeC(outline([[0.45 * L, a], [-0.45 * L, a], [-0.45 * L, a + 0.72 * L, 0, a + 0.72 * L], [0.45 * L, a + 0.72 * L, 0.45 * L, a]]), 0, 0.63 * L, 0.2 * L), Hh * 0.92), bodyC]);
+        neckZ = a; sightKind = 'T'; alignLen = 0.36 * L;
+      } else if (shape === 'twoball') {   // Odyssey 2-Ball: a face bar, a round back, two white discs the size of a ball
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half, Dp, 0, Dp], [half, Dp, half, Dp * 0.45]]), Hh), bodyC]);
+        sightKind = 'balls';
+      } else if (shape === 'spider') {   // TaylorMade Spider: a face body, a centre channel, and two wings flaring to the full width at the back
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.3], [-half * 1.04, Dp * 0.98, -half * 0.86, Dp], [-half * 0.2, Dp * 0.86], [half * 0.2, Dp * 0.86], [half * 0.86, Dp], [half * 1.04, Dp * 0.98, half, Dp * 0.3]]);
+        for (const sx2 of [-1, 1]) hole(sh, [[sx2 * half * 0.3, Dp * 0.34], [sx2 * half * 0.78, Dp * 0.34], [sx2 * half * 0.86, Dp * 0.82], [sx2 * half * 0.34, Dp * 0.74]]);
+        H.push([ext(sh, Hh), bodyC]);
+        H.push([ext(outline([[half * 0.16, Dp * 0.06], [-half * 0.16, Dp * 0.06], [-half * 0.16, Dp * 0.84], [half * 0.16, Dp * 0.84]]), 0.0008, Hh), inlayC != null ? inlayC : 0xE9E9E6]);
+        alignLen = Dp * 0.78;
+      } else if (shape === 'jailbird') {   // Odyssey Jailbird: a big squared mallet with two white stripes front to back
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.85, -half * 0.86, Dp], [half * 0.86, Dp], [half, Dp * 0.85, half, 0]]), Hh), bodyC]);
+        for (const sx2 of [-1, 1]) H.push([ext(outline([[sx2 * half * 0.22, Dp * 0.05], [sx2 * half * 0.5, Dp * 0.05], [sx2 * half * 0.5, Dp * 0.95], [sx2 * half * 0.22, Dp * 0.95]]), 0.0008, Hh), 0xF2F2F0]);
+        if ((pl.align || 'line') === 'line') sightKind = 'none';   // the stripes are the aid; a Half Ball keeps its arc
+      } else if (shape === 'frame') {   // frame mallets (PING Craz-E and Ketsch, L.A.B. DF 2.1 and Reno): rails round a big open window
+        const sh = outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.85, -half * 0.85, Dp], [half * 0.85, Dp], [half * 1.02, Dp * 0.85, half, 0]]);
+        hole(sh, [[half * 0.62, Dp * 0.3], [-half * 0.62, Dp * 0.3], [-half * 0.62, Dp * 0.82], [half * 0.62, Dp * 0.82]]);
+        H.push([ext(sh, Hh), bodyC]);
+        H.push([ext(outline([[0.007, Dp * 0.25], [-0.007, Dp * 0.25], [-0.007, Dp * 0.86], [0.007, Dp * 0.86]]), Hh), bodyC]);   // the centre rail the line sits on
+        alignLen = Dp * 0.8; sightKind = 'rail';
+      } else if (shape === 'halfmoon' || shape === 'fetch') {   // half-moon mid-mallets (L.A.B. OZ, Odyssey Rossie, PING Mundy); PING Fetch adds a ball hole
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.22], [-half, Dp, 0, Dp], [half, Dp, half, Dp * 0.22]]);
+        const fr = Math.min(0.0215, Dp * 0.3);
+        if (shape === 'fetch') holeC(sh, 0, Dp * 0.6, fr);
+        H.push([ext(sh, Hh), bodyC]);
+        alignLen = shape === 'fetch' ? Math.max(0.008, Dp * 0.6 - fr - 0.006) : Dp * 0.7;
+      } else if (shape === 'wing') {   // winged mid-mallets (Scotty Phantom 5 and 9, PING Ally Blue, Odyssey Ten): wings sweep back round an open notch
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half * 0.95, Dp, -half * 0.62, Dp], [-half * 0.3, Dp], [-half * 0.3, Dp * 0.55], [half * 0.3, Dp * 0.55], [half * 0.3, Dp], [half * 0.62, Dp], [half * 0.95, Dp, half, Dp * 0.45]]);
+        H.push([ext(sh, Hh), bodyC]);
+        if (inlayC != null) H.push([ext(outline([[half * 0.62, Dp * 0.12], [-half * 0.62, Dp * 0.12], [-half * 0.5, Dp * 0.45], [half * 0.5, Dp * 0.45]]), 0.0008, Hh), inlayC]);
+        alignLen = Dp * 0.5;
+      } else if (shape === 'vzn') {   // L.A.B. VZN: six-sided with a small square hole
+        const sh = outline([[half * 0.85, 0], [-half * 0.85, 0], [-half, Dp * 0.35], [-half * 0.45, Dp], [half * 0.45, Dp], [half, Dp * 0.35]]);
+        hole(sh, [[0.011, Dp * 0.45 - 0.011], [-0.011, Dp * 0.45 - 0.011], [-0.011, Dp * 0.45 + 0.011], [0.011, Dp * 0.45 + 0.011]]);
+        H.push([ext(sh, Hh), bodyC]);
+        sightKind = 'T'; alignLen = 0.3 * Lp; tStem = Math.max(0.004, Dp * 0.45 - 0.011 - 0.12 * Lp - 0.004);   // the stem stops short of the square hole
       } else {   // mallet: a big rounded high-MOI head
         H.push([ext(outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.6, -half * 0.75, Dp], [half * 0.75, Dp], [half * 1.02, Dp * 0.6, half, 0]]), Hh), bodyC]);
         if (inlayC != null) H.push([ext(outline([[half * 0.7, Dp * 0.35], [-half * 0.7, Dp * 0.35], [-half * 0.55, Dp * 0.88], [half * 0.55, Dp * 0.88]]), 0.0008, Hh), inlayC]);
@@ -9595,7 +9668,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const Hi = Math.min(0.016, Hh * 0.9);                                                                       // round 7: the insert no taller than the body
       H.push([boxAt(Lp * 0.82, Hi, 0.0018, 0, Hi / 2 + 0.002, 0.0006), faceC]);                                 // face insert
       const al = pl ? pl.align || 'line' : 'house', yT = (shape === 'blade' || shape === 'anser' || shape === 'labblade' ? Hh : Hh) + 0.0004;
-      if (al === 'house') for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), sightC]);
+      if (sightKind === 'T') { const st = tStem != null ? tStem : 0.2 * Lp; H.push([boxAt(alignLen, 0.0008, 0.0024, 0, yT, -0.12 * Lp), sightC]); H.push([boxAt(0.0024, 0.0008, st, 0, yT, -0.12 * Lp - st / 2), sightC]); }
+      else if (sightKind === 'rail') H.push([boxAt(0.0022, 0.0008, alignLen * 0.75, 0, yT, -Dp * 0.25 - alignLen * 0.375), sightC]);
+      else if (sightKind === 'balls') { const r = Math.min(0.0215, Dp * 0.19); for (const z of [0.3, 0.72]) { H.push([new THREE.CylinderGeometry(r, r, 0.0008, 40).translate(0, yT, -Dp * z), 0x151515]); H.push([new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.0009, 40).translate(0, yT + 0.0001, -Dp * z), 0xF4F4F0]); } }
+      else if (sightKind === 'none') { /* the stripes are the aid */ }
+      else if (al === 'house') for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), sightC]);
       else if (al === 'line') H.push([boxAt(0.0022, 0.0008, alignLen, 0, yT, -alignLen / 2 - 0.002), sightC]);
       else if (al === 'lines') for (const x of [-0.0065, 0, 0.0065]) H.push([boxAt(0.0018, 0.0008, alignLen * (x ? 0.85 : 1), x, yT, -alignLen / 2 - 0.002), sightC]);
       else if (al === 'dots') for (const z of [0.4, 0.75]) H.push([new THREE.CylinderGeometry(0.0105, 0.0105, 0.0008, 16).translate(0, yT, -Dp * z), sightC]);
@@ -9604,7 +9681,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // necks: plumber's and L-necks rise from the heel on a short post; centre and onset necks sit near the middle; slant and flow
       // necks come straight off the heel
       const neck = pl ? pl.neck || 'plumber' : 'house', nx = neck === 'center' ? 0.012 : neck === 'onset' ? 0.016 : neck === 'single' || neck === 'double' ? 0.026 : K.putterNeckX;
-      let base = new V3(nx, Hh - 0.002, -0.009), nl = 0.056;
+      let base = new V3(neckZ != null ? 0 : nx, Hh - 0.002, neckZ != null ? -neckZ : -0.009), nl = 0.056;
       if (neck === 'plumber' || neck === 'lneck' || neck === 'jet' || neck === 'double') {
         const ph = neck === 'jet' ? 0.006 : 0.011;
         H.push([boxAt(0.007, ph, 0.006, nx - 0.004, Hh + ph / 2 - 0.001, -0.006), bodyC]);
@@ -9627,6 +9704,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return { grp, gripMesh, sp, flex, meshes: 3, cp: cp.clone().applyQuaternion(hq).add(hp).add(tipG.position) };
   }
 
+  // round 35: a putter's plan-view family from its model name (round-35/putter-shapes.md); others keep the catalog's shape
+  function putterArch(n, sh) {
+    if (/\bDF3/.test(n)) return 'labdf3';
+    if (/DF 2\.1|Reno|Craz-E|Ketsch/.test(n)) return 'frame';
+    if (/VZN/.test(n)) return 'vzn';
+    if (/^OZ\.|Rossie|Mundy|Santa Fe|Soto/.test(n)) return 'halfmoon';
+    if (/Fetch/.test(n)) return 'fetch';
+    if (/2-Ball|Two-?Ball/i.test(n) && !/Blade|V-Line/.test(n)) return 'twoball';
+    if (/Jailbird/.test(n)) return 'jailbird';
+    if (/^Spider/.test(n)) return 'spider';
+    if (/Phantom (5|9|3)|Ally Blue|^Ten$|#10/.test(n)) return 'wing';
+    return sh;
+  }
   const clubRoot = new THREE.Group(), planeG = new THREE.Group();
   clubRoot.add(planeG); scene.add(clubRoot); clubRoot.visible = false;
   const clubModels = {};
@@ -11425,7 +11515,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function shotLogEnd(shot, b, h) {
     const L = shot && shot.log; if (!L || L.done) return;
     L.done = true;
-    const dx = b.x - shot.sx, dz = b.z - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
+    const fx = b.state === 'ob' && b.obFx != null ? b.obFx : b.x, fz = b.state === 'ob' && b.obFz != null ? b.obFz : b.z;   // round 29: an out-of-bounds roll ended early logs where it would have stopped
+    const dx = fx - shot.sx, dz = fz - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
     Object.assign(L, { label: shot.label || '', calls: (shot.calls || []).slice(), carryM: +(shot.carry || 0).toFixed(2), totalM: +Math.hypot(dx, dz).toFixed(2),
       alongM: +(dx * ax + dz * az).toFixed(2), offlineM: +(dz * ax - dx * az).toFixed(2),   /* + = right of the aim line */ end: b.state === 'holed' ? 'holed' : b.state === 'water' ? 'water' : E.SURF_NAMES[h.surface(b.x, b.z)],
       pinAfterM: +Math.hypot(h.pin.x - b.x, h.pin.z - b.z).toFixed(2), tree: !!shot.tree });
@@ -11872,7 +11963,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // the drop is animated from here (the rim, no overlap) instead of from the engine's capture point
   const _look = new E.Ball(), _lookEv = [];
   function sinkLookahead() {
-    const b = G.ball, c = Object.assign(_look, b); c.path = null;
+    const b = G.ball, c = Object.assign(_look, b); c.path = null; c.obC = null; c.noObEnd = true;   // round 29 review: never step the ball's own out-of-bounds copy
     for (let n = 0; n < 400 && c.state === 'roll' && c.cupT > 0; n++) { _lookEv.length = 0; c.step(G.hole, E.DT, _lookEv); }
     if (c.state === 'holed') startSinkAt(b.x, b.y - (b.drop || 0), b.z, b.vx, -E.G * b.cupT, b.vz, b.t);
   }
@@ -13789,24 +13880,24 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const pro = cutFigure(P); figs.push(pro);
     // Augusta opens on a shot from behind your caddie (your name on the jumpsuit), then the same front orbit as everywhere
     const dap = aug && key === 'tiger';   // round 29: Taylor: Tiger daps you up and says "Big dog." (the 2023 PNC first tee)
-    const T = aug ? 2.8 : 0, dur = dap ? 9.4 : aug ? 8.0 : 7.0, tip = T + (aug ? 1.0 : 2.2), F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
-    if (dap) {   // the cap tip as before, then he walks over, you step in, the dap, a word, a nod
-      const D = tip + 2.35, Pf = -0.4, Ps = 0.27;
-      pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: tip - 0.7, f: -0.25, s: 0.62, yaw: F0 }, { t: tip, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 1.4, f: -0.25, s: 0.62, yaw: F1 }, { t: D - 0.15, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 1.5, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 2.2, f: Pf + 0.05, s: Ps + 0.18, yaw: F0 }];
-      pro.acts = [{ c: 'tip', t0: tip + 0.1, t1: tip + 1.5 }, { c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }];
-      you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 0.9, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 1.5, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }, { t: tip + 1.7, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }, { t: D - 0.1, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 1.6, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 2.3, f: Pf, s: -Ps, yaw: cutYaw(fr, 0.6, 1) }];
-      you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }, { c: 'nod', t0: D + 1.35, t1: D + 2.15 }];
+    const T = aug ? 2.8 : 0, tip = T + (aug ? 1.0 : 2.2), D = T + 1.6, dur = dap ? D + 2.8 : aug ? 8.0 : 7.0, F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
+    if (dap) {   // Taylor: keep the dap, the cap tip can go: he turns, walks straight over, you step in, the dap and "Big dog.", a nod
+      const Pf = -0.4, Ps = 0.27, W = T + 0.45;
+      pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: W - 0.3, f: -0.25, s: 0.62, yaw: F0 }, { t: W, f: -0.25, s: 0.62, yaw: F1 }, { t: D - 0.15, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 1.5, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 2.2, f: Pf + 0.05, s: Ps + 0.18, yaw: F0 }];
+      pro.acts = [{ c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }];
+      you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: W, f: -0.45, s: -0.62, yaw: Y0 }, { t: W + 0.35, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }, { t: D - 0.1, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 1.6, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 2.3, f: Pf, s: -Ps, yaw: cutYaw(fr, 0.6, 1) }];
+      you.acts = [{ c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }, { c: 'nod', t0: D + 1.35, t1: D + 2.15 }];
     } else {
     pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: tip - 0.7, f: -0.25, s: 0.62, yaw: F0 }, { t: tip, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 1.7, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 2.4, f: -0.25, s: 0.62, yaw: F0 }];
     pro.acts = [{ c: P.hat ? 'tip' : 'wave', t0: tip + 0.1, t1: tip + 1.6 }];
     you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 0.9, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 1.5, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }];
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3 }];
     }
-    ev.push({ t: tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
+    ev.push({ t: dap ? D + 0.4 : tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
     const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, (dap ? 3.9 : 4.9) * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
     // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
     const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
-    const say = said ? (dap ? { t0: tip + 2.55, t1: Math.min(dur - 0.3, tip + 4.9), who: P.name, line: said } : { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said }) : null;
+    const say = said ? (dap ? { t0: D + 0.3, t1: Math.min(dur - 0.25, D + 2.5), who: P.name, line: said } : { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said }) : null;
     if (!aug) return { dur, fr, figs, cam: front, ev, cap, say };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
@@ -14704,6 +14795,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // but the look button; fast-forward only while the ball moves
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
+  let toastKey = '';   // round 29: what the side buttons were when the toast last stepped clear of them
   function hudVis() {
     const on = hudOn && G.mode !== 'flyover', m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     // round 24: no HUD over the course flyover (its caption sat on the bottom buttons and Skip on the hole card)
@@ -14717,6 +14809,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const B = FEEL.beam, still = G.camLock && !G.aimDrag && !G.aimCoast && (G.beamT == null || G.beamT >= B.holdT + B.fadeT);
     hudSet('btnLook', 'hidden', !(on && m === 'aim' && !G.map && (look || still)));
     hudSet('btnFF', 'hidden', !(on && m === 'flight' && (G.ball.state === 'air' || G.ball.state === 'roll')));
+    { const te = $('toast'), k = te.classList.contains('show') ? hudLast['btnLook.hidden'] + '|' + hudLast['btnLook.style'] + '|' + hudLast['btnFF.hidden'] : '';   // round 29: the side buttons came or moved under a toast
+      if (k && k !== toastKey) toastClear(te); toastKey = k; }
     hudSet('btnCam', 'hidden', m !== 'aim' && m !== 'swing');   // the camera preset only matters at address (and keeps the low toast slot clear)
     if (DEV) devTagVis();   // round 29: the DEV MODE tag hides in play and in cutscenes
   }
@@ -14877,7 +14971,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (const id of ['btnLook', 'btnFF']) {
       const b = $(id); if (!b || b.hidden || !b.offsetParent) continue;
       const q = b.getBoundingClientRect();
-      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, window.innerWidth - q.left + 8, q.right + 8 > window.innerWidth / 2 ? 0 : q.right + 8);
+      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, q.left > window.innerWidth / 2 ? window.innerWidth - q.left + 8 : q.right + 8);
     }
     if (pad > 0) el.style.width = Math.max(180, window.innerWidth - 2 * pad) + 'px';
   }
@@ -14919,7 +15013,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   } catch (e) { /* no observer: the signs keep the ellipsis */ }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
   // round 16.3: the pro shop and the bag are opaque too
-  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden);
+  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden || (GK.el && !GK.el.hidden));   // round 37: the locker room covers it too
   // the menu's paper grain: a 128 px tile of soft dark specks, made once (no image file, no blend mode)
   (function menuGrain() {
     try {
@@ -15278,7 +15372,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return v === 0 ? 'right on your line' : v + (yd() ? ' yd ' : ' m ') + (off > 0 ? 'right' : 'left') + ' of your line';
   }
   function rangeShotEnded() {
-    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), dx = b.x - shot.sx, dz = b.z - shot.sz;
+    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), early = b.state === 'ob' && b.obFx != null, dx = (early ? b.obFx : b.x) - shot.sx, dz = (early ? b.obFz : b.z) - shot.sz;   // round 29: an early out-of-bounds end counts where it would have stopped
     const total = Math.hypot(dx, dz), carry = shot.putt ? 0 : shot.landed ? shot.carry : total, off = dz * ax - dx * az;
     const c = E.CLUBS.find((k) => k.id === shot.club) || {}, rec = { c: carry, t: total, o: off, putt: !!shot.putt, item: c.item || null };
     (RNG.log[shot.club] || (RNG.log[shot.club] = [])).push(rec);
@@ -15503,7 +15597,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // a small head-and-shoulders badge in a golfer's own colours (pros.js LOOKS; you in your cutscene colours)
   const hexc = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   function faceSVG(look) {
-    const C = (look && look.col) || CUT_YOU.col, hat = look ? look.hat : 'cap';
+    const C = (look && look.col) || CUT_YOU.col, hat = look ? look.hat : CUT_YOU.hat;   // round 37: your own hat (or none)
     let h = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E4DAC0"/>' +
       '<path d="M5 40 C6 29 12 26 20 26 C28 26 34 29 35 40 Z" fill="' + hexc(C.shirt) + '" stroke="#13221a" stroke-width="2"/>' +
       '<circle cx="20" cy="17" r="7.6" fill="' + hexc(C.skin) + '" stroke="#13221a" stroke-width="2"/>';
@@ -15790,7 +15884,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 31: the four steps every brand's lineup sits on (bag.js STEP); a club's step, as a card shows it
   const stepWord = (h) => { const st = B.stepOf(h); return st == null ? (TIER[h.tier] || h.tier) : st === 0 ? 'Junior set' : B.STEP_NAME[st]; };
   const TIER_TRADE = { kids: 'Junior', 'game-improvement': 'Game improvement', 'super-game-improvement': 'Super game improvement', 'players-distance': 'Players distance', players: 'Players', tour: 'Tour' };
-  const SH = { cat: 'DR', maker: 'all', era: 'new', open: null, sel: {}, tab: 'stats', alt: false, from: null, scroll: 0, det: false, what: 'new' };
+  const SH = { cat: 'DR', maker: 'all', era: 'new', open: null, sel: {}, tab: 'stats', alt: false, from: null, scroll: 0, det: false, what: 'new', fill: null, more: false };
   const ydOf = (y) => (yd() ? Math.round(y) + ' yd' : Math.round(y / E.M2YD) + ' m');
   // carry for one club the way it would be built (head, shaft; round 31: no swing speed or flex)
   function carryOf(item, slot, shaft, flex, build) {
@@ -15873,6 +15967,148 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const secH = (t, sub) => elx('div', 'sech', esc(t) + (sub ? ' <small>' + esc(sub) + '</small>' : ''));
   const hex6 = (v) => '#' + (v >>> 0).toString(16).padStart(6, '0');
   const coinHTML = '<span class="rk-coin"></span>';   // career round: a gold coin with a $ on it (money is dollars)
+  // ---- round 35 (Taylor F-063/F-064: "more intuitive and way to understand it visually"; his reference: a bag of tiles with each
+  // club's yards, and bars that show green where a club beats yours and red where it falls short). Styles live here because
+  // game.src.html belongs to other rounds while this one runs ----
+  { const st = document.createElement('style'); st.textContent = [
+    '.r35-room{display:flex;align-items:baseline;gap:8px;margin:2px 2px 10px;color:var(--cr);font:700 13.5px var(--f-body)}.r35-room b{font:800 24px var(--f-body);color:var(--gold)}.r35-room span{margin-left:auto;font-weight:700;opacity:.85}',
+    '.r35-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 9px}',
+    '.r35-tile{position:relative;display:flex;flex-direction:column;align-items:stretch!important;justify-content:flex-start;min-width:0;padding:0;background:var(--cr);border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);overflow:hidden;color:var(--ink);font-family:var(--f-body);text-align:center}',
+    '.r35-tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}',
+    '.r35-tile .sl{position:absolute;left:4px;top:4px;z-index:1;min-width:26px;height:20px;padding:0 5px;border-radius:7px;background:var(--g1);color:var(--cr);font:800 11.5px/20px var(--f-body);box-sizing:border-box}',
+    '.r35-tile .sp{position:absolute;right:4px;top:4px;z-index:1;width:18px;height:18px;border-radius:50%;background:var(--gold);border:2px solid var(--ink);font:900 10px/14px var(--f-body);box-sizing:border-box}',
+    '.r35-tile .pic{display:block;height:62px;background:var(--cr2)}.r35-tile .pic img{display:block;width:100%;height:100%;object-fit:contain}',
+    '.r35-tile .yd{display:block;background:var(--gold);border-top:2.5px solid var(--ink);font:800 14.5px/25px var(--f-body);white-space:nowrap}.r35-tile .yd small{font-size:10.5px;margin-left:2px}',
+    '.r35-tile .nmx{display:block;padding:0 3px;font:700 9.5px/12px var(--f-body);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--cr2)}',
+    '.r35-tile.open{background:rgba(243,236,216,.07);border:2.5px solid var(--cr3);box-shadow:none;color:var(--cr)}.r35-tile.open .sl{background:transparent;color:var(--cr);border:2px solid var(--cr3);line-height:16px}',
+    '.r35-tile.open .nmx{background:transparent;color:var(--cr)}.r35-tile.open .pic{display:grid;place-items:center;background:transparent;font:800 34px/1 var(--f-body);color:var(--gold)}.r35-tile.open .yd{background:transparent;border-top:2px solid var(--cr3);color:var(--cr);font-weight:700;font-size:12px}',
+    '.r35-tile.pt .yd,.r35-tile.ball .yd{background:var(--cr2);font-size:11.5px}.r35-tile.ball .pic img{width:70%;margin:0 auto}',
+    '.r35-hint{margin:12px 2px 0;color:var(--cr);font:600 12.5px/1.4 var(--f-body);opacity:.9}.r35-hint b{color:var(--gold);font-weight:800}',
+    '.r35-full{grid-column:1/-1}.r35-list{display:flex;flex-direction:column;gap:14px}',
+    '.r35-card{display:grid;align-items:start;justify-items:stretch;grid-template-columns:92px minmax(0,1fr);gap:0 12px;width:100%;text-align:left;padding:10px 12px 12px;background:var(--cr);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);font-family:var(--f-body);box-sizing:border-box}',
+    '.r35-card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}.r35-card.shut{opacity:.75}',
+    '.r35-card .rk-pic{height:92px;margin:0}.r35-card .rk-own,.r35-card .rk-good,.r35-card .rk-sp{position:absolute;left:4px;right:auto;top:auto;bottom:4px;font-size:9px;padding:2px 5px}',
+    '.r35-hd{display:flex;flex-direction:column;min-width:0;gap:1px}.r35-hd .br{font:800 10.5px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}',
+    '.r35-hd .nm{font:800 17px/1.15 var(--f-body)}.r35-hd .kd{font:600 12px/1.3 var(--f-body);color:var(--sub)}.r35-hd .rk-price{margin:6px 0 0}',
+    '.r35-carry{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin-top:10px;padding-top:9px;border-top:2px solid var(--cr2)}.r35-carry b{font:800 19px var(--f-body);white-space:nowrap}.r35-carry span{font:700 12.5px/1.3 var(--f-body);color:var(--g1)}',
+    '.r35-bars{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center;margin-top:8px;font:700 13px var(--f-body);color:var(--ink)}',
+    '.r35-bars i{position:relative;display:block;height:14px;border-radius:7px;background:var(--cr2);border:2px solid var(--ink);overflow:hidden;box-sizing:border-box}',
+    '.r35-bars i b{position:absolute;left:0;top:0;bottom:0;background:#8b8a6e}.r35-bars i u{position:absolute;top:0;bottom:0}.r35-bars i u.up{background:#3c9a47}.r35-bars i u.dn{background:#cc4434}.r35-bars i u.nu{background:var(--gold)}',
+    '.r35-bars i b.nb{background:var(--g3)}.r35-bars i em{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:var(--ink)}.r35-bars.solo i b{background:var(--g3)}.r35-bars.big{gap:12px 14px;font-size:14px}.r35-bars.big i{height:18px;border-radius:9px}',
+    '.r35-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 2px 12px;color:var(--cr);font:700 12px var(--f-body)}.r35-key i{display:inline-block;width:13px;height:13px;border-radius:3px;border:2px solid var(--ink);margin-right:5px;vertical-align:-2px;box-sizing:border-box}',
+    '.r35-panel .r35-key{color:var(--ink);margin:10px 0 0}',
+    '.r35-step{display:flex;align-items:center;gap:10px;margin:16px 2px 9px;color:var(--cr);font:600 13px var(--f-body)}.r35-step b{color:var(--gold);font-weight:800;font-size:14px}',
+    '.r35-dots{display:inline-flex;gap:3px}.r35-dots i{width:16px;height:7px;border-radius:4px;background:rgba(243,236,216,.22)}.r35-dots i.on{background:var(--gold)}',
+    '.r35-fill{background:var(--cr);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);padding:10px 12px;margin:4px 0 14px;color:var(--ink);font:600 13px/1.4 var(--f-body)}.r35-fill b{font-weight:800}',
+    '.r35-fill .rk-chip{margin-top:8px;height:30px;background:var(--g2)}',
+    '.r35-open{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:2px 0 12px;color:var(--cr);font:700 12.5px var(--f-body)}.r35-open .rk-chip{height:30px;padding:0 11px}',
+    '.r35-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.r35-chips.big{gap:8px;margin:12px 0 2px}',
+    '.r35-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;max-width:100%;padding:3px 11px 3px 9px;border-radius:14px;font:800 13px/1.2 var(--f-body);white-space:normal;border:2px solid;box-sizing:border-box}',
+    '.r35-chips.big .r35-chip{min-height:34px;padding:0 14px 0 11px;border-radius:17px;font-size:14.5px}.r35-chip s{text-decoration:none;font-size:.82em}',
+    '.r35-chip.up{background:#d9efd5;color:#1e6a2b;border-color:#3c9a47}.r35-chip.dn{background:#f8ddd6;color:#a4301f;border-color:#cc4434}',
+    '.r35-chip.same{background:var(--cr2);color:var(--sub);border-color:var(--cr3)}.r35-chip.new{background:var(--gold);color:var(--ink);border-color:var(--ink)}.r35-chip.neu{background:#e9e1c9;color:var(--g1);border-color:var(--cr3)}',
+    '#scrBag .rk-body,#scrShop .rk-body{background-color:#1d4330;background-image:radial-gradient(130% 55% at 50% 0%,rgba(255,244,214,.10),transparent 62%),radial-gradient(160% 90% at 50% 110%,rgba(0,0,0,.30),transparent 60%)}',
+    '#scrShop .rk-body.club{background-color:#1d4330}',
+    '.r35-card{gap:0 14px;grid-template-columns:108px minmax(0,1fr)}.r35-card .rk-pic{height:108px}.r35-carry{border-top:0;padding-top:0}',
+    '.r35-lock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 9px}.r35-lock .r35-tile .yd{background:var(--cr2);font-size:12px}',
+    '#bagClub > .chips .chip{color:var(--cr);border-color:var(--cr3)}',
+    '.r35-cmp{grid-column:1/-1;margin-top:9px;font:700 12px var(--f-body);color:var(--sub)}.r35-cmp+.r35-full .r35-chips{margin-top:5px}',
+    '.r35-vs{margin:2px 0 4px}.r35-vs .sech{margin:0 0 6px}.r35-vh{margin:10px 0 5px;font:800 13px var(--f-body);color:var(--ink)}',
+    '.r35-vr{display:grid;grid-template-columns:84px minmax(0,1fr) max-content;gap:8px;align-items:center;margin:5px 0;font:700 12.5px var(--f-body);color:var(--ink)}.r35-vr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r35-vr em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}',
+    '.r35-vr i{position:relative;display:block;height:16px;border-radius:8px;background:var(--cr2);border:2px solid var(--ink);overflow:hidden;box-sizing:border-box}.r35-vr i b{position:absolute;left:0;top:0;bottom:0;border-radius:6px}',
+    '.r35-vr.this i b{background:var(--gold)}.r35-vr.yours i b{background:#9b9a80}.r35-vr.yours{color:var(--sub)}',
+    '.r35-tile.open .yd{font-size:11px;line-height:1.15;padding:4px 2px;white-space:normal}',
+    '.r35-does{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);font:700 13px/1.35 var(--f-body)}',
+  ].join(''); document.head.appendChild(st); }
+  // bars that compare: [[label, value 0-1, yours 0-1 or null, 'good' (more is better) or 'neu']]. Green: what this club adds over
+  // yours; red: what it gives up; the shared part plain. No club of yours to compare: a plain bar
+  function cmpBars(rows, big) {
+    const solo = !rows.some((r) => r[2] != null);
+    let s = '<div class="r35-bars' + (solo ? ' solo' : '') + (big ? ' big' : '') + '">';
+    for (const [lb, v, m, kind] of rows) {
+      const pc = (x) => (Math.max(0, Math.min(1, x)) * 100).toFixed(1) + '%';
+      let bar = '<b style="width:' + pc(m == null ? v : Math.min(v, m)) + '"></b>';
+      if (m != null && kind === 'neu') bar = '<b class="nb" style="width:' + pc(v) + '"></b><em style="left:' + pc(m) + '"></em>';   // spin, height, shaping: neither better nor worse, so this club's bar and a tick for yours
+      else if (m != null && Math.abs(v - m) > 0.012) bar += '<u class="' + (v > m ? 'up' : 'dn') + '" style="left:' + pc(Math.min(v, m)) + ';width:' + pc(Math.abs(v - m)) + '"></u>';
+      s += '<span>' + esc(lb) + '</span><i>' + bar + '</i>';
+    }
+    return s + '</div>';
+  }
+  const KEY_HTML = '<span><i style="background:#3c9a47"></i>Better than yours</span><span><i style="background:#cc4434"></i>Worse than yours</span><span><i style="width:4px;background:var(--ink);border-width:0;border-radius:1px"></i>Yours</span>';
+  // the three numbers that matter on a card (Taylor's reference: carry, then simple bars), for a club as built in a slot
+  const MAIN3 = ['Distance', 'Forgiveness', 'Spin'];
+  function main3(h, b) { const st = statsFor(h, b); return MAIN3.map((k) => st.find((q) => q[0] === k)).filter(Boolean); }
+  function cmpRows(st, mine) { return st.map(([lb, v]) => { const m = mine && mine.find((q) => q[0] === lb); return [lb, v, m ? m[1] : null, lb === 'Spin' || lb === 'Height' || lb === 'Shot shaping' ? 'neu' : 'good']; }); }
+  // round 35 (Taylor F-065: "The bars still don't make that much sense to me"): plain chips against the club you have now, each an
+  // arrow, a colour and a few words. Green is better than yours, red is worse, grey the same. The numbers stay behind "All the numbers"
+  function chipsVs(h, slot, b) {
+    const eq = save.eq, mine = B.slotClub(eq, slot);
+    if (h.kind === 'putter') {
+      if (!mine) return [['new', 'Fills your putter spot']];
+      if (mine.item === h.id) return [['same', 'In your bag']];
+      const a = statsFor(h, b || {}), m = statsFor(B.HEAD[mine.item], mine), out = [];
+      const cmp = (k, up, dn, same) => { const x = a.find((q) => q[0] === k)[1] - m.find((q) => q[0] === k)[1]; out.push(x > 0.06 ? ['up', up] : x < -0.06 ? ['dn', dn] : ['same', same]); };
+      cmp('Aim', 'Starts putts truer than yours', 'Putts start less true than yours', 'Aims like yours'); cmp('Pace', 'Steadier pace than yours', 'Less steady pace than yours', 'Same pace as yours');
+      return out;
+    }
+    if (!mine) return [['new', 'Fills your open ' + nmLow(slot) + ' spot']];
+    if (mine.item === h.id) return [['same', 'In your bag']];
+    const fx = B.clubFx(buildFx(h, b, slot)), mf = B.clubFx(mine); if (!fx || !mf) return [];
+    const out = [], d = E.BASE[B.SLOTS.indexOf(slot)].carry * (fx.carryMul - mf.carryMul), n = Math.round(Math.abs(yd() ? d : d / E.M2YD)), u = yd() ? ' yd' : ' m';
+    out.push(n < 2 ? ['same', 'Same distance as yours'] : d > 0 ? ['up', n + u + ' longer than yours'] : ['dn', n + u + ' shorter than yours']);
+    const f = B.bars(fx).forg - B.bars(mf).forg;
+    out.push(f > 0.04 ? ['up', 'Straighter than yours on misses'] : f < -0.04 ? ['dn', 'Wilder than yours on misses'] : ['same', 'Just as straight as yours']);
+    if (slot !== 'DR' && slot !== '3W') { const sr = fx.spinMul / mf.spinMul; if (sr > 1.04) out.push(['up', 'Stops faster than yours on greens']); else if (sr < 0.96) out.push(['neu', 'Rolls out more than yours']); }
+    return out;
+  }
+  function ballChips(bl, cur) {
+    if (bl === cur) return [['same', 'In play']];
+    void 0;
+    const a = ballStats(bl), m = ballStats(cur), out = [], x = (k) => a.find((q) => q[0] === k)[1] - m.find((q) => q[0] === k)[1];
+    const one = (k, up, dn) => { const v = x(k); if (v > 0.08) out.push(['up', up]); else if (v < -0.08) out.push(['dn', dn]); };
+    one('Distance', 'Longer than yours', 'Shorter than yours'); one('Straightness', 'Straighter than yours', 'Wilder than yours'); one('Spin', 'More spin than yours into greens', 'Less spin than yours'); one('Putting', 'Truer putts than yours', 'Less true putts than yours');
+    return out.length ? out : [['same', 'Plays like your ' + cur.name]];
+  }
+  // round 35 (Taylor F-066: "Still don't know exactly what they mean"): the line above the chips, naming the club they're measured against
+  function vsLine(slot) {
+    const c = B.slotClub(save.eq, slot), h = c && B.HEAD[c.item]; if (!h) return '';
+    return 'Compared with your ' + nmLow(slot === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : slot).replace('4i', '4 iron') + ' (' + (h.maker === 'uskids' ? 'U.S. Kids' : shortName(h, c)) + (h.kind === 'putter' ? '' : ', ' + ydOf(carryOf(c.item, slot, c.shaft, c.flex, c))) + '):';
+  }
+  // the club page's picture (Taylor: "it seems like we lost the bar graphs"): this club and yours side by side, distance in yards
+  // and how straight misses stay, in plain words
+  function vsBars(h, slot, b) {
+    const eq = save.eq, c = B.slotClub(eq, slot), oh = c && B.HEAD[c.item], same = oh && oh.id === h.id;
+    const fx = B.clubFx(buildFx(h, b, slot)), mf = c && oh && !same && oh.kind !== 'putter' ? B.clubFx(c) : null; if (!fx) return '';
+    const base = E.BASE[B.SLOTS.indexOf(slot)].carry, ty = base * fx.carryMul, my = mf ? base * mf.carryMul : null, top = Math.max(ty, my || 0) * 1.12;
+    const row = (cls, who, w, txt) => '<div class="r35-vr ' + cls + '"><span>' + esc(who) + '</span><i><b style="width:' + (Math.max(0.05, Math.min(1, w)) * 100).toFixed(1) + '%"></b></i><em>' + esc(txt) + '</em></div>';
+    const mineNm = mf ? 'Your ' + (oh.maker === 'uskids' ? 'U.S. Kids' : shortName(oh, c)) : '';
+    let s = '<div class="r35-vs"><div class="sech">' + (mf ? 'This club vs yours' : 'This club') + '</div><div class="r35-vh">Distance</div>' + row('this', 'This club', ty / top, ydOf(ty));
+    if (mf) s += row('yours', mineNm, my / top, ydOf(my));
+    const st = B.bars(fx).forg, sm = mf ? B.bars(mf).forg : null, word = (v) => (v >= 0.75 ? 'Very straight' : v >= 0.55 ? 'Straight' : v >= 0.38 ? 'Some curve' : 'Wild');
+    s += '<div class="r35-vh">Straightness on a miss</div>' + row('this', 'This club', st, word(st));
+    if (mf) s += row('yours', mineNm, sm, word(sm));
+    return s + '</div>';
+  }
+  const chipsHTML = (list, big) => '<div class="r35-chips' + (big ? ' big' : '') + '">' + list.map(([k, t]) => '<span class="r35-chip ' + k + '">' + (k === 'up' ? '<s>▲</s>' : k === 'dn' ? '<s>▼</s>' : k === 'same' ? '<s>=</s>' : k === 'new' ? '<s>+</s>' : '') + esc(t) + '</span>').join('') + '</div>';
+  // the clubs either side of a slot in your bag, for "between your driver (208) and 4 hybrid (136)"
+  function neighbours(sl) {
+    const eq = save.eq, i = B.SLOTS.indexOf(sl); let hi = null, lo = null;
+    for (let k = i - 1; k >= 0 && !hi; k--) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) hi = { sl: B.SLOTS[k], y: carryOf(c.item, c.slot, c.shaft, c.flex, c) }; }
+    for (let k = i + 1; k < B.PT && !lo; k++) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) lo = { sl: B.SLOTS[k], y: carryOf(c.item, c.slot, c.shaft, c.flex, c) }; }
+    return { hi, lo };
+  }
+  const nmLow = (sl) => (B.SLOT_NAME[sl] || sl).toLowerCase();
+  const aN = (w) => (/^(8|11|18|[aeiou])/i.test(w) ? 'an ' : 'a ') + w;   // "an 8 iron", "a 7 iron"
+  const yN = (y) => Math.round(yd() ? y : y / E.M2YD);
+  function betweenWords(sl) {
+    const { hi, lo } = neighbours(sl);
+    if (hi && lo) return 'between your ' + nmLow(hi.sl) + ' (' + yN(hi.y) + ') and ' + nmLow(lo.sl) + ' (' + yN(lo.y) + ')';
+    if (hi) return 'below your ' + nmLow(hi.sl) + ' (' + yN(hi.y) + ')';
+    if (lo) return 'above your ' + nmLow(lo.sl) + ' (' + yN(lo.y) + ')';
+    return '';
+  }
+  // open a shop list for one open spot in the bag
+  function shopForSpot(sl, from) { const cat = catOfSlot(sl); SH.cat = cat ? cat[0] : 'all'; SH.maker = 'all'; SH.era = 'new'; SH.fill = sl; SH.open = null; SH.from = from || SH.from; renderShop(); showScreen('scrShop'); $('scrShop').scrollTop = 0; }
 
   // ---- club pictures: the game's own model, drawn at the screen's sharpness with an ink outline, cached by build and size ----
   const PIC = {}, picQ = [];
@@ -15950,20 +16186,24 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // the bars for a ball (0 to 1), spread over the small range balls have: the Range Ball low in the middle, the pink U.S. Kids Golf near the top
   function ballStats(bl) {
     const f = bl.fx, cl = (v) => clamp(v, 0.04, 1);
-    return [['Distance', cl((f.carryMul - 0.99) / 0.031)], ['Spin', cl((f.spinMul - 0.95) / 0.11)], ['Straight', cl((1.03 - f.devMul) / 0.08)], ['Putting', cl((1.03 - f.puttDevMul) / 0.08)]];
+    return [['Distance', cl((f.carryMul - 0.99) / 0.031)], ['Spin', cl((f.spinMul - 0.95) / 0.11)], ['Straightness', cl((1.03 - f.devMul) / 0.08)], ['Putting', cl((1.03 - f.puttDevMul) / 0.08)]];
   }
   function ballCard(bl) {
-    const eq = save.eq, el = elx('button', 'rk-card citem ballc'), own = B.ownsBall(eq, bl.id), inPlay = B.ballOf(eq) === bl;
-    const pic = elx('div', 'rk-pic'), im = elx('img'); im.alt = ''; const u = ballPic(bl, picPx(110)); if (u) im.src = u; pic.appendChild(im);
+    const eq = save.eq, el = elx('button', 'r35-card citem ballc'), own = B.ownsBall(eq, bl.id), cur = B.ballOf(eq), inPlay = cur === bl;
+    const pic = elx('div', 'rk-pic'), im = elx('img'); im.alt = ''; const u = ballPic(bl, picPx(92)); if (u) im.src = u; pic.appendChild(im);
     if (inPlay) pic.appendChild(elx('span', 'rk-own', 'In play')); else if (own) pic.appendChild(elx('span', 'rk-own', 'Yours'));
     { const sp = sponsorNow(); if (sp && sp.item === 'ball' && B.BALL_BRAND[bl.maker] === sp.brand) pic.appendChild(elx('span', 'rk-sp', 'Sponsor')); }
     el.appendChild(pic);
-    el.appendChild(elx('div', 'rk-nm', esc(bl.name)));
-    el.appendChild(elx('div', 'rk-sub', esc(bl.maker + ' · ' + bl.tag)));
-    el.appendChild(elx('div', 'rk-mini', barsHTML(ballStats(bl).slice(0, 3), null, true)));
+    const hd = elx('div', 'r35-hd');
+    hd.appendChild(elx('div', 'br', esc(bl.maker)));
+    hd.appendChild(elx('div', 'nm', esc(bl.name)));
+    hd.appendChild(elx('div', 'kd', esc(bl.tag)));
     const shut = !own && !bl.prize && !B.ballOpen(save, bl);   // round 27: the ladder
     if (shut) el.classList.add('shut');
-    el.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(B.ballPrice(eq, bl)) + (B.ballPrice(eq, bl) < bl.coins ? ' <s>' + fmtN(bl.coins) + '</s>' : '') : 'Free')));
+    hd.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(B.ballPrice(eq, bl)) + (B.ballPrice(eq, bl) < bl.coins ? ' <s>' + fmtN(bl.coins) + '</s>' : '') : 'Free')));
+    el.appendChild(hd);
+    if (!inPlay) el.appendChild(elx('div', 'r35-cmp', esc('Compared with your ' + cur.name + ':')));
+    el.appendChild(elx('div', 'r35-full', chipsHTML(ballChips(bl, cur))));
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = 'ball:' + bl.id; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
@@ -15982,8 +16222,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     box.appendChild(top);
     const x = elx('div', 'rk-panel x');
     x.appendChild(elx('p', 'rk-blurb', esc(bl.blurb)));
-    x.appendChild(elx('div', '', barsHTML(ballStats(bl), cur !== bl ? ballStats(cur) : null)));
-    if (cur !== bl) x.appendChild(elx('div', 'rk-legend', '<em></em>Your ' + esc(cur.name)));
+    x.appendChild(elx('div', '', chipsHTML(ballChips(bl, cur), true)));
+    { const mb = elx('button', 'chip det' + (SH.more ? ' on' : '')); mb.textContent = SH.more ? 'Hide the numbers' : 'All the numbers'; mb.onclick = (e) => { e.stopPropagation(); SH.more = !SH.more; Snd.play('tick'); renderShop(); };
+      const r = elx('div', 'chips'); r.style.marginTop = '12px'; r.appendChild(mb); x.appendChild(r);
+      if (SH.more) { x.appendChild(elx('div', '', cmpBars(cmpRows(ballStats(bl), cur !== bl ? ballStats(cur) : null), true))); if (cur !== bl) x.appendChild(elx('div', 'r35-key', KEY_HTML.replace(/yours/g, 'your ' + esc(cur.name)))); } }
     box.appendChild(x);
     const bar = elx('div', 'rk-buybar'), buyB = elx('button', 'buy'), price = B.ballPrice(eq, bl);
     if (msg) bar.appendChild(elx('div', 'note', esc(msg)));
@@ -16036,7 +16278,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('shopMakers').hidden = SH.cat === 'BL';
     if (SH.cat === 'BL') {
       box.appendChild(elx('div', 'rk-h', 'Golf balls'));
-      const grid = elx('div', 'rk-grid');
+      const grid = elx('div', 'r35-list');
       for (const bl of B.BALLS) grid.appendChild(ballCard(bl));   // round 27: in ladder order, the green-jacket ball last
       box.appendChild(grid);
       box.appendChild(elx('p', 'rk-note', 'Each ball up the shelf is a little better and costs more. Prices are for a dozen. The pink U.S. Kids Golf 4 and the green-jacket Pro V1x are won, not bought. A ball is yours to keep once bought, and the one in play counts on every shot.'));
@@ -16044,35 +16286,35 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return;
     }
     const groups = SH.cat === 'all' ? SHOP_CATS.filter((c) => c[2]) : SHOP_CATS.filter((c) => c[0] === SH.cat);
-    { // career round: what your bag is missing, with a chip to the clubs that fill it
-      const miss = bagMissing();
+    if (SH.fill && (!catOfSlot(SH.fill) || catOfSlot(SH.fill)[0] !== SH.cat || B.slotClub(save.eq, SH.fill))) SH.fill = null;   // round 35: the open spot only while its kind is shown and still open
+    if (SH.fill) { // round 35: opened from an open spot in My Bag: what a club here does for the bag, in one line
+      const nb = elx('div', 'r35-fill'), b0 = betweenWords(SH.fill), gt = gapTo(B.SLOTS.indexOf(SH.fill));
+      nb.appendChild(elx('div', '', '<b>Filling your open ' + esc(nmLow(SH.fill)) + ' spot.</b> One goes about ' + esc(ydOf(gt)) + (b0 ? ', ' + esc(b0) : '') + '.'));
+      const all = elx('button', 'rk-chip'); all.textContent = 'Show every ' + (catOfSlot(SH.fill) ? catOfSlot(SH.fill)[1].toLowerCase().replace(/s$/, '') : 'club'); all.onclick = () => { SH.fill = null; Snd.play('tick'); renderShop(); }; nb.appendChild(all);
+      box.appendChild(nb);
+    } else { // round 35: the open spots in your bag as chips (each opens the clubs that fill it)
+      const miss = bagMissing().filter((sl) => sl !== 'PT');
       if (miss.length) {
-        const nb = elx('div', 'rk-missing'), names = miss.map((sl) => (B.SLOT_NAME[sl] || sl).toLowerCase());
-        const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
-        nb.appendChild(elx('p', '', '<b>Your bag has no ' + esc(list) + '.</b> ' + (miss.length > 1 ? 'These fill the gaps:' : 'This fills the gap:')));
-        const row = elx('div', 'rk-missrow');
-        for (const c of SHOP_CATS.filter((q) => q[2] && q[2].some((sl) => miss.indexOf(sl) >= 0))) { const b = elx('button', 'rk-chip' + (SH.cat === c[0] ? ' on' : '')); b.textContent = c[1]; b.onclick = () => { SH.cat = c[0]; Snd.play('tick'); renderShop(); }; row.appendChild(b); }
-        nb.appendChild(row); box.appendChild(nb);
+        const row = elx('div', 'r35-open'); row.appendChild(elx('span', '', 'Open in your bag:'));
+        for (const sl of miss) { const b = elx('button', 'rk-chip'); b.textContent = '+ ' + nmLow(sl); b.onclick = () => { Snd.play('tick'); shopForSpot(sl); }; row.appendChild(b); }
+        box.appendChild(row);
       }
     }
-    // round 31: browse by what a club does as well as by brand (Taylor: different clubs, different distance, spin and forgiveness)
-    if (SH.cat !== 'PT') { const sel = elx('select', 'gsel rk-sort');
-      for (const [k, nm] of WHAT) { const o = elx('option'); o.value = k; o.textContent = 'Show: ' + nm; o.selected = SH.what === k; sel.appendChild(o); }
-      sel.onchange = () => { SH.what = sel.value; Snd.play('tick'); renderShop(); };
-      box.appendChild(sel); }
+    SH.what = 'new';   // round 35: the "Show: easiest first" picker is gone (Taylor: "What does the easiest thing mean?"); the steps read in order
+    // the colour key, only when the cards have a club of yours to compare with
+    if (SH.cat !== 'BL' && groups.some((g) => g[2].some((sl) => B.slotClub(save.eq, sl) && (!SH.fill || sl === SH.fill)))) void 0;   // round 35: each card now names the club it's compared with
     let shown = 0;
     for (const [, nm, slots] of groups) {
-      let list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' ? SHOP_MAKERS.indexOf(h.maker) > 0 : h.maker === SH.maker) && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev))
+      let list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' ? SHOP_MAKERS.indexOf(h.maker) > 0 : h.maker === SH.maker) && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev) && (!SH.fill || h.slots.indexOf(SH.fill) >= 0))
         .sort((a, b) => ((B.stepOf(a) || 0) - (B.stepOf(b) || 0)) || (b.year - a.year) || (SH.maker === 'all' && a.maker !== b.maker ? (SHOP_MAKERS.indexOf(a.maker) - SHOP_MAKERS.indexOf(b.maker)) : 0) || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0));
-      list = whatSort(list);
       if (!list.length) continue;
       box.appendChild(elx('div', 'rk-h', esc(nm)));
-      // round 31: in step order the clubs sit under their step, so the ladder reads at a glance (Taylor: the shop was "confusing and overwhelming")
-      const steps = SH.what === 'new' && slots.indexOf('PT') < 0 ? [...new Set(list.map((h) => B.stepOf(h)))] : [null];
+      // the clubs under their step, each step a picture (four pips, the step's lit) and a few words
+      const steps = slots.indexOf('PT') < 0 ? [...new Set(list.map((h) => B.stepOf(h)))] : [null];
       for (const st of steps) {
         const part = st == null ? list : list.filter((h) => B.stepOf(h) === st);
-        if (st != null && STEP_BLURB[st]) box.appendChild(elx('div', 'rk-stepH', '<b>' + esc(B.STEP_NAME[st]) + '</b> ' + esc(STEP_BLURB[st])));
-        const grid = elx('div', 'rk-grid');
+        if (st != null && STEP_BLURB[st]) box.appendChild(elx('div', 'r35-step', stepDots(st) + '<b>' + esc(B.STEP_NAME[st]) + '</b> ' + esc(STEP_BLURB[st])));
+        const grid = elx('div', 'r35-list');
         for (const h of part) grid.appendChild(shopCard(h));
         box.appendChild(grid);
       }
@@ -16098,7 +16340,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   const SP_BADGE = '<i class="sp">Sponsor</i>';
   { const st = document.createElement('style'); st.textContent = '.rk-yr .n i.br,.rk-nml i.br{font-style:normal;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;opacity:.65;margin-right:5px}.rk-stepH{margin:14px 2px 8px;font:600 13px var(--f-body);color:var(--cr2);opacity:.92}.rk-stepH b{color:var(--gold);font-weight:800;margin-right:6px}.rk-sort{margin:4px 0 2px}'; document.head.appendChild(st); }
-  const STEP_BLURB = { 1: 'The most forgiving, and the shortest', 2: 'Forgiving, and longer', 3: 'Longer, but misses cost more', 4: 'Longest on a good strike, least forgiving' };
+  const STEP_BLURB = { 1: 'straightest, shortest', 2: 'straight, a bit longer', 3: 'longer, misses go wider', 4: 'longest, least forgiving' };
+  const stepDots = (st) => '<span class="r35-dots">' + [1, 2, 3, 4].map((k) => '<i' + (k <= st ? ' class="on"' : '') + '></i>').join('') + '</span>';
   const WHAT = [['new', 'easiest first'], ['long', 'longest first'], ['straight', 'straightest first'], ['spin', 'most spin first'], ['draw', 'fights a slice'], ['low', 'low and running first']];
   function whatSort(list) {
     if (SH.what === 'new') return list;
@@ -16109,23 +16352,35 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (SH.what === 'draw') out = out.filter((h) => v.get(h).drawBias >= 0.03);
     return out.sort((a, b) => key(v.get(a)) - key(v.get(b)));
   }
+  // round 35: one card a row: picture, brand and name, price; then the carry and what it means against your club, and three bars
+  // that show green where it beats your club and red where it falls short (Taylor's reference)
   function shopCard(h) {
-    const eq = save.eq, el = elx('button', 'rk-card citem'), own = h.slots.some((x) => B.owned(eq, h.id, x)), one = B.unitPrice(h), slot = mainSlot(h);
+    const eq = save.eq, el = elx('button', 'r35-card citem'), own = h.slots.some((x) => B.owned(eq, h.id, x)), one = B.unitPrice(h);
+    const slot = SH.fill && h.slots.indexOf(SH.fill) >= 0 ? SH.fill : mainSlot(h);
     const pic = elx('div', 'rk-pic'), im = elx('img'); im.alt = ''; pic.appendChild(im);
     if (own) pic.appendChild(elx('span', 'rk-own', 'In your bag'));
-    else if (fitOf(h).ok) pic.appendChild(elx('span', 'rk-good', 'Good fit for you'));
-    if (isSponsorKind(h)) pic.appendChild(elx('span', 'rk-sp', 'Sponsor'));
-    lazyPic(im, h, slot, {}, picView(h, false), 150);
+    else if (isSponsorKind(h)) pic.appendChild(elx('span', 'rk-sp', 'Sponsor'));
+    else if (!SH.fill && fitOf(h, [slot]).ok) pic.appendChild(elx('span', 'rk-good', 'Good fit'));
+    lazyPic(im, h, slot, {}, picView(h, false), 92);
     el.appendChild(pic);
-    el.appendChild(elx('div', 'rk-brand', esc(B.MAKERS[h.maker] || '')));   // career round (Taylor F-029): the brand on every card, in every list
-    el.appendChild(elx('div', 'rk-nm', esc(h.name)));
-    el.appendChild(elx('div', 'rk-sub', esc(kindName(h) + ' · ' + stepWord(h))));
-    // round 31: the club's one line first, then how it compares with yours, then the four bars with a mark for your club
-    { const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk))); }
-    { const vs = vsYours(h, slot); if (vs) el.appendChild(elx('div', 'rk-for', esc(vs))); else { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); } }
-    el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 4), null, true)));
+    const hd = elx('div', 'r35-hd');
+    hd.appendChild(elx('div', 'br', esc(B.MAKERS[h.maker] || '')));
+    hd.appendChild(elx('div', 'nm', esc(h.name)));
+    hd.appendChild(elx('div', 'kd', esc(kindName(h) + (B.stepOf(h) ? ' · ' + B.STEP_NAME[B.stepOf(h)] : ''))));
     { const d = eq.disc && h.maker !== 'uskids' ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
-      el.appendChild(elx('div', 'rk-price', coinHTML + fmtN(each) + (h.slots.length > 1 && h.kind !== 'wood' ? ' a club' : '') + (d > 0 ? ' <s>' + fmtN(one) + '</s>' : ''))); }
+      hd.appendChild(elx('div', 'rk-price', coinHTML + fmtN(each) + (h.slots.length > 1 && h.kind !== 'wood' ? ' a club' : '') + (d > 0 ? ' <s>' + fmtN(one) + '</s>' : ''))); }
+    el.appendChild(hd);
+    if (h.kind === 'putter') {
+      const pk = perksOf(h, null, 'PT'); el.appendChild(elx('div', 'r35-carry', '<span>' + esc(pk[0] || 'Putter') + '</span>'));
+      { const vl = vsLine('PT'); if (vl && !h.slots.some((x) => B.owned(eq, h.id, x))) el.appendChild(elx('div', 'r35-cmp', esc(vl))); }
+      el.appendChild(elx('div', 'r35-full', chipsHTML(chipsVs(h, 'PT'))));
+    } else {
+      const cy = carryOf(h.id, slot, h.shafts[0], null, buildFx(h, null, slot)), vs = vsYours(h, slot), what = h.slots.length > 1 && h.kind !== 'wood' ? (B.SLOT_NAME[showSlot(h, slot)] || slot) + ' ' : '';
+      void vs; const ch = chipsVs(h, slot), pk = perksOf(h, null, slot).find((t) => !ch.some((c) => c[1].toLowerCase().indexOf(t.split(' ')[0].toLowerCase()) >= 0));   // the club's own strength, unless a chip already says it
+      el.appendChild(elx('div', 'r35-carry', '<b>' + esc(what) + (cy ? ydOf(cy) : '') + '</b>' + (pk ? '<span>' + esc(pk) + '</span>' : '')));
+      { const vl = vsLine(slot), mc = B.slotClub(eq, slot); if (vl && !(mc && mc.item === h.id)) el.appendChild(elx('div', 'r35-cmp', esc(vl))); }
+      el.appendChild(elx('div', 'r35-full', chipsHTML(ch)));
+    }
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = h.id; SH.tab = 'stats'; SH.alt = false; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
@@ -16137,6 +16392,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (h.kind === 'wedge' || h.slots.length === 1 || !sel.slots.length) sel.slots = h.kind === 'wood' || h.kind === 'putter' ? [h.slots[0]] : h.slots.slice();
       if (h.kind === 'iron' && h.slots.length > 1) { const m = makeups(h).find((q) => q[1][0] === '5I' && q[1][q[1].length - 1] === 'PW'); if (m) sel.slots = m[1].slice(); }
       for (const s of h.slots) { if (h.kind === 'wedge') sel.wb[s] = B.wedgeDefault(h, s); sel.lo[s] = h.lofts[s]; }
+      if (SH.fill && h.slots.indexOf(SH.fill) >= 0) sel.slots = [SH.fill];   // round 35 review: from an open spot, the page starts on just that club, not the whole set
     }
     const sh = B.SHAFT[sel.shaft]; if (!sel.flex || !sh.flexes[sel.flex]) sel.flex = B.bestFlex(sh);
     return sel;
@@ -16164,8 +16420,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const pk = perksOf(h, build, rep);
     if (pk.length) nm.appendChild(elx('div', 'rk-perks', pk.map((t) => '<span>' + esc(t) + '</span>').join('')));
     // round 31: what the club trades for its strength, in a few words ("Long, but misses go wider")
-    { const ch = B.character(h); if (ch && / but /.test(ch)) nm.appendChild(elx('p', 'rk-forl', esc(ch))); }
-    { const f = forOf(h, true); if (f) nm.appendChild(elx('p', 'rk-forl', esc(f))); }   // career round: what the club is for
+    // round 35: the "Long, but misses go wider" line is gone from the page: the chips under Stats say it against your own club
+    if (!h.blurb) { const f = forOf(h, true); if (f) nm.appendChild(elx('p', 'rk-forl', esc(f))); }   // career round: what the club is for (round 35: only when there's no blurb)
     top.appendChild(nm);
     if (h.kind !== 'putter') {
       const cy = carryOf(h.id, rep, sel.shaft, sel.flex, bAt(rep)), oc = B.slotClub(eq, rep);
@@ -16174,7 +16430,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       top.appendChild(elx('div', 'rk-carry', (cy ? ydOf(cy) : '–') + '<small>' + esc(what ? what.toLowerCase() + ' · ' : '') + (d == null ? 'fills a gap' : Math.abs(d) < 1 ? 'same as yours' : Math.round(Math.abs(d)) + (yd() ? ' yd ' : ' m ') + (d > 0 ? 'longer' : 'shorter') + ' than yours') + '</small>'));
     }
     box.appendChild(top);
-    { const gf = fitOf(h, sel.slots, build); if (gf.ok) box.appendChild(elx('div', 'rk-goodnote', '<b>Good fit for you</b>' + esc(gf.why))); }
+    const doesLine = SH.fill && h.kind !== 'putter' && !B.slotClub(eq, SH.fill) && sel.slots.indexOf(SH.fill) >= 0;
+    { const gf = fitOf(h, sel.slots, build); if (gf.ok && !doesLine) box.appendChild(elx('div', 'rk-goodnote', '<b>Good fit for you</b>' + esc(gf.why))); }
+    // round 35: opened from an open spot: what buying it does to the bag, in one line
+    if (doesLine) {
+      const cy = carryOf(h.id, SH.fill, sel.shaft, sel.flex, bAt(SH.fill)), bw = betweenWords(SH.fill);
+      const others = sel.slots.filter((x) => x !== SH.fill && B.slotClub(eq, x)).length;
+      box.appendChild(elx('div', 'r35-does', 'Buy it and your open ' + esc(nmLow(SH.fill)) + ' spot is filled: ' + esc(cy ? ydOf(cy) : '') + (bw ? ', ' + esc(bw) : '') + '.' + (others ? ' The other ' + others + ' club' + (others > 1 ? 's' : '') + ' you picked take the place of yours, which go to your locker.' : '')));
+    }
     // career round: your bag's yardages with this club in its place, so you see the gap it fills (Taylor)
     if (h.kind !== 'putter') box.appendChild(ladderEl(h, sel, bAt));
     // Stats | Build
@@ -16184,11 +16447,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const x = elx('div', 'rk-panel x');
     if (SH.tab === 'stats') {
       if (h.blurb) x.appendChild(elx('p', 'rk-blurb', esc(h.blurb)));
-      const oc = B.slotClub(eq, rep), oh = oc && B.HEAD[oc.item], mine = oh && oh.kind === h.kind && oh.id !== h.id ? statsFor(oh, Object.assign({}, oc, { slot: rep })) : null;
-      x.appendChild(elx('div', '', barsHTML(statsFor(h, Object.assign(bAt(rep), { slot: rep })), mine)));
-      if (mine) x.appendChild(elx('div', 'rk-legend', '<em></em>Your ' + esc(B.label(oh))));
+      // round 35: the three that matter, green where it beats your club and red where it falls short; the rest behind More
+      const oc = B.slotClub(eq, rep), oh = oc && B.HEAD[oc.item], pt = h.kind === 'putter', mine = oh && oh.id !== h.id && (oh.kind === 'putter') === pt ? statsFor(oh, pt ? oc : Object.assign({}, oc, { slot: rep })) : null;
+      const all = statsFor(h, Object.assign(bAt(rep), { slot: rep })), top3 = pt ? all.slice(0, 2) : all.filter((q) => MAIN3.indexOf(q[0]) >= 0), rest = all.filter((q) => top3.indexOf(q) < 0);
+      x.appendChild(elx('div', 'r35-panel', (pt ? '' : vsBars(h, rep, bAt(rep))) + (oh && oh.id !== h.id ? '<div class="r35-cmp" style="margin-top:14px">' + esc(vsLine(rep)) + '</div>' : '') + chipsHTML(chipsVs(h, rep, bAt(rep)), true)));
+      { const mb = elx('button', 'chip det' + (SH.more ? ' on' : '')); mb.textContent = SH.more ? 'Hide the numbers' : 'All the numbers'; mb.onclick = (e) => { e.stopPropagation(); SH.more = !SH.more; Snd.play('tick'); rr(); };
+        const r = elx('div', 'chips'); r.style.marginTop = '12px'; r.appendChild(mb); x.appendChild(r);
+        if (SH.more) x.appendChild(elx('div', 'r35-panel', cmpBars(cmpRows(top3.concat(rest), mine), true) + (mine ? '<div class="r35-key">' + KEY_HTML.replace(/yours/g, 'your ' + esc(shortName(oh, oc))) + '</div>' : ''))); }
       if (h.kind !== 'putter' && sel.slots.length > 1) x.appendChild(carriesEl(h, sel, bAt));
-      x.appendChild(elx('div', 'note', 'Pick the shaft and grip under Build: the bars and the carry follow.'));
     } else buildSections(x, h, sel, rr, bAt);
     box.appendChild(x);
     // the Buy bar stays at the bottom of the screen
@@ -16376,7 +16642,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   // the bag: swing speed and the flex it fits, then the range: one ball flight per slot to its carry, empty slots dashed
-  const BG = { open: null, sel: {}, alt: false, det: false };
+  const BG = { open: null, sel: {}, alt: false, det: false, more: false };
   function renderBag(msg) {
     const eq = save.eq;
     $('bCoins').textContent = fmtN(save.coins);
@@ -16397,18 +16663,32 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (let v = 50; v < maxU; v += 50) { const p = (v / maxU * 100).toFixed(2); lines.push('<i style="left:' + p + '%"></i>'); boards.push('<span style="left:' + p + '%">' + v + '</span>'); }
     // round 31 (Taylor: the grid lines were "just too much information"): no yardage boards or lines, just each club's bar and number
     $('bLines').innerHTML = ''; $('bBoards').innerHTML = ''; $('bLines').hidden = true; $('bBoards').hidden = true; void lines; void boards;
-    { const bl = B.ballOf(eq), r = $('bBall'); r.innerHTML = '';
-      const im = elx('img'); im.alt = ''; const u = ballPic(bl, picPx(34)); if (u) im.src = u; r.appendChild(im);
-      const sp = sponsorNow();
-      r.appendChild(elx('span', 'rk-tt', '<small>Ball in play</small><b>' + esc(bl.name) + '</b>' + (sp && sp.item === 'ball' && B.BALL_BRAND[bl.maker] === sp.brand ? SP_BADGE : '')));
-      r.appendChild(elx('span', 'arr', 'Balls ›'));
-      r.onclick = () => { Snd.play('tick'); SH.cat = 'BL'; SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); }; }
-    const box = $('bagList'); box.innerHTML = '';
-    B.SLOTS.forEach((sl, i) => box.appendChild(bagRow(sl, i, carries[i] != null ? u(carries[i]) / maxU : 0)));
-    const lk = eq.inv.filter((c) => eq.bag[c.slot] !== c.uid), lb = $('lockerList'); lb.innerHTML = '';
+    // round 35 (Taylor: "I'm confused on how much space I have in my bag. How do I add that? What does adding that even do?"; his
+    // reference: a bag of tiles): how full the bag is in one line, then one tile a spot in bag order: the club and how far it
+    // carries, or a + and how far a club there would go. A tile opens the club, a + opens the clubs that fill that spot
+    $('bBall').hidden = true; $('bSpeedNote').hidden = true;
+    const grid = $('bagList'); grid.innerHTML = ''; grid.className = 'r35-grid';   // the tiles are the list's own children (one a spot, then the ball)
+    let room = $('r35Room'), hint = $('r35Hint');
+    if (!room) { room = elx('div', 'r35-room'); room.id = 'r35Room'; hint = elx('p', 'r35-hint'); hint.id = 'r35Hint'; const par = grid.parentNode; if (par) { par.insertBefore(room, grid); par.appendChild(hint); } }
+    if (!hint) hint = elx('p', 'r35-hint');
+    const full = B.SLOTS.filter((sl) => B.slotClub(eq, sl)).length, open = B.SLOTS.length - full, sp = sponsorNow();
+    room.innerHTML = '<b>' + full + '</b> of ' + B.SLOTS.length + ' clubs' + (open ? '<span>' + open + ' open spot' + (open > 1 ? 's' : '') + '</span>' : '<span>Bag full</span>');
+    B.SLOTS.forEach((sl, i) => grid.appendChild(bagTile(sl, i, sp)));
+    { const bl = B.ballOf(eq), t = elx('button', 'r35-tile ball'), pc = elx('span', 'pic'), im = elx('img'); im.alt = ''; const u2 = ballPic(bl, picPx(60)); if (u2) im.src = u2; pc.appendChild(im);
+      t.appendChild(elx('span', 'sl', 'Ball')); if (sp && sp.item === 'ball' && B.BALL_BRAND[bl.maker] === sp.brand) t.appendChild(elx('span', 'sp', '$'));
+      t.appendChild(pc); t.appendChild(elx('span', 'nmx', esc(bl.name))); t.appendChild(elx('span', 'yd', 'Balls ›'));
+      t.onclick = () => { Snd.play('tick'); SH.cat = 'BL'; SH.open = null; SH.fill = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); };
+      grid.appendChild(t); }
+    hint.innerHTML = (open ? 'Each number is how far that club carries. Tap a <b>+</b> to shop for a club to fill that spot.' : 'Each number is how far that club carries. Tap a club to tune it or swap it.');
+    void carries; void maxU; void u;
+    // round 35: the locker as tiles too. Every club you've bought stays here for good; tap one to swap it into the bag
+    const lk = eq.inv.filter((c) => eq.bag[c.slot] !== c.uid && B.HEAD[c.item]), lb = $('lockerList'); lb.innerHTML = ''; lb.className = 'r35-lock';
     $('lockerH').hidden = !lk.length;
+    lk.sort((a, b) => B.SLOTS.indexOf(a.slot) - B.SLOTS.indexOf(b.slot));
     for (const c of lk) lb.appendChild(lockerRow(c));
-    if (msg) lb.appendChild(elx('p', 'rk-note', esc(msg)));
+    { let lh = $('r35LockHint'); if (!lh) { lh = elx('p', 'r35-hint'); lh.id = 'r35LockHint'; if (lb.parentNode) lb.parentNode.insertBefore(lh, lb.nextSibling || null); }
+      lh.hidden = !lk.length; lh.textContent = 'Every club you buy stays in your locker. Tap one to swap it into your bag.'; }
+    if (msg) { const m = elx('p', 'rk-note', esc(msg)); m.style.gridColumn = '1/-1'; lb.appendChild(m); }
   }
   function gapTo(i) {   // the yardage this empty slot would cover: halfway between its neighbours in the bag
     const eq = save.eq; let lo = null, hi = null;
@@ -16426,40 +16706,27 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (h.kind === 'wedge' && h.maker !== 'uskids' && c && typeof c.wb === 'string') { const p = B.parseWedge(c.wb); if (p && p.loft) n = p.loft + '° ' + n; }
     return n;
   }
-  // a short name for a range row (the slot is on its badge): GTS3, T100, 56° Vokey SM11, Studio Style Newport
-  function rowName(h, c) {
-    let n = h.name.replace(/\s+(Irons?|Wedges?|Driver|Fairway|Hybrid|Putter)$/i, '');
-    if (h.kind === 'wedge' && typeof c.wb === 'string') { const p = B.parseWedge(c.wb); if (p && p.loft) n = p.loft + '° ' + n; }   // the loft first: short rows cut the end
-    if (h.maker !== 'house' && B.MAKERS[h.maker]) n = B.MAKERS[h.maker].replace(/ Golf$/, '') + ' ' + n;   // career round (Taylor F-029): the brand on every row
-    return n;
-  }
-  function bagRow(sl, i, frac) {
-    const eq = save.eq, c = B.slotClub(eq, sl), el = elx('button', 'rk-row');
-    const pct = (Math.max(0.12, Math.min(1, frac)) * 100).toFixed(1) + '%';
+  function bagTile(sl, i, sp) {
+    const eq = save.eq, c = B.slotClub(eq, sl), t = elx('button', 'r35-tile');
     if (!c) {
-      el.className = 'rk-row empty';
-      el.innerHTML = '<span class="rk-slot">' + sl + '</span><span class="rk-th"></span><span class="rk-lane"><span class="rk-fly add" style="width:' + pct + '">+ Add a ' + esc(B.SLOT_NAME[sl].toLowerCase()) + ' · about ' + ydOf(gapTo(i)) + '</span></span>';
-    } else {
-      const h = B.HEAD[c.item];
-      const lab = sl === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : sl;
-      const th = elx('span', 'rk-th'), im = elx('img'); im.alt = ''; th.appendChild(im);
-      lazyPic(im, h, sl, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: c.gr, gc: c.gc, gs: c.gs }, picView(h, false), 40);
-      el.appendChild(elx('span', 'rk-slot', lab));
-      el.appendChild(th);
-      const lane = elx('span', 'rk-lane');
-      // round 27 (F-034): the name sits above the bar, the lane's full width, so a long name in a short bar is never cut
-      lane.className = 'rk-lane two';
-      const sp = sponsorNow(), spOn = sp && B.sponsorSlots(eq, sp.brand, sp.item).indexOf(sl) >= 0;
-      const nmHTML = '<span class="rk-nml">' + (brandOf(h) ? '<i class="br">' + esc(brandOf(h)) + '</i> ' : '') + esc(shortName(h, c)) + (spOn ? SP_BADGE : '') + '</span>';
-      if (h.kind === 'putter') lane.innerHTML = nmHTML + '<span class="rk-fly pt"><b>Putter</b></span>';
-      else {
-        const cy = ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)).replace(/ (yd|m)$/, '');
-        lane.innerHTML = nmHTML + '<span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
-      }
-      el.appendChild(lane);
+      t.className = 'r35-tile open empty';
+      t.appendChild(elx('span', 'sl', esc(sl))); t.appendChild(elx('span', 'pic', '+'));
+      t.appendChild(elx('span', 'yd', 'Add ' + esc(aN(nmLow(sl)))));   // round 35 (Taylor F-066: "~108 yd" puzzled him): no yards until you own the club
+      t.onclick = () => { Snd.play('tick'); if (sl === 'PT') { BG.open = sl; renderBag(); } else shopForSpot(sl, 'bag'); };
+      t.setAttribute('aria-label', 'Open spot: ' + (B.SLOT_NAME[sl] || sl));
+      return t;
     }
-    el.addEventListener('click', () => { BG.open = sl; BG.alt = false; Snd.play('tick'); renderBag(); $('scrBag').scrollTop = 0; });
-    return el;
+    const h = B.HEAD[c.item], lab = sl === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : sl;
+    if (h.kind === 'putter') t.classList.add('pt');
+    t.appendChild(elx('span', 'sl', esc(lab)));
+    if (sp && B.sponsorSlots(eq, sp.brand, sp.item).indexOf(sl) >= 0) t.appendChild(elx('span', 'sp', '$'));
+    const pc = elx('span', 'pic'), im = elx('img'); im.alt = ''; pc.appendChild(im); t.appendChild(pc);
+    lazyPic(im, h, sl, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: c.gr, gc: c.gc, gs: c.gs }, picView(h, false), 80);
+    t.appendChild(elx('span', 'nmx', esc(h.maker === 'uskids' ? 'U.S. Kids' : (brandOf(h) ? brandOf(h) + ' ' : '') + shortName(h, c))));
+    t.appendChild(elx('span', 'yd', h.kind === 'putter' ? 'Putter' : yN(carryOf(c.item, sl, c.shaft, c.flex, c)) + '<small>' + (yd() ? 'yd' : 'm') + '</small>'));
+    t.setAttribute('aria-label', B.label(h));
+    t.onclick = () => { BG.open = sl; BG.alt = false; Snd.play('tick'); renderBag(); $('scrBag').scrollTop = 0; };
+    return t;
   }
   // a club's page from the bag: the case, its carry, and round 15's tuning; or what fits an empty slot
   function renderBagClub(sl, msg) {
@@ -16482,11 +16749,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       top.appendChild(nm);
       if (h.kind !== 'putter') top.appendChild(elx('div', 'rk-carry', ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)) + '<small>full carry</small>'));
       box.appendChild(top);
-      box.appendChild(elx('div', 'rk-panel', barsHTML(statsFor(h, Object.assign({}, c, { slot: sl })), null)));
+      { const mb = elx('button', 'chip det' + (BG.more ? ' on' : '')); mb.textContent = BG.more ? 'Hide the numbers' : 'All the numbers'; mb.onclick = (e) => { e.stopPropagation(); BG.more = !BG.more; Snd.play('tick'); renderBag(); };
+        const r = elx('div', 'chips'); r.style.margin = '4px 0 12px'; r.appendChild(mb); box.appendChild(r);
+        if (BG.more) box.appendChild(elx('div', 'rk-panel', cmpBars(cmpRows(statsFor(h, Object.assign({}, c, { slot: sl })), null), true))); }
       tuneSection(x, sl, c, done);   // round 15: hosel, weights, bends, shaft, grip, putter fitting
       const row = elx('div', 'btnrow');
-      if (sl !== 'PT') row.appendChild(btn('Take out', () => done(B.unequip(eq, sl), 'In your locker.'), true));
-      if (sl !== 'PT' || spare.length) row.appendChild(btn('Sell · ' + money(B.sellValue(eq, c, save.stats.rounds)), () => { if (sl === 'PT') B.equip(eq, spare[0].uid); done(B.sell(save, c.uid), 'Sold.'); }, true));
+      // round 35 (Taylor: "I don't think we should be selling clubs... keep your clubs to go back and use them"): no Sell; a club you take
+      // out waits in your locker for good
+      if (sl !== 'PT') row.appendChild(btn('Take out (keep in locker)', () => done(B.unequip(eq, sl), 'In your locker. Swap it back in any time.'), true));
       x.appendChild(row);
     } else {
       $('bSign').textContent = B.SLOT_NAME[sl] || sl; $('bCase').hidden = true;
@@ -16495,22 +16765,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       top.appendChild(nm); box.appendChild(top);
     }
     for (const k of spare) { const r = elx('div', 'btnrow'); r.appendChild(btn('Use ' + B.label(B.HEAD[k.item]), () => done(B.equip(eq, k.uid), 'In your bag.'))); x.appendChild(r); }
-    { const r = elx('div', 'btnrow'); r.appendChild(btn('Shop for a ' + B.SLOT_NAME[sl].toLowerCase(), () => { const cat = catOfSlot(sl); SH.cat = cat ? cat[0] : 'all'; SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); }, !!c)); x.appendChild(r); }
+    { const r = elx('div', 'btnrow'); r.appendChild(btn(c ? 'Shop for ' + aN(B.SLOT_NAME[sl].toLowerCase()) : 'See clubs for this spot', () => { if (c) { const cat = catOfSlot(sl); SH.cat = cat ? cat[0] : 'all'; SH.fill = null; SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); } else shopForSpot(sl, 'bag'); }, !!c)); x.appendChild(r); }
     if (msg) x.appendChild(elx('div', 'note', esc(msg)));
     box.appendChild(x);
   }
   function lockerRow(c) {
-    const eq = save.eq, h = B.HEAD[c.item], el = elx('div', 'rk-lock');
-    const th = elx('span', 'rk-th'), im = elx('img'); im.alt = ''; th.appendChild(im);
-    lazyPic(im, h, c.slot, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: c.gr, gc: c.gc, gs: c.gs }, picView(h, false), 52);
-    el.appendChild(th);
-    el.appendChild(elx('div', 'rk-tt', '<b>' + esc(B.label(h)) + '</b><small>' + esc((B.SLOT_NAME[c.slot] || c.slot) + ' · in your locker') + '</small>'));
-    const row = elx('div', 'btnrow');
-    const mkB = (t, fn, g) => { const b = elx('button', 'buy' + (g ? ' ghost' : '')); b.textContent = t; b.onclick = fn; return b; };
-    row.appendChild(mkB('Put in bag', () => { B.equip(eq, c.uid); persist(); if (!save.round) applyBag(); Snd.play('chime'); renderBag(); }));
-    row.appendChild(mkB('Sell · ' + money(B.sellValue(eq, c, save.stats.rounds)), () => { B.sell(save, c.uid); persist(); Snd.play('chime'); renderBag(); }, true));
-    el.appendChild(row);
-    return el;
+    const eq = save.eq, h = B.HEAD[c.item], t = elx('button', 'r35-tile'), lab = c.slot === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : c.slot;
+    t.appendChild(elx('span', 'sl', esc(lab)));
+    const pc = elx('span', 'pic'), im = elx('img'); im.alt = ''; pc.appendChild(im); t.appendChild(pc);
+    lazyPic(im, h, c.slot, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: c.gr, gc: c.gc, gs: c.gs }, picView(h, false), 80);
+    t.appendChild(elx('span', 'nmx', esc(h.maker === 'uskids' ? 'U.S. Kids' : (brandOf(h) ? brandOf(h) + ' ' : '') + shortName(h, c))));
+    t.appendChild(elx('span', 'yd', h.kind === 'putter' ? 'Swap in' : yN(carryOf(c.item, c.slot, c.shaft, c.flex, c)) + '<small>' + (yd() ? 'yd' : 'm') + '</small>'));
+    t.setAttribute('aria-label', 'Swap in ' + B.label(h));
+    t.onclick = () => { const was = B.slotClub(eq, c.slot), err = B.equip(eq, c.uid); if (!err) { persist(); if (!save.round) applyBag(); Snd.play('chime'); } renderBag(err || 'In your bag: ' + B.label(h) + '.' + (was ? ' Your ' + B.label(B.HEAD[was.item]) + ' went to the locker.' : '')); };
+    return t;
   }
 
   // the one-time notice after the move to round 14
@@ -16541,11 +16809,350 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('sBack').addEventListener('click', () => {
     Snd.play('tick');
     if (SH.open) { SH.open = null; renderShop(); $('scrShop').scrollTop = SH.scroll || 0; return; }
+    SH.fill = null;
     if (SH.from === 'bag') { SH.from = null; BG.open = null; renderBag(); showScreen('scrBag'); return; }
     renderMenu(); showScreen('scrMenu');
   });
   $('bBack').addEventListener('click', () => { Snd.play('tick'); if (BG.open) { BG.open = null; renderBag(); return; } renderMenu(); showScreen('scrMenu'); });
 
+  /* =================== round 37: your golfer (the locker room) ===================
+     Taylor (Dec 29): "customize your golfer, where you can like change the shirt color, pants color, hat, no hat, hat color, shoe
+     color, and then belt color if the shirt's going to be tucked in"; "Why can't we put the golfer custom stuff in beta 1? I also
+     would like any cutscene to reflect the current outfit." He picked the locker room design (beta2/customizer/A2-*.png in the
+     project folder): your golfer on a hitting mat against a brown wall, drag to turn, tabs Shirt / Pants / Hat / Shoes, "Tucked in"
+     on the Shirt tab with the belt colours under it, hat styles as little heads.
+     - The look lives in save.look (old saves have none and keep today's look, LOOK_DEF = the old CUT_YOU). It is written only when
+       you change something, through persist(), so Developer mode's test save keeps its own (D-017).
+     - Every place that draws you reads CUT_YOU (17-cutscenes.js): every cutscene and the jacket, and the tour screen's badge
+       (23b-tour-home.js). lookApply() changes CUT_YOU in place, so nothing else needed to change. Untucked: the belt band takes the
+       shirt's colour, so the shirt reads as hanging over the waist (no change to the figure code).
+     - The golfer here is the game's own figure (cutFigure, the idle stance), drawn flat-shaded on a 2D canvas: no second WebGL
+       context, and it costs nothing while the screen is shut.
+     - Ways in: the shirt button in the clubhouse menu's top bar, and "Your golfer" at the top of My Bag. */
+  const LOOK_PAL = {
+    shirt: [[0xF4F1EA, 'White'], [0x13221A, 'Black'], [0x24395E, 'Navy'], [0x3B6FA8, 'Blue'], [0xA9C8E6, 'Light blue'], [0x3F8F4E, 'Green'], [0x1C6B44, 'Dark green'], [0xC8102E, 'Red'], [0xEAA6B8, 'Pink'], [0xF0D36A, 'Yellow'], [0xEE8A6E, 'Coral'], [0x7A5AA6, 'Purple']],
+    pants: [[0xC8B48A, 'Khaki'], [0xF4F1EA, 'White'], [0x2B3550, 'Navy'], [0x141414, 'Black'], [0x80848A, 'Grey'], [0x6F7348, 'Olive'], [0xB79C74, 'Tan'], [0x1C6B44, 'Green']],
+    hatCol: [[0xFFFFFF, 'White'], [0x13221A, 'Black'], [0x24395E, 'Navy'], [0xC8102E, 'Red'], [0x1C6B44, 'Green'], [0xF07A1E, 'Orange'], [0xA9C8E6, 'Light blue'], [0xB79C74, 'Tan']],
+    shoes: [[0xFFFFFF, 'White'], [0x13221A, 'Black'], [0x6B3F24, 'Brown'], [0x80848A, 'Grey'], [0x24395E, 'Navy'], [0xC8102E, 'Red']],
+    belt: [[0x3A2B22, 'Brown'], [0x13221A, 'Black'], [0xF4F1EA, 'White'], [0x80848A, 'Grey'], [0x24395E, 'Navy'], [0xB79C74, 'Tan']],
+  };
+  const LOOK_HATS = [['none', 'No hat'], ['cap', 'Cap'], ['flat', 'Flat bill'], ['visor', 'Visor']];
+  const LOOK_DEF = { shirt: CUT_YOU.col.shirt, pants: CUT_YOU.col.pants, hat: CUT_YOU.hat || 'none', hatCol: CUT_YOU.col.hat, shoes: CUT_YOU.col.shoes, belt: CUT_YOU.col.belt, tucked: true };
+  // a stored look, checked item by item: anything unknown falls back to today's look
+  function lookOf(raw) {
+    const L = Object.assign({}, LOOK_DEF);
+    if (raw && typeof raw === 'object') {
+      for (const k of ['shirt', 'pants', 'hatCol', 'shoes', 'belt']) if (LOOK_PAL[k].some((p) => p[0] === raw[k])) L[k] = raw[k];
+      if (LOOK_HATS.some((h) => h[0] === raw.hat)) L.hat = raw.hat;
+      if (typeof raw.tucked === 'boolean') L.tucked = raw.tucked;
+    }
+    return L;
+  }
+  // the figure's own description of a look (what cutFigure takes)
+  function lookFig(L, hat) {
+    const h = hat || L.hat;
+    return { w: 1, h: 1, belly: 1, hat: h === 'none' ? null : h, col: Object.assign({}, CUT_YOU.col, { shirt: L.shirt, pants: L.pants, hat: L.hatCol, shoes: L.shoes, belt: L.tucked ? L.belt : L.shirt }) };
+  }
+  function lookApply(L) {
+    const f = lookFig(L);
+    CUT_YOU.hat = f.hat; Object.assign(CUT_YOU.col, f.col);
+  }
+  let LOOK = lookOf(save.look);
+  lookApply(LOOK);
+  const lookHex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+
+  /* ---- drawing the golfer: the game's figure, posed in its idle stance, projected and painted far to near ---- */
+  const GK_IDLE = (() => { const A = new Float32Array(33); A[3] = 0.02; A[11] = 0.08; A[12] = -0.12; A[17] = -0.08; A[18] = -0.12; return A; })();   // the cutscenes' idle stance at rest (its own copy, so new posing code elsewhere can't move it)
+  const _gkV = new THREE.Vector3();
+  function gkTris(fig) {
+    const f = cutFigure(fig), out = [];
+    try {
+      for (let k = 0; k < 11; k++) f.bones[k].rotation.set(GK_IDLE[k * 3], GK_IDLE[k * 3 + 1], GK_IDLE[k * 3 + 2]);
+      f.root.updateMatrixWorld(true);
+      f.bones.forEach((g) => g.children.forEach((m) => {
+        if (!m.isMesh || !m.geometry || !m.visible || !m.geometry.attributes || !m.geometry.attributes.color) return;
+        let P = m.geometry.attributes.position.array, C = m.geometry.attributes.color.array;
+        const ix = m.geometry.index && m.geometry.index.array;
+        if (ix) { const P2 = new Float32Array(ix.length * 3), C2 = new Float32Array(ix.length * 3); for (let k = 0; k < ix.length; k++) for (let q = 0; q < 3; q++) { P2[k * 3 + q] = P[ix[k] * 3 + q]; C2[k * 3 + q] = C[ix[k] * 3 + q]; } P = P2; C = C2; }   // shared corners (if the figure code ever indexes them)
+        for (let i = 0; i < P.length; i += 9) {
+          const t = new Float32Array(12);
+          for (let v = 0; v < 3; v++) { _gkV.set(P[i + v * 3], P[i + v * 3 + 1], P[i + v * 3 + 2]).applyMatrix4(m.matrixWorld); t[v * 3] = _gkV.x; t[v * 3 + 1] = _gkV.y; t[v * 3 + 2] = _gkV.z; }
+          t[9] = C[i]; t[10] = C[i + 1]; t[11] = C[i + 2]; out.push(t);
+        }
+      }));
+    } finally { for (const g of f.geos) g.dispose(); }
+    return out;
+  }
+  // a camera: eye on +z looking at (0, ty, 0), elev radians above it, fov in degrees over the canvas height
+  function gkCam(w, h, dist, ty, elev, fov) {
+    const ey = ty + Math.sin(elev) * dist, ez = Math.cos(elev) * dist;
+    let fx = 0, fy = ty - ey, fz = -ez; const fl = Math.hypot(fy, fz); fy /= fl; fz /= fl;
+    const ux = 0, uy = -fz, uz = fy;   // up = right x forward, right = (1, 0, 0)
+    const foc = (h / 2) / Math.tan(fov * Math.PI / 360);
+    return { proj(x, y, z) { const qx = x, qy = y - ey, qz = z - ez, d = qy * fy + qz * fz; return [w / 2 + qx * foc / d, h / 2 - (qy * uy + qz * uz) * foc / d, d]; }, ex: 0, ey, ez, foc, fx, fy, fz, ux };
+  }
+  const GK_SUN = (() => { const l = Math.hypot(-0.45, 0.75, 0.55); return [-0.45 / l, 0.75 / l, 0.55 / l]; })();
+  // painted with a depth buffer, pixel by pixel, over whatever the canvas already holds (the room): sorting whole triangles lets
+  // hair show through a face (the dark mark Taylor saw on the figures, F-061), a depth buffer can't
+  let GK_Z = null;   // the depth buffer, kept between paints
+  function gkPaint(x, tris, cam, yaw, dy) {
+    const W = x.canvas.width, H = x.canvas.height, cy = Math.cos(yaw), sy = Math.sin(yaw), list = [];
+    let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+    for (const t of tris) {
+      const p = [];
+      for (let v = 0; v < 3; v++) { const X = t[v * 3], Y = t[v * 3 + 1] + (dy || 0), Z = t[v * 3 + 2]; p.push(X * cy + Z * sy, Y, -X * sy + Z * cy); }
+      const ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[0], by = p[7] - p[1], bz = p[8] - p[2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const mx = (p[0] + p[3] + p[6]) / 3, my = (p[1] + p[4] + p[7]) / 3, mz = (p[2] + p[5] + p[8]) / 3;
+      if (nx * (0 - mx) + ny * (cam.ey - my) + nz * (cam.ez - mz) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const sh = 0.64 + 0.2 * ny + 0.5 * Math.max(0, nx * GK_SUN[0] + ny * GK_SUN[1] + nz * GK_SUN[2]);
+      const A = cam.proj(p[0], p[1], p[2]), B = cam.proj(p[3], p[4], p[5]), C = cam.proj(p[6], p[7], p[8]);
+      if (A[2] <= 0 || B[2] <= 0 || C[2] <= 0) continue;
+      list.push([A, B, C, Math.min(255, Math.round(t[9] * sh * 255)), Math.min(255, Math.round(t[10] * sh * 255)), Math.min(255, Math.round(t[11] * sh * 255))]);
+      bx0 = Math.min(bx0, A[0], B[0], C[0]); by0 = Math.min(by0, A[1], B[1], C[1]); bx1 = Math.max(bx1, A[0], B[0], C[0]); by1 = Math.max(by1, A[1], B[1], C[1]);
+    }
+    const X0 = Math.max(0, Math.floor(bx0) - 1), Y0 = Math.max(0, Math.floor(by0) - 1), X1 = Math.min(W, Math.ceil(bx1) + 2), Y1 = Math.min(H, Math.ceil(by1) + 2);
+    const RW = X1 - X0, RH = Y1 - Y0; if (RW <= 0 || RH <= 0) return;
+    let img; try { img = x.getImageData(X0, Y0, RW, RH); } catch (e) { return; }
+    if (!GK_Z || GK_Z.length < RW * RH) GK_Z = new Float32Array(RW * RH); const D = img.data, Z = GK_Z; Z.fill(1e9, 0, RW * RH);
+    for (const [A, B, C, r, g, b] of list) {
+      const area = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6) continue;
+      const ia = 1 / area, i0 = Math.max(X0, Math.floor(Math.min(A[0], B[0], C[0]))), i1 = Math.min(X1 - 1, Math.ceil(Math.max(A[0], B[0], C[0])));
+      const j0 = Math.max(Y0, Math.floor(Math.min(A[1], B[1], C[1]))), j1 = Math.min(Y1 - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
+      // a third of a pixel of slack on each edge so neighbouring triangles meet with no seam
+      const aa = Math.abs(ia), e0 = -0.35 * aa * Math.hypot(C[0] - B[0], C[1] - B[1]), e1 = -0.35 * aa * Math.hypot(A[0] - C[0], A[1] - C[1]), e2 = -0.35 * aa * Math.hypot(B[0] - A[0], B[1] - A[1]);
+      for (let j = j0; j <= j1; j++) {
+        const py = j + 0.5; let o = (j - Y0) * RW + (i0 - X0);
+        for (let i = i0; i <= i1; i++, o++) {
+          const px = i + 0.5;
+          const w0 = ((B[0] - px) * (C[1] - py) - (B[1] - py) * (C[0] - px)) * ia, w1 = ((C[0] - px) * (A[1] - py) - (C[1] - py) * (A[0] - px)) * ia, w2 = 1 - w0 - w1;
+          if (w0 < e0 || w1 < e1 || w2 < e2) continue;
+          const z = w0 * A[2] + w1 * B[2] + w2 * C[2]; if (z >= Z[o]) continue;
+          Z[o] = z; const k = o * 4; D[k] = r; D[k + 1] = g; D[k + 2] = b; D[k + 3] = 255;
+        }
+      }
+    }
+    x.putImageData(img, X0, Y0);
+  }
+  // the room: brown wall, baseboard, dark wood floor, a hitting mat that stays put, soft shadows under the golfer
+  const GK_MAT = { X: 0.62, Z: 0.48, b: 0.045, h: 0.025 };
+  function gkPoly(x, cam, pts, fill) { x.fillStyle = fill; x.beginPath(); pts.forEach((p, i) => { const s = cam.proj(p[0], p[1], p[2]); if (i) x.lineTo(s[0], s[1]); else x.moveTo(s[0], s[1]); }); x.closePath(); x.fill(); }
+  function gkSoft(x, cam, cx, cz, rx, rz, a) {   // a soft round shadow on the mat, flattened by the view
+    const c = cam.proj(cx, GK_MAT.h + 0.003, cz), e = cam.proj(cx + rx, GK_MAT.h + 0.003, cz), f = cam.proj(cx, GK_MAT.h + 0.003, cz + rz);
+    const sx = Math.max(1, Math.abs(e[0] - c[0])), sz = Math.max(1, Math.abs(f[1] - c[1]));
+    x.save(); x.translate(c[0], c[1]); x.scale(1, sz / sx);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, sx); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(0.55, 'rgba(0,0,0,' + (a * 0.55) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, sx, 0, Math.PI * 2); x.fill(); x.restore();
+  }
+  function gkRoom(x, w, h, cam) {
+    const wall = x.createLinearGradient(0, 0, 0, h); wall.addColorStop(0, '#6a4128'); wall.addColorStop(1, '#4a2b19');
+    x.fillStyle = wall; x.fillRect(0, 0, w, h);
+    const base = cam.proj(0, 0, -1.2)[1], top = cam.proj(0, 0.14, -1.2)[1];
+    x.fillStyle = '#2e1a0e'; x.fillRect(0, top, w, base - top + 1); x.fillStyle = '#7a4f31'; x.fillRect(0, top - 2, w, 3);
+    const fl = x.createLinearGradient(0, base, 0, h); fl.addColorStop(0, '#2a190c'); fl.addColorStop(1, '#3a2414');
+    x.fillStyle = fl; x.fillRect(0, base, w, h - base);
+    const { X, Z, b, h: mh } = GK_MAT;
+    // the mat's own shadow on the floor, then its rubber edge, its sides and the turf, in mown stripes
+    { const c = cam.proj(0, 0, 0.02), e = cam.proj(X + 0.14, 0, 0.02), f = cam.proj(0, 0, Z + 0.12); const sx = Math.abs(e[0] - c[0]), sz = Math.abs(f[1] - c[1]);
+      x.save(); x.translate(c[0], c[1]); x.scale(1, sz / sx); const g = x.createRadialGradient(0, 0, sx * 0.55, 0, 0, sx); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, sx, 0, Math.PI * 2); x.fill(); x.restore(); }
+    gkPoly(x, cam, [[-X, 0, Z], [X, 0, Z], [X, mh, Z], [-X, mh, Z]], '#0d0f0d');
+    gkPoly(x, cam, [[-X, mh, Z], [X, mh, Z], [X, mh, -Z], [-X, mh, -Z]], '#1d201c');
+    const n = 8, z0 = -Z + b, dz = 2 * (Z - b) / n;
+    for (let i = 0; i < n; i++) gkPoly(x, cam, [[-X + b, mh, z0 + (i + 1) * dz], [X - b, mh, z0 + (i + 1) * dz], [X - b, mh, z0 + i * dz], [-X + b, mh, z0 + i * dz]], i % 2 ? '#56913f' : '#4d8738');
+  }
+
+  /* ---- the screen ---- */
+  const GK = { heads: {}, want: false, el: null, from: 'menu', tab: 'shirt', yaw: 0.42, tris: null, cv: null, panel: null, tabs: [], twn: null, menuBtn: null, bagBtn: null, w: 0, h: 0 };
+  const GK_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 3 L4 5.5 L2.5 10 L6 11 V21 H18 V11 L21.5 10 L20 5.5 L15.5 3 C15 4.8 13.7 5.8 12 5.8 C10.3 5.8 9 4.8 8.5 3 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/></svg>';
+  (function gkCss() {
+    const st = document.createElement('style');
+    st.textContent = [
+      '#scrGolfer.screen{padding:0;background:#1F3A2A;color:#13221a}',
+      '#scrGolfer .gk-stage{position:relative;flex:none;height:clamp(240px,42vh,420px);background:#4a2b19;border-bottom:4px solid var(--ink);overflow:hidden;touch-action:none}',
+      '#scrGolfer .gk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
+      '#scrGolfer .gk-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:5px 13px;border-radius:999px;background:rgba(19,34,26,.78);color:var(--cr);font:600 13px var(--f-body);pointer-events:none;white-space:nowrap}',
+      '#scrGolfer .gk-turn{position:absolute;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;background:var(--cr);border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;padding:0}',
+      '#scrGolfer .gk-turn.l{left:max(12px,env(safe-area-inset-left,0px))} #scrGolfer .gk-turn.r{right:max(12px,env(safe-area-inset-right,0px))}',
+      '#scrGolfer .gk-turn:active,#scrGolfer .gk-sw:active,#scrGolfer .gk-hat:active{transform:translateY(2px)}',
+      '#scrGolfer .gk-card{background:var(--cr);border:2.5px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);padding:12px 14px 16px}',
+      '#scrGolfer .gk-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--cr2)}',
+      '#scrGolfer .gk-seg button{height:42px;border:0;border-radius:11px;background:transparent;font:800 15px var(--f-body);color:#3a4a3e;padding:0}',
+      '#scrGolfer .gk-seg button.on{background:var(--g2);color:var(--cr);box-shadow:0 3px 0 var(--ink)}',
+      '#scrGolfer .gk-k{margin:16px 2px 10px;font:800 11.5px var(--f-body);letter-spacing:.16em;text-transform:uppercase;color:#7a7461}',
+      '#scrGolfer .gk-sws{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 6px;justify-items:center}',
+      '#scrGolfer .gk-sws.four{grid-template-columns:repeat(4,1fr)}',
+      '#scrGolfer .gk-sw{position:relative;width:40px;height:40px;border-radius:50%;border:2.5px solid var(--ink);padding:0;box-sizing:border-box}',
+      '#scrGolfer .gk-sw.on{box-shadow:0 0 0 4px var(--gold),0 0 0 6.5px var(--ink)}',
+      '#scrGolfer .gk-sw.on::after{content:"";position:absolute;left:50%;top:44%;width:11px;height:6px;border:solid var(--ck,#13221a);border-width:0 0 3.5px 3.5px;transform:translate(-50%,-50%) rotate(-45deg)}',
+      '#scrGolfer .gk-row{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:2px solid var(--cr2)}',
+      '#scrGolfer .gk-row b{display:block;font:800 17px var(--f-body)} #scrGolfer .gk-row small{display:block;margin-top:3px;font:600 13px var(--f-body);color:var(--sub)}',
+      '#scrGolfer .gk-row{cursor:pointer} #scrGolfer .gk-tog{margin-left:auto;flex:none;position:relative;width:62px;height:40px;border-radius:17px;border:2.5px solid var(--ink);background:#e6ddc4;padding:0}',
+      '#scrGolfer .gk-tog::after{content:"";position:absolute;left:6px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-sizing:border-box;transition:left .15s;top:6px}',
+      '#scrGolfer .gk-tog.on{background:var(--g3)} #scrGolfer .gk-tog.on::after{left:28px;background:var(--gold)}',
+      '#scrGolfer .gk-belt{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;border-radius:14px;background:var(--cr2)}',
+      '#scrGolfer .gk-belt b{font:800 15px var(--f-body);margin-right:auto} #scrGolfer .gk-belt .gk-sw{width:36px;height:36px}',
+      '#scrGolfer .gk-hats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}',
+      '#scrGolfer .gk-hat{display:flex;flex-direction:column;align-items:center;padding:4px 2px 8px;border-radius:14px;background:var(--cr2);border:2.5px solid #d6ccb2;font:800 13px var(--f-body);color:var(--ink)}',
+      '#scrGolfer .gk-hat.on{background:#fff8e2;border-color:var(--gold);box-shadow:0 0 0 2px var(--ink)}',
+      '#scrGolfer .gk-hat canvas{width:100%;aspect-ratio:1/0.82;display:block}',
+      '#scrGolfer .gk-off{opacity:.38;pointer-events:none}',
+      '#scrGolfer .rk-big{margin-top:18px}',
+      '.cm-sq.gk-menu svg{width:24px;height:24px}',
+      '#bGolfer svg{width:38px;height:38px;flex:none}',
+    ].join('\n');
+    document.head.appendChild(st);
+  })();
+  function gkBuild() {
+    const el = elx('div', 'screen rk'); el.id = 'scrGolfer'; el.hidden = true;
+    const head = elx('div', 'rk-head');
+    const bar = elx('div', 'rk-bar'); const hin = elx('div', 'rk-hin'); hin.appendChild(bar); head.appendChild(hin);
+    const back = elx('button', 'rk-sq', '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    back.setAttribute('aria-label', 'Back'); back.onclick = () => gkClose();
+    const mid = elx('div', 'rk-mid', '<div class="rk-sign">Your Golfer</div>'), pad = elx('div'); pad.style.width = '46px'; pad.style.flex = 'none';
+    bar.appendChild(back); bar.appendChild(mid); bar.appendChild(pad);
+    const stage = elx('div', 'gk-stage'), cv = elx('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Your golfer, drag to turn');
+    stage.appendChild(cv); stage.appendChild(elx('div', 'gk-hint', 'Drag to turn'));
+    const tl = elx('button', 'gk-turn l', '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#13221a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    const tr = elx('button', 'gk-turn r', '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="#13221a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    tl.setAttribute('aria-label', 'Turn left'); tr.setAttribute('aria-label', 'Turn right');
+    tl.onclick = () => gkTurn(-Math.PI / 4); tr.onclick = () => gkTurn(Math.PI / 4);
+    stage.appendChild(tl); stage.appendChild(tr);
+    // drag to turn
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; drag = { x: e.clientX, yaw: GK.yaw }; GK.twn = null; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
+    cv.addEventListener('pointermove', (e) => { if (!drag) return; GK.yaw = drag.yaw + (e.clientX - drag.x) * 0.012; gkSoon(); });
+    const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+    const body = elx('div', 'rk-body'), bin = elx('div', 'rk-bin'), card = elx('div', 'gk-card'), seg = elx('div', 'gk-seg');
+    seg.setAttribute('role', 'tablist');
+    GK.tabs = [['shirt', 'Shirt'], ['pants', 'Pants'], ['hat', 'Hat'], ['shoes', 'Shoes']].map(([k, t]) => {
+      const b = elx('button', '', t); b.setAttribute('role', 'tab'); b.dataset.k = k;
+      b.onclick = () => { if (GK.tab === k) return; Snd.play('tick'); GK.tab = k; gkPanel(); };
+      seg.appendChild(b); return b;
+    });
+    const panel = elx('div'); card.appendChild(seg); card.appendChild(panel);
+    const done = elx('button', 'rk-big', 'Done'); done.onclick = () => gkClose();
+    bin.appendChild(card); bin.appendChild(done); body.appendChild(bin);
+    el.appendChild(head); el.appendChild(stage); el.appendChild(body);
+    const ref = $('scrBag'); if (ref && ref.parentNode) ref.parentNode.insertBefore(el, ref.nextSibling || null); else document.body.appendChild(el);
+    GK.el = el; GK.cv = cv; GK.panel = panel; GK.stage = stage;
+    if (SCREENS.indexOf('scrGolfer') < 0) SCREENS.push('scrGolfer');
+    window.addEventListener('resize', () => { if (!el.hidden) gkSoon(); });
+  }
+  function gkSet(k, v) {
+    if (LOOK[k] === v) return;
+    LOOK[k] = v; LOOK = lookOf(LOOK); save.look = Object.assign({}, LOOK); persist(); lookApply(LOOK);
+    const fl = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('aria-label') : null;
+    Snd.play('tick'); GK.tris = null; gkDraw(); gkPanel(); gkFaces();
+    if (fl && GK.panel.querySelectorAll) { const again = [...GK.panel.querySelectorAll('button')].find((b) => b.getAttribute && b.getAttribute('aria-label') === fl); if (again && again.focus) again.focus(); }   // keep your place for keyboards and screen readers
+  }
+  function gkSwatches(k, four) {
+    const box = elx('div', 'gk-sws' + (four ? ' four' : ''));
+    for (const [c, name] of LOOK_PAL[k]) {
+      const b = elx('button', 'gk-sw' + (LOOK[k] === c ? ' on' : '')); b.style.background = lookHex(c);
+      const lum = ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11; b.style.setProperty('--ck', lum > 140 ? '#13221a' : '#F3ECD8');
+      b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', LOOK[k] === c ? 'true' : 'false');
+      b.onclick = () => gkSet(k, c); box.appendChild(b);
+    }
+    return box;
+  }
+  function gkPanel() {
+    const p = GK.panel; if (!p) return; p.innerHTML = '';
+    GK.tabs.forEach((b) => { const on = b.dataset.k === GK.tab; b.className = on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    const key = (t) => elx('div', 'gk-k', t);
+    if (GK.tab === 'shirt') {
+      p.appendChild(key('Color')); p.appendChild(gkSwatches('shirt'));
+      const row = elx('div', 'gk-row', '<div><b>Tucked in</b><small>Shows your belt</small></div>');
+      const tog = elx('button', 'gk-tog' + (LOOK.tucked ? ' on' : '')); tog.setAttribute('aria-label', 'Tucked in'); tog.setAttribute('aria-pressed', LOOK.tucked ? 'true' : 'false');
+      tog.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); gkSet('tucked', !LOOK.tucked); }; row.onclick = () => gkSet('tucked', !LOOK.tucked); row.appendChild(tog); p.appendChild(row);
+      if (LOOK.tucked) {
+        const bl = elx('div', 'gk-belt', '<b>Belt</b>');
+        for (const [c, name] of LOOK_PAL.belt) {
+          const b = elx('button', 'gk-sw' + (LOOK.belt === c ? ' on' : '')); b.style.background = lookHex(c);
+          const lum = ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11; b.style.setProperty('--ck', lum > 140 ? '#13221a' : '#F3ECD8');
+          b.setAttribute('aria-label', name + ' belt'); b.setAttribute('aria-pressed', LOOK.belt === c ? 'true' : 'false'); b.onclick = () => gkSet('belt', c); bl.appendChild(b);
+        }
+        p.appendChild(bl);
+      }
+    } else if (GK.tab === 'pants') { p.appendChild(key('Color')); p.appendChild(gkSwatches('pants', true)); }
+    else if (GK.tab === 'shoes') { p.appendChild(key('Color')); p.appendChild(gkSwatches('shoes')); }
+    else {
+      p.appendChild(key('Style'));
+      const hats = elx('div', 'gk-hats');
+      for (const [h, name] of LOOK_HATS) {
+        const b = elx('button', 'gk-hat' + (LOOK.hat === h ? ' on' : '')), c = elx('canvas');
+        b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', LOOK.hat === h ? 'true' : 'false');
+        b.appendChild(c); b.appendChild(elx('span', '', name)); b.onclick = () => gkSet('hat', h); hats.appendChild(b);
+        gkHead(c, h);
+      }
+      p.appendChild(hats);
+      p.appendChild(key('Color'));
+      const sw = gkSwatches('hatCol', true); if (LOOK.hat === 'none') sw.classList.add('gk-off');
+      p.appendChild(sw);
+    }
+  }
+  const gkDpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function gkHead(c, hat) {
+    const x = c.getContext && c.getContext('2d', { willReadFrequently: true }); if (!x) return;
+    const W = 198, H = 162; c.width = W; c.height = H;
+    const cam = gkCam(W, H, 0.78, 1.62, 0.05, 26), key = hat + ':' + LOOK.hatCol + ':' + LOOK.shirt;
+    try { if (!GK.heads[key]) GK.heads[key] = gkTris(lookFig(LOOK, hat)); gkPaint(x, GK.heads[key], cam, 0.55, 0); } catch (e) { /* a head that can't be drawn just stays blank */ }
+  }
+  function gkDraw() { GK.want = false; try { gkDraw0(); } catch (e) { /* keep the screen usable */ } }
+  function gkSoon() { if (GK.want) return; GK.want = true; requestAnimationFrame(() => { if (GK.want) gkDraw(); }); }
+  function gkDraw0() {
+    const cv = GK.cv; if (!cv || GK.el.hidden) return;
+    const x = cv.getContext && cv.getContext('2d', { willReadFrequently: true }); if (!x) return;
+    const r = GK.stage.getBoundingClientRect(), dpr = gkDpr(), w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    try { if (!GK.tris) GK.tris = gkTris(lookFig(LOOK)); } catch (e) { GK.tris = []; }   // a figure that can't be built leaves the room empty, never a broken tap
+    // frame the golfer to the stage: head to mat in view, a little wider when the stage is wider than tall
+    const dist = w / h < 0.9 ? 4.5 : 4.7, cam = gkCam(w, h, dist, 0.95, 0.1, 26);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    gkRoom(x, w, h, cam);
+    const cy = Math.cos(GK.yaw), sy = Math.sin(GK.yaw), rot = (px, pz) => [px * cy + pz * sy, -px * sy + pz * cy];
+    { const c = rot(0, 0.01); gkSoft(x, cam, c[0], c[1], 0.3, 0.22, 0.34); }
+    for (const fx of [0.09, -0.09]) { const c = rot(fx, 0.03); gkSoft(x, cam, c[0], c[1], 0.11, 0.11, 0.5); }
+    gkPaint(x, GK.tris, cam, GK.yaw, GK_MAT.h);
+  }
+  function gkTurn(d) {
+    Snd.play('tick');
+    const from = GK.yaw, to = GK.yaw + d, t0 = performance.now(), tok = {}; GK.twn = tok;
+    const step = () => {
+      if (GK.twn !== tok) return;
+      const u = Math.min(1, (performance.now() - t0) / 260), e = u * u * (3 - 2 * u);
+      GK.yaw = from + (to - from) * e; gkDraw();
+      if (u < 1) requestAnimationFrame(step); else GK.twn = null;
+    };
+    step();
+  }
+  function gkFaces() { if (GK.bagBtn) GK.bagBtn.innerHTML = gkBagHtml(); }
+  function gkOpen(from) {
+    Snd.init(); Snd.play('tick');
+    if (!GK.el) gkBuild();
+    GK.from = from || 'menu'; GK.tab = 'shirt'; GK.yaw = 0.42; GK.tris = null;
+    hideScreens(); GK.el.hidden = false; GK.el.scrollTop = 0; if ($('mSetBox')) $('mSetBox').hidden = true;
+    gkPanel(); gkDraw();
+    requestAnimationFrame(() => gkDraw());   // once more after layout, at the stage's real size
+  }
+  function gkClose() {
+    Snd.play('tick'); GK.twn = null; GK.el.hidden = true;
+    if (GK.from === 'bag') { BG.open = null; renderBag(); showScreen('scrBag'); }
+    else { renderMenu(); showScreen('scrMenu'); }
+  }
+  // ways in: a shirt button in the clubhouse menu's top bar, and "Your golfer" at the top of My Bag
+  const gkBagHtml = () => faceSVG(null) + '<span class="rk-tt"><small>Your golfer</small><b>Outfit, hat and shoes</b></span><span class="arr">Change ›</span>';
+  (function gkWays() {
+    const how = $('mHow');
+    if (how && how.parentNode) {
+      const b = elx('button', 'cm-sq gk-menu', GK_ICON); b.id = 'mGolfer'; b.setAttribute('aria-label', 'Your golfer');
+      b.addEventListener('click', () => gkOpen('menu')); how.parentNode.insertBefore(b, how); GK.menuBtn = b;
+    }
+    const bm = $('bagMain');
+    if (bm) {
+      const b = elx('button', 'rk-ballrow', gkBagHtml()); b.id = 'bGolfer';
+      b.addEventListener('click', () => gkOpen('bag')); bm.insertBefore(b, bm.firstChild || null); GK.bagBtn = b;
+    }
+  })();
   function cardTable(el, upto) {
     const holes = G.round.holes;
     let html = '', pt = 0, st = 0; el.classList.toggle('nine', holes.length > 9);
