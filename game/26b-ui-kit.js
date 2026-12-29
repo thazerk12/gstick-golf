@@ -192,7 +192,10 @@
     const step = (t) => { if (L.hidden || !UK.ld) { raf = 0; return; } const s = (t - t0) / 1000; UK.ld.style.width = (92 * (1 - Math.exp(-s / 1.4))).toFixed(1) + '%'; raf = requestAnimationFrame(step); };
     const start = () => { t0 = performance.now(); if (UK.ld) UK.ld.style.width = '0%'; if (!raf) raf = requestAnimationFrame(step); };
     build(L.textContent.trim()); if (!L.hidden) start();
-    new MutationObserver(() => { if (!busy) { build(L.textContent.trim()); start(); } }).observe(L, { childList: true, characterData: true });
+    // the older code writes plain text into #loading ("LOADING PEBBLE BEACH…"): rebuild only then, never on our own changes
+    // (rebuilding on them would loop for ever and freeze the page)
+    const plain = () => L.childNodes.length === 1 && L.firstChild.nodeType === 3;
+    new MutationObserver(() => { if (!busy && plain()) { build(L.textContent.trim()); start(); } }).observe(L, { childList: true, characterData: true, subtree: true });
     new MutationObserver(() => {
       if (L.hidden) {   // fade out: a copy, full bar, over the game for a moment
         if (UK.ld) UK.ld.style.width = '100%';
