@@ -53,7 +53,7 @@ for (const c of list) {
     }
     // cluster within 15 m, keep the worst of each
     const cl = []; for (const s of spots.sort((a, b) => (b.steep + b.drop * 5) - (a.steep + a.drop * 5))) if (!cl.some((x) => Math.hypot(x.x - s.x, x.z - s.z) < 15)) cl.push(Object.assign(s, { n: spots.filter((y) => Math.hypot(y.x - s.x, y.z - s.z) < 15).length }));
-    for (const s of cl.slice(0, 5)) rep.add('solid', s.steep > 45 || s.drop > 8 || s.below > 20 ? 'blocker' : s.why.length === 1 && ((s.below > 0 && s.below < 18) || s.edge < EDGE_M) ? 'polish' : 'fix',   // past the hole's drawn area alone: the land there is drawn (far land), checked by picture (Pebble 6), so polish 'unplayable-spot', 'a ball can stop in play ' + s.why.map((w) => /below|off the built|at the edge/.test(w) ? w : 'on ' + w).join(' and ') + ' (' + s.n + ' of the wild shots; e.g. ' + s.club + ' at ' + Math.round(s.power * 100) + '% aimed ' + (s.aim > 0 ? s.aim + '\u00b0 right' : -s.aim + '\u00b0 left') + ' from the ' + s.from + '): it should be out of bounds or a penalty area', { where, numbers: s, integrity: false });
+    for (const s of cl.slice(0, 5)) rep.add('solid', s.steep > 45 || s.drop > 8 || s.below > 20 ? 'blocker' : s.why.length === 1 && ((s.below > 0 && s.below < 18) || s.edge < EDGE_M) ? 'polish' : 'fix', 'unplayable-spot', 'a ball can stop in play ' + s.why.map((w) => /below|off the built|at the edge/.test(w) ? w : 'on ' + w).join(' and ') + ' (' + s.n + ' of the wild shots; e.g. ' + s.club + ' at ' + Math.round(s.power * 100) + '% aimed ' + (s.aim > 0 ? s.aim + '\u00b0 right' : -s.aim + '\u00b0 left') + ' from the ' + s.from + '): it should be out of bounds or a penalty area', { where, numbers: s, integrity: false });
     tot[c.key] += cl.length;
   });
 }
