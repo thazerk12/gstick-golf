@@ -11,7 +11,7 @@
   // a small head-and-shoulders badge in a golfer's own colours (pros.js LOOKS; you in your cutscene colours)
   const hexc = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   function faceSVG(look) {
-    const C = (look && look.col) || CUT_YOU.col, hat = look ? look.hat : 'cap';
+    const C = (look && look.col) || CUT_YOU.col, hat = look ? look.hat : CUT_YOU.hat;   // round 37: your own hat (or none)
     let h = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E4DAC0"/>' +
       '<path d="M5 40 C6 29 12 26 20 26 C28 26 34 29 35 40 Z" fill="' + hexc(C.shirt) + '" stroke="#13221a" stroke-width="2"/>' +
       '<circle cx="20" cy="17" r="7.6" fill="' + hexc(C.skin) + '" stroke="#13221a" stroke-width="2"/>';
