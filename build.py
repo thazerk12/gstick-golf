@@ -15,6 +15,11 @@ Writes:
 import hashlib, json, os, re, shutil
 
 src = open('game.src.html').read()
+# round 36: the UI kit (ui-kit.css: the shared look of every menu, UI-KIT.md) goes in right after the page's own styles, so its
+# rules win over older ones of the same weight
+if os.path.exists('ui-kit.css'):
+    assert src.count('</style>') >= 1
+    src = src.replace('</style>', '</style>\n<style id="uikit">\n' + open('ui-kit.css').read() + '</style>', 1)
 eng = open('engine.js').read()
 # round 28: the game's code lives in game/, one file per topic (game/README.md has the map). The parts are pieces of one script
 # (the first opens it, the last closes it), joined here in file-name order into the same game.js the site always had. game.js is

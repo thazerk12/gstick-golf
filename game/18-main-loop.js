@@ -37,6 +37,7 @@
   }
   function runFrame(dt, draw) {
     try { update(dt); } catch (e) { console.error(e); }
+    if (draw && G.mode === 'menu' && menuLive() && (G.menuDrawN = (G.menuDrawN || 0) + 1) % 2) draw = false;   // round 36: the live window draws every other frame (half the battery; the drift is slow)
     if (draw && !menuCovers()) { sky.position.copy(camera.position); pBeg('render'); cullFrame(); renderer.render(scene, camera); pEnd('render'); }
     pBeg('drawFX'); drawFX(dt); pEnd('drawFX');
   }
@@ -63,6 +64,16 @@
     switch (G.mode) {
       case 'menu': {
         G.menuAng += dt * 0.045;
+        if (menuLive()) {   // round 36: the clubhouse window looks out on the course: a slow drift above the fairway, a fifth of the way
+          // from the tee, the green ahead and a little below the middle of the screen, so the sky fills the top panes and the fairway
+          // runs down to the counter. High enough (40 m over the ground under it and ahead) to clear the trees by the tee on any course
+          const a = G.menuAng, px = h.pin.x, pz = h.pin.z, f = 0.2 + Math.sin(a * 0.55) * 0.08, sx = Math.sin(a * 0.9) * 18;
+          const L = Math.hypot(px, pz) || 1, ux = px / L, uz = pz / L, ox = px * f - uz * sx, oz = pz * f + ux * sx;
+          const dx = px - ox, dz = pz - oz, d = Math.hypot(dx, dz) || 1, ax = ox + dx / d * Math.min(170, d), az = oz + dz / d * Math.min(170, d);
+          cam.tPos.set(ox, Math.max(h.height(ox, oz), h.height(ax, az), h.height((ox + ax) / 2, (oz + az) / 2)) + 40 + Math.sin(a * 1.3) * 4, oz);
+          cam.tLook.set(ax, h.height(ax, az), az); cam.k = 0.9;
+          break;
+        }
         const cx = (h.green.x + h.pin.x * 0) * 0.6, cz = h.len * 0.55;
         const R = h.len * 0.55 + 60;
         cam.tPos.set(cx + Math.sin(G.menuAng) * R, h.height(cx, cz) + 55 + Math.sin(G.menuAng * 1.7) * 10, cz + Math.cos(G.menuAng) * R);
