@@ -1073,6 +1073,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
           <button class="tog" id="tMarks">Mark it notes <i id="tMarksV">0</i></button>
           <button class="tog" id="tDevReset">Reset test save <i>Start over</i></button>
         </div>
+        <p class="dev-note set-credit">Cup sound: AGFX (freesound.org), CC BY 4.0. Other recordings: freesound.org, CC0.</p>
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
@@ -8478,7 +8479,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       vary: 0.025,
       // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
       // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
-      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6 },   // round 30: partners: the playing partners' claps with no gallery
+      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6, clapFt: 15, lastHole: 1.25 },   // round 30: partners: the playing partners' claps with no gallery (a putt from clapFt ft+, a hole-out from off the green, a birdie or better); lastHole: the gallery's reaction on a round's last hole x this
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
@@ -8498,8 +8499,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // round 30 (F-047): the drop into the cup (Snd.cupDrop): the real recording (sounds.js 'drop', AGFX, CC BY 4.0) from the first knock on
       // the bottom, at gain x (soft + (1 - soft) x firmness); its rattle runs tail0 s on a slow drop up to tail1 s on a firm one; wall
       // knocks before it (over wallMin m/s, gap s apart) are the old cup take x wall; the flagstick's clank x pole. on: false = the
-      // round 8 sounds per contact, as before (it stays off until Taylor OKs the recording)
-      cupDrop: { on: false, gain: 0.55, soft: 0.6, tail0: 0.7, tail1: 1.65, wall: 0.6, wallMin: 0.25, wallFull: 0.9, gap: 0.05, pole: 1.1, vRef: 1.4 },   // wallFull: a knock on the wall at this m/s plays the drop firmly
+      // round 8 sounds per contact. On since Taylor heard it (Dec 28 22:31 CT): "That sounds way better and more realistic"; credit in Settings
+      cupDrop: { on: true, gain: 0.55, soft: 0.6, tail0: 0.7, tail1: 1.65, wall: 0.6, wallMin: 0.25, wallFull: 0.9, gap: 0.05, pole: 1.1, vRef: 1.4 },   // wallFull: a knock on the wall at this m/s plays the drop firmly
       // whoosh gain = gain * power * min(1, club speed / vRef)^2; its bandpass slides f0 -> f1 with speed; tau = smoothing (s)
       whoosh: { gain: 0.22, vRef: 3000, f0: 250, f1: 1600, q: 1.1, tau: 0.008, fall: 0.12 },   // fall: fade time after contact (s)
       treeGap: 0.25, treeVRef: 45,                         // at most one tree sound per treeGap s; hit speed (m/s) for full level
@@ -9642,7 +9643,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     function crowd(name, gain, lp, rise) {
       if (!ctx || !on || !crowdG || !crowdBufs[name] || !(gain > 0)) return null;
       const t = ctx.currentTime, q = ctx.createBufferSource(), g = ctx.createGain();
-      q.buffer = crowdBufs[name + '2'] && Math.random() < 0.5 ? crowdBufs[name + '2'] : crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
+      const two = !!crowdBufs[name + '2'], k2 = two && (last['crowd' + name] === 1 ? false : last['crowd' + name] === 2 ? true : Math.random() < 0.5); last['crowd' + name] = k2 ? 2 : 1;   // never the same take twice running
+      q.buffer = k2 ? crowdBufs[name + '2'] : crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
       if (rise) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + rise); } else g.gain.value = gain;
       let tail = g;
       if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); tail = f; }
@@ -10856,8 +10858,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     save.round = { def: G.def, scores: G.scores.slice(), eq: save.round && save.round.eq, bonus: (G.bonus || []).slice() };
     persist();
     // round 30 (F-046, "I don't like the arcadey sound when the ball goes into the hole"): no musical sting on the course any more.
-    // The cup's own rattle and the gallery say it; with no gallery round the green, the playing partners clap a par or better
-    if (!picked && rel <= 0 && !(CR && CR.drawN)) setTimeout(() => Snd.partners(score === 1 || rel <= -2 ? 1.3 : rel < 0 ? 1 : 0.7), 450);
+    // The cup's own rattle and the gallery say it. With no gallery round the green, the playing partners give a light clap, as they
+    // would in real golf, only for something worth it: a putt holed from FEEL.sound.crowd.clapFt ft or more, a hole-out from off the
+    // green, or a birdie or better; never a tap-in for par (Dec 28: Taylor left it to the studio)
+    if (!picked && !(CR && CR.drawN)) {
+      const shc = G.shot, ft = shc && shc.putt ? Math.hypot(shc.sx - h.pin.x, shc.sz - h.pin.z) * 3.2808 : 0, long = !!shc && (!shc.putt || ft >= FEEL.sound.crowd.clapFt);
+      if (long || rel <= -1) setTimeout(() => Snd.partners(score === 1 || rel <= -2 ? 1.3 : rel < 0 && long ? 1.1 : rel < 0 ? 0.9 : 0.8), 450);
+    }
     // round 12: a hole-out from off the green, or a putt from holedFrom m or more, gets a line before the money
     const holedLine = !picked && sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= FEEL.callout.holedFrom) ? callout('holed') : '';
     const sub = got ? '+' + money(got) : (picked ? 'Max score is par + 5' : '');
@@ -12338,9 +12345,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (CR.ooh) { CR.ooh = null; }
     if (!CR.drawN || picked) return;
     const sh = G.shot, h = G.hole, long = sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= 6);
-    if (score === 1 || rel <= -2) crowdReact('cheer', h.pin.x, h.pin.z, { r: 400, fade: 500, min: 1, snd: 'cheer', gain: 1.15, then: 'applaud' });
-    else if (long) crowdReact('cheer', h.pin.x, h.pin.z, { r: 24, fade: 60, min: 0.35, snd: 'cheer', gain: 0.9, then: 'applaud' });
-    else if (rel === -1) crowdReact('applaud', h.pin.x, h.pin.z, { r: 20, fade: 50, min: 0.3, snd: 'applause', gain: 0.75 });
+    // round 30: the round's last hole gets a bigger hand (FEEL.sound.crowd.lastHole), and a par there is applause, not a polite clap
+    const fin = !!(G.round && G.round.holes && G.scores.length >= G.round.holes.length), k = fin ? FEEL.sound.crowd.lastHole : 1;
+    if (score === 1 || rel <= -2) crowdReact('cheer', h.pin.x, h.pin.z, { r: 400, fade: 500, min: 1, snd: 'cheer', gain: 1.15 * k, then: 'applaud' });
+    else if (long) crowdReact('cheer', h.pin.x, h.pin.z, { r: 24, fade: 60, min: 0.35, snd: 'cheer', gain: 0.9 * k, then: 'applaud' });
+    else if (rel === -1 || (fin && rel === 0)) crowdReact('applaud', h.pin.x, h.pin.z, { r: 20, fade: 50, min: 0.3, snd: 'applause', gain: (rel === -1 ? 0.75 : 0.6) * k });
     else if (rel === 0) crowdReact('clap', h.pin.x, h.pin.z, { r: 18, fade: 45, min: 0.25, snd: 'clap', gain: 0.55 });
   }
 

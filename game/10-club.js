@@ -113,7 +113,7 @@
       vary: 0.025,
       // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
       // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
-      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6 },   // round 30: partners: the playing partners' claps with no gallery
+      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6, clapFt: 15, lastHole: 1.25 },   // round 30: partners: the playing partners' claps with no gallery (a putt from clapFt ft+, a hole-out from off the green, a birdie or better); lastHole: the gallery's reaction on a round's last hole x this
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
@@ -133,8 +133,8 @@
       // round 30 (F-047): the drop into the cup (Snd.cupDrop): the real recording (sounds.js 'drop', AGFX, CC BY 4.0) from the first knock on
       // the bottom, at gain x (soft + (1 - soft) x firmness); its rattle runs tail0 s on a slow drop up to tail1 s on a firm one; wall
       // knocks before it (over wallMin m/s, gap s apart) are the old cup take x wall; the flagstick's clank x pole. on: false = the
-      // round 8 sounds per contact, as before (it stays off until Taylor OKs the recording)
-      cupDrop: { on: false, gain: 0.55, soft: 0.6, tail0: 0.7, tail1: 1.65, wall: 0.6, wallMin: 0.25, wallFull: 0.9, gap: 0.05, pole: 1.1, vRef: 1.4 },   // wallFull: a knock on the wall at this m/s plays the drop firmly
+      // round 8 sounds per contact. On since Taylor heard it (Dec 28 22:31 CT): "That sounds way better and more realistic"; credit in Settings
+      cupDrop: { on: true, gain: 0.55, soft: 0.6, tail0: 0.7, tail1: 1.65, wall: 0.6, wallMin: 0.25, wallFull: 0.9, gap: 0.05, pole: 1.1, vRef: 1.4 },   // wallFull: a knock on the wall at this m/s plays the drop firmly
       // whoosh gain = gain * power * min(1, club speed / vRef)^2; its bandpass slides f0 -> f1 with speed; tau = smoothing (s)
       whoosh: { gain: 0.22, vRef: 3000, f0: 250, f1: 1600, q: 1.1, tau: 0.008, fall: 0.12 },   // fall: fade time after contact (s)
       treeGap: 0.25, treeVRef: 45,                         // at most one tree sound per treeGap s; hit speed (m/s) for full level

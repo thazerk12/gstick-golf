@@ -367,8 +367,13 @@
     save.round = { def: G.def, scores: G.scores.slice(), eq: save.round && save.round.eq, bonus: (G.bonus || []).slice() };
     persist();
     // round 30 (F-046, "I don't like the arcadey sound when the ball goes into the hole"): no musical sting on the course any more.
-    // The cup's own rattle and the gallery say it; with no gallery round the green, the playing partners clap a par or better
-    if (!picked && rel <= 0 && !(CR && CR.drawN)) setTimeout(() => Snd.partners(score === 1 || rel <= -2 ? 1.3 : rel < 0 ? 1 : 0.7), 450);
+    // The cup's own rattle and the gallery say it. With no gallery round the green, the playing partners give a light clap, as they
+    // would in real golf, only for something worth it: a putt holed from FEEL.sound.crowd.clapFt ft or more, a hole-out from off the
+    // green, or a birdie or better; never a tap-in for par (Dec 28: Taylor left it to the studio)
+    if (!picked && !(CR && CR.drawN)) {
+      const shc = G.shot, ft = shc && shc.putt ? Math.hypot(shc.sx - h.pin.x, shc.sz - h.pin.z) * 3.2808 : 0, long = !!shc && (!shc.putt || ft >= FEEL.sound.crowd.clapFt);
+      if (long || rel <= -1) setTimeout(() => Snd.partners(score === 1 || rel <= -2 ? 1.3 : rel < 0 && long ? 1.1 : rel < 0 ? 0.9 : 0.8), 450);
+    }
     // round 12: a hole-out from off the green, or a putt from holedFrom m or more, gets a line before the money
     const holedLine = !picked && sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= FEEL.callout.holedFrom) ? callout('holed') : '';
     const sub = got ? '+' + money(got) : (picked ? 'Max score is par + 5' : '');
