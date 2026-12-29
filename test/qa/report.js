@@ -25,12 +25,14 @@ for (const d of fs.readdirSync(RUN)) {
 }
 const reviews = [];
 const pk = path.join(RUN, 'packets');
-if (fs.existsSync(pk)) for (const d of fs.readdirSync(pk)) {
-  const f = path.join(pk, d, 'review.json'); if (!fs.existsSync(f)) continue;
+const PKS = fs.readdirSync(RUN).filter((d) => /^packets/.test(d)).map((d) => path.join(RUN, d));
+for (const pkd of PKS) for (const d of fs.readdirSync(pkd)) {
+  if (!fs.statSync(path.join(pkd, d)).isDirectory()) continue;
+  const f = path.join(pkd, d, 'review.json'); if (!fs.existsSync(f)) continue;
   let r; try { r = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { all.push({ src: 'measured', tester: 'report', pillar: 'solid', sev: 'polish', id: 'bad-review', where: d, what: 'the review of ' + d + ' was not valid JSON', owner: 'we-fix' }); continue; }
-  reviews.push({ packet: d, score: r.score, one: r.one_star_review, praise: r.praise || [] });
+  reviews.push({ packet: (path.basename(pkd) === 'packets' ? '' : path.basename(pkd) + '/') + d, score: r.score, one: r.one_star_review, praise: r.praise || [] });
   for (const x of r.findings || []) {
-    let img = null; const t = (x.tiles || [])[0]; if (t) { const fn = t.split('#')[0]; const p = path.join(pk, d, fn); if (fs.existsSync(p)) img = p; }
+    let img = null; const t = (x.tiles || [])[0]; if (t) { const fn = t.split('#')[0]; const p = path.join(pkd, d, fn); if (fs.existsSync(p)) img = p; }
     all.push({ src: 'reviewer', tester: d, persona: x.persona, pillar: PIL[x.pillar] ? x.pillar : 'ship', sev: RANK[x.sev] != null ? x.sev : 'polish', id: 'review', where: x.where || '', what: x.what, evidence: x.evidence, suggest: x.suggest, img, tile: t || null, integrity: !!x.integrity || false, owner: x.owner === 'taylor' ? 'taylor' : 'we-fix', confidence: x.confidence });
   }
 }

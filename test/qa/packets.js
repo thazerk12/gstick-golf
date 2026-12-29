@@ -7,9 +7,12 @@
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process');
 const RUN = path.resolve(process.argv[2]);
-const PK = path.join(RUN, 'packets'); fs.mkdirSync(PK, { recursive: true });
-const reps = {}; for (const d of fs.readdirSync(RUN)) { const f = path.join(RUN, d, 'report.json'); if (fs.existsSync(f)) reps[d] = JSON.parse(fs.readFileSync(f, 'utf8')); }
-const caps = Object.values(reps).flatMap((r) => r.captures || []);
+const ax = (k) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : null; };
+// --dest NAME: a second set of packets (e.g. packets-early, reviewed while the rest of the run finishes); --only t1,t2: these testers
+const PK = path.join(RUN, ax('--dest') || 'packets'); fs.mkdirSync(PK, { recursive: true });
+const ONLY = ax('--only') ? ax('--only').split(',') : null, SKIP = ax('--skip') ? ax('--skip').split(',') : [];
+const reps = {}; for (const d of fs.readdirSync(RUN)) { if (ONLY && !ONLY.includes(d)) continue; const f = path.join(RUN, d, 'report.json'); if (fs.existsSync(f)) reps[d] = JSON.parse(fs.readFileSync(f, 'utf8')); }
+const caps = Object.entries(reps).filter(([d]) => !SKIP.includes(d)).flatMap(([, r]) => r.captures || []);   // --skip: these testers' pictures were reviewed already (their findings still count)
 const finds = Object.entries(reps).flatMap(([t, r]) => r.findings.map((f) => Object.assign({ tester: t }, f)));
 function sheet(title, tiles, out, cols, w) {
   if (!tiles.length) return null;
@@ -72,7 +75,7 @@ for (let i = 0; i < courseNames.length; i += 5) {
 // 5. Beta 1 acceptance: every ask Taylor made for the beta (qa/beta1.json), judged pass / fail / not built with proof
 {
   const B1 = process.env.QA_BETA1 || '/mnt/project-files/gstick-golf/qa/beta1.json';
-  if (fs.existsSync(B1)) {
+  if (fs.existsSync(B1) && !process.argv.includes('--no-beta1')) {
     const items = JSON.parse(fs.readFileSync(B1, 'utf8')).items, dir = path.join(PK, 'beta1'); fs.mkdirSync(dir, { recursive: true });
     const L = ['# Review packet: beta1 (the Beta 1 acceptance list)', '', 'Judge each of Taylor\u2019s asks below on this build: **pass** (built and done well, a picture proves it), **fail** (built but not done well, or broken), **not built** (no sign of it), or **taylor** (only he can judge; say what you saw). Use the pictures in the other packets (listed below) and the source pictures they name, and the measured findings. Be strict: "done well" means the TASTE.md bar, not just present.', '', '## The asks', ''];
     for (const it of items) L.push('- **' + it.id + '** (' + it.from + ', round ' + it.round + ', ' + it.check + '): ' + it.ask + (it.tester ? ' *Measured by: ' + it.tester + '.*' : '') + (it.captures ? ' *Look at: ' + it.captures + '.*' : ''));
