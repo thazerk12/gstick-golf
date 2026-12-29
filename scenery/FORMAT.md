@@ -36,9 +36,9 @@ Colours are `"#rrggbb"` strings. Keep them in the game's clean, slightly saturat
 | `trees` | the tree rules (below) |
 | `backTrees` | the trees scattered past the course: `{ n, h: [lo, hi], clump, kits: [{ kit, share, foliage: [..] }] }` |
 | `structures` | buildings, bridges, walls, nets... (below) |
-| `paths` | cart paths: `[[e, n, e, n, ...], ...]` polylines (m). Real ones from OSM `golf=cartpath` where mapped |
+| `paths` | cart paths: `[[e, n, e, n, ...], ...]` polylines (m). Round 33: made by `tools/r33_cartpaths.py` (one clean route a hole, beside the tees, down one side, past the green, on to the next tee, drawn to the real OSM `golf=cartpath` ways kept in `tools/r33_cartpaths_src/`); rerun it rather than editing by hand |
 | `pathStyle` | `{ colour, edge, w }`: cart path colour, edge colour, width (m, default 2.4) |
-| `carts` | parked golf carts: `[[e, n, heading], ...]`, a few per hole, on or beside a path near tees and greens, never on a fairway, green, tee, bunker or in the line of play |
+| `carts` | parked golf carts: `[[e, n, heading], ...]`, a few per hole, on or beside a path near tees and greens, never on a fairway, green, tee, bunker or in the line of play (round 33: placed by the same tool) |
 | `paint` | flat ground paint: `[{ p: [e, n, ...], colour, edge }]` polygons for plazas, car parks, gravel, flower and mulch beds |
 | `geese` | Canada geese flocks: `[{ e, n, r, count }]` (Franklin Bridge) |
 | `intro` | the course flyover (below) |
