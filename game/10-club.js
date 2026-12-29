@@ -288,8 +288,8 @@
   // round 35 (Taylor F-068: "You can kind of see they're poly"): parts marked smooth (wood heads) and round parts (shafts, grips,
   // necks) keep shared vertex normals, so they shade round; everything else keeps a normal per face, as before
   function clubPart(list, geo, col, m) {
-    const sm = geo.index && (geo.userData.smooth || geo.type === 'CylinderGeometry');
-    if (sm) geo.computeVertexNormals();
+    const sm = !!(geo.index && (geo.userData.smooth || geo.type === 'CylinderGeometry'));
+    if (sm && geo.type !== 'CylinderGeometry') geo.computeVertexNormals();   // cylinders already carry true round normals (a recompute would tilt the seam)
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (!sm) g.computeVertexNormals();
     const p = g.attributes.position.array, nn = g.attributes.normal.array, c = new Float32Array(p.length);
@@ -298,7 +298,7 @@
       _cc.setHex(hex); for (let k = 0; k < 9; k += 3) { c[i + k] = _cc.r; c[i + k + 1] = _cc.g; c[i + k + 2] = _cc.b; }
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    if (m) { g.applyMatrix4(m); g.computeVertexNormals(); }
+    if (m) { g.applyMatrix4(m); if (!sm) g.computeVertexNormals(); }   // round 35: applyMatrix4 carries the smooth normals (uniform scale)
     list.push(g); geo.dispose();
   }
   function mergeParts(list) {
@@ -544,11 +544,12 @@
         const g = new THREE.ExtrudeGeometry(shp, bv ? { depth: h - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: 3, curveSegments: 14 } : { depth: h, bevelEnabled: false, curveSegments: 14 });
         g.rotateX(-Math.PI / 2); g.translate(0, (y0 || 0) + bv, 0); return g;
       };
-      const hole = (sh, pts) => { const pth = new THREE.Path(); pth.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) pth.lineTo(pts[q][0], pts[q][1]); sh.holes.push(pth); return sh; };
-      const holeC = (sh, x, y, r) => { const pth = new THREE.Path(); pth.absarc(x, y, r, 0, Math.PI * 2, true); sh.holes.push(pth); return sh; };
+      // through-holes (Taylor: "they're holes if you actually look at it"): wound against the outline, so r128 builds inward-facing walls
+      const hole = (sh, pts) => { if (THREE.ShapeUtils.isClockWise(pts.map((q) => new THREE.Vector2(q[0], q[1])))) pts = pts.slice().reverse(); const pth = new THREE.Path(); pth.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) pth.lineTo(pts[q][0], pts[q][1]); sh.holes.push(pth); return sh; };
+      const holeC = (sh, x, y, r) => { const pth = new THREE.Path(); pth.absarc(x, y, r, 0, Math.PI * 2, false); sh.holes.push(pth); return sh; };
       const half = Lp / 2;
       const outline = (pts) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) { const p = pts[q]; if (p.length === 4) sh.quadraticCurveTo(p[0], p[1], p[2], p[3]); else sh.lineTo(p[0], p[1]); } return sh; };
-      let alignLen = Dp * 0.6, prongX = null, neckZ = null, sightKind = null;
+      let alignLen = Dp * 0.6, prongX = null, neckZ = null, sightKind = null, tStem = null;
       if (shape === 'house') {   // the round 7 mallet
         const sh = new THREE.Shape(); sh.moveTo(0.056, 0); sh.lineTo(-0.056, 0); sh.bezierCurveTo(-0.064, 0.03, -0.05, 0.072, 0, 0.074); sh.bezierCurveTo(0.05, 0.072, 0.064, 0.03, 0.056, 0);
         H.push([ext(sh, Hh), bodyC]);
@@ -578,14 +579,14 @@
       } else if (shape === 'labdf3') {   // L.A.B. DF3 (Taylor's photo): a flat face bar, a short bridge, and a D-shaped ring with a ball-sized hole
         const L = Lp, a = 0.33 * L;
         H.push([ext(outline([[half, 0], [-half, 0], [-half, 0.19 * L], [-half + 0.05 * L, 0.24 * L], [half - 0.05 * L, 0.24 * L], [half, 0.19 * L]]), Hh), bodyC]);
-        H.push([ext(outline([[0.11 * L, 0.2 * L], [-0.11 * L, 0.2 * L], [-0.11 * L, a + 0.06 * L], [0.11 * L, a + 0.06 * L]]), Hh * 0.8), bodyC]);
+        H.push([ext(outline([[0.11 * L, 0.2 * L], [-0.11 * L, 0.2 * L], [-0.11 * L, a + 0.06 * L], [0.11 * L, a + 0.06 * L]]), Hh), bodyC]);
         H.push([ext(holeC(outline([[0.45 * L, a], [-0.45 * L, a], [-0.45 * L, a + 0.72 * L, 0, a + 0.72 * L], [0.45 * L, a + 0.72 * L, 0.45 * L, a]]), 0, 0.63 * L, 0.2 * L), Hh * 0.92), bodyC]);
         neckZ = a; sightKind = 'T'; alignLen = 0.36 * L;
       } else if (shape === 'twoball') {   // Odyssey 2-Ball: a face bar, a round back, two white discs the size of a ball
         H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half, Dp, 0, Dp], [half, Dp, half, Dp * 0.45]]), Hh), bodyC]);
         sightKind = 'balls';
       } else if (shape === 'spider') {   // TaylorMade Spider: a face body, a centre channel, and two wings flaring to the full width at the back
-        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.3], [-half * 1.04, Dp * 0.98, -half * 0.86, Dp], [-half * 0.2, Dp * 0.86], [half * 0.2, Dp * 0.86], [half * 0.86, Dp, half * 1.04, Dp * 0.98], [half, Dp * 0.3]]);
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.3], [-half * 1.04, Dp * 0.98, -half * 0.86, Dp], [-half * 0.2, Dp * 0.86], [half * 0.2, Dp * 0.86], [half * 0.86, Dp], [half * 1.04, Dp * 0.98, half, Dp * 0.3]]);
         for (const sx2 of [-1, 1]) hole(sh, [[sx2 * half * 0.3, Dp * 0.34], [sx2 * half * 0.78, Dp * 0.34], [sx2 * half * 0.86, Dp * 0.82], [sx2 * half * 0.34, Dp * 0.74]]);
         H.push([ext(sh, Hh), bodyC]);
         H.push([ext(outline([[half * 0.16, Dp * 0.06], [-half * 0.16, Dp * 0.06], [-half * 0.16, Dp * 0.84], [half * 0.16, Dp * 0.84]]), 0.0008, Hh), inlayC != null ? inlayC : 0xE9E9E6]);
@@ -593,20 +594,21 @@
       } else if (shape === 'jailbird') {   // Odyssey Jailbird: a big squared mallet with two white stripes front to back
         H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.85, -half * 0.86, Dp], [half * 0.86, Dp], [half, Dp * 0.85, half, 0]]), Hh), bodyC]);
         for (const sx2 of [-1, 1]) H.push([ext(outline([[sx2 * half * 0.22, Dp * 0.05], [sx2 * half * 0.5, Dp * 0.05], [sx2 * half * 0.5, Dp * 0.95], [sx2 * half * 0.22, Dp * 0.95]]), 0.0008, Hh), 0xF2F2F0]);
-        sightKind = 'none';
+        if ((pl.align || 'line') === 'line') sightKind = 'none';   // the stripes are the aid; a Half Ball keeps its arc
       } else if (shape === 'frame') {   // frame mallets (PING Craz-E and Ketsch, L.A.B. DF 2.1 and Reno): rails round a big open window
         const sh = outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.85, -half * 0.85, Dp], [half * 0.85, Dp], [half * 1.02, Dp * 0.85, half, 0]]);
         hole(sh, [[half * 0.62, Dp * 0.3], [-half * 0.62, Dp * 0.3], [-half * 0.62, Dp * 0.82], [half * 0.62, Dp * 0.82]]);
         H.push([ext(sh, Hh), bodyC]);
-        H.push([ext(outline([[0.007, Dp * 0.25], [-0.007, Dp * 0.25], [-0.007, Dp * 0.86], [0.007, Dp * 0.86]]), Hh * 0.6), bodyC]);   // the centre rail the line sits on
-        alignLen = Dp * 0.8;
+        H.push([ext(outline([[0.007, Dp * 0.25], [-0.007, Dp * 0.25], [-0.007, Dp * 0.86], [0.007, Dp * 0.86]]), Hh), bodyC]);   // the centre rail the line sits on
+        alignLen = Dp * 0.8; sightKind = 'rail';
       } else if (shape === 'halfmoon' || shape === 'fetch') {   // half-moon mid-mallets (L.A.B. OZ, Odyssey Rossie, PING Mundy); PING Fetch adds a ball hole
         const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.22], [-half, Dp, 0, Dp], [half, Dp, half, Dp * 0.22]]);
-        if (shape === 'fetch') holeC(sh, 0, Dp * 0.6, Math.min(0.0215, Dp * 0.3));
+        const fr = Math.min(0.0215, Dp * 0.3);
+        if (shape === 'fetch') holeC(sh, 0, Dp * 0.6, fr);
         H.push([ext(sh, Hh), bodyC]);
-        alignLen = shape === 'fetch' ? Dp * 0.35 : Dp * 0.7;
+        alignLen = shape === 'fetch' ? Math.max(0.008, Dp * 0.6 - fr - 0.006) : Dp * 0.7;
       } else if (shape === 'wing') {   // winged mid-mallets (Scotty Phantom 5 and 9, PING Ally Blue, Odyssey Ten): wings sweep back round an open notch
-        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half * 0.95, Dp, -half * 0.62, Dp], [-half * 0.3, Dp], [-half * 0.3, Dp * 0.55], [half * 0.3, Dp * 0.55], [half * 0.3, Dp], [half * 0.62, Dp, half * 0.95, Dp], [half, Dp * 0.45]]);
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half * 0.95, Dp, -half * 0.62, Dp], [-half * 0.3, Dp], [-half * 0.3, Dp * 0.55], [half * 0.3, Dp * 0.55], [half * 0.3, Dp], [half * 0.62, Dp], [half * 0.95, Dp, half, Dp * 0.45]]);
         H.push([ext(sh, Hh), bodyC]);
         if (inlayC != null) H.push([ext(outline([[half * 0.62, Dp * 0.12], [-half * 0.62, Dp * 0.12], [-half * 0.5, Dp * 0.45], [half * 0.5, Dp * 0.45]]), 0.0008, Hh), inlayC]);
         alignLen = Dp * 0.5;
@@ -614,7 +616,7 @@
         const sh = outline([[half * 0.85, 0], [-half * 0.85, 0], [-half, Dp * 0.35], [-half * 0.45, Dp], [half * 0.45, Dp], [half, Dp * 0.35]]);
         hole(sh, [[0.011, Dp * 0.45 - 0.011], [-0.011, Dp * 0.45 - 0.011], [-0.011, Dp * 0.45 + 0.011], [0.011, Dp * 0.45 + 0.011]]);
         H.push([ext(sh, Hh), bodyC]);
-        sightKind = 'T'; alignLen = 0.3 * Lp;
+        sightKind = 'T'; alignLen = 0.3 * Lp; tStem = Math.max(0.004, Dp * 0.45 - 0.011 - 0.12 * Lp - 0.004);   // the stem stops short of the square hole
       } else {   // mallet: a big rounded high-MOI head
         H.push([ext(outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.6, -half * 0.75, Dp], [half * 0.75, Dp], [half * 1.02, Dp * 0.6, half, 0]]), Hh), bodyC]);
         if (inlayC != null) H.push([ext(outline([[half * 0.7, Dp * 0.35], [-half * 0.7, Dp * 0.35], [-half * 0.55, Dp * 0.88], [half * 0.55, Dp * 0.88]]), 0.0008, Hh), inlayC]);
@@ -622,7 +624,8 @@
       const Hi = Math.min(0.016, Hh * 0.9);                                                                       // round 7: the insert no taller than the body
       H.push([boxAt(Lp * 0.82, Hi, 0.0018, 0, Hi / 2 + 0.002, 0.0006), faceC]);                                 // face insert
       const al = pl ? pl.align || 'line' : 'house', yT = (shape === 'blade' || shape === 'anser' || shape === 'labblade' ? Hh : Hh) + 0.0004;
-      if (sightKind === 'T') { H.push([boxAt(alignLen, 0.0008, 0.0024, 0, yT, -0.12 * Lp), sightC]); H.push([boxAt(0.0024, 0.0008, 0.2 * Lp, 0, yT, -0.12 * Lp - 0.1 * Lp), sightC]); }
+      if (sightKind === 'T') { const st = tStem != null ? tStem : 0.2 * Lp; H.push([boxAt(alignLen, 0.0008, 0.0024, 0, yT, -0.12 * Lp), sightC]); H.push([boxAt(0.0024, 0.0008, st, 0, yT, -0.12 * Lp - st / 2), sightC]); }
+      else if (sightKind === 'rail') H.push([boxAt(0.0022, 0.0008, alignLen * 0.75, 0, yT, -Dp * 0.25 - alignLen * 0.375), sightC]);
       else if (sightKind === 'balls') { const r = Math.min(0.0215, Dp * 0.19); for (const z of [0.3, 0.72]) { H.push([new THREE.CylinderGeometry(r, r, 0.0008, 40).translate(0, yT, -Dp * z), 0x151515]); H.push([new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.0009, 40).translate(0, yT + 0.0001, -Dp * z), 0xF4F4F0]); } }
       else if (sightKind === 'none') { /* the stripes are the aid */ }
       else if (al === 'house') for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), sightC]);
@@ -664,7 +667,7 @@
     if (/VZN/.test(n)) return 'vzn';
     if (/^OZ\.|Rossie|Mundy|Santa Fe|Soto/.test(n)) return 'halfmoon';
     if (/Fetch/.test(n)) return 'fetch';
-    if (/2-Ball|Two-?Ball/i.test(n) && !/Blade/.test(n)) return 'twoball';
+    if (/2-Ball|Two-?Ball/i.test(n) && !/Blade|V-Line/.test(n)) return 'twoball';
     if (/Jailbird/.test(n)) return 'jailbird';
     if (/^Spider/.test(n)) return 'spider';
     if (/Phantom (5|9|3)|Ally Blue|^Ten$|#10/.test(n)) return 'wing';
