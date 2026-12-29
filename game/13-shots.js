@@ -256,7 +256,8 @@
   function shotLogEnd(shot, b, h) {
     const L = shot && shot.log; if (!L || L.done) return;
     L.done = true;
-    const dx = b.x - shot.sx, dz = b.z - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
+    const fx = b.state === 'ob' && b.obFx != null ? b.obFx : b.x, fz = b.state === 'ob' && b.obFz != null ? b.obFz : b.z;   // round 29: an out-of-bounds roll ended early logs where it would have stopped
+    const dx = fx - shot.sx, dz = fz - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
     Object.assign(L, { label: shot.label || '', calls: (shot.calls || []).slice(), carryM: +(shot.carry || 0).toFixed(2), totalM: +Math.hypot(dx, dz).toFixed(2),
       alongM: +(dx * ax + dz * az).toFixed(2), offlineM: +(dz * ax - dx * az).toFixed(2),   /* + = right of the aim line */ end: b.state === 'holed' ? 'holed' : b.state === 'water' ? 'water' : E.SURF_NAMES[h.surface(b.x, b.z)],
       pinAfterM: +Math.hypot(h.pin.x - b.x, h.pin.z - b.z).toFixed(2), tree: !!shot.tree });

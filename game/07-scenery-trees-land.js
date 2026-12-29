@@ -364,7 +364,7 @@
       const M = 512, mc = document.createElement('canvas'); mc.width = mc.height = M; const mg = mc.getContext('2d'), id = mg.createImageData(M, M), cf = new THREE.Color(th.water);
       dryMask = document.createElement('canvas'); dryMask.width = dryMask.height = M; const dg = dryMask.getContext('2d'), dd = dg.createImageData(M, M);
       for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4, under = estH(e, n) < co.y + 0.05; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h && under ? 255 : 0; dd.data[o + 3] = under ? 255 : 0; }
-      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0);
+      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0); mc.width = mc.height = 0;   // round 29 review: free the scratch canvas (iOS counts canvas memory)
     }
     // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
     // round 20: only in a band round the holes (as each hole paints it), fading out, not over the whole survey
@@ -384,11 +384,12 @@
     const water = mapPath(D.water.filter((w) => !seaW(w)).map((w) => w.p), 0.1);
     g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
     if (dryMask && D.water.some(seaW)) {
-      const SW = 2048, sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
+      const SW = Math.min(2048, px || 2048), sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
       const sw = mapPath(D.water.filter(seaW).map((w) => w.p), 0.1); sg.lineWidth = 3; sg.strokeStyle = css(th.bank); sg.stroke(sw); sg.fillStyle = css(th.water); sg.fill(sw);
       sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-in'; sg.imageSmoothingEnabled = true; sg.drawImage(dryMask, 0, 0, SW, SW);
-      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size);
+      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size); sc.width = sc.height = 0;
     }
+    if (dryMask) dryMask.width = dryMask.height = 0;   // round 29 review: done with it
     const fw = mapPath(D.fair, 0.1);
     g.lineWidth = 5; g.strokeStyle = css(th.first); g.stroke(fw); g.fillStyle = css(th.fairway); g.fill(fw);
     if (D.fairHoles.length) { g.fillStyle = css(th.rough); g.fill(mapPath(D.fairHoles, 0.1)); }

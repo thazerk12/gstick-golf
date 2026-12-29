@@ -318,7 +318,7 @@
   // the drop is animated from here (the rim, no overlap) instead of from the engine's capture point
   const _look = new E.Ball(), _lookEv = [];
   function sinkLookahead() {
-    const b = G.ball, c = Object.assign(_look, b); c.path = null;
+    const b = G.ball, c = Object.assign(_look, b); c.path = null; c.obC = null; c.noObEnd = true;   // round 29 review: never step the ball's own out-of-bounds copy
     for (let n = 0; n < 400 && c.state === 'roll' && c.cupT > 0; n++) { _lookEv.length = 0; c.step(G.hole, E.DT, _lookEv); }
     if (c.state === 'holed') startSinkAt(b.x, b.y - (b.drop || 0), b.z, b.vx, -E.G * b.cupT, b.vz, b.t);
   }

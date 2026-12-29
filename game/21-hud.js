@@ -4,6 +4,7 @@
   // but the look button; fast-forward only while the ball moves
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
+  let toastKey = '';   // round 29: what the side buttons were when the toast last stepped clear of them
   function hudVis() {
     const on = hudOn && G.mode !== 'flyover', m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     // round 24: no HUD over the course flyover (its caption sat on the bottom buttons and Skip on the hole card)
@@ -17,6 +18,8 @@
     const B = FEEL.beam, still = G.camLock && !G.aimDrag && !G.aimCoast && (G.beamT == null || G.beamT >= B.holdT + B.fadeT);
     hudSet('btnLook', 'hidden', !(on && m === 'aim' && !G.map && (look || still)));
     hudSet('btnFF', 'hidden', !(on && m === 'flight' && (G.ball.state === 'air' || G.ball.state === 'roll')));
+    { const te = $('toast'), k = te.classList.contains('show') ? hudLast['btnLook.hidden'] + '|' + hudLast['btnLook.style'] + '|' + hudLast['btnFF.hidden'] : '';   // round 29: the side buttons came or moved under a toast
+      if (k && k !== toastKey) toastClear(te); toastKey = k; }
     hudSet('btnCam', 'hidden', m !== 'aim' && m !== 'swing');   // the camera preset only matters at address (and keeps the low toast slot clear)
     if (DEV) devTagVis();   // round 29: the DEV MODE tag hides in play and in cutscenes
   }
@@ -177,7 +180,7 @@
     for (const id of ['btnLook', 'btnFF']) {
       const b = $(id); if (!b || b.hidden || !b.offsetParent) continue;
       const q = b.getBoundingClientRect();
-      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, window.innerWidth - q.left + 8, q.right + 8 > window.innerWidth / 2 ? 0 : q.right + 8);
+      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, q.left > window.innerWidth / 2 ? window.innerWidth - q.left + 8 : q.right + 8);
     }
     if (pad > 0) el.style.width = Math.max(180, window.innerWidth - 2 * pad) + 'px';
   }

@@ -825,7 +825,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -848,7 +848,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -857,7 +857,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
   };
 
   function windAt(hole, hag, out) {
@@ -920,7 +920,7 @@
       for (let n = 0; n < OBEND.steps && (c.state === 'air' || c.state === 'roll'); n++) { c.ev.length = 0; c.step(hole, dt, c.ev); }
       if (c.state === 'air' || c.state === 'roll') return;
       this.obC = null;
-      if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) this.obGo = c.t; else { this.obAsked = 2; return; }
+      if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) { this.obGo = c.t; this.obFx = c.x; this.obFz = c.z; } else { this.obAsked = 2; return; }   // round 29 review: obFx/obFz, where it would have stopped (the shot log and the range use it)
     }
     if (!this.obGo) {
       if (this.obAsked || (this.obK = (this.obK || 0) + 1) < 8) return;   // looked at every 8th step (1/30 s): it's on every rolling ball

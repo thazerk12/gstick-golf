@@ -314,7 +314,7 @@
     return v === 0 ? 'right on your line' : v + (yd() ? ' yd ' : ' m ') + (off > 0 ? 'right' : 'left') + ' of your line';
   }
   function rangeShotEnded() {
-    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), dx = b.x - shot.sx, dz = b.z - shot.sz;
+    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), early = b.state === 'ob' && b.obFx != null, dx = (early ? b.obFx : b.x) - shot.sx, dz = (early ? b.obFz : b.z) - shot.sz;   // round 29: an early out-of-bounds end counts where it would have stopped
     const total = Math.hypot(dx, dz), carry = shot.putt ? 0 : shot.landed ? shot.carry : total, off = dz * ax - dx * az;
     const c = E.CLUBS.find((k) => k.id === shot.club) || {}, rec = { c: carry, t: total, o: off, putt: !!shot.putt, item: c.item || null };
     (RNG.log[shot.club] || (RNG.log[shot.club] = [])).push(rec);

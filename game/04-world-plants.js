@@ -115,7 +115,7 @@
   const matGrid = new THREE.ShaderMaterial({
     // round 29: uCup (pin x, pin z, r0, r1): the lines fade out between r1 and r0 m from the pin and are gone inside r0, so no line
     // ever crosses the hole (they were drawn 12 mm over the green, above the cup's depth lid, straight across the hole)
-    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 0) } },
+    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 1e-4) } },
     vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side; varying vec2 vXZ;\n' +
       'void main() { vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec4 b = projectionMatrix * modelViewMatrix * vec4(other, 1.0);\n' +
       '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +

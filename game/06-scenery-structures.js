@@ -96,7 +96,7 @@
     for (let i = 0; i < nv; i++) { const x = P[i * 3], z = P[i * 3 + 2]; if (x < box.minX) box.minX = x; if (x > box.maxX) box.maxX = x; if (z < box.minZ) box.minZ = z; if (z > box.maxZ) box.maxZ = z; }
     const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(nv); for (let i = 0; i < nv; i++) ix[i] = i;
     g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); t.geometry.boundingSphere.radius += 4; }   // kept with the course, like g (round 29: a little room for the anchors' moves)
+    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); t.geometry.boundingSphere.radius += 6; }   // kept with the course, like g (round 29: room for the anchors' moves, down to 6 m)
     return ms;
   };
   // round 29: anchors. The structures are built once per course on the survey's height, but the course mesh round the hole (the
