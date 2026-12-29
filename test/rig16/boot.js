@@ -102,6 +102,7 @@ function boot(site, opts = {}) {
   else T3.WebGLRenderer = function () { return { domElement: canvasEl(), capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 8, isWebGL2: true }, extensions: { get: () => null }, setPixelRatio() {}, getPixelRatio: () => 2, setSize() {}, setClearColor() {}, setClearAlpha() {}, render() {}, compile() {}, dispose() {}, getContext: () => ({}), info: { render: { triangles: 0, calls: 0 }, memory: { geometries: 0, textures: 0 } }, shadowMap: {}, outputEncoding: 0, toneMapping: 0 }; };
   for (const f of ['engine.js', 'equipment.js', 'bag.js', 'career_data.js', 'career.js', 'trophies.js', 'crowd_bank.js', 'augusta.js']) if (fs.existsSync(path.join(site, f))) run(f);   // round 17: crowd_bank.js
   win.COURSE_FILES = {};
+  require('../gamejs28')(site);   // round 28: game.js is built from game/
   run('game.js');
   if (!win.__tempo) throw new Error('game did not start');
   return { win, T: win.__tempo, sim, doc };

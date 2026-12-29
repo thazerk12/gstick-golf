@@ -50,6 +50,7 @@ module.exports = async function boot(opts = {}) {
   const courses = fs.readdirSync(path.join(ROOT, 'courses')).filter((f) => f.endsWith('.js'));
   for (const f of courses) w.eval(fs.readFileSync(path.join(ROOT, 'courses', f), 'utf8'));
   w.COURSE_FILES = {};
+  require('./gamejs28')(ROOT);   // round 28: game.js is built from game/
   w.eval(fs.readFileSync(path.join(ROOT, 'game.js'), 'utf8'));
   const Tm = w.__tempo;
   if (!Tm) throw new Error('game did not start: ' + errs.join(' | '));

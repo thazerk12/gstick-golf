@@ -81,6 +81,7 @@ function boot(opts = {}) {
   for (const f of ['engine.js', 'equipment.js', 'bag.js', 'career_data.js', 'career.js', 'trophies.js', 'pros.js', 'crowd_bank.js', 'augusta.js']) if (f !== 'crowd_bank.js' || fs.existsSync(path.join(ROOT, f))) run(f);   // round 17: crowd_bank.js
   if (opts.courses) for (const f of fs.readdirSync(path.join(ROOT, 'courses')).filter((x) => x.endsWith('.js'))) run('courses/' + f);
   win.COURSE_FILES = {};
+  require('./gamejs28')(ROOT);   // round 28: game.js is built from game/
   try { run('game.js'); } catch (e) { errs.push(e.stack || String(e)); }
   return { w: win, T: win.__tempo, errs, store, byId, El };
 }
