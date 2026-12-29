@@ -33,7 +33,7 @@
         const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
         for (let k = 0; k < rings; k++) for (let i = 0; i < segs; i++) {
           const a = pt(i, k), b = pt(i + 1, k), cc = pt(i + 1, k + 1), d = pt(i, k + 1);
-          if (k === 0) tri(a, cc, d, bone, slot, hk); else if (k === rings - 1) tri(a, b, d, bone, slot, hk); else quad(a, b, cc, d, bone, slot, hk);
+          if (k === 0) tri(a, d, cc, bone, slot, hk); else if (k === rings - 1) tri(a, d, b, bone, slot, hk); else quad(a, d, cc, b, bone, slot, hk);   // round 29: wound outward (heads were inside out: the hair showed on the face as a dark mark)
         }
       }
       return { P, B, S, H, tri, quad, prism, blob };
@@ -91,6 +91,7 @@
         if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 1e-7) continue;
         const hk = g.H[i];
         if (!far && (hk === HK.cap || hk === HK.hair) && (a[1] + b[1] + c[1]) / 3 < (hk === HK.cap ? 1.655 : 1.6)) continue;
+        if (!far && hk === HK.hair && (a[2] + b[2] + c[2]) / 3 > 0.03 && (a[1] + b[1] + c[1]) / 3 < 1.69) continue;   // round 29: no hair over the face
         for (let k = 0; k < 3; k++) {
           const p = g.P[i + k]; pos.push(p[0], p[1], p[2]);
           rig.push(g.B[i + k], g.S[i + k], far && hk ? 1 : hk, g.S[i + k] === SL.shirt && p[1] > 0.98 && p[1] < 1.3 ? 1 : 0);
