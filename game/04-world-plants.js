@@ -163,6 +163,10 @@
       '}',
     ].join('\n'),
     fog: true,
+    // round 29: a few depth steps toward the eye. The camera's near plane is 3 cm, so 1 km out the depth buffer can't tell apart
+    // surfaces a metre or two apart: the sea shimmered in a grid where the course mesh or the far land lies just under it (Pebble,
+    // Torrey, Old Course, Cypress from the flyover). The water now wins those ties; up close the step is millimetres
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
   });
   // round 19: the water keeps its 16x filtering (its glints read the noise at a grazing angle), on its own copy of the noise
   { const wt = new THREE.CanvasTexture(NOISE.rgb); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = maxAniso; matWater.uniforms.noiseMap.value = wt; }

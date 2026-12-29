@@ -403,7 +403,7 @@
     };
     const seaDir = (a, r0, r1) => { let k = 0, n = 0; for (let r = r0; r <= r1; r += (r1 - r0) / 4) { n++; if (seaAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)) k++; } return k * 2 > n; };
     // round 13.1: the land's height at a point (the disc below, between its rings), so the trees beyond the course stand on it
-    let landAt = () => farY + 2;
+    let landAt = () => farY + 2, ringAt = null;   // round 29: ringAt, see below
     if (S18) {
       const C = SCN, F = hole.real.frame;
       landAt = (x, z) => { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; return C.farMeshH ? C.farMeshH(e, n) : C.ground(e, n); };
@@ -411,11 +411,15 @@
     if (seaAt) {   // the ground round the course: sea at the sea's height, land a little under the lowest ground of the hole
       const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
       const ylAt = (r, x, z) => (r < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3));
-      landAt = (x, z) => {
+      // round 29: only without a scenery file. With one this ring is never drawn (the far land is), and the trees past the course
+      // stood on it, 5 to 10 m above the far land on the coasts (Torrey's flyover opening: crowns hanging in the air). It is kept
+      // (ringAt) for which of those trees are planted, so the same ones stand as before
+      ringAt = (x, z) => {
         const r = Math.hypot(x - cx, z - cz), a = Math.atan2(z - cz, x - cx); let j = 0; while (j < RR.length - 2 && RR[j + 1] < r) j++;
         const t = clamp((r - RR[j]) / (RR[j + 1] - RR[j]), 0, 1), y0 = ylAt(RR[j], cx + Math.cos(a) * RR[j], cz + Math.sin(a) * RR[j]), y1 = ylAt(RR[j + 1], cx + Math.cos(a) * RR[j + 1], cz + Math.sin(a) * RR[j + 1]);
         return lerp(y0, y1, t);
       };
+      if (!S18) landAt = ringAt;
       // round 13.1: the land is no longer one flat colour: broad patches toward the rough's and the hills' colours
       const cR = new THREE.Color(th.rough), cH = new THREE.Color(th.hill), cc = new THREE.Color();
       for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
@@ -543,7 +547,7 @@
       range(R * 1.15, 23, 120, 265, 1.0, 0x8ba56f, 0x98abb8, 112, 0x78);
       spires(R * 0.74, 380, 22, 42, th.far, 0x74);
     }
-    if (hole.real && (th.backTrees || S18)) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18);
+    if (hole.real && (th.backTrees || S18)) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18, S18 ? ringAt : null);
   }
   // round 13.1: past the edge of the course the land was bare and flat to the horizon. Clumps of low-poly trees (or, on a links,
   // gorse) are scattered over it, thicker where a noise field says so, out to about 1.2 km: two instanced meshes, a few thousand
@@ -559,37 +563,41 @@
   const FAR_FOG = '#ifdef USE_FOG\n  float fogFactor = clamp((fogDepth - fogNear * 0.6) / (fogFar - fogNear * 0.6), 0.0, 0.9);\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);\n#endif';
   matBackTree.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FAR_FOG); };
   matBackTree.customProgramCacheKey = () => 'backtree20';
-  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18) {
+  // round 29: wasAt, the ground the trees on a coast used to be planted on (buildBackdrop's ring): it still decides where they go and
+  // which were wholly under the land (those stay unplanted, so the skyline is the one Taylor has seen); landAt is what is drawn
+  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18, wasAt) {
+    const oldAt = wasAt || landAt, none = { blob: [], cone: [], stick: [] }, seen = (x, z, hgt) => !wasAt || wasAt(x, z) - 0.8 + hgt * 0.93 > landAt(x, z);
     const SB = S18 && SCN.S && SCN.S.backTrees, BT0 = th.backTrees || { n: 900, pine: 0.3, h: [10, 18], clump: -0.2 };
     // round 18: the scenery file's trees past the course (its kits' shares: the cone-shaped ones as cones), only outside the survey
     const BT = SB ? { n: Math.round((SB.n || BT0.n) * (sceneryLight() ? 0.5 : 1)), h: SB.h || BT0.h, clump: SB.clump != null ? SB.clump : BT0.clump, pine: (SB.kits || []).reduce((a, k) => a + (/cedar|pine-cone|pine-tall/.test(k.kit) ? k.share || 0 : 0), 0) } : BT0;
     const fol = SB && SB.kits ? [].concat(...SB.kits.map((k) => (k.foliage || []).map((c) => hexN(c)))) : null;
     const b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = S18 ? 1900 : Math.min(R * 0.85, 1250), F = hole.real.frame;
     const inHole = S18 ? (x, z) => SCN.GR.inSurvey(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN, -12) : (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
-    const P = { blob: [], cone: [], stick: [] }, WM = S18 ? woodsMaskAt(SCN.S) : null;
+    const PT = { blob: [], cone: [], stick: [] }, WM = S18 ? woodsMaskAt(SCN.S) : null;
     for (let tries = 0, n = 0; tries < BT.n * 6 && n < BT.n; tries++) {
       const a = rnd() * 6.2832, r = Math.sqrt(lerp(0.0, 1, rnd())) * r1, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       const wm = WM ? WM(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN) : -1;   // round 20: the real woods near the survey
       if (inHole(x, z) || (wm === 0 && rnd() < 0.9) || (wm < 0 && nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump)) continue;
       if (seaAt && seaAt(x, z)) continue;
-      if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && landAt(x, z) < (th.coast.y || 0) + 4)) continue; }
+      if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && oldAt(x, z) < (th.coast.y || 0) + 4)) continue; }
       if (SB && SB.kits && SB.kits.length) {   // round 20: each tree its own kit and colours; tall pines as a crown on a trunk, not a spike
         let u = rnd(), K = SB.kits[0]; for (const q of SB.kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
-        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = landAt(x, z) - 0.8;
+        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = Math.min(landAt(x, z), oldAt(x, z)) - 0.8;   // round 29: down onto the land drawn where it stood above it; one sunk into it as before stays (the skyline Taylor has seen)
         let c = cs[(rnd() * cs.length) | 0]; if (K.bloom && rnd() < 0.5) c = farBloom(c, hexN(K.bloom));
-        const sh = 0.85 + rnd() * 0.25, rot = rnd() * 6.28;
+        const sh = 0.85 + rnd() * 0.25, rot = rnd() * 6.28, P = seen(x, z, hgt) ? PT : none;   // round 29
         if (/cedar|pine-cone|cypress-column/.test(kit)) P.cone.push([x, y0, z, hgt * 0.5, hgt, rot, c, sh]);
         else if ((kit === 'pine-tall' || /palm/.test(kit)) && r < 750) { const cw = hgt * (kit === 'pine-tall' ? 0.4 : 0.3), ch = hgt * (kit === 'pine-tall' ? 0.5 : 0.3); P.blob.push([x, y0 + hgt - ch, z, cw, ch, rot, c, sh]); P.stick.push([x, y0, z, 0.45, hgt - ch * 0.6, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }
         else if (kit === 'pine-tall' || /palm/.test(kit)) P.blob.push([x, y0 + hgt * 0.15, z, hgt * 0.42, hgt * 0.85, rot, c, sh]);   // far off: the crowns and the trunks' shade as one
-        else P.blob.push([x, y0, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);
+        else if (r < 600) { const ch = hgt * 0.68; P.blob.push([x, y0 + hgt * 0.27, z, hgt * lerp(0.7, 1.05, rnd()), ch, rot, c, sh]); P.stick.push([x, y0, z, 0.4, hgt * 0.27 + ch * 0.4, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }   // round 29: a crown on a trunk, not a ball hung over the ground (Torrey's flyover)
+        else P.blob.push([x, y0 - hgt * 0.12, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);   // round 29: far off, set into the ground a little so it meets it
         n++; continue;
       }
       const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
       const cols = fol && fol.length ? fol : pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
-      P[pine ? 'cone' : 'blob'].push([x, landAt(x, z) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
+      (seen(x, z, hgt) ? PT : none)[pine ? 'cone' : 'blob'].push([x, Math.min(landAt(x, z), oldAt(x, z)) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
     }
     for (const k of ['blob', 'cone', 'stick']) {
-      const L = P[k]; if (!L.length) continue;
+      const L = PT[k]; if (!L.length) continue;
       const m = new THREE.InstancedMesh(k === 'stick' ? FAR_TPL.stick : BACK_TPL[k], matBackTree, L.length); m.frustumCulled = false;
       L.forEach((q, i) => {
         _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, q[5], 0); _obj.scale.set(q[3], q[4], q[3]); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix);
