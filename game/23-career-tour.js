@@ -84,12 +84,14 @@
   }
 
   /* ---------- the tour screen: the road, one stop at a time, and a stop's page ---------- */
-  const TR = { open: null };
+  const TR = { open: null, all: false };   // round 34: all = the Full schedule list (else the home screen, 23b)
   function stopState(i) { const c = save.career; return i > c.open ? 'lock' : c.ev && c.ev.stop === i ? 'live' : i === c.open && !c.best[CS[i].id] ? 'next' : c.best[CS[i].id] ? 'done' : 'next'; }
   function renderTour() {
     $('tMoney').textContent = fmtN(save.coins);
+    $('tourHome').hidden = true;
     if (TR.open != null) return renderStop(TR.open);
-    $('tSign').textContent = 'The Tour'; $('tCase').hidden = true; $('tourEvent').hidden = true;
+    if (!TR.all) return renderTourHome();   // round 34: the tour opens on its home screen (23b); this list is its Full schedule
+    $('tSign').textContent = 'Full schedule'; $('tCase').hidden = true; $('tourEvent').hidden = true;
     const box = $('tourList'); box.hidden = false; box.innerHTML = '';
     const c = save.career, top = elx('div', 'tr-top');
     top.appendChild(elx('div', 'tr-prog', (c.beaten ? 'Green jacket won · ' : '') + 'Stop ' + (c.open + 1) + ' of ' + CS.length));
@@ -167,7 +169,7 @@
     G.introStop = ev.r === 0 && !ev.you.length ? { stop: i, seed: ev.seed } : null;   // the first-tee cutscene plays once hole 1 is built (introCut)
     beginRound(def);
   }
-  $('tBack').addEventListener('click', () => { Snd.play('tick'); if (TR.open != null) { TR.open = null; renderTour(); $('scrTour').scrollTop = 0; return; } renderMenu(); showScreen('scrMenu'); });
+  $('tBack').addEventListener('click', () => { Snd.play('tick'); if (TR.open != null) { TR.open = null; renderTour(); $('scrTour').scrollTop = 0; return; } if (TR.all) { TR.all = false; renderTour(); $('scrTour').scrollTop = 0; return; } renderMenu(); showScreen('scrMenu'); });
 
   /* ---------- Quick Play: the courses opened on the tour; 18 holes or the front or back nine ---------- */
   function renderCourses() {
