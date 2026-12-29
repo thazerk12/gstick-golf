@@ -327,7 +327,7 @@
     // the sound in one go, so the cup's knocks land on the audio clock, not on whichever frame they fall in
     const real = G.sinkS, dry = Object.assign({}, real, { hits: [], log: null, dry: true });
     G.sinkS = dry; try { stepSink(3); } finally { G.sinkS = real; }
-    real.planned = Snd.cupDrop(dry.hits, dry.still ? dry.t * 1000 : 650);
+    real.planned = Snd.cupDrop(dry.hits);
   }
   function sinkHit(q, kind, v) {
     const H = FEEL.holeOut;

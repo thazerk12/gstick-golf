@@ -34,10 +34,6 @@
       const E2 = FEEL.sound.eq; if (E2 && E2.db > 0) { const f = c.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = E2.f0 * Math.pow(E2.f1 / E2.f0, Math.random()); f.Q.value = 1.1; f.gain.value = (Math.random() * 2 - 1) * E2.db; q.connect(f); f.connect(g); } else q.connect(g);
       g.connect(out); q.start(t, L[i].at);
     }
-    function env(g, t, a, peak, dec) {
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
-    }
     function play(name, amt) {
       if (!ctx || !on) return;
       amt = amt == null ? 1 : amt;
@@ -340,7 +336,7 @@
       if (t > A.gustT) { const W = M.gust, k = W.base + w * W.perWind; A.gustT = t + 1.5 + Math.random() * 4; A.gust.g.gain.setTargetAtTime(k * reg.gust * (0.4 + Math.random() * (Math.random() < 0.25 ? 1.6 : 0.8)), t, 1.2); A.gust.fl.frequency.setTargetAtTime(250 + Math.random() * 500, t, 1.5); }
       // the sea: each side's next wave builds, breaks and washes out
       set('roar', A.roar.g.gain, M.surf.roar * reg.surf, 1);
-      if (!reg.surf) for (let i = 0; i < 2; i++) set('wave' + i, A.waves[i].g.gain, 0, 0.8);   // inland: the last coast's waves die away
+      if (!reg.surf) for (let i = 0; i < 2; i++) if (A.set['wave' + i] !== 0) { const g = A.waves[i].g.gain; A.set['wave' + i] = 0; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t, 0.8); }   // inland: the last coast's waves die away (their own ramps cancelled first)
       else for (let i = 0; i < 2; i++) A.set['wave' + i] = null;
       for (let i = 0; i < 2 && reg.surf; i++) if (t > A.waveT[i]) {
         const S2 = M.surf, up = 1.4 + Math.random() * 1.4, down = 2.5 + Math.random() * 3, pk = S2.wave * reg.surf * (0.6 + Math.random() * 0.5), fl = A.waves[i].fl.frequency, g = A.waves[i].g.gain;
@@ -372,18 +368,18 @@
     // ---- round 30 (F-047): the ball into the cup. Taylor: the synthesized drop "sounds like silverware... it just needs to be a ball
     // falling into a cup". So it is a real one: AGFX's recording of a ball dropped into a cup (freesound 20428, CC BY 4.0, SOUNDS.md),
     // the whole drop and its rattle as one take, its first knock placed on the audio clock at the moment the ball meets the bottom
-    // (part 14 works the drop out in advance: hits [[ms after now, 'wall' | 'bottom' | 'pole', speed m/s]], still: ms when it stops).
+    // (part 14 works the drop out in advance: hits [[ms after now, 'wall' | 'bottom' | 'pole', speed m/s]]).
     // A slow drop (straight down, no knock on the wall) plays it softer and lets the rattle die sooner; a firm one plays it all. Knocks on the wall before the bottom (a
     // firm putt into the back of the cup) are the old cup take, at most one per gap; the flagstick keeps its own clank.
     // Returns false when it isn't used (switched off, no recording, no sound): the caller then plays the old sounds per contact.
-    function cupDrop(hits, still) {
+    function cupDrop(hits) {
       const C = FEEL.sound.cupDrop, L = recs.drop;
       if (!ctx || !on || !C.on || !L || !L[0] || !hits || !hits.length) return false;
       const t0 = ctx.currentTime + 0.01, bi = hits.findIndex((h) => h[1] === 'bottom'), first = bi >= 0 ? hits[bi] : hits.find((h) => h[1] !== 'pole');
-      let lastT = -1, wallV = 0;
+      let lastT = -1, wallV = 0;   // wallV: the hardest knock before the bottom (wall or flagstick)
       for (let i = 0; i < hits.length; i++) {
         const [ms, kind, v] = hits[i], t = t0 + ms / 1000;
-        if (kind === 'pole') { rec(ctx, master, t, 'pin', FEEL.sound.pin.gain * C.pole * clamp(v / 1.2, 0.3, 1)); continue; }
+        if (kind === 'pole') { rec(ctx, master, t, 'pin', FEEL.sound.pin.gain * C.pole * clamp(v / 1.2, 0.3, 1)); if (bi < 0 || i < bi) wallV = Math.max(wallV, v); continue; }
         if (bi >= 0 && i >= bi) continue;
         wallV = Math.max(wallV, v);
         if (kind === 'wall' && v > C.wallMin && t - lastT >= C.gap) { rec(ctx, master, t, 'cup', FEEL.sound.cup.gain * C.wall * clamp(v / C.vRef, 0.3, 1)); lastT = t; }

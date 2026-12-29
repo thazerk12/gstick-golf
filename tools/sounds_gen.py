@@ -1,4 +1,5 @@
-"""Cuts sounds.js (the game's recordings) and SOUNDS.md (their sources) from the CC0 originals. usage: python3 tools/sounds_gen.py DIR
+"""Round 30: rerunning this drops the clips added after it by tools/sounds_add.py (the cup drop): run the line in SOUNDS.md again after.
+Cuts sounds.js (the game's recordings) and SOUNDS.md (their sources) from the CC0 originals. usage: python3 tools/sounds_gen.py DIR
 DIR holds each freesound sound's preview file as <id>.mp3 and meta.json (user, title, licence, link as read from its page). Needs ffmpeg, numpy.
 """
 import sys, json, base64, subprocess, numpy as np
