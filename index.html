@@ -3263,7 +3263,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // the next dry stretch of the path back toward the shot (the clifftop it went over), up to DROP.back m of path; if none, as before
   // and at least DROP.shore m from the water: the bank's last 0.8 m sits below the water's surface (height() lowers it), so a ball dropped
   // 0.5 m from the edge (pondAt's margin) went straight back in on any shot that crossed the edge low (Legends North 2: 7 times running)
-  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5 };
+  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5, line: 100, lat: 2.3, near: 25 };
   function dropBlocked(hole, x, z) {
     if (hole.inBuilding && hole.inBuilding(x, z)) return true;
     for (let k = 0; k < 8; k++) if (hole.surface(x + Math.sin(k * 0.785) * DROP.shore, z + Math.cos(k * 0.785) * DROP.shore) === S.WATER) return true;
@@ -3277,28 +3277,56 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     for (const t of DROP.look) { if (t > L) break; if (hole.height(x + dx / L * t, z + dz / L * t) - y > DROP.rise) return true; }
     return false;
   }
+  // Beta 1 gate (FAILS item 4): the drop follows the rules of golf and is never nearer the hole than where the ball last crossed
+  // into the water. It walked back to the last dry point and then up to 40 m toward the tee, which from the back of an island green
+  // (Sawgrass 17) put the ball on the green 10 ft from the cup. Now, from that crossing point C (refined between the last dry and the
+  // first wet path points; a walled-in spot under a cliff counts as part of the hazard, as the beach below Pebble Beach's bluffs is):
+  //  1. back on the line: on the line from the hole through C, going back from C (C stays between the drop and the hole), up to
+  //     DROP.line m; the first clear spot that isn't walled in or on the green;
+  //  2. lateral relief: within DROP.lat m of C (two club lengths), no nearer the hole than C, not on the green; the one nearest C;
+  //  3. stroke and distance: the spot the shot was played from (kind 'replay').
+  // Returns { x, z, kind: 'line' | 'lateral' | 'replay' }
   function findDrop(hole, ball) {
-    const P = ball.path || []; let first = null, walked = 0, px = null, pz = 0;
+    const P = ball.path || [], pin = hole.pin;
+    const wet = (x, z) => { const s = hole.surface(x, z); return s === S.WATER || s === S.OB; };
+    const clear = (x, z) => !wet(x, z) && !hole.pondAt(x, z) && !dropBlocked(hole, x, z) && hole.surface(x, z) !== S.GREEN && !dropWalled(hole, x, z);
+    let cx = null, cz = 0, nx = null, nz = 0, walked = 0, px = null, pz = 0;
     for (let i = P.length - 1; i >= 0; i -= 1) {
       const x = P[i][0], z = P[i][2];
       if (px != null) { walked += Math.hypot(x - px, z - pz); if (walked > DROP.back) break; }
-      const sf = hole.surface(x, z);
-      if (sf === S.WATER || sf === S.OB) { if (px != null) { px = x; pz = z; } continue; }
-      px = x; pz = z;
-      let q = null;
-      let dx = ball.sx - x, dz = ball.sz - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      for (let k = 2; k < 40; k += 1.5) {
-        const qx = x + dx * k, qz = z + dz * k;
-        const s2 = hole.surface(qx, qz);
-        if (s2 !== S.WATER && s2 !== S.OB && !hole.pondAt(qx, qz) && !dropBlocked(hole, qx, qz)) { q = { x: qx, z: qz }; break; }
-      }
-      if (!q && !dropBlocked(hole, x, z)) q = { x, z };
-      if (!q) continue;
-      if (!first) first = q;
-      if (!dropWalled(hole, q.x, q.z)) return q;
-      i -= 3;   // walled in: look further back along the path (every 4th point is enough)
+      if (wet(x, z)) { nx = x; nz = z; if (px != null) { px = x; pz = z; } continue; }
+      if (px == null) { px = x; pz = z; }
+      if (dropWalled(hole, x, z)) { nx = x; nz = z; px = x; pz = z; i -= 3; continue; }   // under a wall: part of the hazard
+      cx = x; cz = z; break;
     }
-    return first || { x: ball.sx, z: ball.sz };
+    const replay = { x: ball.sx, z: ball.sz, kind: 'replay' };
+    if (cx == null) return replay;
+    if (nx != null) {
+      // the edge between the last dry point and the next wet one (wet() alone, so a walled stretch keeps its dry point)
+      let ax = cx, az = cz, bx = nx, bz = nz;
+      if (wet(bx, bz)) for (let k = 0; k < 10; k++) { const mx = (ax + bx) / 2, mz = (az + bz) / 2; if (wet(mx, mz)) { bx = mx; bz = mz; } else { ax = mx; az = mz; } }
+      cx = ax; cz = az;
+    }
+    // Beta 1 gate (round 2 item 13): the line walk went up to DROP.line m back, so where the line behind the crossing ran over more
+    // water the drop landed 60-90 m back (145 m from the splash). Now the search stays close: the line a club length or two back,
+    // then the nearest clear spot round C no nearer the hole (rings out to DROP.near m), sand only if nothing else is near
+    const d0 = Math.hypot(cx - pin.x, cz - pin.z), ux = d0 > 1e-3 ? (cx - pin.x) / d0 : 0, uz = d0 > 1e-3 ? (cz - pin.z) / d0 : 0;
+    for (const sand of [false, true]) {
+      const ok = (x, z) => clear(x, z) && (sand || hole.surface(x, z) !== S.SAND);
+      if (d0 > 1e-3) for (let k = 1; k <= DROP.lat * 2; k += 0.5) { const qx = cx + ux * k, qz = cz + uz * k; if (ok(qx, qz)) return { x: qx, z: qz, kind: 'line' }; }
+      for (let r = 0.5; r <= DROP.near; r += r < 6 ? 0.5 : 1) {
+        let best = null, bd = -1e9; const n = Math.max(24, Math.round(r * 6));
+        for (let k = 0; k < n; k++) {
+          const a = k / n * Math.PI * 2, qx = cx + Math.sin(a) * r, qz = cz + Math.cos(a) * r;
+          const dp = Math.hypot(qx - pin.x, qz - pin.z); if (dp < d0) continue;
+          if (!ok(qx, qz)) continue;
+          const back = (qx - cx) * ux + (qz - cz) * uz; if (back > bd) { bd = back; best = { x: qx, z: qz, kind: r <= DROP.lat ? 'lateral' : 'near' }; }   // the one most behind C
+        }
+        if (best) return best;
+      }
+    }
+    if (d0 > 1e-3) for (let k = DROP.near; k <= DROP.line; k += 0.5) { const qx = cx + ux * k, qz = cz + uz * k; if (clear(qx, qz)) return { x: qx, z: qz, kind: 'line' }; }
+    return replay;
   }
   // round 19: a ball that stops inside a building (the engine has no walls) gets a free drop: the nearest spot outside it (and clear of
   // trunks, water and out of bounds) that is no nearer the hole, as the rules give relief from an immovable obstruction. null if none
@@ -12093,7 +12121,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const d = E.findDrop(h, b);
       G.pending = { x: d.x, z: d.z };
       lieDecal(null);
-      showToast('WATER', 'Penalty stroke · drop at the hazard', 1700);
+      showToast('WATER', d.kind === 'replay' ? 'Penalty stroke · replay from the last spot' : 'Penalty stroke · drop at the hazard', 1700);   // Beta 1 gate: no drop no nearer the hole: stroke and distance
       crowdShotEnd(S.WATER); Bub.shotEnd(S.WATER);   // round 17
       G.mode = 'settle'; G.timer = 1.6; return;
     }
@@ -12222,6 +12250,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function nextShot() {
     const h = G.hole, rng = isRange();   // career round: on the driving range every ball is teed up again, with the club and aim you had
     if (rng) { G.pending = { x: 0, z: 0.6 }; G.strokes = 0; G.sinkS = null; }
+    const moved = !rng && !!G.pending;   // Beta 1 gate: a drop, a replay or a free drop puts the ball somewhere new
     if (G.pending) { G.ball.place(h, G.pending.x, G.pending.z); G.pending = null; }
     else G.ball.state = 'rest';
     G.lie = h.surface(G.ball.x, G.ball.z);
@@ -12245,7 +12274,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // has shown toastMin s (it sits above the horizon at address), or the next touch
     { const left = FEEL.flow.toastMin * 1000 - (performance.now() - toastAt); if ($('toast').classList.contains('show') && left > 0) { hideTransients('toast'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), left); } else hideTransients(); }
     G.mode = 'aim'; G.trAim = G.time; paintNear(G.ball.x, G.ball.z);
-    if (rng) { G.camOrbit = null; addressCam(); camHardSet(); }   // driving range: straight back to the tee, no long camera ride
+    // driving range: straight back to the tee, no long camera ride. Beta 1 gate (FAILS item 2): so too after a penalty or free drop.
+    // The camera rode from where it watched the ball go in (out over the water) to the drop, so mid-move the view was all water with
+    // no ball; now it cuts to the new address, as a broadcast cuts to the drop
+    if (rng || moved) { G.camOrbit = null; G.backMove = null; addressCam(); camHardSet(); }
     updateHUD(true);
   }
 
@@ -12759,7 +12791,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       SW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, LW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 } },
     preset: { close: { k: 1 / 1.4 }, std: { horizonY: 0.42 }, high: { horizonY: 0.335 } }   /* round 9: all three higher (std was 0.505, high 0.375) */, puttHighK: 1.7,
     putt: { back0: 1.9, backK: 0.2, up0: 1.05, upK: 0.095, dMax: 4, look0: 1.2, lookK: 0.75, lookMax: 10, lookDown: 0.2 },
-    puttBall: { gap: 0.1, min: 0.6, max: 0.78 } };   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
+    puttBall: { gap: 0.1, min: 0.6, max: 0.78 },
+    // Beta 1 gate (FAILS item 9): on short putts the flag stood up behind the HUD cards. The putting camera backs off along its own
+    // line from the ball (the ball keeps its place on screen) until the flag's top (top m above the cup) sits pad CSS px under the
+    // lowest HUD card, at most kMax x as far
+    puttFlag: { top: 2.35, pad: 8, kMax: 2.4 } };   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
   function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
@@ -12792,7 +12828,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   // the lowest the ball may sit on screen while putting (share of the height): PB.gap x the height above the club button
   function puttBallMaxY() { return clamp((ctlTop() - ADDR.puttBall.gap * VH) / VH, ADDR.puttBall.min, ADDR.puttBall.max); }
-  function puttCam(d) {
+  function puttCam(d, far) {
     const P = ADDR.putt, k = Math.min(d, P.dMax), p = camPreset();
     let back0 = P.back0 + k * P.backK, up0 = P.up0 + k * P.upK, abFix = null;
     const la = Math.min(d, P.lookMax) * P.lookK + P.look0;
@@ -12806,8 +12842,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     let back = back0, up = up0;
     if (p === 'close') { back *= ADDR.preset.close.k; up *= ADDR.preset.close.k; } else if (p === 'high') up *= ADDR.puttHighK;
+    if (far > 1) { back *= far; up *= far; }   // Beta 1 gate: backed off along the same line (puttFlagK)
     const ab = abFix != null ? abFix : Math.atan2(up0, back0) - Math.atan2(up0 + P.lookDown, back0 + la);   // the ball's angle below the view's centre
     return { back, up, la, down: (back + la) * Math.tan(Math.atan2(up, back) - ab) - up };
+  }
+  // Beta 1 gate (FAILS item 9): how far (x the putting camera's distance) to back off so the flag's top clears the HUD cards, for a putt
+  // of d m to a cup dh m above the ball. Worked along the line (the cup straight ahead), so it doesn't change while the aim turns
+  function puttFlagK(d, dh) {
+    const F = ADDR.puttFlag, lim = (hudTopBottom() + F.pad) / VH; if (!(lim > 0) || !(d > 0)) return 1;
+    const t = Math.tan(ADDR.fov0 * D2R / 2);
+    const yOf = (k) => { const pc = puttCam(d, k), th = Math.atan2(pc.up + pc.down, pc.back + pc.la), e = Math.atan2(dh + F.top - pc.up, pc.back + d); return 0.5 - Math.tan(e + th) / (2 * t); };
+    if (yOf(1) >= lim) return 1;
+    let lo = 1, hi = F.kMax; if (yOf(hi) < lim) return hi;
+    for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (yOf(m) >= lim) hi = m; else lo = m; }
+    return hi;
   }
   // round 6: the address camera turns round the ball by its own yaw, which springs to the aim (FEEL.aim.camOmega): while the aim
   // is dragged the ball and club stay put on screen and the aim line leans the way you're turning. Once the camera has
@@ -12825,11 +12873,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const by = b.y + visOff(b.x, b.z, 0);   // round 5: the drawn ball on the green's relief
     if (isPutter()) {
       // crouched behind the ball, reading the line
-      const d = distToPin(), P = ADDR.putt, pc = puttCam(d);
+      const d = distToPin(), P = ADDR.putt, K = G.puttK = puttFlagK(d, G.hole.pin.y - by), pc = puttCam(d, K);
       cam.tPos.set(b.x - dx * pc.back, by + pc.up, b.z - dz * pc.back);
       cam.tLook.set(b.x + dx * pc.la, by - pc.down, b.z + dz * pc.la);
       cam.tFov = ADDR.fov0;
-      return 'putt' + camPreset();
+      return 'putt' + camPreset() + (K > 1 ? Math.round(K * 50) : '');
     }
     const A = addrFor(G.club);
     cam.tPos.set(b.x - dx * A.back, by + A.up, b.z - dz * A.back);
@@ -12852,6 +12900,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     cam.tLook.set(cx, h.height(mx, mz), cz);
     cam.tFov = FEEL.map.fov;
   }
+  // Beta 1 gate: the ball's place in a view from pos looking at look: its bearing (h) and elevation (v) off the view's centre line,
+  // rad, and the look distance L. With clampIn, a ball outside the view counts as just inside its edge (90% of the half angles)
+  function ballOff(pos, look, fov, clampIn) {
+    const b = G.ball, by = b.y + visOff(b.x, b.z, 0), lx = look.x - pos.x, ly = look.y - pos.y, lz = look.z - pos.z;
+    const bx = b.x - pos.x, byv = by - pos.y, bz = b.z - pos.z;
+    let h = Math.atan2(bx, bz) - Math.atan2(lx, lz); h = Math.atan2(Math.sin(h), Math.cos(h));
+    let v = Math.atan2(byv, Math.hypot(bx, bz)) - Math.atan2(ly, Math.hypot(lx, lz));
+    if (clampIn) {
+      const tv = Math.tan(fov * D2R / 2), mv = Math.atan(tv) * 0.9, mh = Math.atan(tv * VW / VH) * 0.9;
+      h = clamp(h, -mh, mh); v = clamp(v, -mv, mv);
+    }
+    return { h, v, L: Math.max(1, Math.hypot(lx, ly, lz)) };
+  }
   function addressCam() {
     const b = G.ball;
     let key;
@@ -12865,9 +12926,11 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (!M.pos) {
         M.pos = cam.pos.clone(); M.look = cam.look.clone(); M.fov = cam.fov; M.v = cam.vel.clone(); M.lv = cam.lvel.clone();
         if (O) { const by0 = b.y + visOff(b.x, b.z, 0); O.a0 = Math.atan2(cam.pos.x - b.x, cam.pos.z - b.z); O.r0 = Math.hypot(cam.pos.x - b.x, cam.pos.z - b.z); O.y0 = cam.pos.y - by0; }
+        M.off = ballOff(M.pos, M.look, M.fov, true);   // Beta 1 gate: where the ball sat in the view the move starts from
       }
       M.t += G.lastDt || 0;
       const u = clamp(M.t / M.T, 0, 1), e = u * u * u * (u * (u * 6 - 15) + 10), hv = u * (1 - u) * (1 - u) * (1 - u) * M.T;   // smootherstep: no jolt at either end; hv: the start speed, gone by the end
+      const o1 = M.off ? ballOff(cam.tPos, cam.tLook, cam.tFov, false) : null;   // where the address view puts the ball (before tPos moves)
       if (O) {
         const by = b.y + visOff(b.x, b.z, 0), tx = cam.tPos.x - b.x, tz = cam.tPos.z - b.z, aT = Math.atan2(tx, tz), rT = Math.hypot(tx, tz), yT = cam.tPos.y - by;
         let da = aT - O.a0; da = Math.atan2(Math.sin(da), Math.cos(da));
@@ -12875,7 +12938,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         cam.tPos.set(b.x + Math.sin(an) * r, by + lerp(O.y0, yT, e), b.z + Math.cos(an) * r);
       } else cam.tPos.lerpVectors(M.pos, cam.tPos, e);
       cam.tPos.addScaledVector(M.v, hv);
-      cam.tLook.lerpVectors(M.look, cam.tLook, e).addScaledVector(M.lv, hv); cam.tFov = lerp(M.fov, cam.tFov, e);
+      if (M.off) {
+        // Beta 1 gate (FAILS item 2): the look point was blended straight from the old view's to the address's, so while the camera
+        // swung round the ball (a short shot past the pin, a turn of the aim) it looked along a bearing that didn't hold the ball: the
+        // ball and club slid off the edge mid-move. Now the view is aimed from wherever the camera is so that the ball sits at a
+        // blend of where it sat in the view the move started from and where the address puts it, so it stays in the frame
+        const L = lerp(M.off.L, o1.L, e);
+        const bx = b.x - cam.tPos.x, bz = b.z - cam.tPos.z, byv = b.y + visOff(b.x, b.z, 0) - cam.tPos.y;
+        const yaw = Math.atan2(bx, bz) - lerp(M.off.h, o1.h, e), pit = Math.atan2(byv, Math.hypot(bx, bz)) - lerp(M.off.v, o1.v, e);
+        cam.tLook.set(cam.tPos.x + Math.sin(yaw) * Math.cos(pit) * L, cam.tPos.y + Math.sin(pit) * L, cam.tPos.z + Math.cos(yaw) * Math.cos(pit) * L);
+      } else cam.tLook.lerpVectors(M.look, cam.tLook, e).addScaledVector(M.lv, hv);
+      cam.tFov = lerp(M.fov, cam.tFov, e);
       if (u >= 1) { G.backMove = null; G.camOrbit = null; camHardSet(); G.camLock = true; G.camGlide = null; return; }
       G.camGlide = 'on'; G.camLock = false; return;
     }
@@ -12898,7 +12971,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // the address view's horizon, as a share of the height from the top (the look button sits on it)
   function addrHorizonY() {
     let pitch, fov;
-    if (isPutter()) { const pc = puttCam(distToPin()); pitch = Math.atan2(pc.up + pc.down, pc.back + pc.la); fov = ADDR.fov0; }
+    if (isPutter()) { const pc = puttCam(distToPin(), G.puttK || 1); pitch = Math.atan2(pc.up + pc.down, pc.back + pc.la); fov = ADDR.fov0; }
     else { const A = addrFor(G.club); pitch = Math.atan2(A.up + A.down, A.back + ADDR.ahead); fov = A.fov; }
     return 0.5 - Math.tan(pitch) / (2 * Math.tan(fov * D2R / 2));
   }
@@ -12959,7 +13032,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (s.putt) {
       const dx = Math.sin(G.aim), dz = Math.cos(G.aim);
       // the putting camera stays where it was at address (round 4: same height, so the stroke doesn't move it)
-      const pc = puttCam(Math.hypot(G.hole.pin.x - s.sx, G.hole.pin.z - s.sz));
+      const pc = puttCam(Math.hypot(G.hole.pin.x - s.sx, G.hole.pin.z - s.sz), G.puttK || 1);   // Beta 1 gate: as far back as at address
       // round 5: from the drawn surface, looking at the drawn ball
       cam.tPos.set(s.sx - dx * pc.back, hVis(s.sx, s.sz) + E.BALL_R + pc.up, s.sz - dz * pc.back);
       cam.tLook.set(bd.x, bd.y + (G.ballVis || 0), bd.z); cam.k = 3; return;

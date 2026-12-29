@@ -184,7 +184,7 @@
       const d = E.findDrop(h, b);
       G.pending = { x: d.x, z: d.z };
       lieDecal(null);
-      showToast('WATER', 'Penalty stroke · drop at the hazard', 1700);
+      showToast('WATER', d.kind === 'replay' ? 'Penalty stroke · replay from the last spot' : 'Penalty stroke · drop at the hazard', 1700);   // Beta 1 gate: no drop no nearer the hole: stroke and distance
       crowdShotEnd(S.WATER); Bub.shotEnd(S.WATER);   // round 17
       G.mode = 'settle'; G.timer = 1.6; return;
     }
@@ -313,6 +313,7 @@
   function nextShot() {
     const h = G.hole, rng = isRange();   // career round: on the driving range every ball is teed up again, with the club and aim you had
     if (rng) { G.pending = { x: 0, z: 0.6 }; G.strokes = 0; G.sinkS = null; }
+    const moved = !rng && !!G.pending;   // Beta 1 gate: a drop, a replay or a free drop puts the ball somewhere new
     if (G.pending) { G.ball.place(h, G.pending.x, G.pending.z); G.pending = null; }
     else G.ball.state = 'rest';
     G.lie = h.surface(G.ball.x, G.ball.z);
@@ -336,7 +337,10 @@
     // has shown toastMin s (it sits above the horizon at address), or the next touch
     { const left = FEEL.flow.toastMin * 1000 - (performance.now() - toastAt); if ($('toast').classList.contains('show') && left > 0) { hideTransients('toast'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), left); } else hideTransients(); }
     G.mode = 'aim'; G.trAim = G.time; paintNear(G.ball.x, G.ball.z);
-    if (rng) { G.camOrbit = null; addressCam(); camHardSet(); }   // driving range: straight back to the tee, no long camera ride
+    // driving range: straight back to the tee, no long camera ride. Beta 1 gate (FAILS item 2): so too after a penalty or free drop.
+    // The camera rode from where it watched the ball go in (out over the water) to the drop, so mid-move the view was all water with
+    // no ball; now it cuts to the new address, as a broadcast cuts to the drop
+    if (rng || moved) { G.camOrbit = null; G.backMove = null; addressCam(); camHardSet(); }
     updateHUD(true);
   }
 
