@@ -624,14 +624,17 @@
   function terrainApply(R, SC) {
     const T = SC && SC.terrain, want = T && T.length ? T : null;
     if (R.terrFor === want) return;
+    // round 33: the untouched heights are copied only once a course has edits (a phone keeps every course it loaded)
+    const D = R.d, own = D.water1 || D.water;   // the course's own ponds, not the ones a scenery file adds
+    if (!want && !R.g.h0) { R.terrFor = want; return; }
     const keep = (G) => { if (!G.h0) G.h0 = G.h.slice(); else G.h.set(G.h0); return G; };
-    const grids = [keep(R.g)].concat(R.patches.map(keep)), D = R.d;
-    if (!D.water0) D.water0 = D.water.map((w) => w.lev.map((v) => v.slice()));
-    D.water.forEach((w, i) => { w.lev = D.water0[i].map((v) => v.slice()); });
+    const grids = [keep(R.g)].concat(R.patches.map(keep));
+    if (!D.water0) D.water0 = own.map((w) => w.lev.map((v) => v.slice()));
+    own.forEach((w, i) => { if (D.water0[i]) w.lev = D.water0[i].map((v) => v.slice()); });
     R.terrFor = want; if (!want) return;
     const f = terrainDelta(want);
     for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const d = f(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (d) G.h[j * G.nx + i] += d; }
-    for (const w of D.water) for (const v of w.lev) v[2] += f(v[0], v[1]);
+    for (const w of own) for (const v of w.lev) v[2] += f(v[0], v[1]);
   }
   function sceneryApply(R, key) {
     const SC = scenery(key);

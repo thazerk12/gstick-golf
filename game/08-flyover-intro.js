@@ -245,7 +245,9 @@
     // (THEMES[key].flag, else white with dark green lettering); plain lettering only, no club's emblem. Generated courses keep the G$
     const FL = hole.real ? courseFlag(hole, th) : null;
     matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
-    matFlag.emissive.setHex(FL ? new THREE.Color(FL.d33 ? FL.d33.bg : FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
+    if (!FL || !FL.d33) flagLast = null;   // round 33: a font arriving later redraws only a round-33 flag still showing
+    const FB = FL && FL.d33 ? (FL.d33.byHole && FL.d33.byHole[String(FL.n)] || {}).bg || FL.d33.bg : FL && FL.bg;
+    matFlag.emissive.setHex(FL ? new THREE.Color(FB).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
     flag.add(pole); flag.add(new THREE.Mesh(fg, matFlag));
     flag.position.set(pin.x, pin.y, pin.z);
     group.add(flag);
@@ -439,6 +441,7 @@
     // round 33: every other tee pad of a real course after its tee audit gets a pair of markers too, across the pad's middle, so a
     // back or forward tee reads as a tee box and not a mown square (only within 220 m of this tee: the ones you can see)
     const S = hole.real && hole.real.frame && sceneryOf(hole);
+    const spare = [];
     if (S && S.tees) for (const P of hole.real.tees) {
       if (P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3) continue;
       const p = P.p; let cx = 0, cz = 0; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } cx /= p.length / 2; cz /= p.length / 2;
@@ -447,10 +450,13 @@
       for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); if (l > al) { al = l; ax = dx / l; az = dz / l; } }
       let w = 0; for (let i = 0; i < p.length; i += 2) w = Math.max(w, Math.abs((p[i] - cx) * az - (p[i + 1] - cz) * ax));
       const off = Math.min(2, w * 0.55);
-      for (const sd of [-1, 1]) {
-        const x = cx + az * off * sd, z = cz - ax * off * sd, y = hole.height(x, z);
-        for (const [g, m] of [[head, mat], [peg, matPeg]]) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); group.add(o); }
-      }
+      for (const sd of [-1, 1]) { const x = cx + az * off * sd, z = cz - ax * off * sd; spare.push(x, hole.height(x, z), z); }
+    }
+    // all of them as two instanced meshes (heads, pegs): two draw calls however many pads there are
+    if (spare.length) for (const [g, m] of [[head, mat], [peg, matPeg]]) {
+      const n = spare.length / 3, im = new THREE.InstancedMesh(g, m, n), M4 = new THREE.Matrix4();
+      for (let i = 0; i < n; i++) { M4.makeTranslation(spare[i * 3], spare[i * 3 + 1], spare[i * 3 + 2]); im.setMatrixAt(i, M4); }
+      im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; group.add(im);
     }
   }
 
