@@ -63,7 +63,7 @@ const cnt = (f) => ({ blocker: f.filter((x) => x.sev === 'blocker').length, fix:
 const integ = items.filter((g) => g.integrity), rest = items.filter((g) => !g.integrity);
 const c = cnt(items), mine = rest.filter((g) => g.owner === 'we-fix'), his = items.filter((g) => g.owner === 'taylor'), later = rest.filter((g) => g.owner === 'recheck');
 // the Beta 1 acceptance list
-let acc = null; { const f = path.join(pk, 'beta1', 'acceptance.json'); if (fs.existsSync(f)) try { acc = JSON.parse(fs.readFileSync(f, 'utf8')).items; } catch (e) { acc = null; } }
+let acc = null; { const f = PKS.map((d) => path.join(d, 'beta1', 'acceptance.json')).filter((x) => fs.existsSync(x)).pop() || path.join(pk, 'beta1', 'acceptance.json'); if (fs.existsSync(f)) try { acc = JSON.parse(fs.readFileSync(f, 'utf8')).items; } catch (e) { acc = null; } }
 const B1 = '/mnt/project-files/gstick-golf/qa/beta1.json', asks = fs.existsSync(B1) ? JSON.parse(fs.readFileSync(B1, 'utf8')).items : [];
 const digest = xi('--digest') && fs.existsSync(xi('--digest')) ? fs.readFileSync(xi('--digest'), 'utf8').trim() : '_(the lead writes the five-line digest here after reading the report)_';
 const L = ['# G$tick Golf playtest report' + (xi('--label') ? ': ' + xi('--label') : ''), '', 'Build ' + (build ? build.hash + ' (' + build.label + ')' : '?') + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC. Judged against qa/TASTE.md (signed off Dec 29).', '',

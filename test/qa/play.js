@@ -38,6 +38,27 @@ async function playCourse(br, c, holesWanted) {
   const ft = [];
   try {
     await pg.evaluate(() => { const T = window.__tempo, S = T.save(); S.seenHow = true; S.settings.flyover = true; T.G.manual = true; });
+    // --bag tour: play with a tour player's bag (the fresh save is the U.S. Kids starter set, whose 156 yd driver reads wrong on a
+    // tour course). The best-stepped club per slot, bought with test money and put in the bag
+    if (o.xi('--bag') === 'tour') {
+      const got = await pg.evaluate(() => {
+        const S = window.__tempo.save(), B = window.Bag; S.coins = 1e8; const out = [];
+        const best = {};
+        for (const id of Object.keys(B.HEAD)) { const h = B.HEAD[id]; if (h.hidden || !h.slots) continue;
+          const st = typeof B.stepOf === 'function' ? B.stepOf(h) : (/tour|players/i.test(h.tier || '') ? 3 : 1);
+          const k = h.kind + ':' + h.slots.join(','); if (!best[k] || st > best[k].st) best[k] = { id, st, h }; }
+        const pick = (slot, kind) => Object.values(best).filter((b) => b.h.kind === kind && b.h.slots.indexOf(slot) >= 0).sort((a, b) => b.st - a.st || b.h.slots.length - a.h.slots.length)[0];
+        const done = new Set();
+        for (const [slot, kind] of [['DR', 'wood'], ['3W', 'wood'], ['5I', 'iron'], ['GW', 'wedge'], ['PT', 'putter']]) {
+          const b = pick(slot, kind); if (!b || done.has(b.id)) continue; done.add(b.id);
+          const err = B.buy(S, b.id, b.h.slots); out.push(b.id + (err ? ' (' + err + ')' : ''));
+          for (const c of (S.eq.inv || [])) if (c.item === b.id) B.equip(S.eq, c.uid);
+        }
+        window.__tempo.save && T_save(); function T_save() { try { localStorage.setItem('tempo-golf-v1', JSON.stringify(S)); } catch (e) {} }
+        return out;
+      });
+      rep.note = (rep.note || '') + 'Tour bag: ' + got.join(', ') + '. ';
+    }
     // the number of holes as the game deals them (a 9-hole course is 9, whatever the event's template says)
     await pg.evaluate((ev) => { const T = window.__tempo; T.startRound(T.defFor('tour', ev)); }, c.ev);
     await pg.waitForFunction(() => !window.__tempo.G.loadingCourse, null, { timeout: 120000 });

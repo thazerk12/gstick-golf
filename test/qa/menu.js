@@ -24,10 +24,14 @@ const LOOPS = +(o.xi('--loops')) || (o.quick ? 4 : 10);
     try {
       await pg.evaluate(() => { const S = window.__tempo.save(); S.seenHow = true; S.settings.flyover = false; });
       await pg.waitForTimeout(1500);
+      // a first-bag or update notice covers the menu on a fresh save: close it so the window itself is measured and pictured
+      const dismiss = () => pg.evaluate(() => { const n = document.getElementById('scrNotice'); if (n && !n.hidden && getComputedStyle(n).display !== 'none') { const b = n.querySelector('button, .cta'); if (b) b.click(); } });
+      await dismiss(); await pg.waitForTimeout(800); await dismiss();
       // 1. pacing
-      const fp = await pg.evaluate(() => new Promise((ok) => { const d = []; let last = performance.now(); const t0 = last; const f = (t) => { d.push(t - last); last = t; if (t - t0 < 6000) requestAnimationFrame(f); else ok(d); }; requestAnimationFrame(f); }));
+      const fp = await pg.evaluate(() => new Promise((ok) => { const d = []; let last = performance.now(); const t0 = last; let t1 = null; const f = (t) => { if (t1 == null) { t1 = t; d.first = t - t0; } else d.push(t - last); last = t; if (t - t1 < 6000 && t - t0 < 30000) requestAnimationFrame(f); else ok({ d, first: d.first }); }; requestAnimationFrame(f); })).then((r) => { const a = r.d; a.first = r.first; return a; });
       const med = Q.q(fp, 0.5), p95 = Q.q(fp, 0.95), long = fp.filter((x) => x > Math.max(50, med * 3)).length;
-      rep.metric('pacing_' + tag, { frames: fp.length, med: Q.r1(med), p95: Q.r1(p95), long });
+      rep.metric('pacing_' + tag, { frames: fp.length, first: Q.r1(fp.first), med: Q.r1(med), p95: Q.r1(p95), long });
+      if (fp.length < 20) rep.add('fluid', 'fix', 'menu-frames', 'the menu drew only ' + fp.length + ' frames in 6 s after its first frame (headless; recheck on a quiet machine)', { where });
       if (long > fp.length * 0.1 && p95 > med * 5) rep.add('fluid', 'polish', 'menu-stutter', 'the menu stutters: ' + long + ' of ' + fp.length + ' frames take over 3x the usual time (headless)', { where });
       // 2. flicker
       const shots = []; for (let i = 0; i < 24; i++) { const f = path.join(dir, 'menu_' + String(i).padStart(2, '0') + '.png'); await pg.screenshot({ path: f, scale: 'css', timeout: 180000 }); shots.push(f); await pg.waitForTimeout(100); }
