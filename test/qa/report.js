@@ -34,6 +34,9 @@ if (fs.existsSync(pk)) for (const d of fs.readdirSync(pk)) {
     all.push({ src: 'reviewer', tester: d, persona: x.persona, pillar: PIL[x.pillar] ? x.pillar : 'ship', sev: RANK[x.sev] != null ? x.sev : 'polish', id: 'review', where: x.where || '', what: x.what, evidence: x.evidence, suggest: x.suggest, img, tile: t || null, integrity: !!x.integrity || false, owner: x.owner === 'taylor' ? 'taylor' : 'we-fix', confidence: x.confidence });
   }
 }
+// checked and known (qa/known.json): intended behaviour or false alarms become notes, with the reason
+const KJ = '/mnt/project-files/gstick-golf/qa/known.json', KNOWN = fs.existsSync(KJ) ? JSON.parse(fs.readFileSync(KJ, 'utf8')).known || [] : [];
+for (const f of all) { const t = [f.tester, f.id, f.where, f.what].join(' '); const k = KNOWN.find((x) => new RegExp(x.match, 'i').test(t)); if (k && f.src === 'measured') { f.sev = 'note'; f.what = f.what + ' (known: ' + k.why + ')'; } }
 // findings an open round is already changing: "Recheck after round N" (qa/rounds.json: { open: [ { round, what, match } ] })
 const RJ = '/mnt/project-files/gstick-golf/qa/rounds.json', OPEN = fs.existsSync(RJ) ? JSON.parse(fs.readFileSync(RJ, 'utf8')).open || [] : [];
 for (const f of all) { const t = (f.where + ' ' + f.what + ' ' + (f.id || '')).toLowerCase(); const r = OPEN.find((x) => new RegExp(x.match, 'i').test(t)); if (r && f.owner !== 'taylor') { f.owner = 'recheck'; f.round = r.round; } }
