@@ -775,6 +775,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .letter .terms { font: 600 13px/1.5 var(--f-body); background: #F3ECD8; border: 2px solid #13221a; border-radius: 10px; padding: 10px 12px; margin: 6px 0 16px; }
 .letter .terms div { display: flex; justify-content: space-between; gap: 10px; }
 .letter .sig { font-style: italic; margin-top: 4px; }
+.letter .sig .rep { display: inline-block; margin-top: 8px; font: italic 700 19px/1.2 Georgia, 'Times New Roman', serif; }   /* round 34: the rep's name and title */
+.letter .sig .rt { font: 700 11.5px var(--f-body); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #4d7a4a; }
+.letter .let-name { margin: 0 0 14px; }
 .letter .ctarow { margin-top: 18px; }
 #scrJacket.screen { padding: 0; background: #0f3d24; color: #F3ECD8; }
 .jk { max-width: 460px; margin: 0 auto; padding: max(calc(env(safe-area-inset-top, 0px) + 20px), 4vh) 20px calc(env(safe-area-inset-bottom, 0px) + 28px); text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
@@ -898,6 +901,126 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .mk-item .mk-d { font: 600 11.5px/1.3 var(--f-body); color: #4a5a4c; overflow-wrap: anywhere; }
 .mk-item .mk-del { align-self: flex-start; height: 32px; padding: 0 10px; margin-top: 2px; border: 2px solid #13221a; border-radius: 9px; background: #fff8e8; color: #B94529; font: 700 12.5px var(--f-body); }
 .mk-empty { padding: 18px 12px; text-align: center; color: var(--cream, #F3ECD8); font: 600 14px/1.4 var(--f-body); }
+/* ---------- round 34: the tour's home screen (game/23b-tour-home.js): next up, the road, your standing, the trophy case, sponsor ---------- */
+#tourHome .rk-h { margin: 24px 2px 10px; }
+.th-hero { background: var(--cr); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 0 var(--ink); overflow: hidden; color: var(--ink); margin-top: 2px; }
+.th-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--g2); color: var(--cr); border-bottom: 3px solid var(--ink); padding: 8px 12px; font: 800 11.5px var(--f-body); letter-spacing: 0.12em; text-transform: uppercase; }
+.th-strip b { flex: none; font: 800 10px var(--f-body); letter-spacing: 0.12em; padding: 3px 8px; border-radius: 9px; border: 2px solid var(--ink); background: var(--cr); color: var(--ink); }
+.th-strip b.th-major { background: var(--gold); }
+.th-hero.masters .th-strip { background: #0f5b33; }
+.th-top { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; align-items: center; padding: 12px 12px 4px 14px; }
+.th-ev { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 26px; line-height: 1.08; overflow-wrap: anywhere; }
+.th-cs { margin-top: 6px; font: 800 14px var(--f-body); }
+.th-fm { margin-top: 2px; font: 600 12.5px var(--f-body); color: var(--sub); }
+.th-troph { width: 86px; height: 104px; padding: 0; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--cr2); position: relative; overflow: hidden; display: grid; place-items: center; }
+.th-troph::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--wood2); border-top: 2.5px solid var(--ink); }
+.th-troph svg { position: relative; z-index: 1; height: 88px; width: auto; margin-top: -6px; }
+.th-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 10px 12px 2px; }
+.th-facts div { background: var(--cr2); border: 2px solid var(--ink); border-radius: 10px; padding: 7px 8px 6px; font: 600 10.5px/1.25 var(--f-body); color: var(--sub); min-width: 0; }
+.th-facts b { display: block; font: 800 15px/1.2 var(--f-body); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.th-facts div.now { background: var(--gold); }
+.th-group { margin: 10px 12px 0; padding: 9px 10px 10px; background: #fffaf0; border: 2px dashed rgba(19, 34, 26, 0.35); border-radius: 12px; }
+.th-gl { font: 800 10.5px var(--f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--g3); margin-bottom: 7px; }
+.th-gr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.th-p { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; font: 800 11.5px/1.15 var(--f-body); text-align: center; }
+.th-p svg { width: 42px; height: 42px; border-radius: 50%; border: 2.5px solid var(--ink); box-sizing: border-box; background: var(--cr2); }
+.th-p.you svg { border-color: var(--gold2); box-shadow: 0 0 0 2.5px var(--gold); }
+.th-p span { max-width: 100%; overflow-wrap: anywhere; }
+.th-p i, .th-rival .nm i { font-style: normal; padding: 1px 5px; border-radius: 4px; background: #F07A1E; color: #fff; font: 800 8.5px var(--f-body); letter-spacing: 0.08em; }
+.th-p i { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); border: 1.5px solid var(--ink); }
+.th-prize { margin: 9px 12px 0; font: 700 12px/1.35 var(--f-body); color: #8a3a6c; }
+.th-hero .th-go { display: block; width: calc(100% - 24px); margin: 12px 12px 14px; }
+.th-card { background: var(--cr); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 12px; color: var(--ink); display: flex; flex-direction: column; gap: 10px; }
+.th-sum { display: flex; justify-content: space-between; gap: 6px; font: 600 12px var(--f-body); color: var(--sub); }
+.th-sum b { font: 800 15px var(--f-body); color: var(--ink); margin-right: 2px; }
+.th-road { background: #24452f; color: var(--cr); }
+.th-road .th-sum { color: #c9d6c2; }
+.th-road .th-sum b { color: var(--cr); }
+.th-map { position: relative; margin: 2px 0 0; }
+.th-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.th-line path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.th-line .todo { stroke: rgba(243, 236, 216, 0.3); stroke-width: 4; stroke-dasharray: 2 9; }
+.th-line .done { stroke: var(--gold); stroke-width: 5; }
+.th-node { position: absolute; width: 25%; transform: translate(-50%, -24px); padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--cr); font-family: var(--f-body); }
+.th-node .dot { width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--ink); background: var(--cr); color: var(--ink); font: 800 14px var(--f-body); box-shadow: 0 3px 0 var(--ink); font-variant-numeric: tabular-nums; }
+.th-node .dot svg { width: 22px; height: 22px; }
+.th-node .nl { font: 700 10.5px/1.15 var(--f-body); text-align: center; max-width: 80px; white-space: normal; color: #e2e9dc; }
+.th-node.won .dot { background: var(--gold); }
+.th-node.played .dot { background: var(--cr); font-size: 13px; }
+.th-node.lock .dot { background: #3b5c45; color: rgba(243, 236, 216, 0.55); border-color: #13221a; box-shadow: none; }
+.th-node.lock .nl { color: rgba(226, 233, 220, 0.55); }
+.th-node.maj .dot { outline: 3px solid var(--gold); outline-offset: 2px; }
+.th-node.lock.maj .dot { outline-color: rgba(227, 185, 63, 0.45); }
+.th-node.aug .dot { background: #0f5b33; color: var(--cr); }
+.th-node.aug.lock .dot { background: #1c4630; }
+.th-node.next .dot { background: var(--g2); color: var(--cr); animation: thPulse 1.6s ease-in-out infinite; }
+.th-node.here .dot { box-shadow: 0 3px 0 var(--ink), 0 0 0 4px var(--gold); }   /* the next stop when you've played it before */
+.th-node .pip { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: 1px 6px; font: 800 9px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.th-node:active .dot { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+@keyframes thPulse { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 rgba(227, 185, 63, 0.7); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 7px rgba(227, 185, 63, 0); } }
+@media (prefers-reduced-motion: reduce) { .th-node.next .dot { animation: none; } }
+.th-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 11px var(--f-body); color: #c9d6c2; }
+.th-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.th-legend .k { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
+.th-legend .k.won { background: var(--gold); } .th-legend .k.played { background: var(--cr); } .th-legend .k.maj { background: var(--cr); outline: 2px solid var(--gold); outline-offset: 1px; }
+.th-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.th-cols div { background: var(--cr2); border: 2px solid var(--ink); border-radius: 11px; padding: 8px 8px 7px; font: 600 10.5px/1.25 var(--f-body); color: var(--sub); text-align: center; min-width: 0; }
+.th-cols b { display: block; font: 800 19px/1.15 var(--f-body); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.th-mlw .lb { margin: 0; }
+.th-ml td:nth-child(3) { text-align: right; padding-right: 9px; }
+.th-ml th:nth-child(3) { text-align: right; padding-right: 9px; }
+.th-note { font: 600 12px/1.4 var(--f-body); color: var(--sub); }
+.th-note.warn { color: #9b3a20; font-weight: 800; }
+.th-note.ok { color: var(--g3); font-weight: 800; }
+.th-line1 { font: 700 14px/1.4 var(--f-body); color: var(--ink); }
+.th-rival { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 10px; background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 12px; }
+.th-rival svg { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid #F07A1E; box-sizing: border-box; }
+.th-rival .nm { display: flex; align-items: center; gap: 6px; font: 800 14.5px var(--f-body); }
+.th-rival .sb { font: 600 11.5px/1.3 var(--f-body); color: var(--sub); margin-top: 2px; }
+.th-rival .h2h { text-align: center; font: 700 10px var(--f-body); color: var(--sub); }
+.th-rival .h2h b { display: block; font: 900 22px/1.05 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; }
+.th-rival .h2h b span { margin: 0 2px; color: var(--sub); }
+.th-past { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 600 11.5px var(--f-body); color: var(--sub); }
+.th-past .pl { font: 800 10.5px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 2px; }
+.th-past .pr { background: var(--cr2); border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; color: var(--ink); font-weight: 700; }
+.th-past .pr b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.th-case { width: 100%; padding: 10px 10px 8px; background: var(--wood); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); display: flex; flex-direction: column; gap: 9px; text-align: left; font-family: var(--f-body); color: var(--cr); }
+.th-case:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.th-case .sh { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 2px; min-height: 84px; padding: 6px 6px 12px; background: var(--cr2); border: 3px solid var(--ink); overflow: hidden; }
+.th-case .sh::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--wood2); border-top: 3px solid var(--ink); box-shadow: inset 0 3px 0 #94603a; }
+.th-case .t { position: relative; z-index: 1; flex: 0 1 60px; display: flex; justify-content: center; }
+.th-case .t svg { width: 60px; height: 84px; }
+.th-case .t i { position: absolute; right: 0; top: 0; font: 800 10px var(--f-body); font-style: normal; background: var(--gold); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 7px; padding: 0 4px; }
+.th-case .emp { align-self: center; position: relative; z-index: 1; font: 700 12.5px var(--f-body); color: var(--sub); padding-bottom: 6px; }
+.th-case .ex { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.th-case .x { display: flex; align-items: center; gap: 8px; background: var(--cr); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 8px; font: 600 10.5px/1.25 var(--f-body); min-width: 0; }
+.th-case .x b { display: block; font: 800 12px/1.2 var(--f-body); }
+.th-case .x.off { opacity: 0.62; }
+.th-case .pb { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #ffd3e6 0 18%, #f27bb0 45%, #d9488c 100%); border: 2px solid var(--ink); box-sizing: border-box; }
+.th-case .x.off .pb { filter: grayscale(1); }
+.th-case .gj svg { width: 26px; height: 34px; display: block; }
+.th-case .ft { display: flex; justify-content: space-between; font: 800 12px var(--f-body); color: var(--cr); padding: 0 2px; }
+.th-case .ft .go { color: var(--gold); }
+.th-offer { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 11px; background: var(--gold); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); text-align: left; font: 600 12px var(--f-body); color: var(--ink); }
+.th-offer b { display: block; font: 800 14px var(--f-body); }
+.th-offer .go { font: 800 13px var(--f-body); }
+.th-offer .env { width: 34px; height: 24px; background: #F3ECD8; border: 2.5px solid var(--ink); border-radius: 3px; position: relative; box-sizing: border-box; }
+.th-offer .env::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12px; border-bottom: 2.5px solid var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); background: #E4DAC0; }
+.th-deal .bn { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 22px; line-height: 1.1; }
+.th-deal .tr { font: 700 12.5px/1.35 var(--f-body); color: var(--sub); margin-top: 2px; }
+.th-deal.none .bn { font-size: 18px; }
+.th-perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.th-perks div { background: var(--cr2); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 8px; font: 600 10.5px/1.25 var(--f-body); color: var(--sub); min-width: 0; }
+.th-perks b { display: block; font: 800 15px/1.2 var(--f-body); color: var(--ink); }
+.th-gear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.th-gb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 11px; background: var(--cr2); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); text-align: left; font: 600 11px/1.3 var(--f-body); color: var(--sub); min-width: 0; }
+.th-gb b { font: 800 14px var(--f-body); color: var(--ink); }
+.th-gb span { max-width: 100%; overflow-wrap: anywhere; }
+.th-gb:active, .th-offer:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.th-foot { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+.th-score { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid rgba(243, 236, 216, 0.25); border-radius: 12px; color: #c9d6c2; font: 600 11.5px/1.35 var(--f-body); }
+.th-score .tx { flex: 1; min-width: 0; }
+.th-score .tx b { display: block; color: var(--cr); font: 800 13px var(--f-body); }
 /* round 24: names in the tour, shop and bag lists wrap to a second line instead of being cut off with "..." */
 .tr-stop .nm, .tr-stop .sb { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
 .rk-nm, .rk-sub, .rk-perk, .rk-for { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -1088,6 +1211,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="rk-case" id="tCase" hidden></div>
     </div></div>
     <div class="rk-body"><div class="rk-bin">
+      <div id="tourHome" hidden></div>
       <div id="tourList"></div>
       <div id="tourEvent" hidden></div>
       <p class="rk-fine">The real courses’ outlines: © OpenStreetMap contributors, Open Database License (Overture Maps). Ground and trees in the US: USGS 3DEP lidar (public domain). The Old Course’s ground: contains public sector information licensed under the Open Government Licence v3.0 (Scottish lidar). Royal Melbourne’s ground: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; its trees: Meta and World Resources Institute, High Resolution Canopy Height Maps (CC BY 4.0).</p>
@@ -4290,14 +4414,17 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   const MASTERS = 15;
 
   /* ---------- the save ---------- */
-  function newCareer() { return { v: 1, open: 0, best: {}, wins: {}, played: {}, ev: null, jacket: false, beaten: false, mode: 'normal' }; }
+  function newCareer() { return { v: 1, open: 0, best: {}, wins: {}, played: {}, ev: null, jacket: false, beaten: false, mode: 'normal', earn: 0, log: [] }; }
   function fix(c) {
+    const old = !c || c.earn == null;   // round 34: a save from before the prize money log
     const d = newCareer(); c = Object.assign(d, c || {}); for (const k of ['best', 'wins', 'played']) c[k] = Object.assign({}, c[k]);
     // round 31: every rival's record in one place; older saves bring Rickie's (career.rival) and the juniors' (career.jr)
     c.rivals = Object.assign({}, c.rivals || {});
     if (c.rival && !c.rivals[RIVAL]) c.rivals[RIVAL] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival);
     for (const n in c.jr || {}) if (!c.rivals[n]) c.rivals[n] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.jr[n]);
     RV_NOW = c.rv || null;
+    if (old) c.earn = estEarn(c);   // round 34: prize money estimated once from the best finish at each stop
+    if (!Array.isArray(c.log)) c.log = [];
     return c;
   }
   const stopIdx = (id) => STOPS.findIndex((s) => s.id === id);
@@ -4513,6 +4640,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     let jacket = false;
     if (S.level === 'masters' && res.won) { jacket = !c.jacket; c.jacket = true; c.beaten = true; }
     const rival = rivalMeet(c, ev, res);
+    logResult(c, ev.stop, res, pay);   // round 34: the season's log and prize money (the tour home screen)
     c.ev = null;
     return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival };
   }
@@ -4574,6 +4702,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
      your bag, bonuses for a top 10 and a win, and takes money off that maker's clubs in the shop. Dollars, sized against the tour's
      checks (IMMERSION-IDEAS.md 1). */
   const BRANDS = ['titleist', 'ping', 'taylormade', 'callaway'];
+  // round 34 (Taylor, Dec 29: the letter is signed with a made-up rep's name and "Titleist Tour Representative" under it): one
+  // invented rep per brand, no real people
+  const REPS = { titleist: 'Dan Whitford', ping: 'Marcus Ellery', taylormade: 'Chris Navarro', callaway: 'Brett Oakley' };
   const BRAND_NAME = { titleist: 'Titleist', ping: 'PING', taylormade: 'TaylorMade', callaway: 'Callaway', home: 'the pro shop' };
   // round 31 (Taylor, Dec 28: "Is that too complicated or no?"): a deal is one line. Money off the brand's gear in the shop,
   // plus a check for every event you play with its one signature item in your bag (a driver, an iron set, its ball or its
@@ -4589,10 +4720,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   function dealItem(sp) { if (!sp) return null; const T = TIERS[sp.tier]; let it = T && T.item; if (it === 'ball' && sp.brand === 'ping') it = 'putter'; return it || null; }
   const ITEM_WORD = { driver: 'driver', irons: 'irons', ball: 'ball', putter: 'putter' };
   // the deal in one sentence: "30% off Titleist gear, plus $300 each event you play their irons."
-  function dealLine(sp, money) {
+  // voice 'our': the sponsor speaking (its letter, Taylor Dec 29: "each time you play our irons"); else the game: "their irons"
+  function dealLine(sp, money, voice) {
     if (!sp) return ''; const T = TIERS[sp.tier], m = money || ((n) => '$' + n), it = dealItem(sp);
     if (T.home) return Math.round(T.disc * 100) + '% off the whole pro shop, plus ' + m(T.per) + ' each event you play.';
-    return Math.round(T.disc * 100) + '% off ' + BRAND_NAME[sp.brand] + ' gear, plus ' + m(T.per) + ' each event you play their ' + ITEM_WORD[it] + '.';
+    return Math.round(T.disc * 100) + '% off ' + BRAND_NAME[sp.brand] + ' gear, plus ' + m(T.per) + ' each event you play ' + (voice === 'our' ? 'our ' : 'their ') + ITEM_WORD[it] + '.';
   }
   // the tier an event result earns (-1: none)
   function tierEarned(i, res) {
@@ -4629,7 +4761,64 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   }
   const discount = (c) => (c.sponsor && !TIERS[c.sponsor.tier].home ? { [c.sponsor.brand]: TIERS[c.sponsor.tier].disc } : c.sponsor ? { all: TIERS[0].disc } : {});
 
-  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+
+  /* ---------- round 34: the season, for the tour home screen ----------
+     Taylor (Dec 29): the tour gets a home of its own, "max it out". The career now logs every finished event (c.log: stop, finish,
+     score, prize money) and adds up the prize money (c.earn). Saves from before round 34 get their prize money estimated once
+     from their best finish at each stop. The money list ranks you against the field over the stops you've played at your level:
+     the juniors' rankings on the local stops, the tour's money list from your first pro event. The others' finishes are seeded
+     from their strength, so the list is the same every time you open it and only moves when you play. */
+  const SHORT = { sned: 'Sned\u2019s', 'tn-junior-pga': 'TN Junior', 'legends-junior': 'Legends Jr', 'mason-rudolph': 'M. Rudolph', 'grey-oaks': 'Grey Oaks', santaluz: 'Santaluz', 'sage-valley': 'Sage Valley', farmers: 'Farmers', 'us-open': 'U.S. Open', melbourne: 'Melbourne', 'aus-open': 'Aus Open', players: 'PLAYERS', open: 'The Open', pga: 'PGA', cypress: 'Cypress', masters: 'Masters' };
+  const isMajor = (i) => STOPS[i].level === 'major' || STOPS[i].level === 'masters';
+  // what a finish paid (as result() works it out, ties shared out as one player): for estimates only
+  function payFor(i, pos) { const S = STOPS[i]; return pos && pos <= 20 ? Math.round(S.win * SHARE(pos)) : 0; }
+  function estEarn(c) { let n = 0; for (const id in (c && c.best) || {}) { const i = stopIdx(id), b = c.best[id]; if (i >= 0 && b) n += payFor(i, b.pos); } return n; }
+  function logResult(c, i, res, pay) {
+    if (!Array.isArray(c.log)) c.log = [];
+    c.log.push({ s: STOPS[i].id, pos: res.pos || null, tie: res.tie || 0, rel: res.rel, won: !!res.won, pay: pay || 0 });
+    if (c.log.length > 80) c.log.splice(0, c.log.length - 80);
+    c.earn = (c.earn || 0) + (pay || 0);
+  }
+  // your prize money at one stop: from the log where it has the stop, else the estimate from your best finish there
+  function earnedAt(c, i) {
+    const id = STOPS[i].id, L = (c.log || []).filter((x) => x.s === id);
+    return L.length ? L.reduce((a, x) => a + (x.pay || 0), 0) : (c.played[id] ? payFor(i, c.best[id] && c.best[id].pos) : 0);
+  }
+  // the season in numbers: events, wins, top 10s (stops where your best is top 10), prize money, the best major finish
+  function season(c) {
+    let events = 0, wins = 0, top10 = 0, major = null;
+    for (const id in c.played) events += c.played[id] || 0;
+    for (const id in c.wins) wins += c.wins[id] || 0;
+    STOPS.forEach((S, i) => { const b = c.best[S.id]; if (!b || !b.pos) return; if (b.pos <= 10) top10++; if (isMajor(i) && (major == null || b.pos < major.pos)) major = { pos: b.pos, stop: i }; });
+    const majorsLeft = STOPS.filter((S, i) => isMajor(i) && !c.wins[S.id]).length;
+    return { events, wins, top10, earn: c.earn || 0, major, majorsLeft, trophies: trophyCount(c), stop: Math.min(c.open, STOPS.length - 1) };
+  }
+  // the level the money list is for: 'pro' once you've reached your first pro stop, else 'local'
+  const proLevel = (c) => c.open >= STOPS.findIndex((S) => S.level !== 'local');
+  function moneyList(c) {
+    const pro = proLevel(c), on = (i) => (STOPS[i].level === 'local') !== pro;
+    const done = STOPS.map((S, i) => i).filter((i) => on(i) && c.played[STOPS[i].id]);
+    const earn = {}, add = (n, v) => { earn[n] = (earn[n] || 0) + v; };
+    // everyone at this level starts on the list (so a new pro sees where he starts: last, with nothing)
+    if (pro) for (const p of (D ? D.pros : [])) earn[p[0]] = 0; else for (const p of locals()) earn[p.name] = 0;
+    for (const i of done) {
+      const S = STOPS[i], mine = c.best[S.id] && c.best[S.id].pos;
+      let F;
+      if (S.level === 'masters' && D && D.masters19) F = D.masters19.field.map((f) => ({ name: f[0], fin: parseInt(String(f[3]).replace(/\D/g, ''), 10) || 99 })).sort((a, b) => a.fin - b.fin);
+      else if (S.level === 'masters') F = [];
+      else { const r = (n) => rng('ml:' + S.id + ':' + n); F = pickField(i, 'season').map((p) => ({ name: p.name, k: p.z + gauss(r(p.name)) * 0.9 })).sort((a, b) => b.k - a.k); }
+      let pos = 1;
+      for (const p of F) { if (pos === mine) pos++; add(p.name, payFor(i, pos)); pos++; }
+    }
+    const you = done.reduce((a, i) => a + payFor(i, c.best[STOPS[i].id] && c.best[STOPS[i].id].pos), 0);   // review fix: your best finish at each stop, the same footing as the field (replays don't stack)
+    const rows = Object.keys(earn).map((n) => ({ name: n, earn: earn[n], rival: n === RIVAL })).concat([{ name: null, you: true, earn: you }]);
+    rows.sort((a, b) => b.earn - a.earn || (a.you ? (a.earn ? -1 : 1) : b.you ? (b.earn ? 1 : -1) : 0) || String(a.name).localeCompare(String(b.name)));
+    rows.forEach((r, k) => { r.rank = k && rows[k - 1].earn === r.earn ? rows[k - 1].rank : k + 1; });
+    const me = rows.find((r) => r.you);
+    return { pro, title: pro ? 'Tour money list' : 'Junior rankings', rows, rank: me.rank, of: rows.length, you: me.earn, events: done.length };
+  }
+
+  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, REPS, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -14553,12 +14742,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
 
   /* ---------- the tour screen: the road, one stop at a time, and a stop's page ---------- */
-  const TR = { open: null };
+  const TR = { open: null, all: false };   // round 34: all = the Full schedule list (else the home screen, 23b)
   function stopState(i) { const c = save.career; return i > c.open ? 'lock' : c.ev && c.ev.stop === i ? 'live' : i === c.open && !c.best[CS[i].id] ? 'next' : c.best[CS[i].id] ? 'done' : 'next'; }
   function renderTour() {
     $('tMoney').textContent = fmtN(save.coins);
+    $('tourHome').hidden = true;
     if (TR.open != null) return renderStop(TR.open);
-    $('tSign').textContent = 'The Tour'; $('tCase').hidden = true; $('tourEvent').hidden = true;
+    if (!TR.all) return renderTourHome();   // round 34: the tour opens on its home screen (23b); this list is its Full schedule
+    $('tSign').textContent = 'Full schedule'; $('tCase').hidden = true; $('tourEvent').hidden = true;
     const box = $('tourList'); box.hidden = false; box.innerHTML = '';
     const c = save.career, top = elx('div', 'tr-top');
     top.appendChild(elx('div', 'tr-prog', (c.beaten ? 'Green jacket won · ' : '') + 'Stop ' + (c.open + 1) + ' of ' + CS.length));
@@ -14636,7 +14827,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     G.introStop = ev.r === 0 && !ev.you.length ? { stop: i, seed: ev.seed } : null;   // the first-tee cutscene plays once hole 1 is built (introCut)
     beginRound(def);
   }
-  $('tBack').addEventListener('click', () => { Snd.play('tick'); if (TR.open != null) { TR.open = null; renderTour(); $('scrTour').scrollTop = 0; return; } renderMenu(); showScreen('scrMenu'); });
+  $('tBack').addEventListener('click', () => { Snd.play('tick'); if (TR.open != null) { TR.open = null; renderTour(); $('scrTour').scrollTop = 0; return; } if (TR.all) { TR.all = false; renderTour(); $('scrTour').scrollTop = 0; return; } renderMenu(); showScreen('scrMenu'); });
 
   /* ---------- Quick Play: the courses opened on the tour; 18 holes or the front or back nine ---------- */
   function renderCourses() {
@@ -14825,14 +15016,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const T = CAR.TIERS[o.tier], brand = CAR.BRAND_NAME[o.brand], who = T.home ? 'The pro shop at ' + E.COURSES[courseIdx(CS[o.stop].course)].name : brand + ' Golf, tour department';
     const el = $('letterBody');
     el.innerHTML = '<div class="from">' + esc(who) + '</div>' +
-      '<p>Dear ' + esc(yourName()) + ',</p>' +
-      '<p>' + (T.home ? 'We watched you finish at ' + esc(CS[o.stop].event) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
-        : 'Your play at ' + esc(CS[o.stop].event) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
-      '<p class="deal"><b>' + esc(CAR.dealLine(o, money)) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
+      '<p>Dear ' + esc(c.name || 'golfer') + ',</p>' +   // round 34: the name you entered at the start of the tour
+
+      '<p>' + (T.home ? 'We watched you finish at ' + esc(theEvent(CS[o.stop].event)) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
+        : 'Your play at ' + esc(theEvent(CS[o.stop].event)) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
+      '<p class="deal"><b>' + esc(CAR.dealLine(o, money, 'our')) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
       (c.sponsor && c.sponsor.brand !== o.brand && !CAR.TIERS[c.sponsor.tier].home ? '<p>Signing with us ends your deal with ' + esc(CAR.BRAND_NAME[c.sponsor.brand]) + '.</p>' : '') +
-      '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br>' + esc(T.home ? 'The head pro' : 'The ' + brand + ' tour rep') + '</p>' +
+      // round 34 (Taylor): signed by the brand's own (made-up) rep, his title under the name
+      '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br><span class="rep">' + esc(T.home ? 'The head pro' : (CAR.REPS && CAR.REPS[o.brand]) || 'The ' + brand + ' tour rep') + '</span>' + (T.home ? '' : '<br><span class="rt">' + esc(brand) + ' Tour Representative</span>') + '</p>' +
+      (c.name ? '' : '<div class="tr-name let-name" id="letName"></div>') +   // round 34: no name on the save yet: asked once here
       '<div class="ctarow"><button class="cta gold" id="letYes">Accept</button><button class="cta ghost" id="letNo">Not now</button></div>';
-    $('letYes').onclick = () => { const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
+    const nameIn = c.name ? null : nameInputs($('letName'));
+    $('letYes').onclick = () => { if (nameIn && !nameSet(c, nameIn)) return; const s = CAR.accept(c, o); save.coins += s; syncDiscount(); persist(); Snd.init(); Snd.play('fanfare'); showToast('SIGNED', (T.home ? 'Pro shop' : brand) + ' · +' + money(s), 1800); back(); };
     $('letNo').onclick = () => { CAR.decline(c, o); persist(); Snd.play('tick'); back(); };
     showScreen('scrLetter');
   }
@@ -14888,7 +15083,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       verdict = (res.won ? 'You won ' + theEvent(St.event) + '!' : !res.pos ? verdict || 'Missed the cut.' : 'You finished ' + ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) + '.');
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
       ok = res.passed || res.won;
-      if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
+      if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.all = false; TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
       const o = CAR.offer(c, stop, res, makerCounts(), seed + ':' + stop);
       if (o) { c.letter = o; $('resLetter').hidden = false; }
       if (rec.jacket) after = 'jacket';
@@ -14939,6 +15134,268 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('mTrophies').addEventListener('click', openTrophies);
   $('mTrophy').addEventListener('click', openTrophies);
 
+  /* =================== round 34: the tour's home screen ===================
+     Taylor (Dec 29): "Should the tour have more of like its own menu as well with more detail" ... "let's max it out". The Tour
+     opens on one calm screen that makes it a career, top to bottom:
+       1. Next up: the event, the course, the purse, the score that opens the next stop, your group (your rival in it) and Tee off
+       2. The road to the Stick Piece: all 16 stops as one winding path, wins and finishes marked; tap a stop for its page
+       3. Your standing: the money list (the juniors' rankings before your first pro event), prize money, wins, your rivals
+       4. The trophy case: your trophies on a shelf, the pink ball and the green jacket; tap for the Trophy Room
+       5. Your sponsor: the deal, an offer waiting, what earns the next one, and My Bag and the Pro Shop one tap away
+     The old list of every stop is still there as "Full schedule". The money list and the season numbers are in career.js. */
+  const TH = { back: null };   // where the Trophy Room, the bag, the shop and the letter go back to when opened from here
+  // a small head-and-shoulders badge in a golfer's own colours (pros.js LOOKS; you in your cutscene colours)
+  const hexc = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  function faceSVG(look) {
+    const C = (look && look.col) || CUT_YOU.col, hat = look ? look.hat : 'cap';
+    let h = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E4DAC0"/>' +
+      '<path d="M5 40 C6 29 12 26 20 26 C28 26 34 29 35 40 Z" fill="' + hexc(C.shirt) + '" stroke="#13221a" stroke-width="2"/>' +
+      '<circle cx="20" cy="17" r="7.6" fill="' + hexc(C.skin) + '" stroke="#13221a" stroke-width="2"/>';
+    if (hat === 'cap' || hat === 'flat') h += '<path d="M12 15.5 C12 8.5 28 8.5 28 15.5 Z" fill="' + hexc(C.hat != null ? C.hat : 0x13221a) + '" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/><path d="M' + (hat === 'flat' ? '11 15.5 H31' : '12 15.5 Q24 14.2 31 16.6') + '" stroke="#13221a" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+    else if (hat === 'visor') h += '<path d="M12 13.5 H28" stroke="' + hexc(C.hat != null ? C.hat : 0xffffff) + '" stroke-width="3.4"/><path d="M12 15 Q24 13.5 31 16.4" stroke="#13221a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12.6 12 C14 9.2 26 9.2 27.4 12" fill="' + hexc(C.hair != null ? C.hair : 0x3a2b22) + '"/>';
+    else h += '<path d="M12.4 15 C12 8.6 28 8.6 27.6 15 C25 12.4 15 12.4 12.4 15 Z" fill="' + hexc(C.hair != null ? C.hair : 0x3a2b22) + '" stroke="#13221a" stroke-width="1.6"/>';
+    return h + '</svg>';
+  }
+  // a pro's own look (pros.js), else a steady made-up one from the name, so two juniors never look like you or each other
+  const SHIRTS = [0x2E7D4F, 0xB94529, 0x6A4C93, 0x1F6FB2, 0xD98E04, 0x24395E, 0xC2185B, 0x00897B], CAPS = [0x13221a, 0xF4F1EA, 0x8E2C2C, 0x24395E, null];
+  const proByName = (name) => {
+    if (window.Pros) for (const k in Pros.LOOKS) if (Pros.LOOKS[k].full === name) return Pros.LOOKS[k];
+    const h = CAR.hashStr('look:' + name), cap = CAPS[(h >>> 8) % CAPS.length];
+    return { hat: cap == null ? null : 'cap', col: { skin: [0xF4D2B3, 0xE0AC80, 0xA0663F, 0xF1C9A5][(h >>> 4) % 4], shirt: SHIRTS[h % SHIRTS.length], hat: cap, hair: [0x3a2b22, 0x8E6A3A, 0x141414, 0xC9A060][(h >>> 12) % 4] } };
+  };
+  /* round 31 / 34: rivals change through the career (Taylor, Dec 29: "I want to have different rivals as well. Don't want to stay
+     stuck on one rival the whole time"). Who you're up against at a stop comes from career.js (Career.rivalsAt, round 31); a save
+     keeps a record per rival (c.rivals[name]: met, wins, losses, last), and round 27's single c.rival counts for Rickie Fowler.
+     Without rivalsAt (before round 31) the pro tour has Rickie and the local stops have none. */
+  function rivalRec(c, n) { return Object.assign({ name: n, met: 0, wins: 0, losses: 0 }, (c.rivals && c.rivals[n]) || (n === CAR.RIVAL && c.rival) || {}, { name: n }); }
+  const rivalsAt = (i, c) => (typeof CAR.rivalsAt === 'function' ? [].concat(CAR.rivalsAt(i, c) || []) : CS[i].level === 'local' ? [] : [CAR.RIVAL]).filter(Boolean);
+  function rivalsView(c, i) {
+    const now = rivalsAt(i, c), names = Object.keys(c.rivals || {});
+    if (c.rival && c.rival.met && CAR.RIVAL && names.indexOf(CAR.RIVAL) < 0) names.push(CAR.RIVAL);
+    const past = names.filter((n) => now.indexOf(n) < 0).map((n) => rivalRec(c, n)).filter((r) => r.met);
+    let next = null;
+    if (!now.length) for (let j = i + 1; j < CS.length && !next; j++) { const r = rivalsAt(j, c); if (r.length) next = { names: r, stop: j }; }
+    return { now: now.map((n) => rivalRec(c, n)), past, next };
+  }
+  const initName = (n) => { const p = String(n).trim().split(/\s+/); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
+  // your group for a stop: you, the pro you meet in its first-tee scene, and your rival when he's in the field (locals: the two
+  // strongest juniors). A made-up tee time that stays the same for the stop
+  function pairingFor(i) {
+    const St = CS[i], out = [], seen = {};
+    const add = (name, look, rival) => { if (!name || seen[name]) return; seen[name] = 1; out.push({ name, look, rival: !!rival }); };
+    for (const n of rivalsAt(i, save.career)) add(n, proByName(n), true);   // your rival(s) at this stop first
+    if (St.level === 'local') {
+      const L = CAR.pickField(i, 'group').filter((p) => !p.fill).concat(CAR.pickField(i, 'group').filter((p) => p.fill)).slice(0, 3);
+      L.forEach((p) => add(p.name, proByName(p.name), false));
+    } else {
+      const k = window.Pros ? Pros.cast(St.id, 'group', 'intro') : null, L = k && Pros.LOOKS[k];
+      if (L) add(L.full, L, false);
+      if (out.length < 2) { const F = CAR.pickField(i, 'preview').slice().sort((a, b) => b.z - a.z); for (const p of F) { if (out.length >= 2) break; add(p.name, proByName(p.name), false); } }
+    }
+    const h = CAR.hashStr('tee:' + St.id), mins = 7 * 60 + 20 + (h % 34) * 11, hh = Math.floor(mins / 60), mm = mins % 60;
+    return { group: out.slice(0, 2), tee: ((hh + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM') };
+  }
+  // where you stand in an event that's under way (after your last finished round), or null
+  function liveStanding(ev) {
+    try {
+      if (!ev || !ev.you || !ev.you.length) return null;
+      const k = ev.you.length - 1, B = CAR.board(ev, ev.you[k], k, ev.you[k].length), me = B.find((r) => r.you);
+      return me ? { pos: me.mc ? null : CAR.posStr(me), rel: me.rel, mc: !!me.mc } : null;
+    } catch (e) { return null; }
+  }
+  const finishTxt = (b) => (!b ? '' : b.pos ? ordinal(b.pos) : 'MC');
+  const nextStop = () => { const c = save.career; return c.ev ? c.ev.stop : Math.min(c.open, CS.length - 1); };
+
+  function renderTourHome() {
+    const c = save.career, box = $('tourHome'); box.hidden = false; box.innerHTML = '';
+    $('tSign').textContent = 'The Tour'; $('tCase').hidden = true; $('tourEvent').hidden = true; $('tourList').hidden = true;
+    box.appendChild(heroCard(nextStop()));
+    box.appendChild(elx('div', 'rk-h', 'Road to the Stick Piece'));
+    box.appendChild(roadCard());
+    box.appendChild(elx('div', 'rk-h', 'Your standing'));
+    box.appendChild(standingCard());
+    box.appendChild(elx('div', 'rk-h', 'Trophy case'));
+    box.appendChild(caseCard());
+    box.appendChild(elx('div', 'rk-h', 'Sponsor and gear'));
+    box.appendChild(sponsorCard());
+    box.appendChild(footer());
+  }
+
+  /* ---------- 1. next up ---------- */
+  function heroCard(i) {
+    const c = save.career, St = CS[i], C = E.COURSES[courseIdx(St.course)], live = c.ev && c.ev.stop === i ? c.ev : null, best = c.best[St.id];
+    const major = St.level === 'major' || St.level === 'masters', el = elx('div', 'th-hero' + (St.level === 'masters' ? ' masters' : ''));
+    const lbl = c.beaten && !live ? 'Champion · every stop pays' : (live ? 'In progress' : 'Next up') + ' · stop ' + (i + 1) + ' of ' + CS.length;
+    el.appendChild(elx('div', 'th-strip', '<span>' + esc(lbl) + '</span>' + (major ? '<b class="th-major">Major</b>' : St.level === 'local' ? '<b class="th-lvl">Local</b>' : St.level === 'dev' ? '<b class="th-lvl">Pro debut</b>' : '<b class="th-lvl">Tour</b>')));
+    const top = elx('div', 'th-top');
+    const fmt = St.rounds > 1 ? St.rounds + ' rounds · cut after 36' : C.par === 27 ? '9 holes · par 27' : '18 holes · par ' + (C.par || 72);
+    top.appendChild(elx('div', 'th-tt', '<div class="th-ev">' + esc(St.event) + '</div><div class="th-cs">' + esc(C.name) + '</div><div class="th-fm">' + esc(fmt) + '</div>'));
+    const tb = elx('button', 'th-troph', trophySVG(St.trophy, false));   // the trophy you're playing for, in colour
+    tb.setAttribute('aria-label', 'About ' + St.event);
+    tb.onclick = () => { Snd.play('tick'); TR.open = i; renderTour(); $('scrTour').scrollTop = 0; };
+    top.appendChild(tb); el.appendChild(top);
+    // the three numbers a golfer looks for: the purse, what moves you on, how you've done here (or where you stand right now)
+    const L = live ? liveStanding(live) : null;
+    el.appendChild(elx('div', 'th-facts',
+      '<div><b>' + money(St.win) + '</b>to the winner</div>' +
+      '<div><b>' + esc(St.target == null ? (c.jacket ? 'Win again' : 'Win it') : relStr(St.target * St.rounds)) + '</b>' + (St.target == null ? (c.jacket ? 'for another jacket' : 'beats the game') : 'or better ' + (i < CS.length - 1 ? 'opens ' + esc(CAR.SHORT[CS[i + 1].id]) : '')) + '</div>' +
+      (L ? '<div class="now"><b>' + (L.mc ? 'Cut' : esc(L.pos) + ' · ' + relStr(L.rel)) + '</b>after round ' + live.you.length + '</div>' : (best ? '<div><b>' + esc(finishTxt(best)) + ' · ' + relStr(best.rel) + '</b>your best here</div>' : '<div><b>' + (St.level === 'masters' ? 88 : St.field) + '</b>' + (St.level === 'local' ? 'juniors' : 'players') + ' in the field</div>'))));
+    // your group
+    const P = pairingFor(i), g = elx('div', 'th-group');
+    g.appendChild(elx('div', 'th-gl', 'Your group · ' + esc(P.tee)));
+    const row = elx('div', 'th-gr');
+    row.appendChild(elx('div', 'th-p you', faceSVG(null) + '<span>' + esc(c.name ? initName(c.name) : 'You') + '</span>'));
+    for (const p of P.group) row.appendChild(elx('div', 'th-p' + (p.rival ? ' rv' : ''), faceSVG(p.look) + '<span>' + esc(initName(p.name)) + '</span>' + (p.rival ? '<i>RIVAL</i>' : '')));
+    g.appendChild(row); el.appendChild(g);
+    if (St.prize && B.BALL[St.prize] && !(c.wins[St.id] || 0)) el.appendChild(elx('div', 'th-prize', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
+    const go = elx('button', 'tr-btn th-go', live ? (live.phase === 'playoff' ? 'Playoff · tee off' : 'Continue · round ' + (live.r + 1)) : 'Tee off');
+    go.onclick = () => {
+      if (!c.name) { Snd.play('tick'); TR.open = i; renderTour(); $('scrTour').scrollTop = 0; return; }   // the stop's page asks for your name first
+      startStop(i);
+    };
+    el.appendChild(go);
+    return el;
+  }
+
+  /* ---------- 2. the road: the 16 stops as one path, four to a row, winding like a board game ---------- */
+  function roadCard() {
+    const c = save.career, s = CAR.season(c), el = elx('div', 'th-card th-road'), N = CS.length, COLS = 4, rows = Math.ceil(N / COLS), RH = 92, H0 = 12;
+    const majorsWon = CS.filter((St, i) => CAR.isMajor(i) && c.wins[St.id]).length;
+    el.appendChild(elx('div', 'th-sum', '<span><b>' + (Math.min(c.open, N - 1) + 1) + '</b> of ' + N + ' stops open</span><span><b>' + s.wins + '</b> win' + (s.wins === 1 ? '' : 's') + '</span><span><b>' + majorsWon + '</b> of 4 majors</span>'));
+    const map = elx('div', 'th-map'); map.style.height = rows * RH + H0 + 'px';
+    const at = (k) => { const r = Math.floor(k / COLS), col = r % 2 ? COLS - 1 - (k % COLS) : k % COLS; return { x: (col + 0.5) * 100 / COLS, y: r * RH + 38 }; };
+    // the path: straight along each row, a half-loop at the row's end
+    const W = 400, sx = (x) => x * W / 100, done = Math.max(0, Math.min(c.open, N - 1));
+    let d = '', dd = '';
+    for (let k = 0; k < N; k++) {
+      const p = at(k);
+      if (!k) { d += 'M' + sx(p.x) + ' ' + p.y; continue; }
+      const q = at(k - 1);
+      const seg = q.y === p.y ? 'L' + sx(p.x) + ' ' + p.y : (() => { const out = q.x > 50 ? W - 8 : 8; return 'C' + out + ' ' + q.y + ' ' + out + ' ' + p.y + ' ' + sx(p.x) + ' ' + p.y; })();
+      d += seg; if (k <= done) dd = d;
+    }
+    map.innerHTML = '<svg class="th-line" viewBox="0 0 ' + W + ' ' + (rows * RH + H0) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" class="todo"/>' + (dd ? '<path d="' + dd + '" class="done"/>' : '') + '</svg>';
+    CS.forEach((St, i) => {
+      const p = at(i), st = stopState(i), b = c.best[St.id], w = c.wins[St.id] || 0, maj = CAR.isMajor(i);
+      const nx = i === nextStop() && !c.beaten, n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : nx && !b ? 'next' : w ? 'won' : b ? 'played' : 'open') + (nx && b && st !== 'live' ? ' here' : '') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
+      n.style.left = p.x + '%'; n.style.top = p.y + 'px';
+      const dot = st === 'lock' ? (St.level === 'masters' ? FLAG_SVG : String(i + 1)) : w ? CUP_SVG : b ? esc(finishTxt(b)) : St.level === 'masters' ? FLAG_SVG : String(i + 1);
+      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
+      n.setAttribute('aria-label', St.event + (st === 'lock' ? ', locked' : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
+      n.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
+      map.appendChild(n);
+    });
+    el.appendChild(map);
+    el.appendChild(elx('div', 'th-legend', '<span><i class="k won"></i>Won</span><span><i class="k played"></i>Your best finish</span><span><i class="k maj"></i>Major</span>'));
+    return el;
+  }
+  const CUP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z M7 6H4.5a2.5 2.5 0 0 0 3 3.6 M17 6h2.5a2.5 2.5 0 0 1-3 3.6 M12 13v3.5 M8.5 20h7l-1-3.5h-5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  const FLAG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V3.5 M8 4.2l10 3.3-10 3.4" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+
+  /* ---------- 3. your standing: the money list, the numbers, your rivals ---------- */
+  function standingCard() {
+    const c = save.career, s = CAR.season(c), M = CAR.moneyList(c), el = elx('div', 'th-card');
+    el.appendChild(elx('div', 'th-cols',
+      '<div><b>' + (M.events ? '#' + M.rank : '–') + '</b>' + (M.pro ? 'money list' : 'junior rank') + '</div>' +
+      '<div><b>' + money(s.earn) + '</b>career prize money</div>' +
+      '<div><b>' + s.wins + ' · ' + s.top10 + '</b>wins · top 10s</div>'));
+    // the list itself: the top three, then you and your rival where you are
+    if (M.events) {
+      const RV = rivalsAt(nextStop(), c), R = M.rows.map((r) => Object.assign({}, r, { rival: !r.you && RV.indexOf(r.name) >= 0 })), me = R.findIndex((r) => r.you), rv = R.findIndex((r) => r.rival && r.earn > 0);
+      let show = [0, 1, 2].filter((k) => k < R.length); for (const k of [me, rv]) if (k >= 0 && show.indexOf(k) < 0) show.push(k);
+      show.sort((a, b) => a - b);
+      let h = '<table class="lb th-ml"><tr><td class="ttl" colspan="3">' + esc(M.title) + '</td></tr><tr><th>POS</th><th class="nm">PLAYER</th><th>EARNED</th></tr>';
+      show.forEach((k, j) => {
+        if (j && k > show[j - 1] + 1) h += '<tr class="gap"><td colspan="3">···</td></tr>';
+        const r = R[k]; h += '<tr' + (r.you ? ' class="you"' : '') + '><td>' + r.rank + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + (r.rival ? '<span class="rv">RIVAL</span>' : '') + '</td><td>' + money(r.earn) + '</td></tr>';
+      });
+      el.appendChild(elx('div', 'th-mlw', h + '</table>'));
+      el.appendChild(elx('div', 'th-note', M.pro ? 'Prize money from your pro events this season, against everyone on the tour.' : 'Prize money from the local events, against the other juniors. The tour’s money list starts at Grey Oaks.'));
+    } else el.appendChild(elx('div', 'th-note', 'Play your first event to get on the ' + (M.pro ? 'money list' : 'junior rankings') + '.'));
+    // your rivals: who you're up against now, head to head, and the ones you've had before
+    const V = rivalsView(c, nextStop());
+    for (const r of V.now) {
+      const row = elx('div', 'th-rival'), first = r.name.split(' ')[0];
+      row.innerHTML = faceSVG(proByName(r.name)) + '<div class="tx"><div class="nm">' + esc(r.name) + '<i>RIVAL</i></div><div class="sb">' +
+        (r.met ? 'Met ' + r.met + ' time' + (r.met === 1 ? '' : 's') + (r.last && CAR.stopIdx(r.last) >= 0 ? ' · last at ' + esc(CS[CAR.stopIdx(r.last)].event) : '') : 'New rival · you first meet at ' + esc(CS[nextStop()].event)) + '</div></div>' +
+        '<div class="h2h"><b>' + r.wins + '<span>–</span>' + r.losses + '</b>you · ' + esc(first) + '</div>';
+      el.appendChild(row);
+    }
+    if (!V.now.length && V.next) el.appendChild(elx('div', 'th-note', 'Your next rival' + (V.next.names.length > 1 ? 's' : '') + ': ' + esc(V.next.names.join(' and ')) + ', from ' + esc(CS[V.next.stop].event) + '.'));
+    if (V.past.length) el.appendChild(elx('div', 'th-past', '<span class="pl">Past rivals</span>' + V.past.map((r) => '<span class="pr">' + esc(initName(r.name)) + ' <b>' + r.wins + '–' + r.losses + '</b></span>').join('')));
+    return el;
+  }
+
+  /* ---------- 4. the trophy case ---------- */
+  function caseCard() {
+    const c = save.career, el = elx('button', 'th-case'), won = CS.filter((St) => c.wins[St.id]);
+    let h = '<div class="sh">';
+    if (!won.length) h += '<div class="emp">Win an event and its trophy goes here.</div>';
+    for (const St of won.slice(-6)) h += '<div class="t">' + trophySVG(St.trophy) + ((c.wins[St.id] || 0) > 1 ? '<i>×' + c.wins[St.id] + '</i>' : '') + '</div>';
+    h += '</div><div class="ex">';
+    const pink = c.wins['tn-junior-pga'], jk = c.jacket;
+    h += '<div class="x' + (pink ? '' : ' off') + '"><span class="pb"></span><div><b>Pink U.S. Kids ball</b>' + (pink ? 'Won at Franklin Bridge' : 'Win at Franklin Bridge') + '</div></div>';
+    h += '<div class="x' + (jk ? '' : ' off') + '"><span class="gj">' + trophySVG('green-jacket', !jk) + '</span><div><b>Green jacket</b>' + (jk ? 'Masters champion' : 'Win the Masters') + '</div></div>';
+    h += '</div><div class="ft"><span>' + won.length + ' of ' + CS.length + ' trophies</span><span class="go">Trophy Room ›</span></div>';
+    el.innerHTML = h;
+    el.onclick = () => { TH.back = 'tour'; openTrophies(); };
+    return el;
+  }
+
+  /* ---------- 5. sponsor and gear ---------- */
+  // what earns the next deal (career.js tierEarned), in a golfer's words
+  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop\u2019s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Pro debut stop makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major to become a signature player.'];
+  function sponsorCard() {
+    const c = save.career, el = elx('div', 'th-card th-spon'), sp = c.sponsor, T = sp && CAR.TIERS[sp.tier];
+    if (c.letter) {
+      const o = c.letter, OT = CAR.TIERS[o.tier];
+      const b = elx('button', 'th-offer', '<span class="env"></span><div><b>An offer is waiting</b>' + esc(OT.home ? 'From the home pro shop' : CAR.BRAND_NAME[o.brand] + ' \u00b7 ' + OT.name.toLowerCase()) + '</div><span class="go">Read \u203a</span>');
+      b.onclick = () => { Snd.init(); Snd.play('tick'); showLetter(() => { renderTour(); showScreen('scrTour'); }); };
+      el.appendChild(b);
+    }
+    if (sp && T) {
+      // round 31: a deal is one line (a discount on the brand, a check each event you play its one signature item)
+      const brand = T.home ? 'Home pro shop' : CAR.BRAND_NAME[sp.brand], it = CAR.dealItem ? CAR.dealItem(sp) : null;
+      el.appendChild(elx('div', 'th-deal', '<div class="bn">' + esc(brand) + '</div><div class="tr">' + esc(T.home ? 'Your local deal' : T.name) + '</div>'));
+      el.appendChild(elx('div', 'th-line1', esc(CAR.dealLine ? CAR.dealLine(sp, money) : Math.round(T.disc * 100) + '% off, plus ' + money(T.per) + ' each event.')));
+      if (it && B.carries) {
+        const has = B.carries(save.eq, sp.brand, it), w = (CAR.ITEM_WORD && CAR.ITEM_WORD[it]) || it;
+        el.appendChild(elx('div', 'th-note' + (has ? ' ok' : ' warn'), has ? (it === 'ball' ? 'You play a ' + esc(brand) + ' ball, so the check is on.' : 'Your ' + esc(brand) + ' ' + esc(w) + (it === 'irons' ? ' are' : ' is') + ' in the bag, so the check is on.') : (it === 'irons' ? 'Put ' + esc(brand) + ' irons in your bag' : it === 'ball' ? 'Play a ' + esc(brand) + ' ball' : 'Put a ' + esc(brand) + ' ' + esc(w) + ' in your bag') + ' to get the ' + money(T.per) + ' check.'));
+      }
+      el.appendChild(elx('div', 'th-note', money(sp.earned || 0) + ' from ' + esc(brand) + ' so far' + (sp.tier < CAR.TIERS.length - 1 ? '. Next: ' + esc(NEXT_DEAL[sp.tier + 1]) : '.')));
+    } else if (!c.letter) {
+      el.appendChild(elx('div', 'th-deal none', '<div class="bn">No sponsor yet</div><div class="tr">' + esc(NEXT_DEAL[0]) + '</div>'));
+    }
+    const row = elx('div', 'th-gear');
+    const bag = elx('button', 'th-gb', '<b>My Bag</b><span>' + esc(bagSub()) + '</span>'); bag.onclick = () => { Snd.init(); Snd.play('tick'); TH.back = 'tour'; BG.open = null; renderBag(); showScreen('scrBag'); };
+    const shop = elx('button', 'th-gb', '<b>Pro Shop</b><span>' + (sp && T && T.disc ? Math.round(T.disc * 100) + '% off ' + esc(T.home ? 'everything' : CAR.BRAND_NAME[sp.brand]) : 'Clubs and balls') + '</span>'); shop.onclick = () => { Snd.init(); Snd.play('tick'); TH.back = 'tour'; SH.open = null; SH.from = null; renderShop(); showScreen('scrShop'); };
+    row.appendChild(bag); row.appendChild(shop); el.appendChild(row);
+    return el;
+  }
+
+  /* ---------- the footer: the whole schedule, how the fields score, the courses' data credits ---------- */
+  function footer() {
+    const c = save.career, f = elx('div', 'th-foot');
+    const all = elx('button', 'tr-btn ghost', 'Full schedule · all ' + CS.length + ' stops'); all.onclick = () => { Snd.play('tick'); TR.all = true; renderTour(); $('scrTour').scrollTop = 0; };
+    f.appendChild(all);
+    const sc = elx('div', 'th-score');
+    sc.appendChild(elx('div', 'tx', '<b>Fields</b>' + (c.mode === 'real' ? 'The pros score like they really do. Few rounds beat them.' : 'The field is scaled to the game, so the target is fair.')));
+    const seg = elx('div', 'tr-seg');
+    for (const [k, nm] of [['normal', 'Game'], ['real', 'Real']]) {
+      const b = elx('button', c.mode === k ? 'on' : '', nm);
+      b.onclick = () => { if (c.ev) { showToast('FIELDS', 'Change it between events', 1400); return; } c.mode = k; persist(); Snd.play('tick'); renderTour(); };
+      seg.appendChild(b);
+    }
+    sc.appendChild(seg); f.appendChild(sc);
+    return f;
+  }
+
+  // the Trophy Room, the bag, the shop: their Back comes here when they were opened from here (their own pages inside them first)
+  function backToTour(e) { if (TH.back !== 'tour') return; e.stopImmediatePropagation(); TH.back = null; Snd.play('tick'); renderTour(); showScreen('scrTour'); }
+  $('yBack').addEventListener('click', backToTour, true);
+  $('bBack').addEventListener('click', (e) => { if (!BG.open) backToTour(e); }, true);
+  $('sBack').addEventListener('click', (e) => { if (!SH.open && SH.from !== 'bag') backToTour(e); }, true);
+  $('mTour').addEventListener('click', () => { TH.back = null; TR.all = false; }, true);
   /* =================== round 14: pro shop and bag (round 16.3: "The Rack", drawn like the clubhouse menu) ===================
      The shop is a wood wall over a green panelled room: maker tabs on the wood, category chips, then the maker's clubs as cards in
      two columns (picture, three bars, price), grouped by kind. A card opens the club's page: the club in a display case (from the
