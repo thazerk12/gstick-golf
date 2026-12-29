@@ -173,9 +173,8 @@
   function renderCourses() {
     $('qMoney').textContent = fmtN(save.coins);
     const box = $('courseList'); box.innerHTML = '';
-    { const card = elx('div', 'qp-card qp-range');   // career round: the driving range, first (Taylor: "Definitely want to include the driving range")
-      card.appendChild(elx('div', '', '<div class="nm">Driving Range</div><div class="sb">Hit any club in your bag as often as you like and see how far each one really goes. No score, no money.</div>'));
-      const row = elx('div', 'qp-row'), b = elx('button', 'qp-go main', 'Hit balls'); b.onclick = () => startRange(); row.appendChild(b); card.appendChild(row); box.appendChild(card); }
+    // round 29: the driving range moved out of Quick Play to its own button on the main menu (Taylor: "its own standalone tab from
+    // the main menu, not in Quick Play")
     const intro = elx('p', 'tr-note', 'Play any course you’ve opened on the tour, with your own clubs. Quick Play pays no money.'); intro.style.color = 'var(--cr)'; box.appendChild(intro);
     const road = elx('div', 'tr-road');
     for (const key of CAR.quickCourses(save.career)) {
@@ -193,7 +192,7 @@
   $('qBack').addEventListener('click', () => { Snd.play('tick'); renderMenu(); showScreen('scrMenu'); });
 
   /* =================== career round: the driving range ===================
-     Taylor: "Definitely want to include the driving range" (earlier: "a driving range to test gear"). Quick Play's first card. A range
+     Taylor: "Definitely want to include the driving range" (earlier: "a driving range to test gear"). Round 29: its own button on the main menu (mRange; was Quick Play's first card). A range
      session is def.kind 'range': one generated hole with cfg.range (engine.js: 400 yd long, a fairway 92 yd wide, straight, nearly
      flat, calm, no sand or water, the trees well off to the sides), with yardage flags, boards and target rings at 50 to 250 yd (or m,
      with the units setting). Any club in the bag, as many balls as you like; no score, no money, no crowd, no swing-speed growth.
@@ -201,7 +200,7 @@
      again with the same club and aim. The session (RNG.log: every ball by club) lives only in memory. It never writes save.round
      (Continue still resumes the round that was in progress) and never touches the tour, the career or the money. */
   const RNG = { log: {}, n: 0, last: null, targets: [], tex: [], mats: [] };
-  const RANGE_YDS = [50, 100, 150, 200, 250], RANGE_COLS = [0xb94529, 0xe3b93f, 0xf3ecd8, 0x2b4fb3, 0x2f5641];
+  const RANGE_YDS = [50, 100, 150, 200, 250], RANGE_COLS = [0xb94529, 0xe3b93f, 0xf3ecd8, 0x2b4fb3, 0x1d1f1c];
   const isRange = () => !!(G.def && G.def.kind === 'range');
   function startRange() {
     if (G.loadingCourse) return;
@@ -218,43 +217,94 @@
     showBanner('DRIVING RANGE', 'Any club in your bag · as many balls as you like', '', 2600);
     updateHUD(true);
   }
-  // the targets: a flag and a ring on the line at each distance, and a board with the number just right of it, all larger the
-  // farther out so the far ones still read from the tee
+  // round 29 (Taylor: "the yardage signs are way too big ... the flags are too big and don't look real. It looks kind of chunky
+  // and sloppy"): real range proportions. At each distance a target green (a mown disc with a fringe, 6 m across at 50 yd to 14 m
+  // at 250, as real target greens grow with distance) with a range flagstick in the middle (2.3 m pin, 0.55 x 0.38 m flag, the
+  // USGA 7 ft stick and a 20 x 14 in flag), and a yardage board just short of the green, under its own flag (the greens are staggered either side of the line, as on
+  // real ranges, so no flag hides another; each green's centre is the full distance from the tee): 1.1 m wide at 50 yd to 1.5 m at
+  // 250 (a stock range marker is 31 x 23 in, 0.8 x 0.6 m; the far ones a little larger), 0.3 m off the ground on two short posts,
+  // turned to face the tee, a solid colour with a thin white edge and bold numerals (they read by contrast, not size). The flag
+  // and the board share the distance's colour, as ranges colour-code them. On the tee: a hitting mat under the ball (1.5 m
+  // square, a lighter hitting strip, a rubber edge), the next bays' mats either side and a bucket of balls. Nothing here touches
+  // the ball, the swing or what the range measures (RNG.targets keeps its d, z and unit)
+  const RANGE_GEO = { pinH: 2.3, pinR: 0.018, flagW: 0.55, flagH: 0.38, boardW: [1.1, 1.5], boardK: 0.74, boardUp: 0.3, greenR: (z) => 4.5 + z * 0.04, side: [3, -4, 5, -5, 4] };   // side: each green's offset from the line (m; + is left), staggered so no flag hides another
   function rangeBuild() {
     for (const t of RNG.tex) t.dispose(); for (const m of RNG.mats) m.dispose(); RNG.tex.length = 0; RNG.mats.length = 0; RNG.targets = [];
     const h = G.hole, grp = world.group; if (!h || !grp) return;
-    const toM = yd() ? 1 / E.M2YD : 1, unit = yd() ? 'YD' : 'M';
+    const th = world.th || {}, toM = yd() ? 1 / E.M2YD : 1, unit = yd() ? 'YD' : 'M', R = RANGE_GEO;
+    // the range hole's own pin (397 yd out, past every target) and its far-pin marker would stand over the 50 yd flag: hidden here
+    // (world.flag is set again by the next hole's build)
+    if (world.flag) { world.flag.visible = false; world.flag = null; }
     const mat = (o, kind) => { const m = kind === 'basic' ? new THREE.MeshBasicMaterial(o) : new THREE.MeshLambertMaterial(o); RNG.mats.push(m); return m; };
-    const post = mat({ color: 0x3a3a34 }), ringM = mat({ color: 0xf6f3e6, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'basic');
+    const flat = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
+    const postM = mat({ color: 0x4a3a2a }), pinM = mat({ color: 0xf4f1e6, emissive: 0x2a2a24 }), edgeM = mat({ color: 0xe9e4d4 });
+    const greenM = mat(Object.assign({ vertexColors: true }, flat));
+    const C = (hex) => new THREE.Color(hex);
+    const cG = C(th.green || 0xaade6a), cG2 = C(th.green2 || 0xa0d661), cF = C(th.fringe || 0x8ec950);
+    // a disc draped on the ground: rings of vertices, each ring one colour
+    const disc = (cx, cz, rings, N, m, lift) => {
+      const P = [], Cl = [], Nn = [], I = [];
+      P.push(cx, h.height(cx, cz) + lift, cz); Nn.push(0, 1, 0); Cl.push(rings[0][1].r, rings[0][1].g, rings[0][1].b);
+      for (const [r, c] of rings) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; P.push(x, h.height(x, z) + lift, z); Nn.push(0, 1, 0); Cl.push(c.r, c.g, c.b); }
+      for (let j = 0; j < N; j++) I.push(0, 1 + j, 1 + (j + 1) % N);
+      for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < N; j++) { const a = 1 + k * N + j, b = 1 + k * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); g.setIndex(I);
+      const ms = new THREE.Mesh(g, m); ms.renderOrder = 1; grp.add(ms); return ms;
+    };
+    // the flag's cloth: one plane with a soft fold baked in (calm air: it hangs a little, no wind to fly it)
+    const cloth = () => {
+      const g = new THREE.PlaneGeometry(R.flagW, R.flagH, 6, 1), p = g.attributes.position.array;
+      for (let i = 0; i < p.length; i += 3) { const u = (p[i] + R.flagW / 2) / R.flagW; p[i] = u * R.flagW * 0.97; p[i + 1] += R.pinH - R.flagH / 2 - 0.03 - u * 0.03; p[i + 2] = Math.sin(u * Math.PI * 1.6) * 0.035 * u; }
+      g.computeVertexNormals(); return g;
+    };
     RANGE_YDS.forEach((d, k) => {
-      const z = d * toM, s = 0.7 + z / 110, col = RANGE_COLS[k], gy = (x) => h.height(x, z);
-      // the ring on the ground (draped, so it never sinks into the turf)
-      { const N = 56, R = 6.5 * s, w = 0.32 * s, P = [], I = [];
-        for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; for (const r of [R - w, R]) { const x = Math.sin(a) * r, zz = z + Math.cos(a) * r; P.push(x, h.height(x, zz) + 0.04, zz); } }
-        for (let j = 0; j < N; j++) { const a = j * 2, b = ((j + 1) % N) * 2; I.push(a, b, a + 1, a + 1, b, b + 1); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-        const m = new THREE.Mesh(g, ringM); m.renderOrder = 2; grp.add(m); }
-      // the flag: a pole and a coloured cloth (double sided, plain colour)
-      const fl = new THREE.Group(); fl.position.set(0, gy(0), z);
-      fl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035 * s, 0.035 * s, 3.2 * s, 6).translate(0, 1.6 * s, 0), post));
-      fl.add(new THREE.Mesh(new THREE.PlaneGeometry(1.2 * s, 0.75 * s).translate(0.6 * s, 2.8 * s, 0), mat({ color: col, side: THREE.DoubleSide, emissive: new THREE.Color(col).multiplyScalar(0.18) })));
+      const z = d * toM, col = RANGE_COLS[k], gR = R.greenR(z), gx = R.side[k], gz = Math.sqrt(z * z - gx * gx);   // the green's centre is d from the tee
+      // the target green: the putting surface in two shades (a soft centre), a fringe band, a clean edge
+      disc(gx, gz, [[gR * 0.45, cG], [gR - 0.9, cG2], [gR - 0.85, cF], [gR, cF]], 64, greenM, 0.03);
+      // the flagstick and its flag, in the middle of the green
+      const fl = new THREE.Group(); fl.position.set(gx, h.height(gx, gz), gz);
+      fl.add(new THREE.Mesh(new THREE.CylinderGeometry(R.pinR, R.pinR, R.pinH + 0.05, 6).translate(0, (R.pinH + 0.05) / 2 - 0.05, 0), pinM));
+      const fm = new THREE.Mesh(cloth(), mat({ color: col, side: THREE.DoubleSide, emissive: C(col).multiplyScalar(0.2) })); fm.rotation.y = -0.5; fl.add(fm);
       grp.add(fl);
-      // the board: cream with a green edge, the distance in the brand face, on two posts, facing the tee
-      const c = document.createElement('canvas'); c.width = 256; c.height = 136; const g2 = c.getContext('2d');
+      // the yardage board: canvas face (the number), a thin box for the board, two short posts
+      const TW = 256, TH = Math.round(TW * R.boardK), c = document.createElement('canvas'); c.width = TW; c.height = TH; const g2 = c.getContext('2d');
+      const light = col === 0xf3ecd8 || col === 0xe3b93f, ink = light ? PALETTE.green : 0xffffff;
       if (g2) {
-        g2.fillStyle = css(PALETTE.cream); g2.fillRect(0, 0, 256, 136); g2.strokeStyle = css(PALETTE.green); g2.lineWidth = 12; g2.strokeRect(6, 6, 244, 124);
-        g2.fillStyle = css(col === 0xf3ecd8 ? PALETTE.green2 : col); g2.fillRect(12, 104, 232, 20);
-        g2.fillStyle = css(PALETTE.green); g2.textAlign = 'center'; g2.textBaseline = 'alphabetic';
-        g2.font = 'italic 900 84px Fraunces, Georgia, serif'; g2.fillText(String(d), 112, 96);
-        g2.font = '800 26px Archivo, system-ui, sans-serif'; g2.fillText(unit, 214, 94);
+        g2.fillStyle = css(col); g2.fillRect(0, 0, TW, TH);
+        g2.strokeStyle = css(light ? PALETTE.green : 0xffffff); g2.lineWidth = 6; g2.strokeRect(11, 11, TW - 22, TH - 22);
+        g2.fillStyle = css(ink); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+        g2.font = '900 ' + (String(d).length > 2 ? 112 : 128) + 'px Archivo, system-ui, sans-serif'; g2.fillText(String(d), TW / 2, TH / 2 - 6);
+        g2.font = '800 22px Archivo, system-ui, sans-serif'; g2.fillText(unit, TW / 2, TH - 30);
       }
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = maxAniso; RNG.tex.push(tex);
-      const bw = 3.4 * s, bh = bw * 136 / 256, bx = -(bw / 2 + 1.6 * s), by = gy(bx) + 0.6 * s;
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh).rotateY(Math.PI), mat({ map: tex }, 'basic')); board.position.set(bx, by + bh / 2, z); grp.add(board);
-      const ph = 0.6 * s + bh * 0.5;   // the posts: from the ground to halfway up the board, just behind it
-      for (const sx of [-0.36, 0.36]) grp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06 * s, 0.06 * s, ph, 6).translate(bx + sx * bw, by - 0.6 * s + ph / 2, z + 0.05), post));
-      RNG.targets.push({ d, z, unit });
+      const bw = R.boardW[0] + (R.boardW[1] - R.boardW[0]) * k / (RANGE_YDS.length - 1), bh = bw * R.boardK, bt = 0.04;
+      const bx = gx, bz = gz - gR - 0.8, gy = h.height(bx, bz);   // just short of the green, under its own flag
+      const brd = new THREE.Group(); brd.position.set(bx, gy, bz); brd.rotation.y = Math.atan2(bx, bz);
+      const faceM = mat({ map: tex, color: 0xf2f2f2 }, 'basic'), sideM = mat({ color: col });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bt), [edgeM, edgeM, edgeM, edgeM, sideM, faceM]); box.position.set(0, R.boardUp + bh / 2, 0.03); brd.add(box);
+      const ph = R.boardUp + bh * 0.75;   // the posts: from the ground to three quarters up the board, just behind it
+      for (const sx of [-0.32, 0.32]) brd.add(new THREE.Mesh(new THREE.BoxGeometry(0.07, ph, 0.07).translate(sx * bw, ph / 2 - 0.05, 0.03 + bt / 2 + 0.035), postM));
+      grp.add(brd);
+      RNG.targets.push({ d, z, x: gx, zc: gz, unit, pinH: R.pinH, flagW: R.flagW, flagH: R.flagH, boardW: bw, boardH: bh, greenR: gR });   // round 29: sizes in m, for the tests
     });
+    // the tee line: a hitting mat under the ball (x -0.45..1.05 here, the stance on the golfer's side), the next bays' mats at 3.4 m,
+    // a bucket of balls beside your mat. Flat, a few mm off the turf, so the ball sits on it as it sits on the grass
+    const b0 = G.ball || { x: 0, z: 0.6 }, by0 = h.height(b0.x, b0.z);
+    const rubM = mat(Object.assign({ color: 0x2c2f2a }, flat)), turfM = mat(Object.assign({ color: 0x3f7f3c }, flat)), stripM = mat(Object.assign({ color: 0x5f9c4c }, flat));
+    const quad = (x0, x1, z0, z1, y, m) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2); const ms = new THREE.Mesh(g, m); ms.renderOrder = 1; grp.add(ms); };
+    for (const bay of [-2, -1, 0, 1, 2]) {
+      const ox = b0.x + bay * 3.4, x0 = ox - 0.45, z0 = b0.z - 0.75;
+      quad(x0 - 0.03, x0 + 1.53, z0 - 0.03, z0 + 1.53, by0 + 0.004, rubM);
+      quad(x0, x0 + 1.5, z0, z0 + 1.5, by0 + 0.006, turfM);
+      quad(x0 + 0.05, x0 + 0.6, z0 + 0.05, z0 + 1.45, by0 + 0.008, stripM);
+    }
+    { const bk = new THREE.Group(); bk.position.set(b0.x + 1.3, by0, b0.z + 0.5);
+      bk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.24, 12, 1, true).translate(0, 0.12, 0), mat({ color: 0xb94529, side: THREE.DoubleSide })));
+      bk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.01, 12).translate(0, 0.215, 0), mat({ color: 0xf4f4ee })));
+      const ballM = mat({ color: 0xf8f8f2 });
+      for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? 0.075 : 0; bk.add(new THREE.Mesh(new THREE.SphereGeometry(0.0214, 8, 6).translate(Math.sin(a) * r, 0.235, Math.cos(a) * r), ballM)); }
+      grp.add(bk); }
   }
   const rangeU = (m) => (yd() ? m * E.M2YD : m);
   function rangeSide(off) {   // + = right of the line
@@ -313,7 +363,7 @@
   }
   function rangeDone() {
     for (const t of RNG.tex) t.dispose(); for (const m of RNG.mats) m.dispose(); RNG.tex.length = 0; RNG.mats.length = 0;
-    Snd.play('tick'); G.round = null; goMenu(); renderCourses(); showScreen('scrCourses');
+    Snd.play('tick'); G.round = null; goMenu();   // round 29: back to the main menu, where the range now starts
   }
   function rangePause() {
     const on = isRange(); $('pCard').hidden = on;

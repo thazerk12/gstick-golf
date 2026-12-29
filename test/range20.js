@@ -1,5 +1,5 @@
 // career round: the driving range, in plain Node (test/stubdom14.js; nothing to install): node test/range20.js
-// Quick Play's first card starts it; shots with three clubs through the real frame loop (T.takeShot, T.tick); each ball's carry is kept
+// the main menu's Driving Range button starts it (round 29; was Quick Play's first card); shots with three clubs through the real frame loop (T.takeShot, T.tick); each ball's carry is kept
 // by club and the ball goes back to the tee; the card, the session sheet, pause and Done; no money, career, stats or save.round change,
 // and the round that was in progress still continues afterwards
 const path = require('path'), boot = require('./stubdom14');
@@ -19,14 +19,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   G.round = null;
   const before = { coins: S.coins, career: JSON.stringify(S.career), rounds: S.stats.rounds, ss: S.eq.ss, events: JSON.stringify(S.events), longest: S.stats.longest };
 
-  /* ---------- Quick Play: the range is the first card ---------- */
+  /* ---------- round 29: the range is its own main-menu entry, no longer in Quick Play ---------- */
   T.renderCourses();
-  const list = d.getElementById('courseList'), first = list.children[0];
-  ok('Quick Play: the first card is the Driving Range', first && /qp-range/.test(first.className) && /Driving Range/.test(first.innerHTML), first && first.className);
-  ok('Quick Play: the courses are still listed after it', /The Little Course/.test(list.innerHTML));
-  const go = first.querySelectorAll('.qp-go')[0];
-  ok('its button reads Hit balls', go && /Hit balls/.test(go.innerHTML));
-  go.click();
+  const list = d.getElementById('courseList');
+  ok('Quick Play: no Driving Range card any more, the courses are listed', !/qp-range/.test(list.innerHTML) && !/Driving Range/.test(list.innerHTML) && /The Little Course/.test(list.innerHTML));
+  const mr = d.getElementById('mRange'), html = require('fs').readFileSync(path.join(__dirname, '../game.src.html'), 'utf8');
+  ok('the main menu has a Driving Range button (clubhouse style) right after Quick Play', /<span class="tx">Quick Play<small id="mQuickSub">[^<]*<\/small><\/span><span class="arr">›<\/span><\/button>\s*<button class="cm-btn" id="mRange">[\s\S]*?Driving Range<small/.test(html));
+  mr.click();
   ok('the range starts: kind range, one hole, the range ground', G.def && G.def.kind === 'range' && G.round.holes.length === 1 && G.hole.cfg.range === true, G.def);
   const h = G.hole;
   let hmin = 1e9, hmax = -1e9; for (let z = 20; z <= 300; z += 10) for (let x = -40; x <= 40; x += 10) { const y = h.height(x, z); hmin = Math.min(hmin, y); hmax = Math.max(hmax, y); }
@@ -35,6 +34,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('the line is fairway from 15 m to 250 yd, 30 m either side', [20, 100, 160, 228].every((z) => [0, -30, 30].every((x) => h.surface(x, z) === T.E.S.FAIRWAY)));
   const tg = T.rangeTargets();
   ok('five yardage targets at 50, 100, 150, 200 and 250 yd', tg.length === 5 && tg.map((t) => t.d).join() === '50,100,150,200,250' && Math.abs(tg[2].z - 150 / E.M2YD) < 0.01 && tg[0].unit === 'YD', tg.map((t) => Math.round(t.z)));
+  ok('round 29: real range sizes: pins 2.1-2.4 m, flags about 0.5 m, boards 1-1.5 m wide, greens 5-15 m across the radius', tg.every((t) => t.pinH >= 2.1 && t.pinH <= 2.4 && t.flagW >= 0.45 && t.flagW <= 0.65 && t.flagH < t.flagW && t.boardW >= 1 && t.boardW <= 1.5 && t.boardH < t.boardW && t.greenR >= 5 && t.greenR <= 15),
+    tg.map((t) => [t.pinH, t.flagW, +t.boardW.toFixed(2), +t.greenR.toFixed(1)]));
   ok('no crowd on the range', T.crowd().size === 0 || T.crowd().n === 0, [T.crowd().size, T.crowd().n]);
   ok('save.round untouched by starting the range', JSON.stringify(S.round) === roundBefore);
 
@@ -104,9 +105,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const stored = JSON.parse(r.store['tempo-golf-v1'] || '{}');
   ok('the stored save has no range round in it', !stored.round || stored.round.def.kind === 'quick', stored.round && stored.round.def.kind);
 
-  /* ---------- Done: back to Quick Play ---------- */
+  /* ---------- Done: back to the main menu (round 29) ---------- */
   d.getElementById('rgDone').click();
-  ok('Done returns to Quick Play', !d.getElementById('scrCourses').hidden && G.round === null && G.mode === 'menu');
+  ok('Done returns to the main menu', !d.getElementById('scrMenu').hidden && d.getElementById('scrCourses').hidden && G.round === null && G.mode === 'menu');
   // the round that was in progress continues
   T.G.manual = true; d.getElementById('mContinue').click(); await wait(300);
   ok('Continue resumes the Quick Play round at hole 2', G.def && G.def.kind === 'quick' && G.scores.length === 1 && G.holeIdx === 1, [G.def && G.def.kind, G.scores, G.holeIdx]);
@@ -115,7 +116,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   G.round = null;
 
   /* ---------- the range again, then quit from the pause menu ---------- */
-  T.renderCourses(); d.getElementById('courseList').children[0].querySelectorAll('.qp-go')[0].click();
+  d.getElementById('mRange').click();
   ok('a new session starts empty', G.def.kind === 'range' && T.rangeSession().n === 0);
   for (let i = 0; i < 400 && G.mode !== 'aim'; i++) T.tick(1 / 60, false);
   d.getElementById('btnPause').click(); d.getElementById('pQuit').click();

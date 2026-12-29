@@ -116,6 +116,7 @@
   $('mSet').addEventListener('click', () => { Snd.init(); Snd.play('tick'); $('mSetBox').hidden = !$('mSetBox').hidden; });
   $('mSetClose').addEventListener('click', () => { Snd.play('tick'); $('mSetBox').hidden = true; });
   $('mQuick').addEventListener('click', () => { Snd.init(); Snd.play('tick'); renderCourses(); showScreen('scrCourses'); });   // career round: Quick Play
+  $('mRange').addEventListener('click', () => { Snd.init(); startRange(); });   // round 29: the driving range, its own menu entry (was in Quick Play)
   $('mShop').addEventListener('click', () => { Snd.init(); Snd.play('tick'); SH.open = null; SH.from = null; renderShop(); showScreen('scrShop'); });
   $('mHow').addEventListener('click', () => { Snd.init(); $('howGo').hidden = true; G.howFrom = 'menu'; showScreen('scrHow'); });
   document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { Snd.play('tick'); renderMenu(); showScreen('scrMenu'); }));
