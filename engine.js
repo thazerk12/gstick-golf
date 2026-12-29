@@ -825,7 +825,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -848,7 +848,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -857,7 +857,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
   };
 
   function windAt(hole, hag, out) {
@@ -922,17 +922,17 @@
       this.obC = null;
       if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) this.obGo = c.t; else { this.obAsked = 2; return; }
     }
-    const out = hole.surface(this.x, this.z) === S.OB;
     if (!this.obGo) {
-      if (this.obAsked) return;
-      if (!out) { this.obT = 0; return; }
-      if ((this.obT = (this.obT || 0) + dt) < OBEND.t) return;
+      if (this.obAsked || (this.obK = (this.obK || 0) + 1) < 8) return;   // looked at every 8th step (1/30 s): it's on every rolling ball
+      this.obK = 0;
+      if (hole.surface(this.x, this.z) !== S.OB) { this.obT = 0; return; }
+      if ((this.obT = (this.obT || 0) + 8 * dt) < OBEND.t) return;
       this.obAsked = 1;
       const k = this.obC = Object.assign(Object.create(Ball.prototype), this); k.path = null; k.noObEnd = true; k.ev = [];
       return;
     }
     // the copy finished out of bounds: end it here, once the ball is out of bounds and down
-    if (!out || this.state === 'air' && this.y - BALL_R - hole.height(this.x, this.z) > OBEND.hop) return;
+    if (hole.surface(this.x, this.z) !== S.OB || this.state === 'air' && this.y - BALL_R - hole.height(this.x, this.z) > OBEND.hop) return;
     this.vx = this.vy = this.vz = 0; this.wx = this.wy = this.wz = 0;
     this.y = hole.height(this.x, this.z) + BALL_R; this.state = 'ob'; ev.push({ type: 'ob', early: true, t: this.obGo });
   };
