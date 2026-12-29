@@ -90,7 +90,9 @@
     const d = distToPin();
     const onG = G.lie === S.GREEN || (G.lie === S.FRINGE && d < 25);
     hudSet('hShot', 'text', 'Shot ' + (G.strokes + (G.mode === 'flight' || G.mode === 'settle' ? 0 : 1)));
-    hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d));
+    if (isRange()) {   // round 29: the range has no pin to play to: this card shows the last ball's carry
+      const L = RNG.last; hudSet('pinDist', 'text', L && L.c != null ? fmtD(L.c) : '\u2014'); hudSet('pinSub', 'text', 'last carry');
+    } else { hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d)); hudSet('pinSub', 'text', 'to pin'); }
     // lie: name, any penalty in warn, and the bunker / green detail
     let det = '', pen = '';
     if (G.lie === S.ROUGH) { pen = '−16%'; det = 'distance'; }
