@@ -22,7 +22,10 @@ async function playCourse(br, c, holesWanted) {
   const ft = [];
   try {
     await pg.evaluate(() => { const T = window.__tempo, S = T.save(); S.seenHow = true; S.settings.flyover = true; T.G.manual = true; });
-    const nHoles = await pg.evaluate((ev) => { const T = window.__tempo; return T.E.makeRound('tour-' + ev, 6, T.E.EVENTS[ev].course).holes.length; }, c.ev).catch(() => 18);
+    // the number of holes as the game deals them (a 9-hole course is 9, whatever the event's template says)
+    await pg.evaluate((ev) => { const T = window.__tempo; T.startRound(T.defFor('tour', ev)); }, c.ev);
+    await pg.waitForFunction(() => !window.__tempo.G.loadingCourse, null, { timeout: 120000 });
+    const nHoles = await pg.evaluate(() => window.__tempo.G.round.holes.length);
     const holes = holesWanted(nHoles);
     for (const h of holes) {
       const where = where0 + ' hole ' + h, tag = 'h' + String(h).padStart(2, '0');
