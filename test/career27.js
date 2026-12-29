@@ -82,6 +82,7 @@ ok('the rival is Rickie Fowler', C.RIVAL === 'Rickie Fowler' && P.RIVAL_NAME ===
   }
   ok('round 31: three events in a row just behind the same player: he takes over as your rival', who && took && took.name === who && c.rv.name === who && C.isRival(C.STOPS[FA], who, c) && !C.isRival(C.STOPS[FA], C.RIVAL, c), [who, took, c.rv]);
   ok('round 31: the takeover lasts only to the end of the stage', C.rivalsAt(C.STOPS[C.stopIdx('us-open')], c).join() === 'Scottie Scheffler');
+  ok('review fix: the three events that made him your rival count in the head-to-head', c.rivals[who].losses >= 3 && c.rivals[who].met >= 3 && took.losses >= 3, c.rivals[who]);
   ok('round 31: his takeover line', /you and me now|we’re rivals/.test(P.rivalLine(took, 'farmers', 'x')));
   // older saves: Rickie's record and the juniors' move into career.rivals
   const o = C.fix({ rival: { met: 4, wins: 3, losses: 1 }, jr: { 'Blades Brown': { met: 2, wins: 1, losses: 1 } } });
@@ -90,10 +91,10 @@ ok('the rival is Rickie Fowler', C.RIVAL === 'Rickie Fowler' && P.RIVAL_NAME ===
 }
 // round 31 (Taylor: "Is that too complicated or no?"): a deal is one line, with one signature item that pays a check
 { const sp = { tier: 3, brand: 'titleist' };
-  ok('round 31: a deal reads in one sentence', C.dealLine(sp) === '35% off Titleist gear, plus $500 each event you play their ball.', C.dealLine(sp));
+  ok('round 31: a deal reads in one sentence', C.dealLine(sp) === '35% off Titleist gear, plus $350 each event you play their ball.', C.dealLine(sp));
   const c = { sponsor: Object.assign({ events: 0, earned: 0 }, sp) };
   const yes = C.sponsorPay(c, { pos: 5 }, true), no = C.sponsorPay(c, { pos: 5 }, false);
-  ok('round 31: with their ball in the bag it pays the check; without it, one line says why', yes.pay === 500 && yes.lines[0][0] === 'Titleist bonus' && no.pay === 0 && /No Titleist bonus this week: their ball wasn’t in your bag/.test(no.lines[0][0]), [yes, no]);
+  ok('round 31: with their ball in the bag it pays the check; without it, one line says why', yes.pay === 350 && yes.lines[0][0] === 'Titleist bonus' && no.pay === 0 && /No Titleist bonus this week: their ball wasn’t in your bag/.test(no.lines[0][0]), [yes, no]);
   ok('round 31: PING has no ball, so its tour deal is its putter', C.dealItem({ tier: 3, brand: 'ping' }) === 'putter' && C.dealItem({ tier: 1, brand: 'ping' }) === 'driver' && C.dealItem({ tier: 2, brand: 'callaway' }) === 'irons');
 }
 

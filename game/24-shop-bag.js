@@ -370,7 +370,7 @@
     { const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk))); }
     { const vs = vsYours(h, slot); if (vs) el.appendChild(elx('div', 'rk-for', esc(vs))); else { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); } }
     el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 4), null, true)));
-    { const d = eq.disc ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
+    { const d = eq.disc && h.maker !== 'uskids' ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
       el.appendChild(elx('div', 'rk-price', coinHTML + fmtN(each) + (h.slots.length > 1 && h.kind !== 'wood' ? ' a club' : '') + (d > 0 ? ' <s>' + fmtN(one) + '</s>' : ''))); }
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = h.id; SH.tab = 'stats'; SH.alt = false; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;

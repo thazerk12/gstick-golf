@@ -317,14 +317,14 @@
     t.streak = streak;
     let took = null;
     for (const n of ahead) if (streak[n] >= TAKE_N) { took = n; break; }
-    if (took) { t.name = took; t.streak = {}; const R = c.rivals[took] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rivals[took] || {}); R.took = (R.took || 0) + 1; }
+    if (took) { t.name = took; t.streak = {}; const R = c.rivals[took] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rivals[took] || {}); R.took = (R.took || 0) + 1; R.met += TAKE_N; R.losses += TAKE_N; R.last = S.id; }   // review fix: the three events that made him your rival count
     c.rv = t; RV_NOW = t;
     if (took) return { name: took, took: true, first: true, beat: false, lost: true, his: (res.board.find((r) => r.name === took) || {}).pos, met: c.rivals[took].met, wins: c.rivals[took].wins, losses: c.rivals[took].losses };
     if (pick) delete pick.gap;
     return pick;
   }
-  // round 31: the local rivals' head-to-head, now part of rivalMeet (kept for older callers)
-  function localRivals(c, ev, res) { rivalMeet(c, ev, res); const o = {}; for (const n of JR_RIVALS) if (c.rivals && c.rivals[n]) o[n] = c.rivals[n]; return o; }
+  // round 31: the juniors' head-to-head (read only: rivalMeet keeps it)
+  function localRivals(c) { const o = {}; for (const n of JR_RIVALS) if (c && c.rivals && c.rivals[n]) o[n] = c.rivals[n]; return o; }
   // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
   function marks(parsArr, lens) {
     let ld = -1, ctp = -1, best = -1;
@@ -345,11 +345,11 @@
   // plus a check for every event you play with its one signature item in your bag (a driver, an iron set, its ball or its
   // putter). No free gear and no clubs to count. Better results bring better deals: a bigger discount and a bigger check.
   const TIERS = [
-    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 50, disc: 0.10, home: true, item: null },
-    { id: 'ambassador', name: 'Brand ambassador', req: 0, sign: 150, per: 150, disc: 0.20, item: 'driver' },
-    { id: 'staff', name: 'Staff player', req: 0, sign: 500, per: 300, disc: 0.30, item: 'irons' },
-    { id: 'tour', name: 'Tour staff', req: 0, sign: 1000, per: 500, disc: 0.35, item: 'ball' },
-    { id: 'fullbag', name: 'Signature player', req: 0, sign: 2000, per: 800, disc: 0.40, item: 'putter' },
+    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 40, disc: 0.10, home: true, item: null },
+    { id: 'ambassador', name: 'Brand ambassador', req: 0, sign: 150, per: 100, disc: 0.20, item: 'driver' },
+    { id: 'staff', name: 'Staff player', req: 0, sign: 500, per: 200, disc: 0.30, item: 'irons' },
+    { id: 'tour', name: 'Tour staff', req: 0, sign: 1000, per: 350, disc: 0.35, item: 'ball' },
+    { id: 'fullbag', name: 'Signature player', req: 0, sign: 2000, per: 500, disc: 0.40, item: 'putter' },
   ];
   // the signature item of a deal: PING makes no ball, so its ball deal is its putter
   function dealItem(sp) { if (!sp) return null; const T = TIERS[sp.tier]; let it = T && T.item; if (it === 'ball' && sp.brand === 'ping') it = 'putter'; return it || null; }

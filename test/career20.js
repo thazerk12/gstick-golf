@@ -49,7 +49,7 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   { const c = C.newCareer(); const o = C.offer(c, 0, { pos: 2, passed: true }, {}, 's'); ok('local top 3: the pro shop writes', o && o.tier === 0 && o.brand === 'home');
     C.accept(c, o); const o2 = C.offer(c, 5, { pos: 4, passed: true }, { ping: 4, titleist: 1 }, 's'); ok('dev top 5 with mostly PING: a PING staff offer', o2 && o2.tier === 2 && o2.brand === 'ping', o2);
     C.accept(c, o2); const p = C.sponsorPay(c, { pos: 1, won: true }, true), p2 = C.sponsorPay(c, { pos: 30 }, false);
-    ok('round 31: staff pays $300 an event with PING irons in the bag, nothing without, and takes 30% off PING', p.pay === 300 && p2.pay === 0 && C.discount(c).ping === 0.3, [p, p2]); }
+    ok('round 31: staff pays $200 an event with PING irons in the bag, nothing without, and takes 30% off PING', p.pay === 200 && p2.pay === 0 && C.discount(c).ping === 0.3, [p, p2]); }
 
   /* ---------- 2. the game ---------- */
   const r = boot({ courses: true }); await wait(100); const T = r.T, w = r.w, d = w.document;
@@ -91,7 +91,7 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   ok('Quick Play pays nothing', T.save().coins === before);
   T.renderTrophies(); ok('trophy room: 16 shelves, one won', (d.getElementById('trophyRoom').innerHTML.match(/tr-tile/g) || []).length === 16 && /Won/.test(d.getElementById('trophyRoom').innerHTML));
   T.save().career.letter = { tier: 0, brand: 'home', stop: 0 }; const m0 = T.save().coins; T.showLetter(() => {});
-  ok('round 31: a letter shows the deal in one sentence and an Accept button', /% off the whole pro shop, plus \$50 each event you play/.test(d.getElementById('letterBody').innerHTML) && /id="letYes">Accept/.test(d.getElementById('letterBody').innerHTML));
+  ok('round 31: a letter shows the deal in one sentence and an Accept button', /% off the whole pro shop, plus \$40 each event you play/.test(d.getElementById('letterBody').innerHTML) && /id="letYes">Accept/.test(d.getElementById('letterBody').innerHTML));
   T.save().career.jacket = true; T.showJacket(); ok('the jacket screen and the Champions Dinner menu', /Champions Dinner/.test(d.getElementById('jacketBody').innerHTML));
   ok('no errors', !r.errs.length, r.errs.slice(0, 3).map(String));
   console.log(fails ? fails + ' failed' : 'all passed');

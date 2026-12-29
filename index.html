@@ -4551,14 +4551,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     t.streak = streak;
     let took = null;
     for (const n of ahead) if (streak[n] >= TAKE_N) { took = n; break; }
-    if (took) { t.name = took; t.streak = {}; const R = c.rivals[took] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rivals[took] || {}); R.took = (R.took || 0) + 1; }
+    if (took) { t.name = took; t.streak = {}; const R = c.rivals[took] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rivals[took] || {}); R.took = (R.took || 0) + 1; R.met += TAKE_N; R.losses += TAKE_N; R.last = S.id; }   // review fix: the three events that made him your rival count
     c.rv = t; RV_NOW = t;
     if (took) return { name: took, took: true, first: true, beat: false, lost: true, his: (res.board.find((r) => r.name === took) || {}).pos, met: c.rivals[took].met, wins: c.rivals[took].wins, losses: c.rivals[took].losses };
     if (pick) delete pick.gap;
     return pick;
   }
-  // round 31: the local rivals' head-to-head, now part of rivalMeet (kept for older callers)
-  function localRivals(c, ev, res) { rivalMeet(c, ev, res); const o = {}; for (const n of JR_RIVALS) if (c.rivals && c.rivals[n]) o[n] = c.rivals[n]; return o; }
+  // round 31: the juniors' head-to-head (read only: rivalMeet keeps it)
+  function localRivals(c) { const o = {}; for (const n of JR_RIVALS) if (c && c.rivals && c.rivals[n]) o[n] = c.rivals[n]; return o; }
   // the two marked holes of an event: the long drive (the longest par 5, else par 4) and closest to the pin (the middle par 3)
   function marks(parsArr, lens) {
     let ld = -1, ctp = -1, best = -1;
@@ -4579,11 +4579,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // plus a check for every event you play with its one signature item in your bag (a driver, an iron set, its ball or its
   // putter). No free gear and no clubs to count. Better results bring better deals: a bigger discount and a bigger check.
   const TIERS = [
-    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 50, disc: 0.10, home: true, item: null },
-    { id: 'ambassador', name: 'Brand ambassador', req: 0, sign: 150, per: 150, disc: 0.20, item: 'driver' },
-    { id: 'staff', name: 'Staff player', req: 0, sign: 500, per: 300, disc: 0.30, item: 'irons' },
-    { id: 'tour', name: 'Tour staff', req: 0, sign: 1000, per: 500, disc: 0.35, item: 'ball' },
-    { id: 'fullbag', name: 'Signature player', req: 0, sign: 2000, per: 800, disc: 0.40, item: 'putter' },
+    { id: 'local', name: 'Home pro shop', req: 0, sign: 50, per: 40, disc: 0.10, home: true, item: null },
+    { id: 'ambassador', name: 'Brand ambassador', req: 0, sign: 150, per: 100, disc: 0.20, item: 'driver' },
+    { id: 'staff', name: 'Staff player', req: 0, sign: 500, per: 200, disc: 0.30, item: 'irons' },
+    { id: 'tour', name: 'Tour staff', req: 0, sign: 1000, per: 350, disc: 0.35, item: 'ball' },
+    { id: 'fullbag', name: 'Signature player', req: 0, sign: 2000, per: 500, disc: 0.40, item: 'putter' },
   ];
   // the signature item of a deal: PING makes no ball, so its ball deal is its putter
   function dealItem(sp) { if (!sp) return null; const T = TIERS[sp.tier]; let it = T && T.item; if (it === 'ball' && sp.brand === 'ping') it = 'putter'; return it || null; }
@@ -13370,7 +13370,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // the camera backs away ahead of them as they walk, then holds on the handshake
     const cam0 = cutFit(fr, (k) => cutKeys([[0, 3 + 5 * k, 1.4 * k, 1.55, 0, 0, 1.05, 42], [7.6, 3 + 3.4 * k, 2.4 * k, 1.45, 3, 0, 1.05, 42]]), [1.5, 0]);
     const cam = (t) => { const q = cam0(t); q[3] = t < 3.3 ? -1 + 4 * cutEase((t - 0.3) / 3) : 3; return q; };
-    const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res, info.rv);   // round 27: a line on the handshake
+    const nm = yourName(), said = window.Pros && Pros.line(key, 'walkoff', info.seed, info.res, info.rv && (!info.rv.name || info.rv.name === Pros.RIVAL_NAME) ? info.rv : null);   // round 27: a line on the handshake (round 31: only Rickie's own result)
     return { dur: 7.6, fr, figs, cam, ev, say: said ? { t0: 4.0, t1: 7.3, who: P.name, line: said } : null, cap: { t0: 0.6, t: St.event.toUpperCase() + (St.rounds > 1 ? ' · FINAL ROUND' : ''), s: (info.line ? info.line + ' · ' : '') + 'off the ' + ordinal(holeNo(G.holeIdx)) + ' green', n: nm + ', ' + P.name } };
   };
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
@@ -15311,7 +15311,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     { const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk))); }
     { const vs = vsYours(h, slot); if (vs) el.appendChild(elx('div', 'rk-for', esc(vs))); else { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); } }
     el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 4), null, true)));
-    { const d = eq.disc ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
+    { const d = eq.disc && h.maker !== 'uskids' ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
       el.appendChild(elx('div', 'rk-price', coinHTML + fmtN(each) + (h.slots.length > 1 && h.kind !== 'wood' ? ' a club' : '') + (d > 0 ? ' <s>' + fmtN(one) + '</s>' : ''))); }
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = h.id; SH.tab = 'stats'; SH.alt = false; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
