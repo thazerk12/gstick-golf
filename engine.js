@@ -574,10 +574,62 @@
     for (const [u, v] of [[-w, -d], [w, -d], [w, d], [-w, d]]) o.push(s.e + u * c + v * sn, s.n - u * sn + v * c);
     return mapPoly(o, 1);
   }
+  // round 33: a scenery file's `terrain` reshapes the surveyed ground (Taylor's Mark it notes: a hole that should play uphill or
+  // downhill, a plateau mound along a fairway; the lidar can predate the course). Each edit is a polyline `p` [e, n, ...] (one point:
+  // a round mound), raised `dh` m across `w` m (its flat top, default 0) and easing back to the survey over `fall` m either side
+  // (smoothstep, so slopes stay continuous); `dh1` makes it a ramp, `dh` at the first point to `dh1` at the last. Edits add up. The
+  // survey grid and every hole's patch are edited once, from a kept copy, so the ground, the lies, the scenery and the land round
+  // the course all follow; water levels move with the ground under them. `holeEdits[h].addWater`: [{ p: [e, n, ...], lev }] adds a
+  // pond (lev: its surface height, default the lowest edited ground round its edge less 0.35 m)
+  function terrainDelta(T) {
+    const E = T.map((q) => {
+      const p = q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
+      let L = 0; for (let i = 0; i + 3 < p.length; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], L, l]); L += l; }
+      const reach = hw + fall; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+      return { p, segs, L, dh0, dh1, hw, fall, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
+    });
+    return (e, n) => {
+      let sum = 0;
+      for (const q of E) {
+        if (e < q.x0 || e > q.x1 || n < q.z0 || n > q.z1) continue;
+        let bd = 1e18, bs = 0;
+        if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
+        else for (const [ax, az, bx, bz, s0, l] of q.segs) {
+          const dx = bx - ax, dz = bz - az; let t = ((e - ax) * dx + (n - az) * dz) / (l * l || 1); t = clamp(t, 0, 1);
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; }
+        }
+        const k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
+        sum += k * (q.L > 0 ? lerp(q.dh0, q.dh1, bs / q.L) : q.dh0);
+      }
+      return sum;
+    };
+  }
+  function terrainApply(R, SC) {
+    const T = SC && SC.terrain, want = T && T.length ? T : null;
+    if (R.terrFor === want) return;
+    const keep = (G) => { if (!G.h0) G.h0 = G.h.slice(); else G.h.set(G.h0); return G; };
+    const grids = [keep(R.g)].concat(R.patches.map(keep)), D = R.d;
+    if (!D.water0) D.water0 = D.water.map((w) => w.lev.map((v) => v.slice()));
+    D.water.forEach((w, i) => { w.lev = D.water0[i].map((v) => v.slice()); });
+    R.terrFor = want; if (!want) return;
+    const f = terrainDelta(want);
+    for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const d = f(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (d) G.h[j * G.nx + i] += d; }
+    for (const w of D.water) for (const v of w.lev) v[2] += f(v[0], v[1]);
+  }
   function sceneryApply(R, key) {
     const SC = scenery(key);
     if (R.scFor === SC && R.trees2) return R;
     R.scFor = SC; const D = R.d;
+    // round 33: ponds a scenery file adds (Mark it: Little Course 7), dropped again if the file changes; then the ground's edits
+    if (!D.water1) D.water1 = D.water.slice(); D.water = D.water1.slice();
+    terrainApply(R, SC);
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const W of SC.holeEdits[h].addWater || []) {
+      let lev = W.lev;
+      if (lev == null) { lev = 1e9; for (let i = 0; i < W.p.length; i += 2) lev = Math.min(lev, splineH(R.g, W.p[i], W.p[i + 1])); lev -= 0.35; }
+      const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
+      D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
+    }
     let trees = R.trees.slice(); const bunkers = D.bunkers.slice();
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
@@ -1507,7 +1559,7 @@
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, LIP, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
-    realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
+    realGround: (idx) => { const R = realLoad(idx); terrainApply(R, scenery(COURSES[idx].key)); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
     ROLL, TREE, SHAPE, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
