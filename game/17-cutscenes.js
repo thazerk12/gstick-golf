@@ -68,7 +68,7 @@
       const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
       for (let k = 0; k < rings; k++) for (let i = 0; i < segs; i++) {
         const a = pt(i, k), b = pt(i + 1, k), cc = pt(i + 1, k + 1), d = pt(i, k + 1);
-        if (k === 0) tri(a, d, cc, bone, col, 0, drop); else if (k === rings - 1) tri(a, d, b, bone, col, 0, drop); else { tri(a, cc, b, bone, col, 0, drop); tri(a, d, cc, bone, col, 0, drop); }   // round 29: wound outward (they were inside out: the head showed through the cap)
+        if (k === 0) tri(a, d, cc, bone, col, 0, drop); else if (k === rings - 1) tri(a, d, b, bone, col, 0, drop); else { tri(a, cc, b, bone, col, 0, drop); tri(a, d, cc, bone, col, 0, drop); }   // round 29: wound outward (they were inside out: the head showed through the cap and the hair showed on the face as a dark mark)
       }
     }
     // legs, shoes (two-tone where the sole differs), hips and belt
@@ -96,7 +96,7 @@
     // the hat: a cap (curved brim), a flat-brim cap (Rickie's), a visor, or none; hair under it or on top
     if (o.hat === 'cap' || o.hat === 'flat') {
       const flat = o.hat === 'flat';
-      blob([0, 1.66, 0], [0.113, flat ? 0.108 : 0.1, 0.123], 8, 4, 2, C.hat, (x, y) => y < 1.655);   // round 29: a deeper dome, so the head no longer pokes through the top
+      blob([0, 1.66, 0], [0.113, flat ? 0.108 : 0.1, 0.123], 8, 4, 2, C.hat, (x, y) => y < 1.655);   // round 29: a deeper dome over the head
       if (flat) quad2([-0.1, 1.665, 0.085], [0.1, 1.665, 0.085], [0.098, 1.665, 0.225], [-0.098, 1.665, 0.225], 2, C.hat);
       else { quad2([-0.09, 1.665, 0.09], [0.09, 1.665, 0.09], [0.086, 1.655, 0.15], [-0.086, 1.655, 0.15], 2, C.hat); quad2([-0.086, 1.655, 0.15], [0.086, 1.655, 0.15], [0.074, 1.638, 0.2], [-0.074, 1.638, 0.2], 2, C.hat); }
       blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.01));
@@ -161,422 +161,32 @@
 
   // ---- poses: angles per bone ([x, y, z], the patrons' shader convention: +z lifts bone 3's arm out, -x lifts an arm forward).
   // Bone 5 / 6 is the right arm, 3 / 4 the left; the figure faces +z
+  const CUT_CLIP = {
+    idle(t, sd, A) {
+      const s1 = Math.sin(t * 0.7 + sd * 6.28), s2 = Math.sin(t * 0.45 + sd * 3.1);
+      A.fill(0); A[1] = 0.03 * s1; A[2] = 0.015 * s2; A[3] = 0.02; A[4] = 0.03 * s2; A[6] = 0.03 * Math.sin(t * 1.1 + sd); A[7] = 0.12 * s2;
+      A[9] = 0.03 * s1; A[11] = 0.08; A[12] = -0.12; A[15] = 0.03 * s2; A[17] = -0.08; A[18] = -0.12;
+    },
+    walk(ph, A, M) {
+      const w = Math.sin(ph * Math.PI * 2);
+      set(A, M, 7, 0.42 * w, 0, 0); set(A, M, 8, -0.42 * w, 0, 0); set(A, M, 9, 0.55 * Math.max(-w, 0) + 0.1, 0, 0); set(A, M, 10, 0.55 * Math.max(w, 0) + 0.1, 0, 0);
+      set(A, M, 3, -0.3 * w, 0, 0.08); set(A, M, 5, 0.3 * w, 0, -0.08); set(A, M, 4, -0.25, 0, 0); set(A, M, 6, -0.25, 0, 0); set(A, M, 1, 0.05, 0.06 * w, 0);
+    },
+    // the right hand up to the brim, a small nod, then away
+    tip(t, A, M) { const fl = Math.max(0, Math.sin(Math.min(1, Math.max(0, (t - 0.55) / 0.5)) * Math.PI)); set(A, M, 5, -1.9 + 0.22 * fl, 0.3, -0.4); set(A, M, 6, -1.8 - 0.12 * fl, 0.9, 0); set(A, M, 2, 0.12 * fl, 0, 0); },
+    wave(t, A, M) { set(A, M, 5, -0.25, 0, -2.3); set(A, M, 6, 0, 0, -0.35 + 0.4 * Math.sin(t * 9)); set(A, M, 2, -0.05, 0, 0); },
+    shake(t, A, M) { const p = 0.1 * Math.sin(Math.max(0, t - 0.35) * 14) * (t > 0.35 ? 1 : 0); set(A, M, 5, -0.75 + p, 0.48, 0); set(A, M, 6, -0.6 + p * 0.5, 0, 0); set(A, M, 1, 0.08, 0, 0); set(A, M, 2, 0.1, 0, 0); },
+    applaud(t, A, M) { const k = 0.5 + 0.5 * Math.sin(t * 3.2 * Math.PI * 2); set(A, M, 3, -1.0, 0, -0.27 - 0.12 * k); set(A, M, 5, -1.0, 0, 0.27 + 0.12 * k); set(A, M, 4, -1.45, 0.55 + 0.25 * k, 0); set(A, M, 6, -1.45, -0.55 - 0.25 * k, 0); },
+    cheer(t, A, M) { const b = 0.15 * Math.sin(t * 7); set(A, M, 3, 0, 0, 2.6 + b); set(A, M, 5, 0, 0, -2.6 - b); set(A, M, 4, 0, 0, 0.25); set(A, M, 6, 0, 0, -0.25); set(A, M, 2, -0.25, 0, 0); set(A, M, 1, -0.08, 0, 0); },
+    hold(t, A, M) { set(A, M, 3, -1.25, -0.3, 0.15); set(A, M, 5, -1.25, 0.3, -0.15); set(A, M, 4, -0.55, 0, 0); set(A, M, 6, -0.55, 0, 0); },
+    back(t, A, M) { set(A, M, 3, 0.6, 0, 0.3); set(A, M, 5, 0.6, 0, -0.3); set(A, M, 4, -0.3, 0, 0); set(A, M, 6, -0.3, 0, 0); set(A, M, 1, -0.05, 0, 0); },
+    nod(t, A, M) { set(A, M, 2, 0.22 * Math.sin(Math.min(1, t / 0.8) * Math.PI), 0, 0); },
+  };
+  function set(A, M, b, x, y, z) { A[b * 3] = x; A[b * 3 + 1] = y; A[b * 3 + 2] = z; M[b] = 1; }
+  const _cutB = new Float32Array(33), _cutM = new Uint8Array(11);
   const cutEase = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
   const cutWin = (t, t0, t1, fi, fo) => cutEase((t - t0) / fi) * (1 - cutEase((t - (t1 - fo)) / fo));
-  // round 29: the poses (Tiger's cap tip and every other clip) come from the animation code below (cutAnimPose)
-  /* G$tick Golf: cutscene animation v2 (round 29). Small, no dependencies, CPU posing of the 11-bone cutscene figures.
-
-     REPLACES in game.js (career round: cutscenes):
-       - CUT_CLIP (all ten clips), set(), _cutB / _cutM, cutMix()      -> CA_CLIPS + cutAnimPose()
-       - the posing half of cutPose(): from `const A = fg.A; CUT_CLIP.idle(...)` through the
-         `for (let k = 0; k < 11; k++) fg.bones[k].rotation.set(...)` loop                    -> one call: cutAnimPose(fg, t, dt)
-       cutEase / cutWin stay (the cameras use them). Scenes (CUTSC.*), keys, acts, fi / fo and clip names are unchanged.
-
-     WIRING (one integration note): paste this file inside game.js's closure just after cutWin (it needs PAT.PIVOT and
-     CUT_PARENT, both already in scope there), delete CUT_CLIP / set / _cutB / _cutM / cutMix, and in cutPose
-       1. change the walk smoothing to  fg.walkW = (fg.walkW || 0) + (Math.min(1, sp / 0.7) - (fg.walkW || 0)) * (1 - Math.exp(-8 * dt));
-       2. replace the posing lines with  cutAnimPose(fg, t, dt);   (keep `lift`, the root position and root yaw lines as they are,
-          and call cutAnimPose after root.rotation.y is set). Nothing else changes: cutStep(0) on the first frame initialises the
-          springs (no pop), fg.A is no longer used, and the jacket scene's bones[4]/[6].localToWorld still works.
-
-     What it does, per figure per frame (measured 0.03-0.08 ms for three figures in headless Chrome):
-       base    a living idle: breathing, slow weight shifts between the legs (hips roll, the free knee softens), head look-arounds
-       walk    the old walk cycle, slerped in by walkW
-       acts    keyed clips: per-bone keys interpolated as rotation vectors on a cubic (Hermite / Catmull-Rom) curve; a key can be an
-               Euler pose, "base" (whatever is underneath, so every clip starts and ends exactly on the idle: no weight windows, no
-               velocity jumps) or a hand position solved by two-bone IK. The cap tip's arm is driven by the hand itself: a Bezier
-               path with quintic timing, IK along it (caTipArm), so the hand makes one clean arc for every build and hat
-       lead    the head (and a little torso) turns toward where the body will face 0.22 s ahead; the arms swing a touch against a turn
-       spring  every bone runs through a damped spring on its error (exact closed form, target taken as moving linearly over the
-               step), so 60, 30 and jittery frame rates agree to under 1 degree; sudden changes of speed are softened and the forearms
-               follow through when the arm stops
-       contact while the tip says so, the right hand is pinned to the brim's front-right by IK on the sprung head, so it rides the bow
-     Clips: tip, nod, wave, shake, applaud, cheer, hold, back (+ the walk). Unknown clip names are ignored.
-  */
-  const CA_NB = 11;
-  // spring per bone: natural frequency (rad/s) and damping ratio (1 = no overshoot; forearms and head a little loose)
-  const CA_OM = [16, 13, 14, 13, 11, 13, 11, 22, 22, 22, 22];
-  const CA_ZE = [1, 0.9, 0.85, 0.8, 0.62, 0.8, 0.62, 1, 1, 1, 1];
-
-  // ---------- a tiny quaternion kit (arrays [x, y, z, w], offsets in fours) ----------
-  function caQE(o, i, x, y, z) {   // Euler YXZ (the figures' rotation.order) -> quaternion
-    const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2), s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2);
-    o[i] = s1 * c2 * c3 + c1 * s2 * s3; o[i + 1] = c1 * s2 * c3 - s1 * c2 * s3; o[i + 2] = c1 * c2 * s3 - s1 * s2 * c3; o[i + 3] = c1 * c2 * c3 + s1 * s2 * s3;
-  }
-  function caQMul(o, oi, a, ai, b, bi) {
-    const ax = a[ai], ay = a[ai + 1], az = a[ai + 2], aw = a[ai + 3], bx = b[bi], by = b[bi + 1], bz = b[bi + 2], bw = b[bi + 3];
-    o[oi] = ax * bw + aw * bx + ay * bz - az * by; o[oi + 1] = ay * bw + aw * by + az * bx - ax * bz;
-    o[oi + 2] = az * bw + aw * bz + ax * by - ay * bx; o[oi + 3] = aw * bw - ax * bx - ay * by - az * bz;
-  }
-  function caQSlerp(o, oi, a, ai, b, bi, t) {   // o may alias a
-    let bx = b[bi], by = b[bi + 1], bz = b[bi + 2], bw = b[bi + 3];
-    const ax = a[ai], ay = a[ai + 1], az = a[ai + 2], aw = a[ai + 3];
-    let d = ax * bx + ay * by + az * bz + aw * bw; if (d < 0) { d = -d; bx = -bx; by = -by; bz = -bz; bw = -bw; }
-    let k0 = 1 - t, k1 = t;
-    if (d < 0.9995) { const th = Math.acos(d), s = Math.sin(th); k0 = Math.sin((1 - t) * th) / s; k1 = Math.sin(t * th) / s; }
-    const x = ax * k0 + bx * k1, y = ay * k0 + by * k1, z = az * k0 + bz * k1, w = aw * k0 + bw * k1, n = 1 / Math.hypot(x, y, z, w);
-    o[oi] = x * n; o[oi + 1] = y * n; o[oi + 2] = z * n; o[oi + 3] = w * n;
-  }
-  function caQLog(o, oi, q, qi) {   // quaternion -> rotation vector (axis * angle), shortest
-    let x = q[qi], y = q[qi + 1], z = q[qi + 2], w = q[qi + 3]; if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
-    const s = Math.hypot(x, y, z), k = s < 1e-9 ? 2 : (2 * Math.atan2(s, w)) / s;
-    o[oi] = x * k; o[oi + 1] = y * k; o[oi + 2] = z * k;
-  }
-  function caQExp(o, oi, v, vi) {
-    const x = v[vi], y = v[vi + 1], z = v[vi + 2], a = Math.hypot(x, y, z), k = a < 1e-9 ? 0.5 : Math.sin(a / 2) / a;
-    o[oi] = x * k; o[oi + 1] = y * k; o[oi + 2] = z * k; o[oi + 3] = Math.cos(a / 2);
-  }
-  function caQRot(o, q, qi, v) {   // rotate vector v by q (o may alias v)
-    const x = q[qi], y = q[qi + 1], z = q[qi + 2], w = q[qi + 3], vx = v[0], vy = v[1], vz = v[2];
-    const tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
-    o[0] = vx + w * tx + y * tz - z * ty; o[1] = vy + w * ty + z * tx - x * tz; o[2] = vz + w * tz + x * ty - y * tx;
-  }
-  function caQArc(o, oi, u, v) {   // shortest rotation taking direction u to direction v
-    const lu = Math.hypot(u[0], u[1], u[2]), lv = Math.hypot(v[0], v[1], v[2]);
-    const ux = u[0] / lu, uy = u[1] / lu, uz = u[2] / lu, vx = v[0] / lv, vy = v[1] / lv, vz = v[2] / lv;
-    const d = ux * vx + uy * vy + uz * vz;
-    let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, w = 1 + d;
-    if (w < 1e-6) { x = 0; y = -uz; z = uy; w = 0; if (Math.abs(uy) + Math.abs(uz) < 1e-6) { y = 0; z = 1; } }
-    const n = 1 / Math.hypot(x, y, z, w); o[oi] = x * n; o[oi + 1] = y * n; o[oi + 2] = z * n; o[oi + 3] = w * n;
-  }
-  const caSm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-  const caWrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-
-  // ---------- the figure's geometry (scaled pivots), for IK ----------
-  // right hand blob centre relative to the forearm pivot (cutFigure: blob at [s*0.222, 0.82, 0.015], pivot [s*0.215, 1.11, 0])
-  function caRig(fg) {
-    const o = fg.o, W = o.w || 1, H = o.h || 1, P = PAT.PIVOT, off = [];
-    for (let b = 0; b < CA_NB; b++) { const pp = CUT_PARENT[b] >= 0 ? P[CUT_PARENT[b]] : [0, 0, 0]; off.push([(P[b][0] - pp[0]) * W, (P[b][1] - pp[1]) * H, (P[b][2] - pp[2]) * W]); }
-    // the brim's front edge (head-local) by hat, and where the hand's centre sits on it: a touch right of centre, in front, level
-    const hat = o.hat, br = hat === 'flat' ? [0, 1.665, 0.225] : hat === 'visor' ? [0, 1.628, 0.21] : [0, 1.638, 0.2];
-    const cp = [br[0] - 0.065, br[1] + 0.006, br[2] - 0.01];   // the contact point: the brim's front right
-    const brim = [(cp[0] - 0.012) * W, (cp[1] - P[2][1] + 0.01) * H, (cp[2] + 0.03) * W];   // the hand's centre, just in front of it
-    return { W, H, off, brim, handR: [-0.007 * W, -0.29 * H, 0.015 * W], handL: [0.007 * W, -0.29 * H, 0.015 * W] };
-  }
-  // two-bone IK in the torso's frame: shoulder at rig.off[up], target T (torso-local), pole direction; writes two local quaternions
-  const _caIk = { d: [0, 0, 0], e: [0, 0, 0], u: [0, 0, 0], q: new Float64Array(4), v: [0, 0, 0], r0: [0, 0, 0], r1: [0, 0, 0], a: new Float64Array(4) };
-  function caIK(rig, up, T, pole, out, oi, ref) {   // ref: a pose array to turn from (keeps its twist), or none for the rest pose
-    const S = rig.off[up], lo = up + 1, a = Math.hypot(rig.off[lo][0], rig.off[lo][1], rig.off[lo][2]);
-    const h = up === 5 ? rig.handR : rig.handL, b = Math.hypot(h[0], h[1], h[2]);
-    const d = _caIk.d; d[0] = T[0] - S[0]; d[1] = T[1] - S[1]; d[2] = T[2] - S[2];
-    let L = Math.hypot(d[0], d[1], d[2]); const Lc = Math.min(a + b - 1e-4, Math.max(Math.abs(a - b) + 1e-4, L));
-    d[0] /= L; d[1] /= L; d[2] /= L; L = Lc;
-    const ca = Math.max(-1, Math.min(1, (a * a + L * L - b * b) / (2 * a * L))), sa = Math.sqrt(1 - ca * ca);
-    const pd = pole[0] * d[0] + pole[1] * d[1] + pole[2] * d[2], u = _caIk.u;
-    u[0] = pole[0] - pd * d[0]; u[1] = pole[1] - pd * d[1]; u[2] = pole[2] - pd * d[2]; const ul = Math.hypot(u[0], u[1], u[2]) || 1;
-    const e = _caIk.e; for (let k = 0; k < 3; k++) e[k] = d[k] * a * ca + (u[k] / ul) * a * sa;   // elbow, relative to the shoulder
-    const r0 = _caIk.r0, r1 = _caIk.r1;
-    if (ref) { caQRot(r0, ref, up * 4, rig.off[lo]); caQArc(_caIk.a, 0, r0, e); caQMul(out, oi, _caIk.a, 0, ref, up * 4); }   // upper arm: its elbow direction -> e
-    else caQArc(out, oi, rig.off[lo], e);
-    // forearm: in the upper arm's turned frame, its hand direction -> (target - elbow)
-    const v = _caIk.v; v[0] = d[0] * L - e[0]; v[1] = d[1] * L - e[1]; v[2] = d[2] * L - e[2];
-    const q = _caIk.q; q[0] = -out[oi]; q[1] = -out[oi + 1]; q[2] = -out[oi + 2]; q[3] = out[oi + 3]; caQRot(v, q, 0, v);
-    if (ref) { caQRot(r1, ref, lo * 4, h); caQArc(_caIk.a, 0, r1, v); caQMul(out, oi + 4, _caIk.a, 0, ref, lo * 4); }
-    else caQArc(out, oi + 4, h, v);
-  }
-
-  // ---------- the cap tip's arm: the hand itself follows a designed curve (cubic Bezier, quintic timing), the arm is solved by IK
-  // along it, so the hand travels one clean arc whatever the build. Natural time: 0-0.1 a small wind-up (hand back and down),
-  // 0.1-0.64 the swoop out, forward and up to the brim (ease-out: quick, then the fingers settle), 0.64-1.0 on the brim (it rides
-  // the bow), 1.0-1.5 the drop (off the brim forward and out, gathering speed, down to the side; the forearm spring follows through)
-  const caEaseOut = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u));   // speed peaks at 1/3, none at 0 or 1
-
-  const CA_TIP = { pm: [-1.6, 0.5, -0.5], wind: [0.005, 0.012, -0.025], c1: [-0.1, 0.16, 0.1], c2: [-0.05, -0.14, 0.1], d1: [-0.06, 0.0, 0.1], d2: [-0.06, 0.16, 0.12] };
-  const caEase5 = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));
-  const _caH0 = [0, 0, 0], _e0 = [0, 0, 0], _hb = [0, 0, 0], _hp = [0, 0, 0], _pl = [0, 0, 0], _pa = [0, 0, 0];
-  function caBez(o, a, b, c, d, s) {
-    const m = 1 - s, k0 = m * m * m, k1 = 3 * m * m * s, k2 = 3 * m * s * s, k3 = s * s * s;
-    for (let i = 0; i < 3; i++) o[i] = a[i] * k0 + b[i] * k1 + c[i] * k2 + d[i] * k3;
-  }
-  function caArmFK(st, Q, hand, elbow) {   // right hand centre and elbow (torso frame) for the pose in Q
-    const r = st.rig; caQRot(hand, Q, 24, r.handR); for (let i = 0; i < 3; i++) hand[i] += r.off[6][i];
-    caQRot(hand, Q, 20, hand); caQRot(elbow, Q, 20, r.off[6]);
-    for (let i = 0; i < 3; i++) { hand[i] += r.off[5][i]; elbow[i] += r.off[5][i]; }
-  }
-  function caTipArm(st, u, Q) {
-    const r = st.rig, T = CA_TIP, P = CA_POLE_BRIM, S = r.off[5], W = r.W, H = r.H;
-    caArmFK(st, Q, _caH0, _e0); const p0 = [_e0[0] - S[0], _e0[1] - S[1], _e0[2] - S[2]], pl0 = 1.6 / Math.hypot(p0[0], p0[1], p0[2]); p0[0] *= pl0; p0[1] *= pl0; p0[2] *= pl0;   // where it rests, and its elbow's side
-    caQRot(_hb, Q, 8, r.brim); for (let i = 0; i < 3; i++) _hb[i] += r.off[2][i];   // the hand on the brim (head as posed)
-    for (let i = 0; i < 3; i++) _pa[i] = _caH0[i] + T.wind[i] * (i === 1 ? H : W);
-    const sc = (v, i) => v[i] * (i === 1 ? H : W);
-    let pk;
-    if (u < 0.1) { const s = caSm(u / 0.1); for (let i = 0; i < 3; i++) _hp[i] = _caH0[i] + (_pa[i] - _caH0[i]) * s; pk = 0; }
-    else if (u < 0.64) {
-      const v = (u - 0.1) / 0.54, s = 0.35 * caEaseOut(v) + 0.65 * caEase5(v), b = [0, 0, 0], c = [0, 0, 0];
-      for (let i = 0; i < 3; i++) { b[i] = _pa[i] + sc(T.c1, i); c[i] = _hb[i] + sc(T.c2, i); }
-      caBez(_hp, _pa, b, c, _hb, s); pk = -caSm((u - 0.1) / 0.5);
-    } else if (u < 1.0) { for (let i = 0; i < 3; i++) _hp[i] = _hb[i]; pk = 1; }
-    else {
-      const s = caEase5((u - 1.0) / 0.5), b = [0, 0, 0], c = [0, 0, 0];
-      for (let i = 0; i < 3; i++) { b[i] = _hb[i] + sc(T.d1, i); c[i] = _caH0[i] + sc(T.d2, i); }
-      caBez(_hp, _hb, b, c, _caH0, s); pk = 1 - caSm((u - 1.04) / 0.42);
-    }
-    if (pk >= 0) for (let i = 0; i < 3; i++) _pl[i] = p0[i] + (P[i] - p0[i]) * pk;
-    else { const q = -pk, M = T.pm; for (let i = 0; i < 3; i++) _pl[i] = (1 - q) * (1 - q) * p0[i] + 2 * q * (1 - q) * M[i] + q * q * P[i]; }   // the elbow rises out to the side on the way up
-    caIK(r, 5, _hp, _pl, _caQ, 0, Q);
-    // in and out of the IK pose right at the rest (where the two agree to a hair)
-    const w = caSm(u / 0.08) * (1 - caSm((u - 1.42) / 0.08));
-    caQSlerp(Q, 20, Q, 20, _caQ, 0, w); caQSlerp(Q, 24, Q, 24, _caQ, 4, w);
-  }
-
-  // ---------- clips. Times in seconds from the act's start; r:1 counts from the act's end; f:1 = ease to a stop at that key.
-  // A track's keys: { base: 1 } (what is underneath), { e: [[x, y, z], ...] } (Euler, one per bone), { ik: [x, y, z], pole } (hand
-  // target in rest figure coordinates, arm tracks only), { brim: 1 } (hand on the brim). len: one-shot natural length (stretched to
-  // the act's window); without len the clip holds its middle for as long as the window lasts. add(u, L, D): additive Euler wiggle.
-  const caEnv = (u, L, a0, a1, b0, b1) => caSm((u - a0) / (a1 - a0)) * (1 - caSm((u - (L - b0)) / (b0 - b1)));
-  const CA_CLIPS = {
-    // Tiger's cap: a small wind-up, the arm swings out and up to the brim (ease-out), a bow from the torso with the head, a hold,
-    // then the arm drops away in an arc and the forearm spring follows through
-    tip: {
-      len: 1.5, contact: [0.6, 0.72, 0.94, 1.04], stiffAt: (u, k) => { const a = 1 + 1.6 * (1 - caSm((u - 0.98) / 0.35)); k[5] = Math.max(k[5], a); k[6] = Math.max(k[6], a); }, arm: (st, u, Q) => caTipArm(st, u, Q),
-      tracks: [
-        { b: [1], k: [{ t: 0, base: 1 }, { t: 0.14, e: [[-0.025, 0.05, 0]] }, { t: 0.56, e: [[0.0, 0.03, 0]] }, { t: 0.8, e: [[0.13, 0.0, 0]], f: 1 }, { t: 1.03, e: [[0.035, 0, 0]] }, { t: 1.5, base: 1 }] },
-        { b: [2], k: [{ t: 0, base: 1 }, { t: 0.16, e: [[-0.07, 0, 0.02]] }, { t: 0.58, e: [[-0.02, 0, 0]] }, { t: 0.81, e: [[0.11, 0, 0]], f: 1 }, { t: 1.01, e: [[-0.025, 0, 0]] }, { t: 1.18, e: [[0.01, 0, 0]] }, { t: 1.5, base: 1 }] },
-        { b: [3, 4], k: [{ t: 0, base: 1 }, { t: 0.7, e: [[-0.06, 0, 0.1], [-0.22, 0, 0]] }, { t: 1.5, base: 1 }] },
-      ],
-    },
-    // a nod back: a quick dip, a slower rise with a small rebound; a little torso in it
-    nod: {
-      len: 0.8,
-      tracks: [
-        { b: [2], k: [{ t: 0, base: 1 }, { t: 0.07, e: [[-0.04, 0, 0]] }, { t: 0.3, e: [[0.25, 0, 0]], f: 1 }, { t: 0.56, e: [[-0.035, 0, 0]] }, { t: 0.8, base: 1 }] },
-        { b: [1], k: [{ t: 0, base: 1 }, { t: 0.32, e: [[0.055, 0, 0]], f: 1 }, { t: 0.8, base: 1 }] },
-      ],
-    },
-    // the arm comes up out to the side through a bent-elbow arc, the hand waves (its amplitude grows in and dies out, the upper
-    // arm answers it a little), the body leans away from the arm, then the arm comes down the same way
-    wave: {
-      tracks: [
-        { b: [5, 6], k: [{ t: 0, base: 1 }, { t: 0.13, e: [[0.12, 0, 0.04], [-0.45, 0, 0]] }, { t: 0.32, e: [[-0.45, 0, -1.25], [-1.05, 0, 0]] }, { t: 0.52, e: [[-0.25, 0, -2.25], [0, 0, -0.3]], f: 1 },
-          { t: 0.5, r: 1, e: [[-0.25, 0, -2.25], [0, 0, -0.3]], f: 1 }, { t: 0.25, r: 1, e: [[-0.3, 0, -1.1], [-0.55, 0, 0]] }, { t: 0, r: 1, base: 1 }] },
-      ],
-      add(u, L, D) {
-        const a = caEnv(u, L, 0.42, 0.68, 0.62, 0.45), s = Math.sin((u - 0.42) * 9);
-        D[6 * 3 + 2] += 0.42 * a * s; D[5 * 3 + 2] += -0.07 * a * Math.sin((u - 0.42) * 9 - 0.7);
-        const l = caEnv(u, L, 0.1, 0.5, 0.6, 0.2); D[1 * 3 + 2] += 0.045 * l; D[2 * 3 + 2] += -0.05 * l; D[2 * 3] += -0.04 * l;
-      },
-    },
-    // the hand goes out and forward, a few pumps (eased in and out)
-    shake: {
-      tracks: [
-        { b: [5, 6], k: [{ t: 0, base: 1 }, { t: 0.15, e: [[-0.2, 0.15, -0.1], [-0.9, 0, 0]] }, { t: 0.36, e: [[-0.75, 0.48, 0], [-0.6, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[-0.75, 0.48, 0], [-0.6, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [1], k: [{ t: 0, base: 1 }, { t: 0.4, e: [[0.08, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[0.08, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [2], k: [{ t: 0, base: 1 }, { t: 0.4, e: [[0.1, 0, 0]], f: 1 }, { t: 0.45, r: 1, e: [[0.1, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-      ],
-      add(u, L, D) { const p = 0.1 * caEnv(u, L, 0.35, 0.5, 0.55, 0.42) * Math.sin((u - 0.35) * 14); D[5 * 3] += p; D[6 * 3] += p * 0.5; },
-    },
-    // hands come together in front, claps (stiffer springs so the hands meet)
-    applaud: {
-      stiff: [1, 1, 1, 2.2, 2.4, 2.2, 2.4, 1, 1, 1, 1],
-      tracks: [
-        { b: [3, 4], k: [{ t: 0, base: 1 }, { t: 0.32, e: [[-1.0, 0, -0.33], [-1.45, 0.67, 0]], f: 1 }, { t: 0.35, r: 1, e: [[-1.0, 0, -0.33], [-1.45, 0.67, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [5, 6], k: [{ t: 0, base: 1 }, { t: 0.32, e: [[-1.0, 0, 0.33], [-1.45, -0.67, 0]], f: 1 }, { t: 0.35, r: 1, e: [[-1.0, 0, 0.33], [-1.45, -0.67, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-      ],
-      add(u, L, D) {
-        const a = caEnv(u, L, 0.3, 0.45, 0.4, 0.3), k = 0.5 * Math.sin(u * 2.8 * Math.PI * 2) * a;
-        D[3 * 3 + 2] -= 0.12 * k; D[5 * 3 + 2] += 0.12 * k; D[4 * 3 + 1] += 0.25 * k; D[6 * 3 + 1] -= 0.25 * k; D[2 * 3] += 0.02 * k;
-      },
-    },
-    cheer: {
-      tracks: [
-        { b: [3, 4], k: [{ t: 0, base: 1 }, { t: 0.18, e: [[-0.7, 0, 1.1], [-1.0, 0, 0]] }, { t: 0.4, e: [[0, 0, 2.6], [0, 0, 0.25]], f: 1 }, { t: 0.45, r: 1, e: [[0, 0, 2.6], [0, 0, 0.25]], f: 1 }, { t: 0.22, r: 1, e: [[-0.5, 0, 1.0], [-0.8, 0, 0]] }, { t: 0, r: 1, base: 1 }] },
-        { b: [5, 6], k: [{ t: 0, base: 1 }, { t: 0.18, e: [[-0.7, 0, -1.1], [-1.0, 0, 0]] }, { t: 0.4, e: [[0, 0, -2.6], [0, 0, -0.25]], f: 1 }, { t: 0.45, r: 1, e: [[0, 0, -2.6], [0, 0, -0.25]], f: 1 }, { t: 0.22, r: 1, e: [[-0.5, 0, -1.0], [-0.8, 0, 0]] }, { t: 0, r: 1, base: 1 }] },
-        { b: [1], k: [{ t: 0, base: 1 }, { t: 0.12, e: [[0.06, 0, 0]] }, { t: 0.42, e: [[-0.08, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[-0.08, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [2], k: [{ t: 0, base: 1 }, { t: 0.45, e: [[-0.25, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[-0.25, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-      ],
-      add(u, L, D) { const b = 0.15 * caEnv(u, L, 0.35, 0.55, 0.5, 0.4) * Math.sin(u * 7); D[3 * 3 + 2] += b; D[5 * 3 + 2] -= b; D[1 * 3] += -0.02 * b; },
-    },
-    hold: {
-      tracks: [
-        { b: [3, 4], k: [{ t: 0, base: 1 }, { t: 0.35, e: [[-1.25, -0.3, 0.15], [-0.55, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[-1.25, -0.3, 0.15], [-0.55, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [5, 6], k: [{ t: 0, base: 1 }, { t: 0.35, e: [[-1.25, 0.3, -0.15], [-0.55, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[-1.25, 0.3, -0.15], [-0.55, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-      ],
-    },
-    back: {
-      tracks: [
-        { b: [3, 4], k: [{ t: 0, base: 1 }, { t: 0.4, e: [[0.6, 0, 0.3], [-0.3, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[0.6, 0, 0.3], [-0.3, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [5, 6], k: [{ t: 0, base: 1 }, { t: 0.4, e: [[0.6, 0, -0.3], [-0.3, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[0.6, 0, -0.3], [-0.3, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-        { b: [1], k: [{ t: 0, base: 1 }, { t: 0.4, e: [[-0.05, 0, 0]], f: 1 }, { t: 0.4, r: 1, e: [[-0.05, 0, 0]], f: 1 }, { t: 0, r: 1, base: 1 }] },
-      ],
-    },
-  };
-  // the walk cycle, as before (Euler per bone into E, mask M)
-  function caWalk(ph, E, M) {
-    const w = Math.sin(ph * Math.PI * 2);
-    const s = (b, x, y, z) => { E[b * 3] = x; E[b * 3 + 1] = y; E[b * 3 + 2] = z; M[b] = 1; };
-    s(7, 0.42 * w, 0, 0); s(8, -0.42 * w, 0, 0); s(9, 0.55 * Math.max(-w, 0) + 0.1, 0, 0); s(10, 0.55 * Math.max(w, 0) + 0.1, 0, 0);
-    s(3, -0.3 * w, 0, 0.08); s(5, 0.3 * w, 0, -0.08); s(4, -0.25, 0, 0); s(6, -0.25, 0, 0); s(1, 0.05, 0.06 * w, 0);
-  }
-
-  // ---------- the living idle ----------
-  function caIdle(st, t, sd, E) {
-    E.fill(0);
-    const br = Math.sin(t * (Math.PI * 2 / 3.8) + sd * 6.28);   // breathing, ~16 a minute
-    const ws = 0.62 * Math.sin(t * 0.71 + sd * 11.0) + 0.38 * Math.sin(t * 0.29 + sd * 5.0);   // weight between the legs, -1..1
-    const sw = Math.sin(t * 0.45 + sd * 3.1);
-    E[0 * 3 + 1] = 0.03 * sw; E[0 * 3 + 2] = 0.03 * ws;   // hips: a slow sway and a roll onto the standing leg
-    E[1 * 3] = 0.02 + 0.012 * br; E[1 * 3 + 1] = -0.012 * sw; E[1 * 3 + 2] = -0.022 * ws;   // torso breathes and counters the hips
-    // head: look-arounds (held 1.5 to 4 s, eased over 0.7 s), plus a little of the weight shift
-    const G = st.glance; let i = 0; while (i < G.length - 2 && G[i + 1].t <= t) i++;
-    const g0 = G[i], g1 = G[i + 1], e = caSm((t - g1.t + 0.7) / 0.7), gy = g0.y + (g1.y - g0.y) * e, gx = g0.x + (g1.x - g0.x) * e;
-    E[2 * 3] = gx + 0.006 * br; E[2 * 3 + 1] = gy; E[2 * 3 + 2] = 0.01 * ws;
-    // arms hang, the shoulders lift a hair on each breath
-    E[3 * 3 + 2] = 0.08 + 0.012 * br - 0.02 * ws; E[4 * 3] = -0.12 + 0.025 * Math.sin(t * 0.9 + sd * 2);
-    E[5 * 3 + 2] = -0.08 - 0.012 * br - 0.02 * ws; E[6 * 3] = -0.12 + 0.025 * Math.sin(t * 0.8 + sd * 4);
-    // legs stay under the body; the free leg's knee softens
-    const fl = Math.max(0, ws), fr = Math.max(0, -ws);   // ws > 0: left hip up, the right leg is free
-    E[7 * 3 + 2] = -0.03 * ws; E[8 * 3 + 2] = -0.03 * ws;
-    E[7 * 3] = -0.05 * fr; E[9 * 3] = 0.1 * fr; E[8 * 3] = -0.05 * fl; E[10 * 3] = 0.1 * fl;
-  }
-  function caGlances(sd) {   // a deterministic schedule of look-around targets for ~60 s
-    let s = Math.floor(sd * 1e6) >>> 0 || 1; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    const G = [{ t: -10, x: 0, y: 0 }]; let t = 0.5 + rnd() * 2;
-    while (t < 70) { const ahead = rnd() < 0.4; G.push({ t, y: ahead ? 0 : (rnd() * 2 - 1) * 0.3, x: ahead ? 0 : -0.04 + rnd() * 0.1 }); t += 1.5 + rnd() * 2.5; }
-    G.push({ t: 1e9, x: 0, y: 0 });
-    return G;
-  }
-
-  // ---------- the root's yaw from the keys (same easing as cutPose), for the head lead and the arm swing ----------
-  function caYawAt(K, t) {
-    let i = 0; while (i < K.length - 2 && K[i + 1].t <= t) i++;
-    const a = K[i], b = K[Math.min(i + 1, K.length - 1)], u = b === a || b.t <= a.t ? 1 : caSm((t - a.t) / (b.t - a.t));
-    return a.yaw + caWrap(b.yaw - a.yaw) * u;
-  }
-
-  // ---------- per-figure state ----------
-  function caState(fg) {
-    return {
-      rig: caRig(fg), glance: caGlances(fg.sd), init: false,
-      E: new Float64Array(33), D: new Float64Array(33), M: new Uint8Array(CA_NB),
-      Q: new Float64Array(44), T0: new Float64Array(44), S: new Float64Array(44), X: new Float64Array(33), XV: new Float64Array(33), VT: new Float64Array(33), vtOk: false, O: new Float64Array(44),
-      stiff: new Float64Array(CA_NB), cache: new Map(), val: new Float64Array(64 * 6), tmp: new Float64Array(16),
-    };
-  }
-  const _caQ = new Float64Array(8), _caV = [0, 0, 0], _caT = [0, 0, 0];
-
-  // resolve key j of track tr (clip c) into rotation vectors (3 per bone) at st.val[o..]
-  function caKeyVal(st, cn, ti, tr, j, o, Qsrc) {
-    const key = tr.k[j], V = st.val, nb = tr.b.length;
-    if (key.base) { for (let n = 0; n < nb; n++) caQLog(V, o + n * 3, Qsrc, tr.b[n] * 4); return; }
-    if (key.e) { for (let n = 0; n < nb; n++) { caQE(_caQ, 0, key.e[n][0], key.e[n][1], key.e[n][2]); caQLog(V, o + n * 3, _caQ, 0); } return; }
-    if (key.ik) {
-      let c = st.cache.get(key);
-      if (!c) {
-        const P1 = PAT.PIVOT[1], r = st.rig; _caT[0] = (key.ik[0] - P1[0]) * r.W; _caT[1] = (key.ik[1] - P1[1]) * r.H; _caT[2] = (key.ik[2] - P1[2]) * r.W;
-        caIK(r, tr.b[0], _caT, key.pole, _caQ, 0); c = new Float64Array(6); st.cache.set(key, c); caQLog(c, 0, _caQ, 0); caQLog(c, 3, _caQ, 4);
-      }
-      for (let k = 0; k < 6; k++) V[o + k] = c[k]; return;
-    }
-    if (key.brim) { caBrimIK(st, Qsrc, _caQ); caQLog(V, o, _caQ, 0); caQLog(V, o + 3, _caQ, 4); }
-  }
-  // the hand on the brim: brim point through the head's rotation into the torso's frame, then IK. Qh: pose array holding the head
-  function caBrimIK(st, Qp, out, ref) {
-    const r = st.rig; caQRot(_caV, Qp, 2 * 4, r.brim);
-    _caT[0] = r.off[2][0] + _caV[0]; _caT[1] = r.off[2][1] + _caV[1]; _caT[2] = r.off[2][2] + _caV[2];
-    caIK(r, 5, _caT, CA_POLE_BRIM, out, 0, ref);
-  }
-  const CA_POLE_BRIM = [-1, -1.4, -0.5];
-
-  // evaluate one act into st.Q (override per tracked bone), returns the contact weight it asks for
-  function caAct(st, c, t) {
-    const C = CA_CLIPS[c.c]; if (!C) return 0;
-    const L = c.t1 - c.t0; let u = t - c.t0; if (u < 0 || u > L) return 0;
-    const sc = C.len ? L / C.len : 1, skip0 = c.fi != null && c.fi < 0.05;
-    if (C.len) u /= sc;
-    const LL = C.len || L;
-    const V = st.val;
-    for (let ti = 0; ti < C.tracks.length; ti++) {
-      const tr = C.tracks[ti], K = tr.k, nb = tr.b.length, w3 = nb * 3;
-      // key times for this window (r: from the end); a window shorter than the clip's ramps squeezes them in proportion
-      let n0 = skip0 && K[0].base ? 1 : 0; const nk = K.length;
-      const tk = st.tmp; // reuse: up to 8 keys
-      const minL = C.len ? LL : 1.15, squeeze = !C.len && L < minL ? L / minL : 1;
-      for (let j = 0; j < nk; j++) tk[j] = K[j].r ? LL - K[j].t * squeeze : K[j].t * squeeze;
-      let j = n0; while (j < nk - 2 && tk[j + 1] <= u) j++;
-      if (u <= tk[n0]) { caKeyVal(st, c.c, ti, tr, n0, 0, st.Q); for (let n = 0; n < nb; n++) caQExp(st.Q, tr.b[n] * 4, V, n * 3); continue; }
-      // the four values around the segment j..j+1 (clamped at the ends), resolved into V at 0, w3, 2w3, 3w3
-      const jm = Math.max(n0, j - 1), jp = Math.min(nk - 1, j + 2), j1 = Math.min(nk - 1, j + 1);
-      caKeyVal(st, c.c, ti, tr, jm, 0, st.Q); caKeyVal(st, c.c, ti, tr, j, w3, st.Q); caKeyVal(st, c.c, ti, tr, j1, 2 * w3, st.Q); caKeyVal(st, c.c, ti, tr, jp, 3 * w3, st.Q);
-      const t0 = tk[j], t1 = tk[j1], h = Math.max(1e-4, t1 - t0), s = Math.min(1, Math.max(0, (u - t0) / h));
-      const flat0 = j === n0 || K[j].f, flat1 = j1 === nk - 1 || K[j1].f;
-      const tm = j > n0 ? tk[j] - tk[jm] + h : h, tp = j1 < nk - 1 ? tk[jp] - tk[j] : h;
-      const h00 = 2 * s * s * s - 3 * s * s + 1, h10 = s * s * s - 2 * s * s + s, h01 = -2 * s * s * s + 3 * s * s, h11 = s * s * s - s * s;
-      for (let q = 0; q < w3; q++) {
-        const p0 = V[w3 + q], p1 = V[2 * w3 + q];
-        const m0 = flat0 ? 0 : ((p1 - V[q]) / tm) * h, m1 = flat1 ? 0 : ((V[3 * w3 + q] - p0) / tp) * h;
-        V[4 * w3 + q] = h00 * p0 + h10 * m0 + h01 * p1 + h11 * m1;
-      }
-      for (let n = 0; n < nb; n++) caQExp(st.Q, tr.b[n] * 4, V, 4 * w3 + n * 3);
-    }
-    if (C.arm) C.arm(st, u, st.Q);
-    if (C.add) {
-      const D = st.D; D.fill(0); C.add(u, LL, D);
-      for (let b = 0; b < CA_NB; b++) if (D[b * 3] || D[b * 3 + 1] || D[b * 3 + 2]) { caQE(_caQ, 0, D[b * 3], D[b * 3 + 1], D[b * 3 + 2]); caQMul(st.Q, b * 4, st.Q, b * 4, _caQ, 0); }
-    }
-    if (C.stiff) { const k = caEnv(u, LL, 0, 0.2, 0.2, 0); for (let b = 0; b < CA_NB; b++) st.stiff[b] = Math.max(st.stiff[b], 1 + (C.stiff[b] - 1) * k); }
-    if (C.stiffAt) C.stiffAt(u, st.stiff);
-    if (C.contact) { const q = C.contact; return caSm((u - q[0]) / (q[1] - q[0])) * (1 - caSm((u - q[2]) / (q[3] - q[2]))); }
-    return 0;
-  }
-
-  // damped spring on the error between the shown rotation S and the target T (S = exp(x) * T, damping on the error's own
-  // velocity, so a smoothly moving target is followed with no lag and only its sudden changes of speed are softened). The target is
-  // taken to move linearly over each step, which makes the closed form exact for any dt: 60, 30 and jittery frame rates agree.
-  const _caS = [0, 0, 0];
-  function caSpring(st, b, dt) {
-    const S = st.S, X = st.X, XV = st.XV, VT = st.VT, T0 = st.T0, Q = st.Q, i4 = b * 4, i3 = b * 3;
-    const om = CA_OM[b] * st.stiff[b], ze = CA_ZE[b];
-    caQ_inv(_caQ, 4, T0, i4); caQMul(_caQ, 0, Q, i4, _caQ, 4); caQLog(_caS, 0, _caQ, 0);   // how far the target moved this step
-    const ex = Math.exp(-ze * om * dt), wd = ze < 0.999 ? om * Math.sqrt(1 - ze * ze) : 0, c = Math.cos(wd * dt), s = Math.sin(wd * dt);
-    for (let k = 0; k < 3; k++) {
-      const vT = _caS[k] / dt, x0 = X[i3 + k], v0 = XV[i3 + k] - (st.vtOk ? vT - VT[i3 + k] : 0);   // a change of target speed kicks the error
-      let x1, v1;
-      if (ze >= 0.999) { x1 = (x0 + (v0 + om * x0) * dt) * ex; v1 = (v0 - om * (v0 + om * x0) * dt) * ex; }
-      else { x1 = ex * (x0 * c + ((v0 + ze * om * x0) / wd) * s); v1 = ex * (v0 * c - ((om * om * x0 + ze * om * v0) / wd) * s); }
-      X[i3 + k] = x1; XV[i3 + k] = v1; VT[i3 + k] = vT;
-    }
-    caQExp(_caQ, 0, X, i3); caQMul(S, i4, _caQ, 0, Q, i4);
-  }
-  function caQ_inv(o, oi, q, qi) { o[oi] = -q[qi]; o[oi + 1] = -q[qi + 1]; o[oi + 2] = -q[qi + 2]; o[oi + 3] = q[qi + 3]; }
-
-  // ---------- the one call: pose fg's bones for scene time t (s) after a step of dt (s) ----------
-  function cutAnimPose(fg, t, dt) {
-    const st = fg.ca || (fg.ca = caState(fg)), E = st.E, Q = st.Q, M = st.M;
-    // base: the idle
-    caIdle(st, t, fg.sd, E);
-    for (let b = 0; b < CA_NB; b++) caQE(Q, b * 4, E[b * 3], E[b * 3 + 1], E[b * 3 + 2]);
-    // walk, slerped in
-    if (fg.walkW > 0.01) {
-      M.fill(0); caWalk(fg.phase, E, M);
-      for (let b = 0; b < CA_NB; b++) if (M[b]) { caQE(_caQ, 0, E[b * 3], E[b * 3 + 1], E[b * 3 + 2]); caQSlerp(Q, b * 4, Q, b * 4, _caQ, 0, Math.min(1, fg.walkW)); }
-    }
-    // turning: the head leads (where the body will face in 0.22 s), the arms swing a little against the turn
-    let lead = 0, rate = 0;
-    if (fg.keys && fg.keys.length) {
-      const y0 = caYawAt(fg.keys, t); lead = Math.max(-0.9, Math.min(0.9, caWrap(caYawAt(fg.keys, t + 0.22) - y0)));
-      rate = caWrap(caYawAt(fg.keys, t + 0.05) - caYawAt(fg.keys, t - 0.05)) / 0.1;
-    }
-    if (rate) {
-      caQE(_caQ, 0, -0.1 * rate, 0, 0); caQMul(Q, 12, _caQ, 0, Q, 12);
-      caQE(_caQ, 0, 0.1 * rate, 0, 0); caQMul(Q, 20, _caQ, 0, Q, 20);
-    }
-    // the acts (keyed clips) override what is under them, bone by bone
-    st.stiff.fill(1); let contact = 0;
-    if (fg.acts) for (const c of fg.acts) contact = Math.max(contact, caAct(st, c, t));
-    if (lead) {
-      caQE(_caQ, 0, 0, 0.25 * lead, 0); caQMul(Q, 4, _caQ, 0, Q, 4);
-      caQE(_caQ, 0, 0, 0.72 * lead, 0); caQMul(Q, 8, _caQ, 0, Q, 8);
-    }
-    // springs (the first call, or a stalled clock, starts them on the pose)
-    if (!st.init) { st.S.set(Q); st.X.fill(0); st.XV.fill(0); st.init = true; st.vtOk = false; }
-    else if (dt > 0) { const h = Math.min(dt, 0.1); for (let b = 0; b < CA_NB; b++) caSpring(st, b, h); st.vtOk = true; }
-    else for (let b = 0; b < CA_NB; b++) { caQExp(_caQ, 0, st.X, b * 3); caQMul(st.S, b * 4, _caQ, 0, Q, b * 4); }
-    st.T0.set(Q);
-    // contact: the right hand pinned to the brim on the sprung head
-    const O = st.O; O.set(st.S);
-    if (contact > 0.001) { caBrimIK(st, O, _caQ, O); caQSlerp(O, 20, O, 20, _caQ, 0, contact); caQSlerp(O, 24, O, 24, _caQ, 4, contact); }
-    for (let b = 0; b < CA_NB; b++) fg.bones[b].quaternion.set(O[b * 4], O[b * 4 + 1], O[b * 4 + 2], O[b * 4 + 3]);
-  }
+  function cutMix(A, w) { if (w <= 0) return; for (let b = 0; b < 11; b++) if (_cutM[b]) for (let k = 0; k < 3; k++) A[b * 3 + k] += (_cutB[b * 3 + k] - A[b * 3 + k]) * w; }
 
   // ---- a scene's frame: O on the ground, F along the scene, R to F's right; f, s, up in metres
   function cutFrame(x, z, ang) { return { x, z, F: [Math.sin(ang), Math.cos(ang)], R: [-Math.cos(ang), Math.sin(ang)], ang }; }
@@ -721,11 +331,17 @@
     let dy = b.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const yaw = a.yaw + dy * u;
     const p = cutW(CUT.sc.fr, f, s), moved = Math.hypot(p[0] - fg.pos.x, p[1] - fg.pos.z);
     const sp = dt > 0 && fg.posOk ? moved / dt : 0; fg.pos.x = p[0]; fg.pos.z = p[1]; fg.pos.yaw = yaw; fg.posOk = true;
-    fg.walkW = (fg.walkW || 0) + (Math.min(1, sp / 0.7) - (fg.walkW || 0)) * (1 - Math.exp(-8 * dt));   // round 29: the same at any frame rate
+    fg.walkW = (fg.walkW || 0) + (Math.min(1, sp / 0.7) - (fg.walkW || 0)) * Math.min(1, dt * 8);
     fg.phase += moved / 1.15;
+    const A = fg.A; CUT_CLIP.idle(t, fg.sd, A);
+    if (fg.walkW > 0.01) { _cutM.fill(0); CUT_CLIP.walk(fg.phase, _cutB, _cutM); cutMix(A, fg.walkW); }
+    for (const c of fg.acts) {
+      const fi = c.fi != null ? c.fi : 0.35, fo = c.fo != null ? c.fo : 0.4, w = cutWin(t, c.t0, c.t1, fi, fo); if (w <= 0) continue;
+      _cutM.fill(0); CUT_CLIP[c.c](t - c.t0, _cutB, _cutM); cutMix(A, w);
+    }
     const lift = fg.walkW * 0.022 * Math.abs(Math.sin(fg.phase * Math.PI * 2));
     fg.root.position.set(p[0], cutGround(p[0], p[1]) + lift, p[1]); fg.root.rotation.y = yaw;
-    cutAnimPose(fg, t, dt);   // round 29: idle, walk, the keyed clips and the springs (Tiger's cap tip)
+    for (let k = 0; k < 11; k++) fg.bones[k].rotation.set(A[k * 3], A[k * 3 + 1], A[k * 3 + 2]);
   }
   function cutCam(t) {
     const sc = CUT.sc, q = sc.cam(Math.min(t, sc.dur)), fr = sc.fr, gy = cutGround(fr.x, fr.z);
