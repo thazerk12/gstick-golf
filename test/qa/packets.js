@@ -54,7 +54,7 @@ for (let i = 0; i < courseNames.length; i += 4) {
 }
 // 3. screens: menus and screens, by phone size; tour screens
 {
-  const ui = caps.filter((c) => c.area === 'ui'), bySize = {};
+  const ui = caps.filter((c) => c.area === 'ui').flatMap((c) => c.files ? c.files.map((f, k) => Object.assign({}, c, { file: f, where: c.where + ' ' + (k + 1) })) : [c]), bySize = {};
   for (const c of ui) (bySize[c.size || 'tour'] = bySize[c.size || 'tour'] || []).push(c);
   for (const [sz, cs] of Object.entries(bySize)) for (let i = 0; i < cs.length; i += 20) packet('screens-' + sz + (i ? '-' + (i / 20 + 1) : ''), 'ui', 'Menus, shop, bag, range, tour and results screens' + (sz !== 'tour' ? ' on a ' + sz + ' phone' : ' during a career') + '. Judge Pillar 4 (clear for golfers: quick to read, real choices kept, nothing crowded, cut off or overlapping), Pillar 1 (polished, one consistent clubhouse style, nothing placeholder) and Pillar 5 (progress you earn: does the shop and tour make you want to play and buy?). Flag oversimplification too.', [{ title: 'Screens ' + sz, file: 'screens.png', tiles: cs.slice(i, i + 20).map((c) => ({ file: c.file, label: c.where.replace(' @ ' + sz, '') })), cols: 5, w: 260 }], finds.filter((f) => f.pillar === 'clear' && (f.where || '').includes(sz)));
 }
