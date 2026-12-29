@@ -1,6 +1,7 @@
 // Round 32: the AI playtest team, one command. See test/qa/README.md.
 //   node test/qa/run.js --round   [--site DIR] [--out DIR] [--label NAME]   cheap measured checks for every round (~10 min)
 //   node test/qa/run.js --release [--site DIR] [--out DIR] [--label NAME]   the full pass before a release (~1.5-2.5 h)
+//   node test/qa/run.js --gate    [--site DIR] [--label NAME]   the Beta gate: release pass + every hole, 3 phone sizes, full bots
 //   node test/qa/run.js --report RUN_DIR [--digest FILE] [--label NAME]      merge testers + reviewers into the report
 // --quick shortens everything (a smoke test of the kit itself). Testers run 3 browsers at a time (4 cores).
 // The reviewer step is not in this script: the session running it starts one reviewer subagent per packet with
@@ -33,6 +34,7 @@ function build() {
     if (xi('--digest')) args.push('--digest', xi('--digest')); if (xi('--usage')) args.push('--usage', xi('--usage'));
     process.exit(await sh('node', args));
   }
+  const GATE = has('--gate'); if (GATE && !has('--release')) a.push('--release');   // the Beta gate: the release pass, harder
   if (!has('--round') && !has('--release')) { console.log('say --round or --release (or --report RUN_DIR); see test/qa/README.md'); process.exit(2); }
   build(); fs.mkdirSync(OUT, { recursive: true });
   const t0 = Date.now();
@@ -44,7 +46,8 @@ function build() {
     // the full pass: everything above, the players, the screens, the old saves and the bot squad
     const tourStops = QUICK ? [['0,4'], ['8,15']] : [['0,1,2,3,4,5'], ['6,7,8,9,10'], ['11,12,13,14,15']];
     const heavy = [
-      ...[0, 1, 2].map((i) => T('play-' + i, 'play.js', ['--shard', i + '/3'])),
+      ...[0, 1, 2].map((i) => T('play-' + i, 'play.js', ['--shard', i + '/3'].concat(GATE ? ['--all-holes'] : []))),
+      ...(GATE ? ['375x667', '430x932'].flatMap((sz) => [0, 1].map((i) => T('play-' + sz + '-' + i, 'play.js', ['--shard', i + '/2', '--size', sz, '--holes', '1,9,18']))) : []),
       ...tourStops.map((s, i) => T('tour-' + i, 'tour.js', ['--stops', s[0]])),
       T('screens', 'screens.js'),
       ...holes,
@@ -52,7 +55,7 @@ function build() {
     ];
     await pool(cheap, 3);
     await pool(heavy, 3);
-    await sh('node', [path.join(REPO, 'test/kit/bots.js'), '--site', SITE, '--out', path.join(OUT, 'kit-bots'), '--quick']);
+    await sh('node', [path.join(REPO, 'test/kit/bots.js'), '--site', SITE, '--out', path.join(OUT, 'kit-bots')].concat(GATE ? [] : ['--quick']));
   }
   await sh('node', [path.join(__dirname, 'packets.js'), OUT]);
   const mins = ((Date.now() - t0) / 60000).toFixed(0);

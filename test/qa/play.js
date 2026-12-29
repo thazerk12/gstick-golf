@@ -16,9 +16,10 @@ async function shot(pg, file, scale) { await pg.screenshot({ path: file, scale: 
 const tickN = (pg, n, draw) => pg.evaluate(({ n, draw }) => { const T = window.__tempo; for (let i = 0; i < n; i++) T.tick(1 / 60, draw && i === n - 1); }, { n, draw });
 
 async function playCourse(br, c, holesWanted) {
-  const g = await Q.openGame(o.site, { br, W: 393, H: 852, dpr: 2 });
-  const pg = g.pg, where0 = c.name;
-  const dir = path.join(o.out, 'img', c.key); fs.mkdirSync(dir, { recursive: true });
+  const [PW_, PH_] = (o.xi('--size') || '393x852').split('x').map(Number);
+  const g = await Q.openGame(o.site, { br, W: PW_, H: PH_, dpr: 2 });
+  const pg = g.pg, where0 = c.name + ((o.xi('--size') || '393x852') !== '393x852' ? ' @ ' + o.xi('--size') : '');
+  const dir = path.join(o.out, 'img', c.key + (o.xi('--size') ? '-' + o.xi('--size') : '')); fs.mkdirSync(dir, { recursive: true });
   const ft = [];
   try {
     await pg.evaluate(() => { const T = window.__tempo, S = T.save(); S.seenHow = true; S.settings.flyover = true; T.G.manual = true; });
@@ -96,7 +97,7 @@ async function playCourse(br, c, holesWanted) {
           const T = window.__tempo, G = T.G, h = G.hole, p = h.pin, v = new T.camera.position.constructor(p.x, p.y + 0.01, p.z).project(T.camera), sz = T.size();
           return { x: (v.x + 1) / 2 * sz.VW, y: (1 - v.y) / 2 * sz.VH, vis: v.z < 1 };
         });
-        if (cup.vis && cup.x > 20 && cup.y > 20 && cup.x < 373 && cup.y < 832) {
+        if (cup.vis && cup.x > 20 && cup.y > 20 && cup.x < PW_ - 20 && cup.y < PH_ - 20) {
           const clip = { x: Math.max(0, cup.x - 40), y: Math.max(0, cup.y - 30), width: 80, height: 60 };
           const on = path.join(dir, tag + '_cup.png'); await pg.screenshot({ path: on, clip });
           rep.cap({ area: 'courses', kind: 'still', where, moment: 'the cup close up (grid lines must not cross it)', file: on });
