@@ -56,14 +56,17 @@
   const MASTERS = 15;
 
   /* ---------- the save ---------- */
-  function newCareer() { return { v: 1, open: 0, best: {}, wins: {}, played: {}, ev: null, jacket: false, beaten: false, mode: 'normal' }; }
+  function newCareer() { return { v: 1, open: 0, best: {}, wins: {}, played: {}, ev: null, jacket: false, beaten: false, mode: 'normal', earn: 0, log: [] }; }
   function fix(c) {
+    const old = !c || c.earn == null;   // round 34: a save from before the prize money log
     const d = newCareer(); c = Object.assign(d, c || {}); for (const k of ['best', 'wins', 'played']) c[k] = Object.assign({}, c[k]);
     // round 31: every rival's record in one place; older saves bring Rickie's (career.rival) and the juniors' (career.jr)
     c.rivals = Object.assign({}, c.rivals || {});
     if (c.rival && !c.rivals[RIVAL]) c.rivals[RIVAL] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.rival);
     for (const n in c.jr || {}) if (!c.rivals[n]) c.rivals[n] = Object.assign({ met: 0, wins: 0, losses: 0 }, c.jr[n]);
     RV_NOW = c.rv || null;
+    if (old) c.earn = estEarn(c);   // round 34: prize money estimated once from the best finish at each stop
+    if (!Array.isArray(c.log)) c.log = [];
     return c;
   }
   const stopIdx = (id) => STOPS.findIndex((s) => s.id === id);
@@ -279,6 +282,7 @@
     let jacket = false;
     if (S.level === 'masters' && res.won) { jacket = !c.jacket; c.jacket = true; c.beaten = true; }
     const rival = rivalMeet(c, ev, res);
+    logResult(c, ev.stop, res, pay);   // round 34: the season's log and prize money (the tour home screen)
     c.ev = null;
     return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival };
   }
@@ -395,7 +399,63 @@
   }
   const discount = (c) => (c.sponsor && !TIERS[c.sponsor.tier].home ? { [c.sponsor.brand]: TIERS[c.sponsor.tier].disc } : c.sponsor ? { all: TIERS[0].disc } : {});
 
-  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, stopIdx, quickCourses, isOpen, trophyCount,
+
+  /* ---------- round 34: the season, for the tour home screen ----------
+     Taylor (Dec 29): the tour gets a home of its own, "max it out". The career now logs every finished event (c.log: stop, finish,
+     score, prize money) and adds up the prize money (c.earn). Saves from before round 34 get their prize money estimated once
+     from their best finish at each stop. The money list ranks you against the field over the stops you've played at your level:
+     the juniors' rankings on the local stops, the tour's money list from your first pro event. The others' finishes are seeded
+     from their strength, so the list is the same every time you open it and only moves when you play. */
+  const SHORT = { sned: 'Sned\u2019s', 'tn-junior-pga': 'TN Junior', 'legends-junior': 'Legends Jr', 'mason-rudolph': 'M. Rudolph', 'grey-oaks': 'Grey Oaks', santaluz: 'Santaluz', 'sage-valley': 'Sage Valley', farmers: 'Farmers', 'us-open': 'U.S. Open', melbourne: 'Melbourne', 'aus-open': 'Aus Open', players: 'PLAYERS', open: 'The Open', pga: 'PGA', cypress: 'Cypress', masters: 'Masters' };
+  const isMajor = (i) => STOPS[i].level === 'major' || STOPS[i].level === 'masters';
+  // what a finish paid (as result() works it out, ties shared out as one player): for estimates only
+  function payFor(i, pos) { const S = STOPS[i]; return pos && pos <= 20 ? Math.round(S.win * SHARE(pos)) : 0; }
+  function estEarn(c) { let n = 0; for (const id in (c && c.best) || {}) { const i = stopIdx(id), b = c.best[id]; if (i >= 0 && b) n += payFor(i, b.pos); } return n; }
+  function logResult(c, i, res, pay) {
+    if (!Array.isArray(c.log)) c.log = [];
+    c.log.push({ s: STOPS[i].id, pos: res.pos || null, tie: res.tie || 0, rel: res.rel, won: !!res.won, pay: pay || 0 });
+    if (c.log.length > 80) c.log.splice(0, c.log.length - 80);
+    c.earn = (c.earn || 0) + (pay || 0);
+  }
+  // your prize money at one stop: from the log where it has the stop, else the estimate from your best finish there
+  function earnedAt(c, i) {
+    const id = STOPS[i].id, L = (c.log || []).filter((x) => x.s === id);
+    return L.length ? L.reduce((a, x) => a + (x.pay || 0), 0) : (c.played[id] ? payFor(i, c.best[id] && c.best[id].pos) : 0);
+  }
+  // the season in numbers: events, wins, top 10s (stops where your best is top 10), prize money, the best major finish
+  function season(c) {
+    let events = 0, wins = 0, top10 = 0, major = null;
+    for (const id in c.played) events += c.played[id] || 0;
+    for (const id in c.wins) wins += c.wins[id] || 0;
+    STOPS.forEach((S, i) => { const b = c.best[S.id]; if (!b || !b.pos) return; if (b.pos <= 10) top10++; if (isMajor(i) && (major == null || b.pos < major.pos)) major = { pos: b.pos, stop: i }; });
+    const majorsLeft = STOPS.filter((S, i) => isMajor(i) && !c.wins[S.id]).length;
+    return { events, wins, top10, earn: c.earn || 0, major, majorsLeft, trophies: trophyCount(c), stop: Math.min(c.open, STOPS.length - 1) };
+  }
+  // the level the money list is for: 'pro' once you've reached your first pro stop, else 'local'
+  const proLevel = (c) => c.open >= STOPS.findIndex((S) => S.level !== 'local');
+  function moneyList(c) {
+    const pro = proLevel(c), on = (i) => (STOPS[i].level === 'local') !== pro;
+    const done = STOPS.map((S, i) => i).filter((i) => on(i) && c.played[STOPS[i].id]);
+    const earn = {}, add = (n, v) => { earn[n] = (earn[n] || 0) + v; };
+    // everyone at this level starts on the list (so a new pro sees where he starts: last, with nothing)
+    if (pro) for (const p of (D ? D.pros : [])) earn[p[0]] = 0; else for (const p of locals()) earn[p.name] = 0;
+    for (const i of done) {
+      const S = STOPS[i], mine = c.best[S.id] && c.best[S.id].pos;
+      let F;
+      if (S.level === 'masters') F = D.masters19.field.map((f) => ({ name: f[0], fin: parseInt(String(f[3]).replace(/\D/g, ''), 10) || 99 })).sort((a, b) => a.fin - b.fin);
+      else { const r = (n) => rng('ml:' + S.id + ':' + n); F = pickField(i, 'season').map((p) => ({ name: p.name, k: p.z + gauss(r(p.name)) * 0.9 })).sort((a, b) => b.k - a.k); }
+      let pos = 1;
+      for (const p of F) { if (pos === mine) pos++; add(p.name, payFor(i, pos)); pos++; }
+    }
+    const you = done.reduce((a, i) => a + earnedAt(c, i), 0);
+    const rows = Object.keys(earn).map((n) => ({ name: n, earn: earn[n], rival: n === RIVAL })).concat([{ name: null, you: true, earn: you }]);
+    rows.sort((a, b) => b.earn - a.earn || (a.you ? (a.earn ? -1 : 1) : b.you ? (b.earn ? 1 : -1) : 0) || String(a.name).localeCompare(String(b.name)));
+    rows.forEach((r, k) => { r.rank = k && rows[k - 1].earn === r.earn ? rows[k - 1].rank : k + 1; });
+    const me = rows.find((r) => r.you);
+    return { pro, title: pro ? 'Tour money list' : 'Junior rankings', rows, rank: me.rank, of: rows.length, you: me.earn, events: done.length };
+  }
+
+  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);
