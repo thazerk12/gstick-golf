@@ -334,16 +334,37 @@
   function estateBuild(holder, R, S, th, size, ground, light) {
     // round 24: 4096 px (was 2048, about a metre a pixel, soft from the flyover's height) where the phone allows it
     const D = R.d, px = light ? 1024 : (renderer.capabilities.maxTextureSize || 0) >= 4096 ? 4096 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
+    // the mesh's heights first (round 29: the sea is painted only where the mesh lies under the water, see below): the survey's
+    // ground a little under the hole's own (which sits on it), a coarser grid
+    const co = th.coast, cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
+    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
+    const past = co && co.lines ? (e, nn) => co.lines.some((L) => { const b = L.brg * D2R; return (e - L.e) * Math.sin(b) + (nn - L.n) * Math.cos(b) > 0; }) : null;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
+      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
+      // round 29: past a coastline (Torrey, the Old Course), ground already under the sea's surface goes well under it, so the two
+      // don't fight for depth from the flyover's height (land above the sea there stays as it was)
+      if (past && y < co.y + 0.3 && past(e, nn)) y = Math.min(y, co.y - 2);
+      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
+    }
+    const estH = (e, nn) => {   // round 29: the mesh's own height at a point (its two triangles a cell, as indexed below)
+      const fi = clamp(e / cell, 0, n - 1e-6), fj = clamp(nn / cell, 0, n - 1e-6), i = Math.floor(fi), j = Math.floor(fj), tx = fi - i, tz = fj - j, q = j * (n + 1) + i;
+      const A = pos[q * 3 + 1], Bh = pos[(q + 1) * 3 + 1], Ch = pos[(q + n + 1) * 3 + 1], Dh = pos[(q + n + 2) * 3 + 1];
+      return tx + tz <= 1 ? A + (Bh - A) * tx + (Ch - A) * tz : Dh + (Ch - Dh) * (1 - tx) + (Bh - Dh) * (1 - tz);
+    };
     const g = cv.getContext('2d'), k = px / size; g.setTransform(k, 0, 0, k, 0, size * k);   // course space (x, z) -> pixels
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.fillStyle = css(th.rough); g.fillRect(0, -size, size, size);
     g.imageSmoothingEnabled = true; g.drawImage(surroundField(S, th, size), 0, -size, size, size);   // round 20: the land round the course
     // the sea and low ground on the coasts painted from the survey's heights (the ocean is the survey's own low ground there)
-    const co = th.coast;
+    // round 29: only where the mesh lies under the sea's surface: on the coarse grid a cell from a cliff top down to the sea stands
+    // above the water in places the survey calls sea, and those showed as light-cyan shards along the shore (Pebble's 18th)
+    let dryMask = null;
     if (co && co.h != null) {   // a soft-edged mask from the heights, scaled up smoothly
       const M = 512, mc = document.createElement('canvas'); mc.width = mc.height = M; const mg = mc.getContext('2d'), id = mg.createImageData(M, M), cf = new THREE.Color(th.water);
-      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h ? 255 : 0; }
-      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size);
+      dryMask = document.createElement('canvas'); dryMask.width = dryMask.height = M; const dg = dryMask.getContext('2d'), dd = dg.createImageData(M, M);
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4, under = estH(e, n) < co.y + 0.05; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h && under ? 255 : 0; dd.data[o + 3] = under ? 255 : 0; }
+      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0);
     }
     // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
     // round 20: only in a band round the holes (as each hole paints it), fading out, not over the whole survey
@@ -358,8 +379,16 @@
       g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
     } else { g.strokeStyle = css(th.rough); for (const [w, a] of [[80, 0.35], [60, 1]]) { g.globalAlpha = a; g.lineWidth = 2 * w; g.stroke(feat); } g.globalAlpha = 1; }
     g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
-    const water = mapPath(D.water.map((w) => w.p), 0.1);
+    // round 29: the sea's own outlines (at the coast's level) only where the mesh is under the water too (dryMask, above)
+    const seaW = (w) => dryMask && w.lev && w.lev.length && Math.abs(w.lev[0][2] - co.y) < 0.4;
+    const water = mapPath(D.water.filter((w) => !seaW(w)).map((w) => w.p), 0.1);
     g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
+    if (dryMask && D.water.some(seaW)) {
+      const SW = 2048, sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
+      const sw = mapPath(D.water.filter(seaW).map((w) => w.p), 0.1); sg.lineWidth = 3; sg.strokeStyle = css(th.bank); sg.stroke(sw); sg.fillStyle = css(th.water); sg.fill(sw);
+      sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-in'; sg.imageSmoothingEnabled = true; sg.drawImage(dryMask, 0, 0, SW, SW);
+      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size);
+    }
     const fw = mapPath(D.fair, 0.1);
     g.lineWidth = 5; g.strokeStyle = css(th.first); g.stroke(fw); g.fillStyle = css(th.fairway); g.fill(fw);
     if (D.fairHoles.length) { g.fillStyle = css(th.rough); g.fill(mapPath(D.fairHoles, 0.1)); }
@@ -380,26 +409,14 @@
     for (const t of FT) { const ed = Math.min(t[0], t[1], size - t[0], size - t[1]); g.globalAlpha = 0.55 * clamp(ed / 160, 0, 1); g.fillStyle = css(new THREE.Color(t[5]).lerp(new THREE.Color(th.deep || th.rough), 0.5).multiplyScalar(0.72).getHex()); g.beginPath(); g.arc(t[0], -t[1], t[3] * 1.25, 0, 6.2832); g.fill(); }   // faded out toward the survey's edge, where the far land takes over
     g.globalAlpha = 1;
     const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = maxAniso; SCN.tex = tex; SCN.estateCanvas = cv;
-    // the mesh: the survey's ground (a little under the hole's own, which sits on it), a coarser grid
-    const cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
-    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
-      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
-      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
-    }
+    // the mesh (its heights are made above)
     const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     SHARED.add(geo); SCN.geos.push(geo);
     const mat = matEstate; mat.map = tex; mat.needsUpdate = true;
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; holder.add(m);
     SCN.estate = { geo, n, cell, size, mesh: m };
-    // round 29: the course mesh's own height at a point (its two triangles a cell, as indexed above), for what stands on it
-    SCN.estH = (e, nn) => {
-      const fi = clamp(e / cell, 0, n - 1e-6), fj = clamp(nn / cell, 0, n - 1e-6), i = Math.floor(fi), j = Math.floor(fj), tx = fi - i, tz = fj - j, q = j * (n + 1) + i;
-      const A = pos[q * 3 + 1], Bh = pos[(q + 1) * 3 + 1], Ch = pos[(q + n + 1) * 3 + 1], Dh = pos[(q + n + 2) * 3 + 1];
-      return tx + tz <= 1 ? A + (Bh - A) * tx + (Ch - A) * tz : Dh + (Ch - Dh) * (1 - tx) + (Bh - Dh) * (1 - tz);
-    };
+    SCN.estH = estH;   // round 29: for what stands on it
   }
   // round 29: the ground as drawn at a map point while `hole` is played: the hole's own ground (the survey) inside its box where it
   // is drawn, else the course mesh (0.8 m under the survey on its coarse grid), past the survey the far land. Returns the offset
