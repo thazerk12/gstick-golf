@@ -954,6 +954,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .th-node.aug .dot { background: #0f5b33; color: var(--cr); }
 .th-node.aug.lock .dot { background: #1c4630; }
 .th-node.next .dot { background: var(--g2); color: var(--cr); animation: thPulse 1.6s ease-in-out infinite; }
+.th-node.here .dot { box-shadow: 0 3px 0 var(--ink), 0 0 0 4px var(--gold); }   /* the next stop when you've played it before */
 .th-node .pip { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: 1px 6px; font: 800 9px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
 .th-node:active .dot { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 @keyframes thPulse { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 rgba(227, 185, 63, 0.7); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 7px rgba(227, 185, 63, 0); } }
@@ -4802,12 +4803,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     for (const i of done) {
       const S = STOPS[i], mine = c.best[S.id] && c.best[S.id].pos;
       let F;
-      if (S.level === 'masters') F = D.masters19.field.map((f) => ({ name: f[0], fin: parseInt(String(f[3]).replace(/\D/g, ''), 10) || 99 })).sort((a, b) => a.fin - b.fin);
+      if (S.level === 'masters' && D && D.masters19) F = D.masters19.field.map((f) => ({ name: f[0], fin: parseInt(String(f[3]).replace(/\D/g, ''), 10) || 99 })).sort((a, b) => a.fin - b.fin);
+      else if (S.level === 'masters') F = [];
       else { const r = (n) => rng('ml:' + S.id + ':' + n); F = pickField(i, 'season').map((p) => ({ name: p.name, k: p.z + gauss(r(p.name)) * 0.9 })).sort((a, b) => b.k - a.k); }
       let pos = 1;
       for (const p of F) { if (pos === mine) pos++; add(p.name, payFor(i, pos)); pos++; }
     }
-    const you = done.reduce((a, i) => a + earnedAt(c, i), 0);
+    const you = done.reduce((a, i) => a + payFor(i, c.best[STOPS[i].id] && c.best[STOPS[i].id].pos), 0);   // review fix: your best finish at each stop, the same footing as the field (replays don't stack)
     const rows = Object.keys(earn).map((n) => ({ name: n, earn: earn[n], rival: n === RIVAL })).concat([{ name: null, you: true, earn: you }]);
     rows.sort((a, b) => b.earn - a.earn || (a.you ? (a.earn ? -1 : 1) : b.you ? (b.earn ? 1 : -1) : 0) || String(a.name).localeCompare(String(b.name)));
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].earn === r.earn ? rows[k - 1].rank : k + 1; });
@@ -15080,7 +15082,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       verdict = (res.won ? 'You won ' + theEvent(St.event) + '!' : !res.pos ? verdict || 'Missed the cut.' : 'You finished ' + ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) + '.');
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
       ok = res.passed || res.won;
-      if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
+      if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.all = false; TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
       const o = CAR.offer(c, stop, res, makerCounts(), seed + ':' + stop);
       if (o) { c.letter = o; $('resLetter').hidden = false; }
       if (rec.jacket) after = 'jacket';
@@ -15174,7 +15176,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!now.length) for (let j = i + 1; j < CS.length && !next; j++) { const r = rivalsAt(j, c); if (r.length) next = { names: r, stop: j }; }
     return { now: now.map((n) => rivalRec(c, n)), past, next };
   }
-  const initName = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
+  const initName = (n) => { const p = String(n).trim().split(/\s+/); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
   // your group for a stop: you, the pro you meet in its first-tee scene, and your rival when he's in the field (locals: the two
   // strongest juniors). A made-up tee time that stays the same for the stop
   function pairingFor(i) {
@@ -15227,7 +15229,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const top = elx('div', 'th-top');
     const fmt = St.rounds > 1 ? St.rounds + ' rounds · cut after 36' : C.par === 27 ? '9 holes · par 27' : '18 holes · par ' + (C.par || 72);
     top.appendChild(elx('div', 'th-tt', '<div class="th-ev">' + esc(St.event) + '</div><div class="th-cs">' + esc(C.name) + '</div><div class="th-fm">' + esc(fmt) + '</div>'));
-    const tb = elx('button', 'th-troph', trophySVG(St.trophy, false));   // the trophy you're playing for, in colour tb.setAttribute('aria-label', 'About ' + St.event);
+    const tb = elx('button', 'th-troph', trophySVG(St.trophy, false));   // the trophy you're playing for, in colour
+    tb.setAttribute('aria-label', 'About ' + St.event);
     tb.onclick = () => { Snd.play('tick'); TR.open = i; renderTour(); $('scrTour').scrollTop = 0; };
     top.appendChild(tb); el.appendChild(top);
     // the three numbers a golfer looks for: the purse, what moves you on, how you've done here (or where you stand right now)
@@ -15273,10 +15276,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     map.innerHTML = '<svg class="th-line" viewBox="0 0 ' + W + ' ' + (rows * RH + H0) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" class="todo"/>' + (dd ? '<path d="' + dd + '" class="done"/>' : '') + '</svg>';
     CS.forEach((St, i) => {
       const p = at(i), st = stopState(i), b = c.best[St.id], w = c.wins[St.id] || 0, maj = CAR.isMajor(i);
-      const n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : st === 'next' && !b ? 'next' : w ? 'won' : b ? 'played' : 'next') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
+      const nx = i === nextStop() && !c.beaten, n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : nx && !b ? 'next' : w ? 'won' : b ? 'played' : 'open') + (nx && b && st !== 'live' ? ' here' : '') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
       n.style.left = p.x + '%'; n.style.top = p.y + 'px';
       const dot = st === 'lock' ? (St.level === 'masters' ? FLAG_SVG : String(i + 1)) : w ? CUP_SVG : b ? esc(finishTxt(b)) : St.level === 'masters' ? FLAG_SVG : String(i + 1);
-      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : st === 'next' && !b && !c.beaten ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
+      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
       n.setAttribute('aria-label', St.event + (st === 'lock' ? ', locked' : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
       n.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
       map.appendChild(n);

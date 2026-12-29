@@ -41,7 +41,7 @@
     if (!now.length) for (let j = i + 1; j < CS.length && !next; j++) { const r = rivalsAt(j, c); if (r.length) next = { names: r, stop: j }; }
     return { now: now.map((n) => rivalRec(c, n)), past, next };
   }
-  const initName = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
+  const initName = (n) => { const p = String(n).trim().split(/\s+/); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
   // your group for a stop: you, the pro you meet in its first-tee scene, and your rival when he's in the field (locals: the two
   // strongest juniors). A made-up tee time that stays the same for the stop
   function pairingFor(i) {
@@ -94,7 +94,8 @@
     const top = elx('div', 'th-top');
     const fmt = St.rounds > 1 ? St.rounds + ' rounds · cut after 36' : C.par === 27 ? '9 holes · par 27' : '18 holes · par ' + (C.par || 72);
     top.appendChild(elx('div', 'th-tt', '<div class="th-ev">' + esc(St.event) + '</div><div class="th-cs">' + esc(C.name) + '</div><div class="th-fm">' + esc(fmt) + '</div>'));
-    const tb = elx('button', 'th-troph', trophySVG(St.trophy, false));   // the trophy you're playing for, in colour tb.setAttribute('aria-label', 'About ' + St.event);
+    const tb = elx('button', 'th-troph', trophySVG(St.trophy, false));   // the trophy you're playing for, in colour
+    tb.setAttribute('aria-label', 'About ' + St.event);
     tb.onclick = () => { Snd.play('tick'); TR.open = i; renderTour(); $('scrTour').scrollTop = 0; };
     top.appendChild(tb); el.appendChild(top);
     // the three numbers a golfer looks for: the purse, what moves you on, how you've done here (or where you stand right now)
@@ -140,10 +141,10 @@
     map.innerHTML = '<svg class="th-line" viewBox="0 0 ' + W + ' ' + (rows * RH + H0) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" class="todo"/>' + (dd ? '<path d="' + dd + '" class="done"/>' : '') + '</svg>';
     CS.forEach((St, i) => {
       const p = at(i), st = stopState(i), b = c.best[St.id], w = c.wins[St.id] || 0, maj = CAR.isMajor(i);
-      const n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : st === 'next' && !b ? 'next' : w ? 'won' : b ? 'played' : 'next') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
+      const nx = i === nextStop() && !c.beaten, n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : nx && !b ? 'next' : w ? 'won' : b ? 'played' : 'open') + (nx && b && st !== 'live' ? ' here' : '') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
       n.style.left = p.x + '%'; n.style.top = p.y + 'px';
       const dot = st === 'lock' ? (St.level === 'masters' ? FLAG_SVG : String(i + 1)) : w ? CUP_SVG : b ? esc(finishTxt(b)) : St.level === 'masters' ? FLAG_SVG : String(i + 1);
-      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : st === 'next' && !b && !c.beaten ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
+      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
       n.setAttribute('aria-label', St.event + (st === 'lock' ? ', locked' : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
       n.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
       map.appendChild(n);

@@ -425,7 +425,7 @@
       verdict = (res.won ? 'You won ' + theEvent(St.event) + '!' : !res.pos ? verdict || 'Missed the cut.' : 'You finished ' + ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) + '.');
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
       ok = res.passed || res.won;
-      if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
+      if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.all = false; TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
       const o = CAR.offer(c, stop, res, makerCounts(), seed + ':' + stop);
       if (o) { c.letter = o; $('resLetter').hidden = false; }
       if (rec.jacket) after = 'jacket';

@@ -41,5 +41,9 @@ ok('fix runs twice without changing the estimate', C.fix(JSON.parse(JSON.stringi
   const c = C.fix({ open: 15, best: { masters: { pos: 1, rel: -14 } }, wins: { masters: 1 }, played: { masters: 1 } });
   const M = C.moneyList(c), dj = M.rows.find((r) => r.name === 'Dustin Johnson');
   ok('after the Masters, the 2019 runners-up are paid for 2nd and 3rd', dj && dj.earn === C.payFor(15, 2) || dj.earn === C.payFor(15, 3), dj); }
+{ // review fix: replaying a stop doesn't climb the money list; your best finish counts, like everyone else's
+  const c = C.fix({ open: 5, best: { 'grey-oaks': { pos: 2, rel: 0 } }, played: { 'grey-oaks': 1 }, wins: {} });
+  const r1 = C.moneyList(c).rank; c.log = Array(12).fill(0).map(() => ({ s: 'grey-oaks', pos: 2, pay: 337 })); c.played['grey-oaks'] = 13;
+  const M = C.moneyList(c); ok('replays at a stop do not climb the money list', M.rank === r1 && M.you === C.payFor(4, 2), [r1, M.rank, M.you]); }
 ok('every stop has a short name for the road', C.STOPS.every((S) => C.SHORT[S.id] && C.SHORT[S.id].length <= 12));
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

@@ -938,6 +938,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .th-node.aug .dot { background: #0f5b33; color: var(--cr); }
 .th-node.aug.lock .dot { background: #1c4630; }
 .th-node.next .dot { background: var(--g2); color: var(--cr); animation: thPulse 1.6s ease-in-out infinite; }
+.th-node.here .dot { box-shadow: 0 3px 0 var(--ink), 0 0 0 4px var(--gold); }   /* the next stop when you've played it before */
 .th-node .pip { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: 1px 6px; font: 800 9px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
 .th-node:active .dot { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 @keyframes thPulse { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 rgba(227, 185, 63, 0.7); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 7px rgba(227, 185, 63, 0); } }

@@ -445,12 +445,13 @@
     for (const i of done) {
       const S = STOPS[i], mine = c.best[S.id] && c.best[S.id].pos;
       let F;
-      if (S.level === 'masters') F = D.masters19.field.map((f) => ({ name: f[0], fin: parseInt(String(f[3]).replace(/\D/g, ''), 10) || 99 })).sort((a, b) => a.fin - b.fin);
+      if (S.level === 'masters' && D && D.masters19) F = D.masters19.field.map((f) => ({ name: f[0], fin: parseInt(String(f[3]).replace(/\D/g, ''), 10) || 99 })).sort((a, b) => a.fin - b.fin);
+      else if (S.level === 'masters') F = [];
       else { const r = (n) => rng('ml:' + S.id + ':' + n); F = pickField(i, 'season').map((p) => ({ name: p.name, k: p.z + gauss(r(p.name)) * 0.9 })).sort((a, b) => b.k - a.k); }
       let pos = 1;
       for (const p of F) { if (pos === mine) pos++; add(p.name, payFor(i, pos)); pos++; }
     }
-    const you = done.reduce((a, i) => a + earnedAt(c, i), 0);
+    const you = done.reduce((a, i) => a + payFor(i, c.best[STOPS[i].id] && c.best[STOPS[i].id].pos), 0);   // review fix: your best finish at each stop, the same footing as the field (replays don't stack)
     const rows = Object.keys(earn).map((n) => ({ name: n, earn: earn[n], rival: n === RIVAL })).concat([{ name: null, you: true, earn: you }]);
     rows.sort((a, b) => b.earn - a.earn || (a.you ? (a.earn ? -1 : 1) : b.you ? (b.earn ? 1 : -1) : 0) || String(a.name).localeCompare(String(b.name)));
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].earn === r.earn ? rows[k - 1].rank : k + 1; });
