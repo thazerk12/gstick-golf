@@ -90,7 +90,9 @@
     const c = save.career, St = CS[i], C = E.COURSES[courseIdx(St.course)], live = c.ev && c.ev.stop === i ? c.ev : null, best = c.best[St.id];
     const major = St.level === 'major' || St.level === 'masters', el = elx('div', 'th-hero' + (St.level === 'masters' ? ' masters' : ''));
     const lbl = c.beaten && !live ? 'Champion · every stop pays' : (live ? 'In progress' : 'Next up') + ' · stop ' + (i + 1) + ' of ' + CS.length;
-    el.appendChild(elx('div', 'th-strip', '<span>' + esc(lbl) + '</span>' + (major ? '<b class="th-major">Major</b>' : St.level === 'local' ? '<b class="th-lvl">Local</b>' : St.level === 'dev' ? '<b class="th-lvl">Pro debut</b>' : '<b class="th-lvl">Tour</b>')));
+    const sg = stageInfo(i);   // gate fix: the stage's name on the strip, and its final marked
+    el.appendChild(elx('div', 'th-strip', '<span>' + esc(lbl) + '</span>' + (major ? '<b class="th-major">Major</b>' : sg ? '<b class="th-lvl">' + esc(sg.name) + '</b>' : St.level === 'local' ? '<b class="th-lvl">Local</b>' : St.level === 'dev' ? '<b class="th-lvl">Pro debut</b>' : '<b class="th-lvl">Tour</b>')));
+    if (stageFinal(i)) el.appendChild(elx('div', 'tr-final th-fin', FINAL_BADGE));
     const top = elx('div', 'th-top');
     const fmt = St.rounds > 1 ? St.rounds + ' rounds · cut after 36' : C.par === 27 ? '9 holes · par 27' : '18 holes · par ' + (C.par || 72);
     top.appendChild(elx('div', 'th-tt', '<div class="th-ev">' + esc(St.event) + '</div><div class="th-cs">' + esc(C.name) + '</div><div class="th-fm">' + esc(fmt) + '</div>'));
@@ -144,13 +146,15 @@
       const nx = i === nextStop() && !c.beaten, n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : nx && !b ? 'next' : w ? 'won' : b ? 'played' : 'open') + (nx && b && st !== 'live' ? ' here' : '') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
       n.style.left = p.x + '%'; n.style.top = p.y + 'px';
       const dot = st === 'lock' ? (St.level === 'masters' ? FLAG_SVG : String(i + 1)) : w ? CUP_SVG : b ? esc(finishTxt(b)) : St.level === 'masters' ? FLAG_SVG : String(i + 1);
-      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
-      n.setAttribute('aria-label', St.event + (st === 'lock' ? ', locked' : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
-      n.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
+      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : stageFinal(i) ? '<span class="pip fin">Final</span>' : '');   // gate fix: a stage final says so
+      n.setAttribute('aria-label', St.event + (stageFinal(i) ? ', ' + FINAL_BADGE : '') + (st === 'lock' ? ', locked: ' + lockWhy(i) : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
+      n.onclick = () => { if (st === 'lock') { lockToast(i); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
       map.appendChild(n);
     });
     el.appendChild(map);
     el.appendChild(elx('div', 'th-legend', '<span><i class="k won"></i>Won</span><span><i class="k played"></i>Your best finish</span><span><i class="k maj"></i>Major</span>'));
+    { const st = []; for (let i = 0; i < CS.length; i++) { const g = stageInfo(i); if (g && !st.some((x) => x.name === g.name)) st.push({ name: g.name, a: (g.first != null ? g.first : i) + 1, b: (g.last != null ? g.last : i) + 1 }); }   // gate fix: the stages, by stop number
+      if (st.length) el.appendChild(elx('div', 'th-stages', st.map((x) => '<span><b>' + esc(x.name) + '</b> ' + (x.a === x.b ? 'stop ' + x.a : 'stops ' + x.a + '–' + x.b) + '</span>').join(''))); }
     return el;
   }
   const CUP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z M7 6H4.5a2.5 2.5 0 0 0 3 3.6 M17 6h2.5a2.5 2.5 0 0 1-3 3.6 M12 13v3.5 M8.5 20h7l-1-3.5h-5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';

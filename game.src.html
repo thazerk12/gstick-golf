@@ -976,6 +976,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 @media (prefers-reduced-motion: reduce) { .th-node.next .dot { animation: none; } }
 .th-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 11px var(--f-body); color: #c9d6c2; }
 .th-legend span { display: inline-flex; align-items: center; gap: 5px; }
+/* gate fix: the career's stages (Amateur, Korn Ferry Tour, PGA Tour): the stops each covers, a stage final's badge, a locked stop's reason */
+.th-stages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font: 600 11px var(--f-body); color: #c9d6c2; }
+.th-stages b { color: var(--cr); font-weight: 800; }
+.tr-final { display: inline-block; margin: 3px 0 1px; padding: 2px 7px; border: 2px solid var(--ink); border-radius: 7px; background: var(--gold); color: var(--ink); font: 800 10px/1.3 var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.th-fin { display: block; margin: 8px 12px 0; text-align: center; }
+.th-node .pip.fin { background: var(--cr); }
+.tr-stop .sb.why, .tr-panel .sb.why { white-space: normal; color: var(--ink); font-weight: 700; }
 .th-legend .k { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
 .th-legend .k.won { background: var(--gold); } .th-legend .k.played { background: var(--cr); } .th-legend .k.maj { background: var(--cr); outline: 2px solid var(--gold); outline-offset: 1px; }
 .th-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }

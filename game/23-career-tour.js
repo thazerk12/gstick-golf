@@ -87,7 +87,17 @@
 
   /* ---------- the tour screen: the road, one stop at a time, and a stop's page ---------- */
   const TR = { open: null, all: false };   // round 34: all = the Full schedule list (else the home screen, 23b)
-  function stopState(i) { const c = save.career; return i > c.open ? 'lock' : c.ev && c.ev.stop === i ? 'live' : i === c.open && !c.best[CS[i].id] ? 'next' : c.best[CS[i].id] ? 'done' : 'next'; }
+  /* gate fix: the career's stages (Amateur, Korn Ferry Tour, PGA Tour) from career.js when it has them: Career.stageOf(i) gives
+     { key, name, first, last, final } and Career.stageLock(i, career) null or a short reason. Before that lands (or with the older
+     stageOf(stop) that returns a word) these give nothing and the screens read as they did */
+  function stageInfo(i) { try { const s = typeof CAR.stageOf === 'function' && typeof i === 'number' ? CAR.stageOf(i) : null; return s && typeof s === 'object' && s.name ? s : null; } catch (e) { return null; } }
+  function stageLockWhy(i) { try { const w = typeof CAR.stageLock === 'function' ? CAR.stageLock(i, save.career) : null; return typeof w === 'string' && w ? w : null; } catch (e) { return null; } }
+  // a stage final you must win to go on (the last stage's final, the Masters, beats the game instead)
+  function stageFinal(i) { const s = stageInfo(i); return !!s && (s.final === true || s.final === i) && s.last < CS.length - 1; }
+  const FINAL_BADGE = 'Stage final: win to advance';
+  function lockWhy(i) { const c = save.career; return stageLockWhy(i) || 'Beat the target at ' + CS[Math.min(c.open, CS.length - 1)].event + ' first'; }
+  function lockToast(i) { Snd.play('tick'); showToast('LOCKED', lockWhy(i), 1800); }
+  function stopState(i) { const c = save.career; return i > c.open || (stageLockWhy(i) && !(c.ev && c.ev.stop === i)) ? 'lock' : c.ev && c.ev.stop === i ? 'live' : i === c.open && !c.best[CS[i].id] ? 'next' : c.best[CS[i].id] ? 'done' : 'next'; }
   function renderTour() {
     $('tMoney').textContent = fmtN(save.coins);
     $('tourHome').hidden = true;
@@ -107,7 +117,7 @@
     const road = elx('div', 'tr-road');
     let lastLevel = null;
     CS.forEach((St, i) => {
-      const lv = St.level === 'local' ? 'Local events' : St.level === 'dev' ? 'Pro debut' : 'The tour';
+      const sg = stageInfo(i), lv = sg ? sg.name : St.level === 'local' ? 'Local events' : St.level === 'dev' ? 'Pro debut' : 'The tour';   // gate fix: the stage's name
       if (lv !== lastLevel) { road.appendChild(elx('div', 'rk-h', lv)); lastLevel = lv; }
       const st = stopState(i), best = c.best[St.id], wins = c.wins[St.id] || 0, C = E.COURSES[courseIdx(St.course)];
       const el = elx('button', 'tr-stop' + (st === 'lock' ? ' lock' : st === 'next' || st === 'live' ? ' next' : ''));
@@ -115,11 +125,12 @@
       el.appendChild(elx('div', 'pic', trophySVG(St.trophy, !wins)));
       const mid = elx('div', '');
       mid.appendChild(elx('div', 'nm', esc(St.event)));
+      if (stageFinal(i)) mid.appendChild(elx('div', 'tr-final', FINAL_BADGE));
       mid.appendChild(elx('div', 'sb', esc(C.name + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds' : (C.par === 27 ? '9 holes' : '18 holes')) + (St.level === 'major' || St.level === 'masters' ? ' · Major' : ''))));
-      mid.appendChild(elx('div', 'sb', st === 'lock' ? 'Locked' : st === 'live' ? 'In progress · round ' + (c.ev.r + 1) + (c.ev.phase === 'playoff' ? ' · playoff' : '') : best ? 'Best: ' + (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) + (wins ? ' · won ×' + wins : '') : St.target != null ? 'Target ' + relStr(St.target * St.rounds) + ' · win ' + money(St.win) : 'Win it to beat the game'));
+      mid.appendChild(elx('div', 'sb' + (st === 'lock' ? ' why' : ''), st === 'lock' ? esc(lockWhy(i)) : st === 'live' ? 'In progress · round ' + (c.ev.r + 1) + (c.ev.phase === 'playoff' ? ' · playoff' : '') : best ? 'Best: ' + (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) + (wins ? ' · won ×' + wins : '') : St.target != null ? 'Target ' + relStr(St.target * St.rounds) + ' · win ' + money(St.win) : 'Win it to beat the game'));
       el.appendChild(mid);
       el.appendChild(elx('div', 'rt', st === 'lock' ? '<span class="tag">Locked</span>' : st === 'live' ? '<span class="tag">Continue</span>' : st === 'next' ? '<span class="tag">Next up</span>' : '<span class="tag">' + (wins ? 'Won' : 'Played') + '</span>'));
-      el.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
+      el.onclick = () => { if (st === 'lock') { lockToast(i); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
       road.appendChild(el);
     });
     box.appendChild(road);
@@ -136,7 +147,8 @@
     const cs = $('tCase'); cs.hidden = false; cs.innerHTML = '<div class="tr-case">' + trophySVG(St.trophy, !(c.wins[St.id] || 0)) + '</div>';
     const box = $('tourEvent'); box.hidden = false; box.innerHTML = '';
     const p = elx('div', 'tr-panel');
-    p.appendChild(elx('div', '', '<h3>' + esc(St.event) + '</h3><p class="sb">' + esc(C.name + ' · ' + CAR.LEVEL[St.level] + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds, cut after 2' : C.par === 27 ? '9 holes' : '18 holes')) + '</p>'));
+    const sg = stageInfo(i);   // gate fix: the stage, its final, and why it's locked
+    p.appendChild(elx('div', '', '<h3>' + esc(St.event) + '</h3>' + (stageFinal(i) ? '<p class="tr-final">' + FINAL_BADGE + '</p>' : '') + (st === 'lock' ? '<p class="sb why">' + esc(lockWhy(i)) + '</p>' : '') + '<p class="sb">' + esc(C.name + ' · ' + (sg ? sg.name : CAR.LEVEL[St.level]) + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds, cut after 2' : C.par === 27 ? '9 holes' : '18 holes')) + '</p>'));
     const tgt = St.target == null ? 'Win it' : relStr(St.target * St.rounds) + ' or better';
     p.appendChild(elx('div', 'tr-facts', '<div><b>' + money(St.win) + '</b>to the winner</div><div><b>' + tgt + '</b>' + (St.target == null ? 'to beat the game' : i < CS.length - 1 ? 'opens ' + esc(CS[i + 1].event) : '') + '</div>' +
       '<div><b>' + money(Math.round(St.win * 0.3)) + '</b>for 2nd</div><div><b>' + (best ? (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) : '–') + '</b>your best here</div>'));

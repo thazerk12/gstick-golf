@@ -992,6 +992,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 @media (prefers-reduced-motion: reduce) { .th-node.next .dot { animation: none; } }
 .th-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 11px var(--f-body); color: #c9d6c2; }
 .th-legend span { display: inline-flex; align-items: center; gap: 5px; }
+/* gate fix: the career's stages (Amateur, Korn Ferry Tour, PGA Tour): the stops each covers, a stage final's badge, a locked stop's reason */
+.th-stages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font: 600 11px var(--f-body); color: #c9d6c2; }
+.th-stages b { color: var(--cr); font-weight: 800; }
+.tr-final { display: inline-block; margin: 3px 0 1px; padding: 2px 7px; border: 2px solid var(--ink); border-radius: 7px; background: var(--gold); color: var(--ink); font: 800 10px/1.3 var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.th-fin { display: block; margin: 8px 12px 0; text-align: center; }
+.th-node .pip.fin { background: var(--cr); }
+.tr-stop .sb.why, .tr-panel .sb.why { white-space: normal; color: var(--ink); font-weight: 700; }
 .th-legend .k { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
 .th-legend .k.won { background: var(--gold); } .th-legend .k.played { background: var(--cr); } .th-legend .k.maj { background: var(--cr); outline: 2px solid var(--gold); outline-offset: 1px; }
 .th-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -15843,7 +15850,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* ---------- the tour screen: the road, one stop at a time, and a stop's page ---------- */
   const TR = { open: null, all: false };   // round 34: all = the Full schedule list (else the home screen, 23b)
-  function stopState(i) { const c = save.career; return i > c.open ? 'lock' : c.ev && c.ev.stop === i ? 'live' : i === c.open && !c.best[CS[i].id] ? 'next' : c.best[CS[i].id] ? 'done' : 'next'; }
+  /* gate fix: the career's stages (Amateur, Korn Ferry Tour, PGA Tour) from career.js when it has them: Career.stageOf(i) gives
+     { key, name, first, last, final } and Career.stageLock(i, career) null or a short reason. Before that lands (or with the older
+     stageOf(stop) that returns a word) these give nothing and the screens read as they did */
+  function stageInfo(i) { try { const s = typeof CAR.stageOf === 'function' && typeof i === 'number' ? CAR.stageOf(i) : null; return s && typeof s === 'object' && s.name ? s : null; } catch (e) { return null; } }
+  function stageLockWhy(i) { try { const w = typeof CAR.stageLock === 'function' ? CAR.stageLock(i, save.career) : null; return typeof w === 'string' && w ? w : null; } catch (e) { return null; } }
+  // a stage final you must win to go on (the last stage's final, the Masters, beats the game instead)
+  function stageFinal(i) { const s = stageInfo(i); return !!s && (s.final === true || s.final === i) && s.last < CS.length - 1; }
+  const FINAL_BADGE = 'Stage final: win to advance';
+  function lockWhy(i) { const c = save.career; return stageLockWhy(i) || 'Beat the target at ' + CS[Math.min(c.open, CS.length - 1)].event + ' first'; }
+  function lockToast(i) { Snd.play('tick'); showToast('LOCKED', lockWhy(i), 1800); }
+  function stopState(i) { const c = save.career; return i > c.open || (stageLockWhy(i) && !(c.ev && c.ev.stop === i)) ? 'lock' : c.ev && c.ev.stop === i ? 'live' : i === c.open && !c.best[CS[i].id] ? 'next' : c.best[CS[i].id] ? 'done' : 'next'; }
   function renderTour() {
     $('tMoney').textContent = fmtN(save.coins);
     $('tourHome').hidden = true;
@@ -15863,7 +15880,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const road = elx('div', 'tr-road');
     let lastLevel = null;
     CS.forEach((St, i) => {
-      const lv = St.level === 'local' ? 'Local events' : St.level === 'dev' ? 'Pro debut' : 'The tour';
+      const sg = stageInfo(i), lv = sg ? sg.name : St.level === 'local' ? 'Local events' : St.level === 'dev' ? 'Pro debut' : 'The tour';   // gate fix: the stage's name
       if (lv !== lastLevel) { road.appendChild(elx('div', 'rk-h', lv)); lastLevel = lv; }
       const st = stopState(i), best = c.best[St.id], wins = c.wins[St.id] || 0, C = E.COURSES[courseIdx(St.course)];
       const el = elx('button', 'tr-stop' + (st === 'lock' ? ' lock' : st === 'next' || st === 'live' ? ' next' : ''));
@@ -15871,11 +15888,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       el.appendChild(elx('div', 'pic', trophySVG(St.trophy, !wins)));
       const mid = elx('div', '');
       mid.appendChild(elx('div', 'nm', esc(St.event)));
+      if (stageFinal(i)) mid.appendChild(elx('div', 'tr-final', FINAL_BADGE));
       mid.appendChild(elx('div', 'sb', esc(C.name + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds' : (C.par === 27 ? '9 holes' : '18 holes')) + (St.level === 'major' || St.level === 'masters' ? ' · Major' : ''))));
-      mid.appendChild(elx('div', 'sb', st === 'lock' ? 'Locked' : st === 'live' ? 'In progress · round ' + (c.ev.r + 1) + (c.ev.phase === 'playoff' ? ' · playoff' : '') : best ? 'Best: ' + (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) + (wins ? ' · won ×' + wins : '') : St.target != null ? 'Target ' + relStr(St.target * St.rounds) + ' · win ' + money(St.win) : 'Win it to beat the game'));
+      mid.appendChild(elx('div', 'sb' + (st === 'lock' ? ' why' : ''), st === 'lock' ? esc(lockWhy(i)) : st === 'live' ? 'In progress · round ' + (c.ev.r + 1) + (c.ev.phase === 'playoff' ? ' · playoff' : '') : best ? 'Best: ' + (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) + (wins ? ' · won ×' + wins : '') : St.target != null ? 'Target ' + relStr(St.target * St.rounds) + ' · win ' + money(St.win) : 'Win it to beat the game'));
       el.appendChild(mid);
       el.appendChild(elx('div', 'rt', st === 'lock' ? '<span class="tag">Locked</span>' : st === 'live' ? '<span class="tag">Continue</span>' : st === 'next' ? '<span class="tag">Next up</span>' : '<span class="tag">' + (wins ? 'Won' : 'Played') + '</span>'));
-      el.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
+      el.onclick = () => { if (st === 'lock') { lockToast(i); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
       road.appendChild(el);
     });
     box.appendChild(road);
@@ -15892,7 +15910,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const cs = $('tCase'); cs.hidden = false; cs.innerHTML = '<div class="tr-case">' + trophySVG(St.trophy, !(c.wins[St.id] || 0)) + '</div>';
     const box = $('tourEvent'); box.hidden = false; box.innerHTML = '';
     const p = elx('div', 'tr-panel');
-    p.appendChild(elx('div', '', '<h3>' + esc(St.event) + '</h3><p class="sb">' + esc(C.name + ' · ' + CAR.LEVEL[St.level] + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds, cut after 2' : C.par === 27 ? '9 holes' : '18 holes')) + '</p>'));
+    const sg = stageInfo(i);   // gate fix: the stage, its final, and why it's locked
+    p.appendChild(elx('div', '', '<h3>' + esc(St.event) + '</h3>' + (stageFinal(i) ? '<p class="tr-final">' + FINAL_BADGE + '</p>' : '') + (st === 'lock' ? '<p class="sb why">' + esc(lockWhy(i)) + '</p>' : '') + '<p class="sb">' + esc(C.name + ' · ' + (sg ? sg.name : CAR.LEVEL[St.level]) + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds, cut after 2' : C.par === 27 ? '9 holes' : '18 holes')) + '</p>'));
     const tgt = St.target == null ? 'Win it' : relStr(St.target * St.rounds) + ' or better';
     p.appendChild(elx('div', 'tr-facts', '<div><b>' + money(St.win) + '</b>to the winner</div><div><b>' + tgt + '</b>' + (St.target == null ? 'to beat the game' : i < CS.length - 1 ? 'opens ' + esc(CS[i + 1].event) : '') + '</div>' +
       '<div><b>' + money(Math.round(St.win * 0.3)) + '</b>for 2nd</div><div><b>' + (best ? (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) : '–') + '</b>your best here</div>'));
@@ -16386,7 +16405,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const c = save.career, St = CS[i], C = E.COURSES[courseIdx(St.course)], live = c.ev && c.ev.stop === i ? c.ev : null, best = c.best[St.id];
     const major = St.level === 'major' || St.level === 'masters', el = elx('div', 'th-hero' + (St.level === 'masters' ? ' masters' : ''));
     const lbl = c.beaten && !live ? 'Champion · every stop pays' : (live ? 'In progress' : 'Next up') + ' · stop ' + (i + 1) + ' of ' + CS.length;
-    el.appendChild(elx('div', 'th-strip', '<span>' + esc(lbl) + '</span>' + (major ? '<b class="th-major">Major</b>' : St.level === 'local' ? '<b class="th-lvl">Local</b>' : St.level === 'dev' ? '<b class="th-lvl">Pro debut</b>' : '<b class="th-lvl">Tour</b>')));
+    const sg = stageInfo(i);   // gate fix: the stage's name on the strip, and its final marked
+    el.appendChild(elx('div', 'th-strip', '<span>' + esc(lbl) + '</span>' + (major ? '<b class="th-major">Major</b>' : sg ? '<b class="th-lvl">' + esc(sg.name) + '</b>' : St.level === 'local' ? '<b class="th-lvl">Local</b>' : St.level === 'dev' ? '<b class="th-lvl">Pro debut</b>' : '<b class="th-lvl">Tour</b>')));
+    if (stageFinal(i)) el.appendChild(elx('div', 'tr-final th-fin', FINAL_BADGE));
     const top = elx('div', 'th-top');
     const fmt = St.rounds > 1 ? St.rounds + ' rounds · cut after 36' : C.par === 27 ? '9 holes · par 27' : '18 holes · par ' + (C.par || 72);
     top.appendChild(elx('div', 'th-tt', '<div class="th-ev">' + esc(St.event) + '</div><div class="th-cs">' + esc(C.name) + '</div><div class="th-fm">' + esc(fmt) + '</div>'));
@@ -16440,13 +16461,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const nx = i === nextStop() && !c.beaten, n = elx('button', 'th-node ' + (st === 'lock' ? 'lock' : st === 'live' ? 'next live' : nx && !b ? 'next' : w ? 'won' : b ? 'played' : 'open') + (nx && b && st !== 'live' ? ' here' : '') + (maj ? ' maj' : '') + (St.level === 'masters' ? ' aug' : ''));
       n.style.left = p.x + '%'; n.style.top = p.y + 'px';
       const dot = st === 'lock' ? (St.level === 'masters' ? FLAG_SVG : String(i + 1)) : w ? CUP_SVG : b ? esc(finishTxt(b)) : St.level === 'masters' ? FLAG_SVG : String(i + 1);
-      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : maj && st !== 'lock' ? '' : '');
-      n.setAttribute('aria-label', St.event + (st === 'lock' ? ', locked' : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
-      n.onclick = () => { if (st === 'lock') { Snd.play('tick'); showToast('LOCKED', 'Beat the target at ' + CS[c.open].event + ' first', 1500); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
+      n.innerHTML = '<span class="dot">' + dot + '</span><span class="nl">' + esc(CAR.SHORT[St.id] || St.event) + '</span>' + (st === 'live' ? '<span class="pip">R' + (c.ev.r + 1) + '</span>' : nx ? '<span class="pip">Next</span>' : stageFinal(i) ? '<span class="pip fin">Final</span>' : '');   // gate fix: a stage final says so
+      n.setAttribute('aria-label', St.event + (stageFinal(i) ? ', ' + FINAL_BADGE : '') + (st === 'lock' ? ', locked: ' + lockWhy(i) : w ? ', won' : b ? ', best ' + finishTxt(b) : ''));
+      n.onclick = () => { if (st === 'lock') { lockToast(i); return; } TR.open = i; Snd.play('tick'); renderTour(); $('scrTour').scrollTop = 0; };
       map.appendChild(n);
     });
     el.appendChild(map);
     el.appendChild(elx('div', 'th-legend', '<span><i class="k won"></i>Won</span><span><i class="k played"></i>Your best finish</span><span><i class="k maj"></i>Major</span>'));
+    { const st = []; for (let i = 0; i < CS.length; i++) { const g = stageInfo(i); if (g && !st.some((x) => x.name === g.name)) st.push({ name: g.name, a: (g.first != null ? g.first : i) + 1, b: (g.last != null ? g.last : i) + 1 }); }   // gate fix: the stages, by stop number
+      if (st.length) el.appendChild(elx('div', 'th-stages', st.map((x) => '<span><b>' + esc(x.name) + '</b> ' + (x.a === x.b ? 'stop ' + x.a : 'stops ' + x.a + '–' + x.b) + '</span>').join(''))); }
     return el;
   }
   const CUP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z M7 6H4.5a2.5 2.5 0 0 0 3 3.6 M17 6h2.5a2.5 2.5 0 0 1-3 3.6 M12 13v3.5 M8.5 20h7l-1-3.5h-5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>';

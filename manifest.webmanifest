@@ -2,7 +2,7 @@
  "id": "./",
  "name": "G$tick Golf",
  "short_name": "G$tick Golf",
- "description": "Pull back, flick through. A physics golf game.",
+ "description": "Pull down, flick up. A physics golf game.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
