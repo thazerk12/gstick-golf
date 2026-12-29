@@ -155,8 +155,8 @@
     '.r35-fill .rk-chip{margin-top:8px;height:30px;background:var(--g2)}',
     '.r35-open{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:2px 0 12px;color:var(--cr);font:700 12.5px var(--f-body)}.r35-open .rk-chip{height:30px;padding:0 11px}',
     '.r35-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.r35-chips.big{gap:8px;margin:12px 0 2px}',
-    '.r35-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 9px;border-radius:14px;font:800 13px var(--f-body);white-space:nowrap;border:2px solid;box-sizing:border-box}',
-    '.r35-chips.big .r35-chip{height:34px;padding:0 14px 0 11px;border-radius:17px;font-size:14.5px}.r35-chip s{text-decoration:none;font-size:.82em}',
+    '.r35-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;max-width:100%;padding:3px 11px 3px 9px;border-radius:14px;font:800 13px/1.2 var(--f-body);white-space:normal;border:2px solid;box-sizing:border-box}',
+    '.r35-chips.big .r35-chip{min-height:34px;padding:0 14px 0 11px;border-radius:17px;font-size:14.5px}.r35-chip s{text-decoration:none;font-size:.82em}',
     '.r35-chip.up{background:#d9efd5;color:#1e6a2b;border-color:#3c9a47}.r35-chip.dn{background:#f8ddd6;color:#a4301f;border-color:#cc4434}',
     '.r35-chip.same{background:var(--cr2);color:var(--sub);border-color:var(--cr3)}.r35-chip.new{background:var(--gold);color:var(--ink);border-color:var(--ink)}.r35-chip.neu{background:#e9e1c9;color:var(--g1);border-color:var(--cr3)}',
     '#scrBag .rk-body,#scrShop .rk-body{background-color:#1d4330;background-image:radial-gradient(130% 55% at 50% 0%,rgba(255,244,214,.10),transparent 62%),radial-gradient(160% 90% at 50% 110%,rgba(0,0,0,.30),transparent 60%)}',
@@ -166,7 +166,7 @@
     '#bagClub > .chips .chip{color:var(--cr);border-color:var(--cr3)}',
     '.r35-cmp{grid-column:1/-1;margin-top:9px;font:700 12px var(--f-body);color:var(--sub)}.r35-cmp+.r35-full .r35-chips{margin-top:5px}',
     '.r35-vs{margin:2px 0 4px}.r35-vs .sech{margin:0 0 6px}.r35-vh{margin:10px 0 5px;font:800 13px var(--f-body);color:var(--ink)}',
-    '.r35-vr{display:grid;grid-template-columns:88px minmax(0,1fr) 84px;gap:8px;align-items:center;margin:5px 0;font:700 12.5px var(--f-body);color:var(--ink)}.r35-vr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r35-vr em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}',
+    '.r35-vr{display:grid;grid-template-columns:84px minmax(0,1fr) max-content;gap:8px;align-items:center;margin:5px 0;font:700 12.5px var(--f-body);color:var(--ink)}.r35-vr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r35-vr em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}',
     '.r35-vr i{position:relative;display:block;height:16px;border-radius:8px;background:var(--cr2);border:2px solid var(--ink);overflow:hidden;box-sizing:border-box}.r35-vr i b{position:absolute;left:0;top:0;bottom:0;border-radius:6px}',
     '.r35-vr.this i b{background:var(--gold)}.r35-vr.yours i b{background:#9b9a80}.r35-vr.yours{color:var(--sub)}',
     '.r35-tile.open .yd{font-size:11px;line-height:1.15;padding:4px 2px;white-space:normal}',
@@ -186,7 +186,7 @@
     }
     return s + '</div>';
   }
-  const KEY_HTML = '<span><i style="background:#3c9a47"></i>Better than yours</span><span><i style="background:#cc4434"></i>Worse than yours</span><span><i style="width:4px;background:var(--ink);border-width:0;border-radius:1px"></i>Yours (spin)</span>';
+  const KEY_HTML = '<span><i style="background:#3c9a47"></i>Better than yours</span><span><i style="background:#cc4434"></i>Worse than yours</span><span><i style="width:4px;background:var(--ink);border-width:0;border-radius:1px"></i>Yours</span>';
   // the three numbers that matter on a card (Taylor's reference: carry, then simple bars), for a club as built in a slot
   const MAIN3 = ['Distance', 'Forgiveness', 'Spin'];
   function main3(h, b) { const st = statsFor(h, b); return MAIN3.map((k) => st.find((q) => q[0] === k)).filter(Boolean); }
@@ -230,7 +230,7 @@
   // and how straight misses stay, in plain words
   function vsBars(h, slot, b) {
     const eq = save.eq, c = B.slotClub(eq, slot), oh = c && B.HEAD[c.item], same = oh && oh.id === h.id;
-    const fx = B.clubFx(buildFx(h, b, slot)), mf = c && !same && oh.kind !== 'putter' ? B.clubFx(c) : null; if (!fx) return '';
+    const fx = B.clubFx(buildFx(h, b, slot)), mf = c && oh && !same && oh.kind !== 'putter' ? B.clubFx(c) : null; if (!fx) return '';
     const base = E.BASE[B.SLOTS.indexOf(slot)].carry, ty = base * fx.carryMul, my = mf ? base * mf.carryMul : null, top = Math.max(ty, my || 0) * 1.12;
     const row = (cls, who, w, txt) => '<div class="r35-vr ' + cls + '"><span>' + esc(who) + '</span><i><b style="width:' + (Math.max(0.05, Math.min(1, w)) * 100).toFixed(1) + '%"></b></i><em>' + esc(txt) + '</em></div>';
     const mineNm = mf ? 'Your ' + (oh.maker === 'uskids' ? 'U.S. Kids' : shortName(oh, c)) : '';
@@ -250,6 +250,7 @@
     return { hi, lo };
   }
   const nmLow = (sl) => (B.SLOT_NAME[sl] || sl).toLowerCase();
+  const aN = (w) => (/^(8|11|18|[aeiou])/i.test(w) ? 'an ' : 'a ') + w;   // "an 8 iron", "a 7 iron"
   const yN = (y) => Math.round(yd() ? y : y / E.M2YD);
   function betweenWords(sl) {
     const { hi, lo } = neighbours(sl);
@@ -543,6 +544,7 @@
       if (h.kind === 'wedge' || h.slots.length === 1 || !sel.slots.length) sel.slots = h.kind === 'wood' || h.kind === 'putter' ? [h.slots[0]] : h.slots.slice();
       if (h.kind === 'iron' && h.slots.length > 1) { const m = makeups(h).find((q) => q[1][0] === '5I' && q[1][q[1].length - 1] === 'PW'); if (m) sel.slots = m[1].slice(); }
       for (const s of h.slots) { if (h.kind === 'wedge') sel.wb[s] = B.wedgeDefault(h, s); sel.lo[s] = h.lofts[s]; }
+      if (SH.fill && h.slots.indexOf(SH.fill) >= 0) sel.slots = [SH.fill];   // round 35 review: from an open spot, the page starts on just that club, not the whole set
     }
     const sh = B.SHAFT[sel.shaft]; if (!sel.flex || !sh.flexes[sel.flex]) sel.flex = B.bestFlex(sh);
     return sel;
@@ -580,12 +582,13 @@
       top.appendChild(elx('div', 'rk-carry', (cy ? ydOf(cy) : '–') + '<small>' + esc(what ? what.toLowerCase() + ' · ' : '') + (d == null ? 'fills a gap' : Math.abs(d) < 1 ? 'same as yours' : Math.round(Math.abs(d)) + (yd() ? ' yd ' : ' m ') + (d > 0 ? 'longer' : 'shorter') + ' than yours') + '</small>'));
     }
     box.appendChild(top);
-    const doesLine = SH.fill && h.kind !== 'putter' && !B.slotClub(eq, SH.fill) && h.slots.indexOf(SH.fill) >= 0;
+    const doesLine = SH.fill && h.kind !== 'putter' && !B.slotClub(eq, SH.fill) && sel.slots.indexOf(SH.fill) >= 0;
     { const gf = fitOf(h, sel.slots, build); if (gf.ok && !doesLine) box.appendChild(elx('div', 'rk-goodnote', '<b>Good fit for you</b>' + esc(gf.why))); }
     // round 35: opened from an open spot: what buying it does to the bag, in one line
     if (doesLine) {
       const cy = carryOf(h.id, SH.fill, sel.shaft, sel.flex, bAt(SH.fill)), bw = betweenWords(SH.fill);
-      box.appendChild(elx('div', 'r35-does', 'Buy it and your open ' + esc(nmLow(SH.fill)) + ' spot is filled: ' + esc(cy ? ydOf(cy) : '') + (bw ? ', ' + esc(bw) : '') + '.'));
+      const others = sel.slots.filter((x) => x !== SH.fill && B.slotClub(eq, x)).length;
+      box.appendChild(elx('div', 'r35-does', 'Buy it and your open ' + esc(nmLow(SH.fill)) + ' spot is filled: ' + esc(cy ? ydOf(cy) : '') + (bw ? ', ' + esc(bw) : '') + '.' + (others ? ' The other ' + others + ' club' + (others > 1 ? 's' : '') + ' you picked take the place of yours, which go to your locker.' : '')));
     }
     // career round: your bag's yardages with this club in its place, so you see the gap it fills (Taylor)
     if (h.kind !== 'putter') box.appendChild(ladderEl(h, sel, bAt));
@@ -855,19 +858,12 @@
     if (h.kind === 'wedge' && h.maker !== 'uskids' && c && typeof c.wb === 'string') { const p = B.parseWedge(c.wb); if (p && p.loft) n = p.loft + '° ' + n; }
     return n;
   }
-  // a short name for a range row (the slot is on its badge): GTS3, T100, 56° Vokey SM11, Studio Style Newport
-  function rowName(h, c) {
-    let n = h.name.replace(/\s+(Irons?|Wedges?|Driver|Fairway|Hybrid|Putter)$/i, '');
-    if (h.kind === 'wedge' && typeof c.wb === 'string') { const p = B.parseWedge(c.wb); if (p && p.loft) n = p.loft + '° ' + n; }   // the loft first: short rows cut the end
-    if (h.maker !== 'house' && B.MAKERS[h.maker]) n = B.MAKERS[h.maker].replace(/ Golf$/, '') + ' ' + n;   // career round (Taylor F-029): the brand on every row
-    return n;
-  }
   function bagTile(sl, i, sp) {
     const eq = save.eq, c = B.slotClub(eq, sl), t = elx('button', 'r35-tile');
     if (!c) {
       t.className = 'r35-tile open empty';
       t.appendChild(elx('span', 'sl', esc(sl))); t.appendChild(elx('span', 'pic', '+'));
-      t.appendChild(elx('span', 'yd', 'Add a ' + esc(nmLow(sl))));   // round 35 (Taylor F-066: "~108 yd" puzzled him): no yards until you own the club
+      t.appendChild(elx('span', 'yd', 'Add ' + esc(aN(nmLow(sl)))));   // round 35 (Taylor F-066: "~108 yd" puzzled him): no yards until you own the club
       t.onclick = () => { Snd.play('tick'); if (sl === 'PT') { BG.open = sl; renderBag(); } else shopForSpot(sl, 'bag'); };
       t.setAttribute('aria-label', 'Open spot: ' + (B.SLOT_NAME[sl] || sl));
       return t;
@@ -883,34 +879,6 @@
     t.setAttribute('aria-label', B.label(h));
     t.onclick = () => { BG.open = sl; BG.alt = false; Snd.play('tick'); renderBag(); $('scrBag').scrollTop = 0; };
     return t;
-  }
-  function bagRow(sl, i, frac) {
-    const eq = save.eq, c = B.slotClub(eq, sl), el = elx('button', 'rk-row');
-    const pct = (Math.max(0.12, Math.min(1, frac)) * 100).toFixed(1) + '%';
-    if (!c) {
-      el.className = 'rk-row empty';
-      el.innerHTML = '<span class="rk-slot">' + sl + '</span><span class="rk-th"></span><span class="rk-lane"><span class="rk-fly add" style="width:' + pct + '">+ Add a ' + esc(B.SLOT_NAME[sl].toLowerCase()) + ' · about ' + ydOf(gapTo(i)) + '</span></span>';
-    } else {
-      const h = B.HEAD[c.item];
-      const lab = sl === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : sl;
-      const th = elx('span', 'rk-th'), im = elx('img'); im.alt = ''; th.appendChild(im);
-      lazyPic(im, h, sl, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: c.gr, gc: c.gc, gs: c.gs }, picView(h, false), 40);
-      el.appendChild(elx('span', 'rk-slot', lab));
-      el.appendChild(th);
-      const lane = elx('span', 'rk-lane');
-      // round 27 (F-034): the name sits above the bar, the lane's full width, so a long name in a short bar is never cut
-      lane.className = 'rk-lane two';
-      const sp = sponsorNow(), spOn = sp && B.sponsorSlots(eq, sp.brand, sp.item).indexOf(sl) >= 0;
-      const nmHTML = '<span class="rk-nml">' + (brandOf(h) ? '<i class="br">' + esc(brandOf(h)) + '</i> ' : '') + esc(shortName(h, c)) + (spOn ? SP_BADGE : '') + '</span>';
-      if (h.kind === 'putter') lane.innerHTML = nmHTML + '<span class="rk-fly pt"><b>Putter</b></span>';
-      else {
-        const cy = ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)).replace(/ (yd|m)$/, '');
-        lane.innerHTML = nmHTML + '<span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
-      }
-      el.appendChild(lane);
-    }
-    el.addEventListener('click', () => { BG.open = sl; BG.alt = false; Snd.play('tick'); renderBag(); $('scrBag').scrollTop = 0; });
-    return el;
   }
   // a club's page from the bag: the case, its carry, and round 15's tuning; or what fits an empty slot
   function renderBagClub(sl, msg) {
@@ -949,7 +917,7 @@
       top.appendChild(nm); box.appendChild(top);
     }
     for (const k of spare) { const r = elx('div', 'btnrow'); r.appendChild(btn('Use ' + B.label(B.HEAD[k.item]), () => done(B.equip(eq, k.uid), 'In your bag.'))); x.appendChild(r); }
-    { const r = elx('div', 'btnrow'); r.appendChild(btn(c ? 'Shop for a ' + B.SLOT_NAME[sl].toLowerCase() : 'See clubs for this spot', () => { if (c) { const cat = catOfSlot(sl); SH.cat = cat ? cat[0] : 'all'; SH.fill = null; SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); } else shopForSpot(sl, 'bag'); }, !!c)); x.appendChild(r); }
+    { const r = elx('div', 'btnrow'); r.appendChild(btn(c ? 'Shop for ' + aN(B.SLOT_NAME[sl].toLowerCase()) : 'See clubs for this spot', () => { if (c) { const cat = catOfSlot(sl); SH.cat = cat ? cat[0] : 'all'; SH.fill = null; SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); } else shopForSpot(sl, 'bag'); }, !!c)); x.appendChild(r); }
     if (msg) x.appendChild(elx('div', 'note', esc(msg)));
     box.appendChild(x);
   }
