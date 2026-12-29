@@ -1,4 +1,5 @@
-// Beta 1 gate (FAILS item 4): a water drop is never nearer the hole than where the ball last crossed into the water.
+// Beta 1 gate (FAILS item 4, round 2 item 13): a water drop is never nearer the hole than where the ball last crossed into the water,
+// and never far back from it (within FAR m of the crossing, unless it is a stroke-and-distance replay).
 //   node test/drop-gate1.js [N per hole]   (ENGINE=<site dir> to run another build)
 // Many random water balls on water holes (Sawgrass 17 first): shots from the tee and from random spots short of the green, with
 // random aim and power; each one that finishes in the water is dropped with E.findDrop. Checks: the drop is dry, clear of the water
@@ -9,8 +10,8 @@ const path = require('path');
 const K = require('./kit/lib.js');
 const site = path.resolve(process.env.ENGINE || path.join(__dirname, '..'));
 const E = K.engine(site), S = E.S;
-const N = +(process.argv[2] || 80);
-const CASES = [['sawgrass-stadium', 17], ['sawgrass-stadium', 18], ['sawgrass-stadium', 9], ['legends-north', 2], ['augusta', 12], ['augusta', 16], ['franklin-bridge', 2], ['grey-oaks-palm', 3], ['little-course', 7]];
+const N = +(process.argv[2] || 80), FAR = +(process.env.FAR || 26);   // round 2 item 13: never far back (DROP.near + a club length)
+const CASES = [['sawgrass-stadium', 17], ['sawgrass-stadium', 18], ['sawgrass-stadium', 9], ['legends-north', 2], ['augusta', 12], ['augusta', 16], ['franklin-bridge', 2], ['grey-oaks-palm', 3], ['little-course', 7], ['sawgrass-stadium', 7], ['sawgrass-stadium', 14], ['sawgrass-stadium', 16], ['grey-oaks-palm', 4]];
 const list = K.courseList(E);
 const rnd = E.mulberry32(20261229);
 const wet = (h, x, z) => { const s = h.surface(x, z); return s === S.WATER || s === S.OB; };
@@ -19,7 +20,7 @@ const out = [];
 for (const [key, hn] of CASES) {
   const c = list.find((q) => q.key === key); if (!c) { console.log('SKIP', key, '(no such course)'); continue; }
   const h = K.holesOf(E, c)[hn - 1]; if (!h) { console.log('SKIP', key, hn); continue; }
-  const pin = h.pin, kinds = { line: 0, lateral: 0, replay: 0 }; let n = 0, tries = 0, bad = 0, worst = 0, onGreen = 0;
+  const pin = h.pin, kinds = { line: 0, lateral: 0, replay: 0 }; let n = 0, tries = 0, bad = 0, worst = 0, onGreen = 0, far = 0, farRest = 0;
   const D = Math.hypot(pin.x, pin.z);
   while (n < N && tries < N * 60) {
     tries++;
@@ -50,10 +51,12 @@ for (const [key, hn] of CASES) {
       if (h.surface(q.x, q.z) === S.GREEN) { why.push('on the green'); onGreen++; }
     } else if (Math.hypot(q.x - sx, q.z - sz) > 0.01) why.push('replay spot is not the shot origin');
     if (kind !== 'replay') worst = Math.max(worst, dc - dq);
+    const fc = cx == null ? 0 : Math.hypot(q.x - cx, q.z - cz), fr = Math.hypot(q.x - b.x, q.z - b.z);
+    if (kind !== 'replay') { far = Math.max(far, fc); farRest = Math.max(farRest, fr); if (fc > FAR) why.push('far from the crossing: ' + fc.toFixed(1) + ' m'); }
     if (why.length) { bad++; if (bad <= 3) console.log('  FAIL', key, hn, 'from', sx.toFixed(1), sz.toFixed(1), 'crossing', cx && cx.toFixed(1), cz.toFixed(1), '->', kind, q.x.toFixed(1), q.z.toFixed(1), why.join('; ')); }
   }
   fails += bad;
-  const line = key + ' ' + hn + ': ' + n + ' water balls (' + tries + ' shots), drops ' + JSON.stringify(kinds) + ', fails ' + bad + (onGreen ? ', on green ' + onGreen : '') + ', worst (crossing - drop) to hole ' + worst.toFixed(2) + ' m';
+  const line = key + ' ' + hn + ': ' + n + ' water balls (' + tries + ' shots), drops ' + JSON.stringify(kinds) + ', fails ' + bad + (onGreen ? ', on green ' + onGreen : '') + ', worst (crossing - drop) to hole ' + worst.toFixed(2) + ' m, farthest from crossing ' + far.toFixed(1) + ' m (from the splash ' + farRest.toFixed(1) + ' m)';
   out.push(line); console.log(line);
   if (key === 'sawgrass-stadium' && hn === 17 && n < 20) { console.log('FAIL: too few water balls at Sawgrass 17 to judge'); fails++; }
 }

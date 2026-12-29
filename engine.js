@@ -1585,7 +1585,7 @@
   // the next dry stretch of the path back toward the shot (the clifftop it went over), up to DROP.back m of path; if none, as before
   // and at least DROP.shore m from the water: the bank's last 0.8 m sits below the water's surface (height() lowers it), so a ball dropped
   // 0.5 m from the edge (pondAt's margin) went straight back in on any shot that crossed the edge low (Legends North 2: 7 times running)
-  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5, line: 100, lat: 2.3 };
+  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5, line: 100, lat: 2.3, near: 25 };
   function dropBlocked(hole, x, z) {
     if (hole.inBuilding && hole.inBuilding(x, z)) return true;
     for (let k = 0; k < 8; k++) if (hole.surface(x + Math.sin(k * 0.785) * DROP.shore, z + Math.cos(k * 0.785) * DROP.shore) === S.WATER) return true;
@@ -1629,21 +1629,25 @@
       if (wet(bx, bz)) for (let k = 0; k < 10; k++) { const mx = (ax + bx) / 2, mz = (az + bz) / 2; if (wet(mx, mz)) { bx = mx; bz = mz; } else { ax = mx; az = mz; } }
       cx = ax; cz = az;
     }
-    const d0 = Math.hypot(cx - pin.x, cz - pin.z);
-    if (d0 > 1e-3) {
-      const ux = (cx - pin.x) / d0, uz = (cz - pin.z) / d0;
-      for (let k = 1; k <= DROP.line; k += 0.5) { const qx = cx + ux * k, qz = cz + uz * k; if (clear(qx, qz)) return { x: qx, z: qz, kind: 'line' }; }
-    }
-    for (let r = 0.5; r <= DROP.lat; r += 0.5) {
-      let best = null, bd = 1e9;
-      for (let k = 0; k < 24; k++) {
-        const a = k / 24 * Math.PI * 2, qx = cx + Math.sin(a) * r, qz = cz + Math.cos(a) * r;
-        if (Math.hypot(qx - pin.x, qz - pin.z) < d0) continue;
-        if (!clear(qx, qz)) continue;
-        const dp = Math.hypot(qx - pin.x, qz - pin.z); if (dp < bd) { bd = dp; best = { x: qx, z: qz, kind: 'lateral' }; }
+    // Beta 1 gate (round 2 item 13): the line walk went up to DROP.line m back, so where the line behind the crossing ran over more
+    // water the drop landed 60-90 m back (145 m from the splash). Now the search stays close: the line a club length or two back,
+    // then the nearest clear spot round C no nearer the hole (rings out to DROP.near m), sand only if nothing else is near
+    const d0 = Math.hypot(cx - pin.x, cz - pin.z), ux = d0 > 1e-3 ? (cx - pin.x) / d0 : 0, uz = d0 > 1e-3 ? (cz - pin.z) / d0 : 0;
+    for (const sand of [false, true]) {
+      const ok = (x, z) => clear(x, z) && (sand || hole.surface(x, z) !== S.SAND);
+      if (d0 > 1e-3) for (let k = 1; k <= DROP.lat * 2; k += 0.5) { const qx = cx + ux * k, qz = cz + uz * k; if (ok(qx, qz)) return { x: qx, z: qz, kind: 'line' }; }
+      for (let r = 0.5; r <= DROP.near; r += r < 6 ? 0.5 : 1) {
+        let best = null, bd = -1e9; const n = Math.max(24, Math.round(r * 6));
+        for (let k = 0; k < n; k++) {
+          const a = k / n * Math.PI * 2, qx = cx + Math.sin(a) * r, qz = cz + Math.cos(a) * r;
+          const dp = Math.hypot(qx - pin.x, qz - pin.z); if (dp < d0) continue;
+          if (!ok(qx, qz)) continue;
+          const back = (qx - cx) * ux + (qz - cz) * uz; if (back > bd) { bd = back; best = { x: qx, z: qz, kind: r <= DROP.lat ? 'lateral' : 'near' }; }   // the one most behind C
+        }
+        if (best) return best;
       }
-      if (best) return best;
     }
+    if (d0 > 1e-3) for (let k = DROP.near; k <= DROP.line; k += 0.5) { const qx = cx + ux * k, qz = cz + uz * k; if (clear(qx, qz)) return { x: qx, z: qz, kind: 'line' }; }
     return replay;
   }
   // round 19: a ball that stops inside a building (the engine has no walls) gets a free drop: the nearest spot outside it (and clear of
