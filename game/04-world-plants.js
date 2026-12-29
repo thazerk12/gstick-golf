@@ -113,12 +113,16 @@
   const matWood = new THREE.MeshLambertMaterial({ vertexColors: true });
   // slope grid (round 5): ribbons a fixed number of CSS px wide, built from segment ends (position, other end, side)
   const matGrid = new THREE.ShaderMaterial({
-    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 } },
-    vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side;\n' +
+    // round 29: uCup (pin x, pin z, r0, r1): the lines fade out between r1 and r0 m from the pin and are gone inside r0, so no line
+    // ever crosses the hole (they were drawn 12 mm over the green, above the cup's depth lid, straight across the hole)
+    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 0) } },
+    vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side; varying vec2 vXZ;\n' +
       'void main() { vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec4 b = projectionMatrix * modelViewMatrix * vec4(other, 1.0);\n' +
+      '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +
       '  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d); d = l > 1e-6 ? d / l : vec2(1.0, 0.0);\n' +
       '  a.xy += vec2(-d.y, d.x) * side * uW / uRes * a.w; gl_Position = a; }',
-    fragmentShader: 'uniform vec3 uColor; uniform float uA; void main() { gl_FragColor = vec4(uColor, uA); }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uA; uniform vec4 uCup; varying vec2 vXZ;\n' +
+      'void main() { float k = smoothstep(uCup.z, uCup.w, length(vXZ - uCup.xy)); if (k <= 0.0) discard; gl_FragColor = vec4(uColor, uA * k); }',
     transparent: true, depthWrite: false });
   const matCupWall = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.BackSide });
   const matCupBottom = new THREE.MeshLambertMaterial({ color: 0x2b2017 });

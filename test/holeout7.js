@@ -30,7 +30,10 @@ fs.mkdirSync(OUT, { recursive: true });
     const h = G.hole, pin = h.pin;
     const rec = () => {
       const m = T.ballMesh.position, rd = T.ballMesh.scale.x, b = G.ball, st = T.state(), q = G.sinkS;
-      const r = Math.hypot(m.x - pin.x, m.z - pin.z), hy = m.y - (pin.y + 0.001);   // against the drawn cup wall's top edge
+      const r = Math.hypot(m.x - pin.x, m.z - pin.z), C = T.world.cupRim;
+      // round 29: the rim follows the drawn green (world.cupRim.vis, round the edge); before it, flat at the pin's height
+      let ro = 0; if (C) { let a = Math.atan2(m.x - pin.x, m.z - pin.z) / (2 * Math.PI) * C.N; if (a < 0) a += C.N; const i = Math.min(C.N - 1, Math.floor(a)); ro = C.vis[i] + (C.vis[i + 1] - C.vis[i]) * (a - i); }
+      const hy = m.y - (pin.y + 0.001 + ro);   // against the drawn cup wall's top edge
       // the drawn ball vs the cup: below the rim the wall (CUP_R - r - rd >= 0 is clear); above it, over the hole, the rim edge
       let wallMm = null, rimMm = null, poleMm = null;
       if (r < E.CUP_R + rd) {
