@@ -239,11 +239,21 @@
     'sage-valley': 130, 'torrey-north': 160, 'torrey-south': 195, 'royal-melbourne-west': 230, 'royal-melbourne-composite': 265,
     'sawgrass-stadium': 300, 'old-course': 340, 'pebble-beach': 380, 'cypress-point': 420, augusta: 520,
   };
+  // Beta 1 gate (R2-6, "crowds run backwards": the U.S. Open and The Open drew less than THE PLAYERS and Sage Valley). Tour
+  // (career) events go by the event now, not the course: still growing stop by stop along the tour, and each major a step up on
+  // everything before it (Taylor's rule: the crowd grows event by event, a handful at Sned's to Augusta's). The Open asks for
+  // more because the Old Course's shared fairways, burn and out of bounds leave room for about 63% of a gallery (213 of 340 on
+  // the 1st, 222 on the 18th, measured): so it stands bigger than THE PLAYERS on the course too.
+  const CROWD_EVENT = {
+    sned: 10, 'tn-junior-pga': 24, 'legends-junior': 38, 'mason-rudolph': 52, 'grey-oaks': 78, santaluz: 104, 'sage-valley': 130,
+    farmers: 170, 'us-open': 300, melbourne: 310, 'aus-open': 320, players: 340, open: 600, pga: 420, cypress: 440, masters: 520,
+  };
   const CROWD_GEN = (k) => 30 + 15 * k;   // the nine six-hole events on the made-up courses, by their place in the tour
   const CROWD_TIER = { full: 1, light: 0.5, off: 0 };
   function crowdSizeFor(def, hole) {
     if (!def || (def.kind !== 'tour' && def.kind !== 'career') || def.playoff) return 0;   // tour events only (Taylor's ask): no crowd in quick or daily rounds, or the menu
     if (typeof def.crowd === 'number') return def.crowd;
+    if (def.kind === 'career' && window.Career) { const St = window.Career.STOPS[def.stop]; if (St && CROWD_EVENT[St.id] != null) return CROWD_EVENT[St.id]; }
     const key = hole.courseKey;
     if (CROWD_SIZE[key] != null) return CROWD_SIZE[key];
     const k = E.TOUR.indexOf(def.idx); return k >= 0 && k < 9 ? CROWD_GEN(k) : 60;
