@@ -34,39 +34,39 @@ function packet(name, area, intro, sheets, measured) {
 const pre = (s) => (f) => (f.where || '').startsWith(s);
 // 1. courses: one sheet per course (stills), one per course for the moving moments (intro, flight, putt)
 const byCourse = {};
-for (const c of caps.filter((c) => c.area === 'courses')) { const k = (c.where || '').replace(/(, | hole ).*$/, ''); (byCourse[k] = byCourse[k] || []).push(c); }
+for (const c of caps.filter((c) => c.area === 'courses')) { const k = / hole /.test(c.where || '') ? c.where.replace(/ hole .*$/, '') : 'Tour first tees'; (byCourse[k] = byCourse[k] || []).push(c); }
 const courseNames = Object.keys(byCourse);
-for (let i = 0; i < courseNames.length; i += 4) {
-  const group = courseNames.slice(i, i + 4), sheets = [];
+for (let i = 0; i < courseNames.length; i += 5) {
+  const group = courseNames.slice(i, i + 5), sheets = [];
   for (const cn of group) {
     const cs = byCourse[cn];
     sheets.push({ title: cn + ': the player\u2019s view, hole by hole', file: 'course-' + slug(cn) + '.png', tiles: cs.filter((c) => c.kind === 'still').map((c) => ({ file: c.file, label: c.where.replace(cn, '').replace(/^,? ?/, '') + ' ' + c.moment })), cols: 5, w: 260 });
     const mv = cs.filter((c) => c.kind === 'strip');
     sheets.push({ title: cn + ': moving moments (intro, ball in flight, putts), frame by frame', file: 'course-' + slug(cn) + '-motion.png', tiles: mv.flatMap((c) => c.files.slice(0, 8).map((f, k) => ({ file: f, label: c.where.replace(cn, '').replace(/^,? ?/, '') + ' ' + c.moment.split(' ')[0] + ' ' + (k + 1) }))), cols: 8, w: 170 });
   }
-  packet('courses-' + (i / 4 + 1), 'courses', 'Courses: ' + group.join(', ') + '. Judge every picture through the three reviewers\u2019 eyes for Pillars 1 (looks like it shipped), 2 (feels like real golf) and 3 (alive and fluid). Use what you know of the real course (its holes, its look, its famous features); say when you are not sure.', sheets, finds.filter((f) => group.some((g) => pre(g)(f))));
+  packet('courses-' + (i / 5 + 1), 'courses', 'Courses: ' + group.join(', ') + '. Judge every picture through the three reviewers\u2019 eyes for Pillars 1 (looks like it shipped), 2 (feels like real golf) and 3 (alive and fluid). Use what you know of the real course (its holes, its look, its famous features); say when you are not sure.', sheets, finds.filter((f) => group.some((g) => pre(g)(f))));
 }
 // 2. people: every cutscene strip
 {
   const sc = caps.filter((c) => c.area === 'people'), sheets = [];
   for (let i = 0; i < sc.length; i += 1) sheets.push({ title: sc[i].where + (sc[i].who ? ' (' + sc[i].who + ')' : '') + ': every 0.5 s', file: 'scene-' + String(i + 1).padStart(2, '0') + '-' + slug(sc[i].where) + '.png', tiles: sc[i].files.map((f, k) => ({ file: f, label: (k * 0.5).toFixed(1) + ' s' })), cols: 6, w: 200 });
-  for (let i = 0; i < sheets.length; i += 8) packet('people-' + (i / 8 + 1), 'people', 'Pros, caddies, you and the crowd in the cutscenes. Judge Pillar 3 hard (natural, fluid, believable motion; nothing stiff, robotic, snapping or frozen; real golf body language), Pillar 1 (models, clothes, faces, scale, placement) and Pillar 2 (do these look and act like the real pros at a real event?).', sheets.slice(i, i + 8), finds.filter((f) => f.pillar === 'fluid' && /scene/.test(f.where || '')));
+  for (let i = 0; i < sheets.length; i += 12) packet('people-' + (i / 12 + 1), 'people', 'Pros, caddies, you and the crowd in the cutscenes. Judge Pillar 3 hard (natural, fluid, believable motion; nothing stiff, robotic, snapping or frozen; real golf body language), Pillar 1 (models, clothes, faces, scale, placement) and Pillar 2 (do these look and act like the real pros at a real event?).', sheets.slice(i, i + 12), finds.filter((f) => f.pillar === 'fluid' && /scene/.test(f.where || '')));
 }
 // 3. screens: menus and screens, by phone size; tour screens
 {
   const ui = caps.filter((c) => c.area === 'ui').flatMap((c) => c.files ? c.files.map((f, k) => Object.assign({}, c, { file: f, where: c.where + ' ' + (k + 1) })) : [c]), bySize = {};
   for (const c of ui) (bySize[c.size || 'tour'] = bySize[c.size || 'tour'] || []).push(c);
-  for (const [sz, cs] of Object.entries(bySize)) for (let i = 0; i < cs.length; i += 20) packet('screens-' + sz + (i ? '-' + (i / 20 + 1) : ''), 'ui', 'Menus, shop, bag, range, tour and results screens' + (sz !== 'tour' ? ' on a ' + sz + ' phone' : ' during a career') + '. Judge Pillar 4 (clear for golfers: quick to read, real choices kept, nothing crowded, cut off or overlapping), Pillar 1 (polished, one consistent clubhouse style, nothing placeholder) and Pillar 5 (progress you earn: does the shop and tour make you want to play and buy?). Flag oversimplification too.', [{ title: 'Screens ' + sz, file: 'screens.png', tiles: cs.slice(i, i + 20).map((c) => ({ file: c.file, label: c.where.replace(' @ ' + sz, '') })), cols: 5, w: 260 }], finds.filter((f) => f.pillar === 'clear' && (f.where || '').includes(sz)));
+  for (const [sz, cs] of Object.entries(bySize)) for (let i = 0; i < cs.length; i += 60) packet('screens-' + sz + (i ? '-' + (i / 60 + 1) : ''), 'ui', 'Menus, shop, bag, range, tour and results screens' + (sz !== 'tour' ? ' on a ' + sz + ' phone' : ' during a career') + '. Judge Pillar 4 (clear for golfers: quick to read, real choices kept, nothing crowded, cut off or overlapping), Pillar 1 (polished, one consistent clubhouse style, nothing placeholder) and Pillar 5 (progress you earn: does the shop and tour make you want to play and buy?). Flag oversimplification too.', [0, 20, 40].map((j) => ({ title: 'Screens ' + sz + ' (' + (j / 20 + 1) + ')', file: 'screens-' + (j / 20 + 1) + '.png', tiles: cs.slice(i + j, i + j + 20).map((c) => ({ file: c.file, label: c.where.replace(' @ ' + sz, '') })), cols: 5, w: 260 })), finds.filter((f) => f.pillar === 'clear' && (f.where || '').includes(sz)));
 }
 // 4. course integrity: changed holes (before / after) and every hole's tee view and map, a course a sheet
 {
   const pairs = caps.filter((c) => c.area === 'integrity'), holes = caps.filter((c) => c.area === 'holes'), byC = {};
   for (const h of holes) { const k = h.where.replace(/ hole .*$/, ''); (byC[k] = byC[k] || []).push(h); }
   const names = Object.keys(byC);
-  for (let i = 0; i < names.length; i += 4) {
-    const sheets = names.slice(i, i + 4).map((cn) => ({ title: cn + ': every hole, tee view and map', file: 'holes-' + slug(cn) + '.png', tiles: byC[cn].flatMap((h) => h.files.map((f, k) => ({ file: f, label: h.where.replace(cn + ' ', '') + (k ? ' map' : ' tee') }))), cols: 8, w: 170 }));
+  for (let i = 0; i < names.length; i += 7) {
+    const sheets = names.slice(i, i + 7).map((cn) => ({ title: cn + ': every hole, tee view and map', file: 'holes-' + slug(cn) + '.png', tiles: byC[cn].flatMap((h) => h.files.map((f, k) => ({ file: f, label: h.where.replace(cn + ' ', '') + (k ? ' map' : ' tee') }))), cols: 8, w: 170 }));
     if (!i && pairs.length) sheets.unshift({ title: 'Holes that changed since the last release: before (left) and after (right)', file: 'changed.png', tiles: pairs.map((p) => ({ file: p.file, label: p.where + ' ' + p.moment.split(':')[0] })), cols: 2, w: 600 });
-    packet('integrity-' + (i / 4 + 1), 'integrity', 'Course integrity (TASTE.md): as the golfer, check each hole against the real course: routing, shape and dogleg direction, which way it plays up or down, hazards, green position, tree lines, and Taylor\u2019s Mark it notes (marks/ in the project folder; his notes outrank the data). For changed holes, say whether the change is closer to the real hole, a bug fix, or lost realism (a blocker). You may propose fixes beyond his notes, with your evidence.', sheets, finds.filter((f) => f.integrity && names.slice(i, i + 4).some((n) => pre(n)(f))));
+    packet('integrity-' + (i / 7 + 1), 'integrity', 'Course integrity (TASTE.md): as the golfer, check each hole against the real course: routing, shape and dogleg direction, which way it plays up or down, hazards, green position, tree lines, and Taylor\u2019s Mark it notes (marks/ in the project folder; his notes outrank the data). For changed holes, say whether the change is closer to the real hole, a bug fix, or lost realism (a blocker). You may propose fixes beyond his notes, with your evidence.', sheets, finds.filter((f) => f.integrity && names.slice(i, i + 7).some((n) => pre(n)(f))));
   }
 }
 // 5. Beta 1 acceptance: every ask Taylor made for the beta (qa/beta1.json), judged pass / fail / not built with proof
