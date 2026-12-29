@@ -213,6 +213,7 @@
     }
     G.def = def;
     G.flyPending = !(scores && scores.length) && save.settings.flyover !== false;   // round 18: the course flyover before a new round's first hole
+    if (def.dev && def.only) G.flyPending = false;   // round 29: a Developer-mode jump to a hole goes straight to that hole (no course flyover)
     G.round = subsetRound(E.makeRound(def.seed, def.tier, def.course), def);   // career round: a nine, or a playoff's one hole
     G.scores = scores ? scores.slice() : [];
     G.bonus = scores && save.round && save.round.bonus ? save.round.bonus.slice() : [];

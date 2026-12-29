@@ -403,7 +403,7 @@
       rows = CAR.board(ev, ev.you[def.r], def.r, ev.you[def.r].length);
       if (St.rounds > 1) title = St.event + ' · round ' + (def.r + 1) + ' of ' + St.rounds;
       const me = rows.find((r) => r.you);
-      if (out.next === 'round') { verdict = 'You’re ' + CAR.posStr(me) + ' at ' + relStr(me.rel) + ' after ' + (def.r + 1) + ' round' + (def.r ? 's' : '') + '.' + (def.r === 0 && St.rounds === 4 ? ' The cut comes after round 2.' : ''); next = { label: 'Round ' + (ev.r + 1), go: () => startStop(def.stop) }; }
+      if (out.next === 'round') { verdict = 'You’re ' + (me.pos === 'CUT' || me.tie ? CAR.posStr(me) : ordinal(me.pos)) + ' at ' + relStr(me.rel) + ' after ' + (def.r + 1) + ' round' + (def.r ? 's' : '') + '.' + (def.r === 0 && St.rounds === 4 ? ' The cut comes after round 2.' : ''); next = { label: 'Round ' + (ev.r + 1), go: () => startStop(def.stop) }; }
       else if (out.next === 'cut') { verdict = 'Missed the cut: it fell at ' + relStr(out.line - 2 * CAR.sum(St.level === 'masters' ? CAR.data.masters19.par : ev.pars)) + '.'; final = true; ok = false; }
       else if (out.next === 'playoff') { verdict = 'Tied for the lead with ' + out.with.join(', ') + '. Sudden-death playoff!'; next = { label: 'Playoff · hole ' + (ev.po.holes[0] + 1), go: () => startStop(def.stop) }; }
       else final = true;
