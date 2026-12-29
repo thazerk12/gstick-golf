@@ -33,10 +33,10 @@
     { id: 'tn-junior-pga', course: 'franklin-bridge', event: 'Tennessee Junior PGA Championship', level: 'local', rounds: 1, win: 900, target: 7, field: 14, trophy: 'tn-junior-pga', ld: 200, prize: 'uskids-4', fact: 'Played at Franklin Bridge in 2024. Win it for the U.S. Kids Golf 4 ball.' },
     { id: 'legends-junior', course: 'legends-north', event: 'Legends Junior Invitational', level: 'local', rounds: 1, win: 1100, target: 7, field: 16, trophy: 'legends-junior', ld: 210, fact: 'Legends also hosts a Korn Ferry Tour event.' },
     { id: 'mason-rudolph', course: 'legends-south', event: 'Mason Rudolph Championship', level: 'local', rounds: 1, win: 1250, target: 7, field: 16, trophy: 'mason-rudolph', ld: 220, fact: 'A real college event on Legends South.' },
-    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Invitational', level: 'dev', rounds: 1, win: 1500, target: 6, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first event against touring pros.' },
-    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Classic', level: 'dev', rounds: 1, win: 1600, target: 5, field: 30, trophy: 'santaluz', ld: 245 },
-    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Invitational', level: 'dev', rounds: 1, win: 1700, target: 5, field: 30, trophy: 'sage-valley', ld: 250, fact: 'Home of the Junior Invitational.' },
-    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', rounds: 1, win: 1800, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
+    { id: 'grey-oaks', course: 'grey-oaks-palm', event: 'Grey Oaks Classic', level: 'dev', rounds: 1, win: 1500, target: 6, field: 30, trophy: 'grey-oaks', ld: 240, fact: 'Your first Korn Ferry Tour event: the up-and-coming pros, no stars yet.' },
+    { id: 'santaluz', course: 'santaluz', event: 'Santaluz Championship', level: 'dev', rounds: 1, win: 1600, target: 5, field: 30, trophy: 'santaluz', ld: 245 },
+    { id: 'sage-valley', course: 'sage-valley', event: 'Sage Valley Championship', level: 'dev', rounds: 1, win: 1700, target: 5, field: 30, trophy: 'sage-valley', ld: 250, fact: 'The Korn Ferry Tour final. Win it to earn your PGA Tour card.' },
+    { id: 'farmers', course: 'torrey-north', event: 'Farmers Insurance Open', level: 'tour', tag: 'Pro debut', rounds: 1, win: 1800, target: 5, field: 40, trophy: 'farmers', ld: 265, fact: 'Justin Rose won it in 2026 at -23. The real winner\u2019s check: $1.73 million.' },
     { id: 'us-open', course: 'torrey-south', event: 'U.S. Open', level: 'major', rounds: 4, win: 3000, target: 5, field: 50, trophy: 'us-open', ld: 270, fact: 'Jon Rahm won here in 2021 at -6. Tiger won here in 2008 in a playoff.' },
     { id: 'melbourne', course: 'royal-melbourne-west', event: 'Royal Melbourne Invitational', level: 'tour', rounds: 1, win: 1900, target: 5, field: 40, trophy: 'melbourne', ld: 270 },
     { id: 'aus-open', course: 'royal-melbourne-composite', event: 'Australian Open', level: 'tour', rounds: 1, win: 2100, target: 4, field: 40, trophy: 'aus-open', ld: 275, fact: 'Played here in 2025.' },
@@ -46,7 +46,27 @@
     { id: 'cypress', course: 'cypress-point', event: 'Cypress Point Invitational', level: 'tour', rounds: 1, win: 2400, target: 3, field: 40, trophy: 'cypress', ld: 285, fact: 'A Crosby Pro-Am course until 1990.' },
     { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, prize: 'tl-prov1x', fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
   ];
-  const LEVEL = { local: 'Local', dev: 'Pro debut', tour: 'Tour', major: 'Major', masters: 'Major' };
+  const LEVEL = { local: 'Local', dev: 'Korn Ferry Tour', tour: 'Tour', major: 'Major', masters: 'Major' };
+
+  /* ---------- Beta 1 gate: the three stages (Taylor, Dec 29: "I think it just needs to be a target score... to unlock each
+     course... You have to win at least one of the last tournament") ----------
+     Inside a stage the target score still opens the next course. A stage's last event must be won (replay it until you do) to
+     reach the next stage: win the Mason Rudolph to reach the Korn Ferry Tour; win at Sage Valley for your PGA Tour card and the
+     Farmers, your pro debut. The PGA Tour stage runs on targets to Augusta, where winning the Masters is the green jacket. No
+     points. Saves already past a stage's last event keep their progress. */
+  const STAGES = [
+    { key: 'amateur', name: 'Amateur', first: 0, last: 3, final: 3, gate: true, lock: 'Win the Mason Rudolph to reach the Korn Ferry Tour' },
+    { key: 'kft', name: 'Korn Ferry Tour', first: 4, last: 6, final: 6, gate: true, lock: 'Win at Sage Valley to earn your PGA Tour card' },
+    { key: 'tour', name: 'PGA Tour', first: 7, last: 15, final: 15, gate: false, lock: null },
+  ];
+  // the stage of stop i: { key, name, first, last, final } (final: the index of the stage's last event)
+  function stageOf(i) { if (i && typeof i === 'object') i = STOPS.indexOf(i); const g = STAGES.find((x) => i >= x.first && i <= x.last) || STAGES[STAGES.length - 1]; return { key: g.key, name: g.name, first: g.first, last: g.last, final: g.final }; }
+  // is stop i a stage's last event that must be won to move on
+  const isGate = (i) => STAGES.some((g) => g.gate && g.final === i);
+  // a stage is cleared once its last event is won, or the save is already past it (older saves keep their progress)
+  const stageCleared = (g, c) => !g.gate || !!(c && ((c.wins || {})[STOPS[g.final].id] || c.open > g.final));
+  // null, or why stop i waits on an earlier stage's last event ("Win the Mason Rudolph to reach the Korn Ferry Tour")
+  function stageLock(i, c) { for (const g of STAGES) if (i > g.final && !stageCleared(g, c)) return g.lock; return null; }
 
   // share of the winner's check by finish (a win pays double the old plan, so the other places keep their old dollars)
   const SHARE = (pos) => (pos === 1 ? 1 : pos === 2 ? 0.45 : pos === 3 ? 0.3 : pos === 4 ? 0.22 : pos === 5 ? 0.18 : pos <= 10 ? 0.12 : pos <= 20 ? 0.07 : 0.04);
@@ -91,16 +111,27 @@
   // brothers. Tour stops: Rickie. Majors: Scottie Scheffler. The Masters: Tiger. A player who finishes just ahead of you (within
   // 2 strokes) three events in a row takes over as your rival until the stage changes. Every rival's head-to-head is kept
   // (career.rivals: { name: { met, wins, losses, last } }); career.rival (Rickie's) and career.jr stay in step for older code.
-  const STAGE = { local: 'jr', dev: 'bryan', tour: 'tour', major: 'major', masters: 'masters' };
-  const STAGE_RIVALS = { jr: JR_RIVALS, bryan: ['Wesley Bryan', 'George Bryan'], tour: [RIVAL], major: ['Scottie Scheffler'], masters: ['Tiger Woods'] };
-  const BRYANS = [{ name: 'Wesley Bryan', z: 1.0 }, { name: 'George Bryan', z: 0.7 }];   // in the development fields
+  const STAGE = { local: 'jr', dev: 'kft', tour: 'tour', major: 'major', masters: 'masters' };
+  // Beta 1 gate (Taylor, Dec 29: "We've already had Jackson and Blades as rivals in the earlier stuff"): the Korn Ferry Tour stops
+  // get their own rival from that field, Ross Steelman (the real 2026 Korn Ferry points leader). The Bryan brothers still play there.
+  const KFT_RIVAL = 'Ross Steelman';
+  const STAGE_RIVALS = { jr: JR_RIVALS, kft: [KFT_RIVAL], tour: [RIVAL], major: ['Scottie Scheffler'], masters: ['Tiger Woods'] };
+  const BRYANS = [{ name: 'Wesley Bryan', z: 1.0 }, { name: 'George Bryan', z: 0.7 }];   // in the Korn Ferry fields
+  // Beta 1 gate (Taylor, Dec 29: the Korn Ferry fields are up-and-coming pros, no stars; the stars come from the Farmers): real
+  // 2026 Korn Ferry Tour event winners (Wikipedia, 2026 Korn Ferry Tour; Paul Peterson and Zach Bauchou won at Legends,
+  // career/research/course-events-NOTES.md), then made-up names to fill. z as the other fields (higher is better).
+  const KFT = [['Ross Steelman', 'USA', 1.3], ['Sandy Scott', 'SCO', 1.25], ['Ian Holt', 'USA', 1.2], ['Alistair Docherty', 'USA', 1.1], ['Alvaro Ortiz', 'MEX', 1.1],
+    ['Doc Redman', 'USA', 1.0], ['Ben Kohles', 'USA', 0.9], ['Austin Hitt', 'USA', 0.85], ['Yuta Sugiura', 'JPN', 0.8], ['Taylor Dickson', 'USA', 0.75], ['James Nicholas', 'USA', 0.7],
+    ['Davis Lamb', 'USA', 0.65], ['Jeremy Gandon', 'FRA', 0.6], ['Dylan Menante', 'USA', 0.55], ['Cole Sherwood', 'USA', 0.5], ['Zack Fischer', 'USA', 0.45], ['Drew Nesbitt', 'CAN', 0.4],
+    ['Tommy Morrison', 'USA', 0.35], ['Derek Hitchner', 'USA', 0.3], ['Frankie Harris', 'USA', 0.25], ['Paul Peterson', 'USA', 0.2], ['Zach Bauchou', 'USA', 0.15],
+    ['Trent Mabry', 'USA', 0.1], ['Colby Hale', 'USA', 0.0], ['Garrett Rusk', 'USA', -0.1], ['Nolan Pryor', 'USA', -0.2], ['Wade Castellano', 'USA', -0.3], ['Dane Whitlock', 'USA', -0.4]];
   const TAKE_N = 3, TAKE_GAP = 2;
   let RV_NOW = null;   // the takeover rival of the career in play ({ stage, name }), set by fix() and record()
-  const stageOf = (S) => (S ? STAGE[S.level] || 'tour' : 'tour');
+  const rivalStage = (S) => (S ? STAGE[S.level] || 'tour' : 'tour');
   // S: a stop (STOPS entry) or its index. Returns the names of your rival(s) there: [name] or the stage's pair
   function rivalsAt(S, c) {
     if (typeof S === 'number') S = STOPS[S];
-    const st = stageOf(S), t = c ? c.rv : RV_NOW;
+    const st = rivalStage(S), t = c ? c.rv : RV_NOW;
     return t && t.stage === st && t.name ? [t.name] : STAGE_RIVALS[st] || [];
   }
   const isRival = (S, name, c) => rivalsAt(S, c).indexOf(name) >= 0;
@@ -118,11 +149,11 @@
     if (S.level === 'local') return locals().slice(0, S.field - 1).map((p) => Object.assign({}, p));
     const P = (D ? D.pros : []).map((p) => ({ name: p[0], country: p[1], rank: p[2], avg: p[3], z: zFromAvg(p[3]) }));
     let pool;
-    if (S.level === 'dev') pool = P.filter((p) => p.rank === 0 || p.rank > 25);
+    if (S.level === 'dev') pool = KFT.map((k) => ({ name: k[0], country: k[1], rank: 0, avg: 70.3 - 0.8 * k[2], z: k[2], kft: true }));   // no stars on the Korn Ferry Tour
     else pool = P.slice();
-    const want = (S.level === 'dev' ? [RIVAL] : MUST).concat(GUESTS[S.id] || []);
+    const src = S.level === 'dev' ? pool : P, want = (S.level === 'dev' ? [KFT_RIVAL] : MUST).concat(GUESTS[S.id] || []);
     const bry = S.level === 'dev' ? BRYANS.map((b) => ({ name: b.name, country: 'USA', rank: 0, avg: 70.3 - 0.8 * b.z, z: b.z, guest: true })) : [];
-    const must = P.filter((p) => want.indexOf(p.name) >= 0);
+    const must = src.filter((p) => want.indexOf(p.name) >= 0);
     const rest = pool.filter((p) => must.indexOf(p) < 0 && JR_RIVALS.indexOf(p.name) < 0);   // round 31: Blades Brown plays as the junior, once
     for (let k = rest.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = rest[k]; rest[k] = rest[j]; rest[j] = t; }
     const jr = S.level === 'masters' ? [] : JR_RIVALS.map((name) => ({ name, country: 'USA', rank: 0, avg: 70.3 - 0.8 * Z_JR_PRO, z: Z_JR_PRO, junior: true }));
@@ -281,7 +312,9 @@
     const passed = S.level === 'masters' ? pos === 1 : (!ev.missed && rel <= tgt && rounds === S.rounds && holes === rounds * pars(ev).length);
     let money = 0;
     if (pos && (passed || pos <= 20 || S.level === 'masters')) { let sh = 0; for (let k = pos; k < pos + tie; k++) sh += SHARE(k); money = Math.round(S.win * sh / tie); }
-    return { pos, tie, rel, total, passed, money, board: B, target: tgt, won: pos === 1 && tie === 1 };
+    const won = pos === 1 && tie === 1, final = isGate(ev.stop);
+    // advance: this result opens the next stop (a stage's last event must be won; elsewhere the target does it)
+    return { pos, tie, rel, total, passed, money, board: B, target: tgt, won, final, advance: final ? won && !ev.missed : passed };
   }
   // apply a result to the career: best finish, wins, the next stop, the jacket. Replays pay half unless you beat your best finish
   function record(c, ev, res) {
@@ -292,13 +325,15 @@
     if (!prev || res.rel < prev.rel || better) c.best[S.id] = { rel: prev ? Math.min(prev.rel, res.rel) : res.rel, pos: res.pos && (!prev || !prev.pos || res.pos < prev.pos) ? res.pos : prev && prev.pos };
     if (res.won) c.wins[S.id] = (c.wins[S.id] || 0) + 1;
     let opened = null;
-    if (res.passed && ev.stop === c.open && c.open < STOPS.length - 1) { c.open++; opened = c.open; }
+    const adv = res.advance != null ? res.advance : res.passed && (!isGate(ev.stop) || res.won);
+    if (adv && ev.stop === c.open && c.open < STOPS.length - 1) { c.open++; opened = c.open; }
+    const lock = !adv && isGate(ev.stop) && ev.stop === c.open ? stageLock(ev.stop + 1, c) : null;   // the stage's last event, not won yet
     let jacket = false;
     if (S.level === 'masters' && res.won) { jacket = !c.jacket; c.jacket = true; c.beaten = true; }
     const rival = rivalMeet(c, ev, res);
     logResult(c, ev.stop, res, pay);   // round 34: the season's log and prize money (the tour home screen)
     c.ev = null;
-    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival };
+    return { pay, half: !first && !better && res.money > 0, opened, jacket, firstWin: res.won && c.wins[S.id] === 1, rival, lock };
   }
 
   // the head-to-head after an event: for each of this stage's rivals in the field, met / beat (you finished ahead) / lost, kept
@@ -314,7 +349,7 @@
     const S = STOPS[ev.stop];
     if (!res || !res.board) return null;
     const me = res.board.find((r) => r.you); if (!me) return null;
-    const st = stageOf(S), names = rivalsAt(S, c);
+    const st = rivalStage(S), names = rivalsAt(S, c);
     c.rivals = Object.assign({}, c.rivals || {});
     let pick = null;
     for (const name of names) {
@@ -474,7 +509,7 @@
     return { pro, title: pro ? 'Tour money list' : 'Junior rankings', rows, rank: me.rank, of: rows.length, you: me.earn, events: done.length };
   }
 
-  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, stageOf, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, REPS, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
+  const api = { BRANDS, BRAND_NAME, TIERS, dealItem, dealLine, ITEM_WORD, tierEarned, offer, accept, decline, sponsorPay, discount, STOPS, LEVEL, SHARE, BONUS, LONG_PUTT_FT, CTP_FT, MASTERS, MASTERS_EXTRAS, FILL, MUST, RIVAL, JR_RIVALS, STAGE_RIVALS, KFT, KFT_RIVAL, STAGES, stageOf, stageLock, isGate, rivalStage, rivalsAt, isRival, localRivals, GUESTS, rivalMeet, newCareer, fix, REPS, SHORT, isMajor, payFor, estEarn, earnedAt, season, moneyList, proLevel, stopIdx, quickCourses, isOpen, trophyCount,
     pickField, simRound, startEvent, field, cutLine, board, posStr, relStr, endRound, playoffHole, result, record, marks, hashStr, rng, sum, data: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);

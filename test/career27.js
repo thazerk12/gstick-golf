@@ -43,9 +43,11 @@ for (const [st, name] of [['aus-open', 'Tommy Fleetwood'], ['pga', 'Xander Schau
 
 // 3. the rival
 ok('the rival is Rickie Fowler', C.RIVAL === 'Rickie Fowler' && P.RIVAL_NAME === C.RIVAL && P.LOOKS[P.RIVAL_KEY].full === C.RIVAL);
-{ const pro = C.STOPS.map((s, i) => i).filter((i) => C.STOPS[i].level !== 'local');
+{ const pro = C.STOPS.map((s, i) => i).filter((i) => C.STOPS[i].level !== 'local' && C.STOPS[i].level !== 'dev');   // Beta 1 gate: no stars on the Korn Ferry Tour
   const inAll = pro.every((i) => [1, 2, 3].every((k) => { const ev = C.startEvent(i, 'r' + k, 'normal'); ev.pars = P18; return C.board(ev, [], 0, 0).some((r) => r.name === C.RIVAL); }));
-  ok('he plays every pro stop, the development stops and the Masters too', inAll); }
+  ok('he plays every PGA Tour stop and the Masters too (Beta 1 gate: not the Korn Ferry stops)', inAll);
+  const noStars = [4, 5, 6].every((i) => [1, 2, 3].every((k) => { const ev = C.startEvent(i, 'r' + k, 'normal'); ev.pars = P18; return !C.board(ev, [], 0, 0).some((r) => C.MUST.indexOf(r.name) >= 0); }));
+  ok('Beta 1 gate: no Tiger, Scheffler, Rickie or other stars on the Korn Ferry Tour', noStars); }
 { const c = C.newCareer(); c.open = 4;
   const play = (i, tot, seed) => { const ev = C.startEvent(i, seed, 'normal'); ev.pars = P18; const sc = P18.slice(); let left = tot; for (let h = 0; left !== 0; h = (h + 1) % 18) { if (left > 0) { sc[h]++; left--; } else if (sc[h] > 2) { sc[h]--; left++; } } let o; do { o = C.endRound(ev, sc); } while (o.next === 'round'); if (o.next === 'playoff') { for (;;) { const r = C.playoffHole(ev, 2); if (r.done) break; } } const res = C.result(ev); return { res, rec: C.record(c, ev, res) }; };
   const FA = C.stopIdx('farmers'), ME = C.stopIdx('melbourne');   // round 31: Rickie is the rival on the tour stops
@@ -68,10 +70,10 @@ ok('the rival is Rickie Fowler', C.RIVAL === 'Rickie Fowler' && P.RIVAL_NAME ===
 
 // round 31 (Taylor: "Don't want to stay stuck on one rival the whole time"): a rival for each stage, rising in skill, and a takeover
 { const at = (id) => C.rivalsAt(C.STOPS[C.stopIdx(id)], C.newCareer());
-  ok('round 31: the juniors at the local stops, the Bryans at the development stops, Rickie on tour, Scheffler at the majors, Tiger at Augusta',
-    at('sned').join() === 'Blades Brown,Jackson Herrington' && at('grey-oaks').join() === 'Wesley Bryan,George Bryan' && at('players').join() === C.RIVAL && at('us-open').join() === 'Scottie Scheffler' && at('masters').join() === 'Tiger Woods');
-  const inDev = ['grey-oaks', 'santaluz', 'sage-valley'].every((id) => { const ev = C.startEvent(C.stopIdx(id), 'b', 'normal'); ev.pars = P18; const bd = C.board(ev, [], 0, 0); return bd.some((r) => r.name === 'George Bryan' && r.rival) && bd.some((r) => r.name === 'Wesley Bryan' && r.rival); });
-  ok('round 31: both Bryans play every development stop, tagged RIVAL', inDev);
+  ok('round 31 / Beta 1 gate: the juniors at the local stops, Ross Steelman on the Korn Ferry Tour, Rickie on tour, Scheffler at the majors, Tiger at Augusta',
+    at('sned').join() === 'Blades Brown,Jackson Herrington' && at('grey-oaks').join() === C.KFT_RIVAL && at('sage-valley').join() === C.KFT_RIVAL && at('players').join() === C.RIVAL && at('us-open').join() === 'Scottie Scheffler' && at('masters').join() === 'Tiger Woods');
+  const inDev = ['grey-oaks', 'santaluz', 'sage-valley'].every((id) => { const ev = C.startEvent(C.stopIdx(id), 'b', 'normal'); ev.pars = P18; const bd = C.board(ev, [], 0, 0); return bd.some((r) => r.name === C.KFT_RIVAL && r.rival) && bd.some((r) => r.name === 'George Bryan' && !r.rival) && bd.some((r) => r.name === 'Wesley Bryan' && !r.rival); });
+  ok('Beta 1 gate: the Korn Ferry rival plays every Korn Ferry stop, tagged RIVAL; both Bryans still play there', inDev);
   // the takeover: a player who finishes just ahead of you three events running becomes the rival for the rest of the stage
   const c = C.fix({ open: 12 }), FA = C.stopIdx('farmers'); let who = null, took = null;
   for (let k = 0; k < 3; k++) {
@@ -104,7 +106,7 @@ ok('from Sned\u2019s to the Australian Open each stop pays its winner more than 
   // round 31: the steps. The bots buy an Easy driver, a full Easy bag, then the Easy-to-hit (step 2) bag, which plays the part the
   // old full adult bag did, and it still comes around Grey Oaks
   const at = (sk) => { const m = out.split('\n' + sk + ' ')[1].match(/easy-to-hit bag: \d+% buy it, median at ([^(]+) \(/); return m && m[1].trim(); };
-  const near = ['Mason Rudolph Championship', 'Grey Oaks Invitational', 'Santaluz Classic', 'Sage Valley Invitational'];
+  const near = ['Mason Rudolph Championship', 'Grey Oaks Classic', 'Santaluz Championship', 'Sage Valley Championship'];
   ok('pace bots: the average player buys the Easy-to-hit bag around Grey Oaks', near.indexOf(at('average')) >= 0, at('average'));
   ok('pace bots: the casual player a little later', near.concat(['Farmers Insurance Open']).indexOf(at('casual')) >= 0, at('casual'));
   ok('pace bots: tour gear still waits for the big events', /tour gear: \d+% buy it, median at (U\.S\. Open|Royal Melbourne|Australian Open|THE PLAYERS|The Open|PGA)/.test(out.split('\naverage ')[1])); }

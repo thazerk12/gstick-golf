@@ -137,6 +137,12 @@
       lost: ['Brothers one, you zero. Come find us next week.', 'Good fight. We just had the putter going.', 'That\u2019s a highlight for us, not you.'],
       even: ['Dead level. We\u2019ll call that a draw for the video.'], bothCut: ['Nobody\u2019s posting this week.'],
     },
+    kft: {   // Beta 1 gate: the Korn Ferry Tour's rival (Career.KFT_RIVAL)
+      first: ['Everybody out here wants the same card. Good luck.'], firstBeat: ['You beat me in your first Korn Ferry start? Noted.'],
+      beat: ['Alright, you got me. Long season.', 'Twice now. I\u2019m paying attention.', 'You keep doing that and you\u2019ll be on the big tour before me.'],
+      lost: ['That\u2019s how it goes out here. See you next week.', 'Close. One more putt and it\u2019s yours.', 'Good fight. The card isn\u2019t going to give itself away.'],
+      even: ['Same number. We\u2019ll settle it next week.'], bothCut: ['Rough week for both of us.'],
+    },
     scheffler: {
       first: ['Good playing. Majors are a long week. See you at the next one.'], firstBeat: ['You beat me at a major. That doesn\u2019t happen much.'],
       beat: ['Well played. I\u2019ll go do some work.', 'You were better than me this week. Again.', 'I\u2019m taking notes on you now.'],
@@ -157,7 +163,7 @@
       even: ['Level with you. Next week settles it.'], bothCut: ['We both went home early.'],
     },
   };
-  const RIVAL_OF = { 'Blades Brown': 'junior', 'Jackson Herrington': 'junior', 'George Bryan': 'bryan', 'Wesley Bryan': 'bryan', 'Scottie Scheffler': 'scheffler', 'Tiger Woods': 'tiger' };
+  const RIVAL_OF = { 'Ross Steelman': 'kft', 'Blades Brown': 'junior', 'Jackson Herrington': 'junior', 'George Bryan': 'bryan', 'Wesley Bryan': 'bryan', 'Scottie Scheffler': 'scheffler', 'Tiger Woods': 'tiger' };
   // the rival's line after an event (rm: Career.rivalMeet's result, with the rival's name), or null when no rival was playing
   function rivalLine(rm, stopId, seed) {
     if (!rm) return null;

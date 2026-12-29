@@ -49,7 +49,7 @@ function play(skill, seed) {
       cash += rec.pay; if (res.won) log.wins++;
       while (step < STEPS.length && cash >= STEPS[step][1]) { cash -= STEPS[step][1]; gear += STEPS[step][2]; log.buys.push([STEPS[step][0], C.STOPS[i].event, rounds]); step++; }
       if (i === C.STOPS.length - 1) { log.atMasters = { cash, rounds, jacket: !!c.jacket }; }
-      if (res.passed || i === C.STOPS.length - 1 || tries >= 6) break;
+      if ((res.advance != null ? res.advance : res.passed) || i === C.STOPS.length - 1 || tries >= 6) break;   // Beta 1 gate: a stage's last event must be won
     }
   }
   log.rounds = rounds; return log;
