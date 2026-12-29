@@ -14821,18 +14821,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const extra = tee.extra.concat([{ root: crewRoot, geos: crewGeos }]);
     const at = (fg, f, s, lookF, lookS) => { fg.keys = [{ t: 0, f, s, yaw: cutYaw(fr, lookF - f, lookS - s) }]; };
     const solo = !P, Yf = solo ? -0.35 : -0.45, Ys = solo ? -0.85 : -0.62, A = aug ? 0.5 : 0.35;   // A: the starter calls you to the tee
-    const slots = solo ? [[-1.3, 0.35], [-1.85, 1.05]] : aug ? [[-1.65, 1.5], [-2.2, 0.55]] : [[-1.5, 1.45], [-1.95, 0.2]];
+    const slots = solo ? [[-1.25, 0.05], [-1.9, 0.6]] : aug ? [[-2.1, 0.95], [-2.7, 0.15]] : [[-1.9, 1.0], [-2.4, -0.1]];
     mates.slice(0, 2).forEach((m, i) => {
       const fg = cutFigure(cutLookOf(m.look)); crew.push(fg);
       at(fg, slots[i][0], slots[i][1], Yf * 0.5, Ys * 0.4 + (solo ? -0.2 : 0));
       fg.acts = [{ c: 'applaud', t0: A + 1.0 + 0.2 * i, t1: A + 2.3 + 0.25 * i, to: you }, { c: 'nod', t0: A + 2.6 + 0.3 * i, t1: A + 3.4 + 0.3 * i, to: you }];
-      if (aug) fg.noFit = (t) => t < 2.8;
+      fg.fitMax = 54; if (aug) fg.noFit = true;   // Augusta: the dap fills the shot; the group stands behind it
     });
     const st = tee.starter;
     if (st) {
-      const sf = solo ? -1.55 : -1.35, ss = solo ? -2.3 : aug ? -2.15 : -1.95; at(st, sf, ss, Yf, Ys);
+      const sf = solo ? -1.6 : aug ? -2.7 : -1.75, ss = solo ? -1.75 : aug ? -1.25 : -1.35; at(st, sf, ss, Yf, Ys);
       st.acts = [{ c: 'board', t0: -1, t1: 99, fi: 0.01, fo: 0.01 }, { c: 'present', t0: A, t1: A + 1.7, to: you }, { c: 'nod', t0: A + 1.9, t1: A + 2.7, to: you }];
-      if (aug) st.noFit = (t) => t < 2.8;
+      st.fitMax = 54; if (aug) st.noFit = true;
     }
     tee.clap(A + 0.9, A + 2.6);
     for (const fg of crew) { crewRoot.add(fg.root); crewGeos.push(...fg.geos); }
@@ -14861,13 +14861,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2, to: pro }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3, to: 'cam' }];
     }
     ev.push({ t: dap ? D + 0.4 : tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
-    const front = cutFit(fr, (k) => cutOrbit([-0.55, 0.1, 0.95], 0.3, 5.9 * k, -0.22, (dap && !aug ? 3.9 : 5.1) * k, 1.6, 1.5, 44, T, dur), [-0.55, 0.1]);
+    const front = cutFit(fr, (k) => cutOrbit([-0.45, 0.05, 0.95], 0.3, 5.6 * k, -0.22, (dap && !aug ? 3.9 : 4.9) * k, 1.6, 1.5, 44, T, dur), [-0.45, 0.05]);
     // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
     const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
     const say = said ? (dap ? { t0: D + 0.3, t1: Math.min(dur - 0.25, D + 2.5), who: P.name, line: said } : { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said }) : null;
     if (!aug) return out({ dur, fr, figs, cam: front, ev, cap, say });
     const cad = cutFigure(CUT_CADDIE); figs.push(cad); cad.noFit = (t) => t < T;   // round 38: the first shot looks past him; after it he stays in the picture
-    cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
+    cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }, { t: T + 0.1, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }, { t: T + 1.3, f: -1.85, s: -0.6, yaw: cutYaw(fr, 1, 0.35) }]; cad.acts = [{ c: 'nod', t0: D + 1.0, t1: D + 1.8, to: you }];   // round 38: once the first shot is done he steps in behind you, so the dap can fill the picture
     cad.plate = cutNamePlate(cad, bibName(save.career));
     const back = cutFit(fr, (k) => cutKeys([[0, -1.4 - 3.6 * k, -1.5 - 0.4 * k, 1.6, 0, -0.2, 1.05, 44], [T, -1.4 - 3.1 * k, -1.4 - 0.3 * k, 1.55, 0, -0.15, 1.05, 44]]), [-1.4, -1.0]);
     cap.t0 = T + 0.4;
@@ -14993,11 +14993,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const _fv = new V3(), _fH = [[2, 0, 0.24, 0], [4, 0.007, -0.33, 0.015], [6, -0.007, -0.33, 0.015]];
   function cutLens(base, dt) {
     const sc = CUT.sc, asp = camera.aspect || 0.46, inv = camera.matrixWorldInverse;
-    let need = Math.tan((base * Math.PI) / 360);
-    const fit = (v) => { v.applyMatrix4(inv); const dz = -v.z; if (dz < 0.6) return; need = Math.max(need, (v.y > 0 ? v.y / 0.64 : -v.y / 0.6) / dz, Math.abs(v.x) / dz / (0.86 * asp)); };   // clear of the letterbox bars (9% top and bottom), the caption card below and the speech card above
+    let need = Math.tan((base * Math.PI) / 360), cap = 1e9;
+    // clear of the letterbox bars (9% top and bottom), the caption card below and the speech card above; + a body's half width
+    // across (the whole figure, not just its middle)
+    const fit = (v) => { v.applyMatrix4(inv); const dz = -v.z; if (dz < 0.6) return; need = Math.max(need, Math.min(cap, Math.max((v.y > 0 ? v.y / 0.64 : -v.y / 0.6) / dz, (Math.abs(v.x) + 0.24) / dz / (0.86 * asp)))); };
     for (const fg of sc.all || sc.figs) {
       if (fg.root.visible === false || (typeof fg.noFit === 'function' ? fg.noFit(CUT.t) : fg.noFit)) continue;
       const W = fg.o.w || 1, H = fg.o.h || 1;
+      cap = fg.fitMax ? Math.tan((fg.fitMax * Math.PI) / 360) : 1e9;   // round 38: the tee's crew (starter, partners) widen the shot only so far
       fit(_fv.copy(fg.root.position));
       for (const [b, x, y, z] of _fH) fit(fg.bones[b].localToWorld(_fv.set(x * W, y * H, z * W)));
     }
