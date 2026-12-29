@@ -10,3 +10,6 @@ __pycache__/
 # round 28: made by build.py from game/*.js (edit the parts, not game.js)
 /game.js
 /.game-built.sha1
+
+# round 32: AI playtest team output
+test/qa/out/
