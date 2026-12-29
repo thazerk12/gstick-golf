@@ -28,6 +28,7 @@ Until round 27 all of this was one file, `game.js`. Round 28 cut it into the par
 | `09-world-fx.js` | 3035-3385 | Clouds, the rough-lie patch, impact debris and divots | Courses & Visuals |
 | `10-club.js` | 3386-4424 | `FEEL` (all tuning), the club models, the swing's club motion, flex, contact | Gameplay & Feel |
 | `11-audio.js` | 4425-4678 | Sounds (`Snd`) | *shared* |
+| `11a-soundkit.js` | (round 30, new) | The sounds the game makes itself: birds by species and region, the bird planner, the sea, gusts, cup rattles, geese, partners' claps, the menus' tap and mallets. Pure functions, no game state (the round 30 preview page runs the same code) | *shared* (with 11) |
 | `12-state-rounds.js` | 4679-4940 | Game state `G`, the perf readout, putt reads, auto club and aim, tour helpers, loading courses and scenery, starting rounds and holes | *shared* |
 | `13-shots.js` | 4941-5319 | Taking a shot, callouts (PURE etc.), the shot log | Gameplay & Feel |
 | `14-preview-visuals.js` | 5320-5729 | Shot preview, the aim line and beam, other per-frame visuals, the ball, hole-out | Gameplay & Feel |

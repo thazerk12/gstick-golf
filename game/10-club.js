@@ -113,14 +113,28 @@
       vary: 0.025,
       // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
       // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
-      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3 },
+      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6 },   // round 30: partners: the playing partners' claps with no gallery
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
       land: { fairway: 0.4, green: 0.3, sand: 0.4, under: 0.2, swish: 0.16, min: 0.15 },   // soft; under + swish: the rough
       canopy: { gain: 0.3, min: 0.4 }, trunk: { gain: 0.35, min: 0.45 }, cup: { gain: 0.4, min: 0.35 }, rattle: { gain: 0.14, min: 0.3 },
       pin: { gain: 0.25, min: 0.3 }, lip: { gain: 0.25, min: 1 }, water: { gain: 0.5, min: 1 },
-      birds: 0.12, breeze: { base: 0.08, perWind: 0.03, max: 0.3 },   // the background, always quiet
+      // round 30 (F-046): the course's background (part 11's ambience, SoundKit's regions). birds: a song's level at `near` m (x the
+      // species' gain), down to `far` of it far off, with wet0..wet1 of it into the outdoor space (space: that space's level);
+      // bed: the old birds recording in random stretches (eastern US courses only, x the region's bed); breeze: the breeze recording
+      // (in stretches) by wind; gust: the wind's own band of noise; surf: the sea's far roar and each wave's peak (x the region's
+      // surf); menu: all of it behind the clubhouse menu; variants: songs made per species; geese: the geese going over
+      amb: { birds: 0.11, near: 25, far: 0.15, wet0: 0.12, wet1: 0.5, space: 0.3, bed: 0.1, menu: 0.35, variants: 4, geese: 0.4,
+        breeze: { base: 0.07, perWind: 0.025, max: 0.26 }, gust: { base: 0.035, perWind: 0.012 }, surf: { roar: 0.05, wave: 0.13 } },
+      eq: { db: 3, f0: 700, f1: 5000 },                    // round 30: each hit through a random +-db peak between f0 and f1 Hz (no two alike)
+      ui: { tick: 0.26, chime: 0.22, fanfare: 0.24, sad: 0.11 },   // round 30: the menus' tap and mallets
+      roll: { green: 0.05, fairway: 0.02, vFull: 3 },      // round 30: the rolling ball's hiss at vFull m/s and up
+      // round 30 (F-047): the drop into the cup (Snd.cupDrop): the real recording (sounds.js 'drop', AGFX, CC BY 4.0) from the first knock on
+      // the bottom, at gain x (soft + (1 - soft) x firmness); its rattle runs tail0 s on a slow drop up to tail1 s on a firm one; wall
+      // knocks before it (over wallMin m/s, gap s apart) are the old cup take x wall; the flagstick's clank x pole. on: false = the
+      // round 8 sounds per contact, as before (it stays off until Taylor OKs the recording)
+      cupDrop: { on: false, gain: 0.55, soft: 0.6, tail0: 0.7, tail1: 1.65, wall: 0.6, wallMin: 0.25, wallFull: 0.9, gap: 0.05, pole: 1.1, vRef: 1.4 },   // wallFull: a knock on the wall at this m/s plays the drop firmly
       // whoosh gain = gain * power * min(1, club speed / vRef)^2; its bandpass slides f0 -> f1 with speed; tau = smoothing (s)
       whoosh: { gain: 0.22, vRef: 3000, f0: 250, f1: 1600, q: 1.1, tau: 0.008, fall: 0.12 },   // fall: fade time after contact (s)
       treeGap: 0.25, treeVRef: 45,                         // at most one tree sound per treeGap s; hit speed (m/s) for full level
