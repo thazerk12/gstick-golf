@@ -1585,7 +1585,7 @@
   // the next dry stretch of the path back toward the shot (the clifftop it went over), up to DROP.back m of path; if none, as before
   // and at least DROP.shore m from the water: the bank's last 0.8 m sits below the water's surface (height() lowers it), so a ball dropped
   // 0.5 m from the edge (pondAt's margin) went straight back in on any shot that crossed the edge low (Legends North 2: 7 times running)
-  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5 };
+  const DROP = { look: [3, 6, 9, 12, 15], rise: 5, below: 4, back: 150, trunk: 0.3, shore: 1.5, line: 100, lat: 2.3 };
   function dropBlocked(hole, x, z) {
     if (hole.inBuilding && hole.inBuilding(x, z)) return true;
     for (let k = 0; k < 8; k++) if (hole.surface(x + Math.sin(k * 0.785) * DROP.shore, z + Math.cos(k * 0.785) * DROP.shore) === S.WATER) return true;
@@ -1599,28 +1599,52 @@
     for (const t of DROP.look) { if (t > L) break; if (hole.height(x + dx / L * t, z + dz / L * t) - y > DROP.rise) return true; }
     return false;
   }
+  // Beta 1 gate (FAILS item 4): the drop follows the rules of golf and is never nearer the hole than where the ball last crossed
+  // into the water. It walked back to the last dry point and then up to 40 m toward the tee, which from the back of an island green
+  // (Sawgrass 17) put the ball on the green 10 ft from the cup. Now, from that crossing point C (refined between the last dry and the
+  // first wet path points; a walled-in spot under a cliff counts as part of the hazard, as the beach below Pebble Beach's bluffs is):
+  //  1. back on the line: on the line from the hole through C, going back from C (C stays between the drop and the hole), up to
+  //     DROP.line m; the first clear spot that isn't walled in or on the green;
+  //  2. lateral relief: within DROP.lat m of C (two club lengths), no nearer the hole than C, not on the green; the one nearest C;
+  //  3. stroke and distance: the spot the shot was played from (kind 'replay').
+  // Returns { x, z, kind: 'line' | 'lateral' | 'replay' }
   function findDrop(hole, ball) {
-    const P = ball.path || []; let first = null, walked = 0, px = null, pz = 0;
+    const P = ball.path || [], pin = hole.pin;
+    const wet = (x, z) => { const s = hole.surface(x, z); return s === S.WATER || s === S.OB; };
+    const clear = (x, z) => !wet(x, z) && !hole.pondAt(x, z) && !dropBlocked(hole, x, z) && hole.surface(x, z) !== S.GREEN && !dropWalled(hole, x, z);
+    let cx = null, cz = 0, nx = null, nz = 0, walked = 0, px = null, pz = 0;
     for (let i = P.length - 1; i >= 0; i -= 1) {
       const x = P[i][0], z = P[i][2];
       if (px != null) { walked += Math.hypot(x - px, z - pz); if (walked > DROP.back) break; }
-      const sf = hole.surface(x, z);
-      if (sf === S.WATER || sf === S.OB) { if (px != null) { px = x; pz = z; } continue; }
-      px = x; pz = z;
-      let q = null;
-      let dx = ball.sx - x, dz = ball.sz - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      for (let k = 2; k < 40; k += 1.5) {
-        const qx = x + dx * k, qz = z + dz * k;
-        const s2 = hole.surface(qx, qz);
-        if (s2 !== S.WATER && s2 !== S.OB && !hole.pondAt(qx, qz) && !dropBlocked(hole, qx, qz)) { q = { x: qx, z: qz }; break; }
-      }
-      if (!q && !dropBlocked(hole, x, z)) q = { x, z };
-      if (!q) continue;
-      if (!first) first = q;
-      if (!dropWalled(hole, q.x, q.z)) return q;
-      i -= 3;   // walled in: look further back along the path (every 4th point is enough)
+      if (wet(x, z)) { nx = x; nz = z; if (px != null) { px = x; pz = z; } continue; }
+      if (px == null) { px = x; pz = z; }
+      if (dropWalled(hole, x, z)) { nx = x; nz = z; px = x; pz = z; i -= 3; continue; }   // under a wall: part of the hazard
+      cx = x; cz = z; break;
     }
-    return first || { x: ball.sx, z: ball.sz };
+    const replay = { x: ball.sx, z: ball.sz, kind: 'replay' };
+    if (cx == null) return replay;
+    if (nx != null) {
+      // the edge between the last dry point and the next wet one (wet() alone, so a walled stretch keeps its dry point)
+      let ax = cx, az = cz, bx = nx, bz = nz;
+      if (wet(bx, bz)) for (let k = 0; k < 10; k++) { const mx = (ax + bx) / 2, mz = (az + bz) / 2; if (wet(mx, mz)) { bx = mx; bz = mz; } else { ax = mx; az = mz; } }
+      cx = ax; cz = az;
+    }
+    const d0 = Math.hypot(cx - pin.x, cz - pin.z);
+    if (d0 > 1e-3) {
+      const ux = (cx - pin.x) / d0, uz = (cz - pin.z) / d0;
+      for (let k = 1; k <= DROP.line; k += 0.5) { const qx = cx + ux * k, qz = cz + uz * k; if (clear(qx, qz)) return { x: qx, z: qz, kind: 'line' }; }
+    }
+    for (let r = 0.5; r <= DROP.lat; r += 0.5) {
+      let best = null, bd = 1e9;
+      for (let k = 0; k < 24; k++) {
+        const a = k / 24 * Math.PI * 2, qx = cx + Math.sin(a) * r, qz = cz + Math.cos(a) * r;
+        if (Math.hypot(qx - pin.x, qz - pin.z) < d0) continue;
+        if (!clear(qx, qz)) continue;
+        const dp = Math.hypot(qx - pin.x, qz - pin.z); if (dp < bd) { bd = dp; best = { x: qx, z: qz, kind: 'lateral' }; }
+      }
+      if (best) return best;
+    }
+    return replay;
   }
   // round 19: a ball that stops inside a building (the engine has no walls) gets a free drop: the nearest spot outside it (and clear of
   // trunks, water and out of bounds) that is no nearer the hole, as the rules give relief from an immovable obstruction. null if none
