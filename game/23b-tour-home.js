@@ -109,7 +109,7 @@
     g.appendChild(elx('div', 'th-gl', 'Your group · ' + esc(P.tee)));
     const row = elx('div', 'th-gr');
     row.appendChild(elx('div', 'th-p you', faceSVG(null) + '<span>' + esc(c.name ? initName(c.name) : 'You') + '</span>'));
-    for (const p of P.group) row.appendChild(elx('div', 'th-p' + (p.rival ? ' rv' : ''), faceSVG(p.look) + '<span>' + esc(initName(p.name)) + '</span>' + (p.rival ? '<i>RIVAL</i>' : '')));
+    for (const p of P.group) row.appendChild(elx('div', 'th-p' + (p.rival ? ' rv' : ''), faceSVG(p.look) + '<span>' + esc(initName(p.name)) + '</span>' + (p.rival ? ' <i>RIVAL</i>' : '')));
     g.appendChild(row); el.appendChild(g);
     if (St.prize && B.BALL[St.prize] && !(c.wins[St.id] || 0)) el.appendChild(elx('div', 'th-prize', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
     const go = elx('button', 'tr-btn th-go', live ? (live.phase === 'playoff' ? 'Playoff · tee off' : 'Continue · round ' + (live.r + 1)) : 'Tee off');
@@ -168,10 +168,10 @@
       const RV = rivalsAt(nextStop(), c), R = M.rows.map((r) => Object.assign({}, r, { rival: !r.you && RV.indexOf(r.name) >= 0 })), me = R.findIndex((r) => r.you), rv = R.findIndex((r) => r.rival && r.earn > 0);
       let show = [0, 1, 2].filter((k) => k < R.length); for (const k of [me, rv]) if (k >= 0 && show.indexOf(k) < 0) show.push(k);
       show.sort((a, b) => a - b);
-      let h = '<table class="lb th-ml"><tr><td class="ttl" colspan="3">' + esc(M.title) + '</td></tr><tr><th>POS</th><th class="nm">PLAYER</th><th>EARNED</th></tr>';
+      let h = '<table class="lb fx th-ml"><colgroup><col class="c-pos"><col><col class="c-m"></colgroup><tr><td class="ttl" colspan="3">' + esc(M.title) + '</td></tr><tr><th>POS</th><th class="nm">PLAYER</th><th>EARNED</th></tr>';
       show.forEach((k, j) => {
         if (j && k > show[j - 1] + 1) h += '<tr class="gap"><td colspan="3">···</td></tr>';
-        const r = R[k]; h += '<tr' + (r.you ? ' class="you"' : '') + '><td>' + r.rank + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + (r.rival ? '<span class="rv">RIVAL</span>' : '') + '</td><td>' + money(r.earn) + '</td></tr>';
+        const r = R[k]; h += '<tr' + (r.you ? ' class="you"' : '') + '><td>' + r.rank + '</td><td class="nm">' + lbName(r.you ? yourName() : r.name, r.rival) + '</td><td>' + money(r.earn) + '</td></tr>';
       });
       el.appendChild(elx('div', 'th-mlw', h + '</table>'));
       el.appendChild(elx('div', 'th-note', M.pro ? 'Prize money from your pro events this season, against everyone on the tour.' : 'Prize money from the local events, against the other juniors. The tour’s money list starts at Grey Oaks.'));
@@ -180,7 +180,7 @@
     const V = rivalsView(c, nextStop());
     for (const r of V.now) {
       const row = elx('div', 'th-rival'), first = r.name.split(' ')[0];
-      row.innerHTML = faceSVG(proByName(r.name)) + '<div class="tx"><div class="nm">' + esc(r.name) + '<i>RIVAL</i></div><div class="sb">' +
+      row.innerHTML = faceSVG(proByName(r.name)) + '<div class="tx"><div class="nm"><span class="n">' + esc(r.name) + '</span> <i>RIVAL</i></div><div class="sb">' +
         (r.met ? 'Met ' + r.met + ' time' + (r.met === 1 ? '' : 's') + (r.last && CAR.stopIdx(r.last) >= 0 ? ' · last at ' + esc(CS[CAR.stopIdx(r.last)].event) : '') : 'New rival · you first meet at ' + esc(CS[nextStop()].event)) + '</div></div>' +
         '<div class="h2h"><b>' + r.wins + '<span>–</span>' + r.losses + '</b>you · ' + esc(first) + '</div>';
       el.appendChild(row);

@@ -69,16 +69,18 @@
   syncDiscount();
 
   /* ---------- the leaderboard (Taylor: it pops up like a tournament's). The Masters' is the white board with red under par ---------- */
+  // gate fix 11: a leaderboard name with the RIVAL badge as its own piece: the name shortens with an ellipsis, the badge never does
+  function lbName(name, rival) { return '<span class="nmx"><span class="n">' + esc(name) + '</span>' + (rival ? ' <span class="rv">RIVAL</span>' : '') + '</span>'; }
   function boardHTML(rows, top, live, title, masters) {
     const me = rows.findIndex((r) => r.you), rvs = rows.map((r, k) => (r.rival ? k : -1)).filter((k) => k >= 0); let show = rows.slice(0, top);   // round 31: a stage can have two rivals
     for (const k of [me].concat(rvs).filter((k) => k >= top).sort((a, b) => a - b)) show = show.concat(show[show.length - 1] === rows[k - 1] ? [rows[k]] : [{ gap: true }, rows[k]]);   // round 27: the rival too
     const fin = G.round ? G.round.holes.length : 18;
-    let h = '<table class="lb' + (masters ? ' masters' : '') + '">' + (title ? '<tr><td class="ttl" colspan="4">' + esc(title) + '</td></tr>' : '') +
+    let h = '<table class="lb fx' + (masters ? ' masters' : '') + '"><colgroup><col class="c-pos"><col><col class="c-n"><col class="c-n"></colgroup>' + (title ? '<tr><td class="ttl" colspan="4">' + esc(title) + '</td></tr>' : '') +
       '<tr><th>POS</th><th class="nm">PLAYER</th><th>TOTAL</th><th>' + (live ? 'THRU' : 'TODAY') + '</th></tr>';
     for (const r of show) {
       if (r.gap) { h += '<tr class="gap"><td colspan="4">···</td></tr>'; continue; }
       const last = live ? (r.mc ? 'CUT' : r.thru >= fin ? 'F' : r.thru) : (r.mc ? 'CUT' : r.today == null ? '' : relStr(r.today));
-      h += '<tr' + (r.you ? ' class="you"' : r.mc ? ' class="mc"' : '') + '><td>' + CAR.posStr(r) + '</td><td class="nm">' + esc(r.you ? yourName() : r.name) + (r.rival ? '<span class="rv">RIVAL</span>' : '') + '</td><td' + (r.rel < 0 ? ' class="u"' : '') + '>' + relStr(r.rel) + '</td><td>' + last + '</td></tr>';
+      h += '<tr' + (r.you ? ' class="you"' : r.mc ? ' class="mc"' : '') + '><td>' + CAR.posStr(r) + '</td><td class="nm">' + lbName(r.you ? yourName() : r.name, r.rival) + '</td><td' + (r.rel < 0 ? ' class="u"' : '') + '>' + relStr(r.rel) + '</td><td>' + last + '</td></tr>';
     }
     return h + '</table>';
   }
@@ -493,16 +495,15 @@
     $('resK').innerHTML = 'Today <b>' + total + '</b><br>Par <b>' + R.par + '</b>';
     const vEl = $('resVerdict'); vEl.textContent = verdict; vEl.className = 'verdict ' + (ok ? 'ok' : 'no');
     $('resStars').hidden = true;
-    cardTable($('resTable'), G.scores.length);
+    resCard();   // gate fix 11 (25): the card folds away when you've just seen it
     const rb = $('resBoard');
     if (rivalSaid && rivalSaid.line) {   // round 27: your rival noticed
       const rr = rivalSaid.r, rname = rr.name || (window.Pros ? Pros.RIVAL_NAME : 'Your rival'), first = rname.split(' ')[0];   // round 31: rivals change by stage
-      $('resRival').innerHTML = '<div class="rv-h"><span class="rv-tag">' + (rr.took ? 'NEW RIVAL' : 'RIVAL') + '</span><b>' + esc(rname) + '</b></div><div class="rv-l">\u201C' + esc(rivalSaid.line) + '\u201D</div><div class="rv-s">Head to head: you ' + rr.wins + ', ' + esc(first) + ' ' + rr.losses + '</div>';
+      $('resRival').innerHTML = '<div class="rv-h"><span class="rv-tag">' + (rr.took ? 'NEW RIVAL' : 'RIVAL') + '</span> <b>' + esc(rname) + '</b></div><div class="rv-l">\u201C' + esc(rivalSaid.line) + '\u201D</div><div class="rv-s">Head to head: you ' + rr.wins + ', ' + esc(first) + ' ' + rr.losses + '</div>';
       $('resRival').hidden = false;
     }
     if (rows) { rb.innerHTML = boardHTML(rows, 10, live, St.level === 'masters' ? 'Leaders' : 'Leaderboard', St.level === 'masters'); rb.hidden = false; } else rb.hidden = true;
-    $('resEarn').innerHTML = earn.map((e) => '<div><span>' + esc(e[0]) + (e[2] > 1 ? ' ×' + e[2] : '') + '</span><b>' + (e[1] ? '+' + money(e[1]) : '') + '</b></div>').join('') + '<div><span>Wallet</span><b>' + money(save.coins) + '</b></div>' +
-      (gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '');
+    $('resEarn').innerHTML = earnRows(earn, gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '');   // gate fix 11 (25): the money, then the wallet now
     G.resNext = next ? next.go : null;
     $('resNext').hidden = !next;
     if (next) {   // round 24: a long event name ("Next: Tennessee Junior PGA Championship") takes the whole row and wraps, never runs off

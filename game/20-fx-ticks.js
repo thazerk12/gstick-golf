@@ -234,9 +234,12 @@
     if (G.crowdCam) { Bub.draw(); return; }   // round 17.2: the crowd cam shows only the patron's bubble
     drawPinMarker();
     const L = swingLen();
-    drawFan(dt, L);
+    // gate fix 7: the swing overlays (chevron, PULL DOWN · FLICK UP, the fan, the start line, the target ticks) only while you're
+    // over the ball with the HUD up: never under a cutscene, the scorecard, the results or any other screen that hides the HUD
+    const swingUI = hudOn && !CUT.on && (G.mode === 'aim' || G.mode === 'swing' || G.mode === 'impact');
+    if (swingUI) drawFan(dt, L); else G.fanA = 0;
     const PL = PALETTE, cream = css(PL.cream), green = css(PL.green), yellow = css(PL.yellow), warn = css(PL.warn);
-    if (G.mode === 'aim' && !G.map && !G.look) {
+    if (swingUI && G.mode === 'aim' && !G.map && !G.look) {
       // round 6: the chevron under the ball at every address (the only hint), where a full pull from it fits above the bottom
       // edge; the words under it for the first textShots shots
       const H = FEEL.hint, c = chevronAt(), cx = c[0], cy = c[1];
@@ -257,7 +260,7 @@
     if (G.look && G.mode === 'aim' && !isPutter()) drawLookMarker();
     if (G.map && G.mode === 'aim') drawMapOverlay();
     drawDistLabel();
-    if (G.mode === 'swing' && G.swing) {
+    if (swingUI && G.mode === 'swing' && G.swing) {
       // round 5: no meter, guide track, trail or finger dot over the play area (power shows in the lie card). The start line stays
       const s = G.swing;
       fx.save();
@@ -265,7 +268,7 @@
       fx.beginPath(); fx.moveTo(s.x0 - 26, s.y0); fx.lineTo(s.x0 + 26, s.y0); fx.stroke();
       fx.restore();
     }
-    targetTicksFX(L);   // round 22: target ticks
+    if (swingUI) targetTicksFX(L); else G.tickDrawn = null;   // round 22: target ticks
     Bub.draw();   // round 17: patron speech bubbles
     if (G.flash) {
       G.flash.t += dt;
