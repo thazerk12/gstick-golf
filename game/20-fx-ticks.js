@@ -21,7 +21,7 @@
   const _mp = new THREE.Vector3();
   function mapPt(x, y, z) { _mp.set(x, y, z).project(camera); return _mp.z < 1 ? [(_mp.x * 0.5 + 0.5) * VW, (0.5 - _mp.y * 0.5) * VH] : null; }
   function mapLabel(x, y, text, bg, fg) {
-    fx.font = '700 12px Archivo, system-ui, sans-serif'; const w = fx.measureText(text).width + 12, hh = 20;
+    fx.font = '700 12px Barlow, Archivo, system-ui, sans-serif'; const w = fx.measureText(text).width + 12, hh = 20;
     const X = clamp(x - w / 2, 4, VW - w - 4), Y = clamp(y - hh / 2, 4, VH - hh - 4);
     fx.fillStyle = bg; fx.beginPath(); fx.moveTo(X + 6, Y); fx.arcTo(X + w, Y, X + w, Y + hh, 6); fx.arcTo(X + w, Y + hh, X, Y + hh, 6); fx.arcTo(X, Y + hh, X, Y, 6); fx.arcTo(X, Y, X + w, Y, 6); fx.closePath(); fx.fill();
     fx.fillStyle = fg; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(text, X + w / 2, Y + hh / 2 + 0.5);
@@ -195,7 +195,7 @@
     const P = lookSpot(), h = G.hole; _v.set(P.x, h.height(P.x, P.z), P.z).project(camera);
     if (_v.z >= 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { G.lookMarker = null; return; }
     const x = (_v.x * 0.5 + 0.5) * VW, y = (0.5 - _v.y * 0.5) * VH, c = E.CLUBS[G.club], sn = CLUB_SHORT[c.id] || c.id;
-    const brand = 'italic 900 22px Fraunces, Georgia, serif', lab = '700 12px Archivo, system-ui, sans-serif';
+    const brand = 'italic 900 22px Fraunces, Georgia, serif', lab = '700 12px Barlow, Archivo, system-ui, sans-serif';
     const r = fxCard(x, y - 16, [[sn, brand, css(PALETTE.green), 24], [fmtD(Math.hypot(h.pin.x - P.x, h.pin.z - P.z)) + ' to pin', lab, css(PALETTE.green2), 15]], 1);
     fx.save(); fx.strokeStyle = css(PALETTE.cream); fx.lineWidth = 2; fx.beginPath(); fx.moveTo(x, r[3]); fx.lineTo(x, y - 3); fx.stroke(); fx.restore();
     G.lookMarker = { x, y, box: r };
@@ -218,7 +218,7 @@
     const rv = ballMesh.scale.x, dist = camera.position.distanceTo(ballMesh.position), rpx = rv / Math.max(dist, 0.01) * VH / (2 * Math.tan(camera.fov * D2R / 2));
     const yb = y - rpx - F.gap;
     fx.save(); fx.globalAlpha = a;
-    fx.font = '700 ' + F.font + 'px Archivo, system-ui, sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'bottom';
+    fx.font = '700 ' + F.font + 'px Barlow, Archivo, system-ui, sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'bottom';
     if (txt !== dlText) { dlText = txt; dlW = fx.measureText(txt).width; }
     fx.shadowColor = rgba(PALETTE.green, 0.9); fx.shadowBlur = 4; fx.fillStyle = css(PALETTE.cream);
     fx.fillText(txt, x, yb);
@@ -248,7 +248,7 @@
       fx.beginPath(); fx.moveTo(cx - H.chev, cy - 8 + bob); fx.lineTo(cx, cy - 8 + H.chev * 0.7 + bob); fx.lineTo(cx + H.chev, cy - 8 + bob); fx.stroke();
       if ((save.shots || 0) < H.textShots) {
         fx.globalAlpha = 0.9; fx.fillStyle = cream;
-        fx.font = '700 11px Archivo, system-ui, sans-serif'; fx.textAlign = 'center';
+        fx.font = '700 11px Barlow, Archivo, system-ui, sans-serif'; fx.textAlign = 'center';
         fx.fillText('PULL DOWN · FLICK UP', cx, cy + H.chev + 10);
       }
       fx.restore();

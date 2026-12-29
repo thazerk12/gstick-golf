@@ -22,19 +22,19 @@ Taylor's direction (Dec 29): the menus looked "rough and dated", "designed on an
 ## Components (classes)
 | Class | What |
 |---|---|
-| `.gk-felt` `.gk-paper` `.gk-wood` `.gk-leather` | surfaces |
-| `.gk-title` `.gk-over` `.gk-cap` | a screen title (Fraunces), a small section label, a caption |
-| `.gk-btn` / `.gk-btn.primary` / `.gk-btn.quiet` / `.danger` | paper button; brass main button (one per screen); quiet text button for leaving; red text |
-| `.gk-sq` | the 44 px square button (back, close) |
-| `.gk-sec` > `.gk-over` + `.gk-paper.gk-list` > `.gk-row` | a section of rows on felt. A row: `.gk-lbl` (label + `<small>` line), then a control |
-| `.gk-sw` (+ `.on`) | switch |
-| `.gk-seg` > `span` (+ `.on`) | every option in view, the chosen one raised. Use `.gk-row.stack` to put it under the label |
-| `.gk-val` + `.gk-chev` | a value and a chevron (opens something) |
-| `.gk-slider` (set `--v: 40%`) | slider (none in use yet) |
-| `.gk-scrim` > `.gk-sheet.gk-felt` > `.gk-sheet-h.gk-leather` + `.gk-sheet-b` | a sheet that slides up (Settings) |
+| `.ck-felt` `.ck-paper` `.ck-wood` `.ck-leather` | surfaces |
+| `.ck-title` `.ck-over` `.ck-cap` | a screen title (Fraunces), a small section label, a caption |
+| `.ck-btn` / `.ck-btn.primary` / `.ck-btn.quiet` / `.danger` | paper button; brass main button (one per screen); quiet text button for leaving; red text |
+| `.ck-sq` | the 44 px square button (back, close) |
+| `.ck-sec` > `.ck-over` + `.ck-paper.ck-list` > `.ck-row` | a section of rows on felt. A row: `.ck-lbl` (label + `<small>` line), then a control |
+| `.ck-sw` (+ `.on`) | switch |
+| `.ck-seg` > `span` (+ `.on`) | every option in view, the chosen one raised. Use `.ck-row.stack` to put it under the label |
+| `.ck-val` + `.ck-chev` | a value and a chevron (opens something) |
+| `.ck-slider` (set `--v: 40%`) | slider (none in use yet) |
+| `.ck-scrim` > `.ck-sheet.ck-felt` > `.ck-sheet-h.ck-leather` + `.ck-sheet-b` | a sheet that slides up (Settings) |
 
 The rk- header bar (`.rk-bar`: back square, green sign, money pill) is the one header for menu screens; round 36 makes its sign shrink its letters to fit instead of cutting the name off.
 
 ## Who uses it
 - **Round 36 (done):** Settings (one grouped sheet from the menu gear and from Pause), Pause, How to play, the loading screen, the clubhouse menu (live course in the window on Balanced/Sharp, the painting on Smooth), scorecard/results/range/notice/letter buttons, toasts.
-- **To adopt:** My Bag and the Pro Shop (round 35), the tour home (round 34), the golfer customizer (round 37): use the tokens and classes; replace boxed rows with `.gk-list` rows; one `.gk-btn.primary` per screen.
+- **To adopt:** My Bag and the Pro Shop (round 35), the tour home (round 34), the golfer customizer (round 37): use the tokens and classes; replace boxed rows with `.ck-list` rows; one `.ck-btn.primary` per screen.
