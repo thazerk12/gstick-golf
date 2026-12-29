@@ -418,7 +418,7 @@
     world.dots.visible = show; if (world.grid) world.grid.visible = show;
     if (!show) return;
     const lk = !!G.look; matGrid.polygonOffset = lk; matGrid.polygonOffsetFactor = lk ? FEEL.look.gridBias[0] : 0; matGrid.polygonOffsetUnits = lk ? FEEL.look.gridBias[1] : 0;
-    matGrid.uniforms.uRes.value.set(VW, VH);
+    matGrid.uniforms.uRes.value.set(VW, VH); matGrid.uniforms.uGap.value = FEEL.green.gridGap;   // gate fix: the spacing the far lines fade by (matGrid)
     const arr = world.dots.geometry.attributes.position.array, D = world.dotData, px = G.hole.pin.x, pz = G.hole.pin.z, rc = E.CUP_R + 0.1;
     for (let i = 0; i < D.length; i++) {
       const d = D[i];

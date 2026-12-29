@@ -72,7 +72,10 @@
         '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.88, 0.90, 0.94), smoothstep(0.56, 0.82, cs));',
         // GLSL ES 1.0 has no tanh
         // round 5: the green mesh is drawn with its relief exaggerated; the tint works from the physical height
-        tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  diffuseColor.rgb *= 1.0 + uTintA * vTintW * (te - 1.0) / (te + 1.0);' : '',
+        // gate fix (Beta 1): the high side used to be the colour x (1 + tint), which pushed a light green's green channel past 255,
+        // so the green by the camera went flat neon lime and lost its mowing; now it lifts part of the way, then toward a pale sunlit
+        // green, which stays under 255 (about two thirds of the old lift in brightness, no hue shift). The low side is as it was
+        tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  float tk = uTintA * vTintW * (te - 1.0) / (te + 1.0);\n  diffuseColor.rgb = tk > 0.0 ? mix(diffuseColor.rgb * (1.0 + tk * 0.45), vec3(0.93, 0.96, 0.80), tk * 0.75) : diffuseColor.rgb * (1.0 + tk);' : '',
       ].join('\n'));
     };
     mat.customProgramCacheKey = () => 'detail' + amt + (tint ? 't' : '');
@@ -115,14 +118,19 @@
   const matGrid = new THREE.ShaderMaterial({
     // round 29: uCup (pin x, pin z, r0, r1): the lines fade out between r1 and r0 m from the pin and are gone inside r0, so no line
     // ever crosses the hole (they were drawn 12 mm over the green, above the cup's depth lid, straight across the hole)
-    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 1e-4) } },
-    vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side; varying vec2 vXZ;\n' +
+    // gate fix (Beta 1): uGap (m, the lines' spacing): a line fades out where the next line over is fewer than ~4 line widths away on
+    // screen (vFade), so far off, where the lines pack together at a grazing angle, they no longer break into a shimmering moire
+    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 1e-4) }, uGap: { value: 0.9 } },
+    vertexShader: 'uniform vec2 uRes; uniform float uW; uniform float uGap; attribute vec3 other; attribute float side; varying vec2 vXZ; varying float vFade;\n' +
       'void main() { vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec4 b = projectionMatrix * modelViewMatrix * vec4(other, 1.0);\n' +
       '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +
+      '  vec2 e = other.xz - position.xz; float el = length(e); e = el > 1e-6 ? e / el : vec2(1.0, 0.0);\n' +
+      '  vec4 c = projectionMatrix * modelViewMatrix * vec4(position + vec3(-e.y, 0.0, e.x) * uGap, 1.0);\n' +
+      '  vFade = (a.w > 0.0 && c.w > 0.0) ? smoothstep(uW * 1.8, uW * 4.0, length((c.xy / c.w - a.xy / a.w) * uRes * 0.5)) : 1.0;\n' +
       '  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d); d = l > 1e-6 ? d / l : vec2(1.0, 0.0);\n' +
       '  a.xy += vec2(-d.y, d.x) * side * uW / uRes * a.w; gl_Position = a; }',
-    fragmentShader: 'uniform vec3 uColor; uniform float uA; uniform vec4 uCup; varying vec2 vXZ;\n' +
-      'void main() { float k = smoothstep(uCup.z, uCup.w, length(vXZ - uCup.xy)); if (k <= 0.0) discard; gl_FragColor = vec4(uColor, uA * k); }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uA; uniform vec4 uCup; varying vec2 vXZ; varying float vFade;\n' +
+      'void main() { float k = smoothstep(uCup.z, uCup.w, length(vXZ - uCup.xy)) * vFade; if (k <= 0.0) discard; gl_FragColor = vec4(uColor, uA * k); }',
     transparent: true, depthWrite: false });
   const matCupWall = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.BackSide });
   const matCupBottom = new THREE.MeshLambertMaterial({ color: 0x2b2017 });
@@ -271,7 +279,10 @@
   SHARED.add(GEO.stake);
   const dotTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 32;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 13, 0, Math.PI * 2); g.fill();
+    // gate fix (Beta 1): a soft pale-green dot, not a hard white disc (on a still frame the drifting slope dots read as white specks
+    // all over the green); alphaTest 0.2 trims it to about 10 px of the 32
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(238,248,214,0.75)'); gr.addColorStop(0.45, 'rgba(232,246,206,0.45)'); gr.addColorStop(1, 'rgba(232,246,206,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     return new THREE.CanvasTexture(c);
   })();
 
