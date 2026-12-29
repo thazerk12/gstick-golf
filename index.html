@@ -974,6 +974,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .th-rival .h2h { text-align: center; font: 700 10px var(--f-body); color: var(--sub); }
 .th-rival .h2h b { display: block; font: 900 22px/1.05 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; }
 .th-rival .h2h b span { margin: 0 2px; color: var(--sub); }
+.th-past { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 600 11.5px var(--f-body); color: var(--sub); }
+.th-past .pl { font: 800 10.5px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 2px; }
+.th-past .pr { background: var(--cr2); border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; color: var(--ink); font-weight: 700; }
+.th-past .pr b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .th-case { width: 100%; padding: 10px 10px 8px; background: var(--wood); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); display: flex; flex-direction: column; gap: 9px; text-align: left; font-family: var(--f-body); color: var(--cr); }
 .th-case:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .th-case .sh { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 2px; min-height: 84px; padding: 6px 6px 12px; background: var(--cr2); border: 3px solid var(--ink); overflow: hidden; }
@@ -15137,19 +15141,38 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     else h += '<path d="M12.4 15 C12 8.6 28 8.6 27.6 15 C25 12.4 15 12.4 12.4 15 Z" fill="' + hexc(C.hair != null ? C.hair : 0x3a2b22) + '" stroke="#13221a" stroke-width="1.6"/>';
     return h + '</svg>';
   }
-  const proByName = (name) => { if (!window.Pros) return null; for (const k in Pros.LOOKS) if (Pros.LOOKS[k].full === name) return Pros.LOOKS[k]; return null; };
+  // a pro's own look (pros.js), else a steady made-up one from the name, so two juniors never look like you or each other
+  const SHIRTS = [0x2E7D4F, 0xB94529, 0x6A4C93, 0x1F6FB2, 0xD98E04, 0x24395E, 0xC2185B, 0x00897B], CAPS = [0x13221a, 0xF4F1EA, 0x8E2C2C, 0x24395E, null];
+  const proByName = (name) => {
+    if (window.Pros) for (const k in Pros.LOOKS) if (Pros.LOOKS[k].full === name) return Pros.LOOKS[k];
+    const h = CAR.hashStr('look:' + name), cap = CAPS[(h >>> 8) % CAPS.length];
+    return { hat: cap == null ? null : 'cap', col: { skin: [0xF4D2B3, 0xE0AC80, 0xA0663F, 0xF1C9A5][(h >>> 4) % 4], shirt: SHIRTS[h % SHIRTS.length], hat: cap, hair: [0x3a2b22, 0x8E6A3A, 0x141414, 0xC9A060][(h >>> 12) % 4] } };
+  };
+  /* round 31 / 34: rivals change through the career (Taylor, Dec 29: "I want to have different rivals as well. Don't want to stay
+     stuck on one rival the whole time"). Who you're up against at a stop comes from career.js (Career.rivalsAt, round 31); a save
+     keeps a record per rival (c.rivals[name]: met, wins, losses, last), and round 27's single c.rival counts for Rickie Fowler.
+     Without rivalsAt (before round 31) the pro tour has Rickie and the local stops have none. */
+  function rivalRec(c, n) { return Object.assign({ name: n, met: 0, wins: 0, losses: 0 }, (c.rivals && c.rivals[n]) || (n === CAR.RIVAL && c.rival) || {}, { name: n }); }
+  const rivalsAt = (i, c) => (typeof CAR.rivalsAt === 'function' ? [].concat(CAR.rivalsAt(i, c) || []) : CS[i].level === 'local' ? [] : [CAR.RIVAL]).filter(Boolean);
+  function rivalsView(c, i) {
+    const now = rivalsAt(i, c), names = Object.keys(c.rivals || {});
+    if (c.rival && c.rival.met && CAR.RIVAL && names.indexOf(CAR.RIVAL) < 0) names.push(CAR.RIVAL);
+    const past = names.filter((n) => now.indexOf(n) < 0).map((n) => rivalRec(c, n)).filter((r) => r.met);
+    let next = null;
+    if (!now.length) for (let j = i + 1; j < CS.length && !next; j++) { const r = rivalsAt(j, c); if (r.length) next = { names: r, stop: j }; }
+    return { now: now.map((n) => rivalRec(c, n)), past, next };
+  }
   const shortName = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
-  const RIVAL_N = () => CAR.RIVAL || 'Rickie Fowler';
   // your group for a stop: you, the pro you meet in its first-tee scene, and your rival when he's in the field (locals: the two
   // strongest juniors). A made-up tee time that stays the same for the stop
   function pairingFor(i) {
     const St = CS[i], out = [], seen = {};
     const add = (name, look, rival) => { if (!name || seen[name]) return; seen[name] = 1; out.push({ name, look, rival: !!rival }); };
+    for (const n of rivalsAt(i, save.career)) add(n, proByName(n), true);   // your rival(s) at this stop first
     if (St.level === 'local') {
-      const L = CAR.pickField(i, 'group').filter((p) => !p.fill).concat(CAR.pickField(i, 'group').filter((p) => p.fill)).slice(0, 2);
-      L.forEach((p) => add(p.name, null, false));
+      const L = CAR.pickField(i, 'group').filter((p) => !p.fill).concat(CAR.pickField(i, 'group').filter((p) => p.fill)).slice(0, 3);
+      L.forEach((p) => add(p.name, proByName(p.name), false));
     } else {
-      add(RIVAL_N(), proByName(RIVAL_N()), true);   // he's in every pro field (career.js RIVAL)
       const k = window.Pros ? Pros.cast(St.id, 'group', 'intro') : null, L = k && Pros.LOOKS[k];
       if (L) add(L.full, L, false);
       if (out.length < 2) { const F = CAR.pickField(i, 'preview').slice().sort((a, b) => b.z - a.z); for (const p of F) { if (out.length >= 2) break; add(p.name, proByName(p.name), false); } }
@@ -15262,7 +15285,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '<div><b>' + s.wins + ' · ' + s.top10 + '</b>wins · top 10s</div>'));
     // the list itself: the top three, then you and your rival where you are
     if (M.events) {
-      const R = M.rows, me = R.findIndex((r) => r.you), rv = R.findIndex((r) => r.rival && r.earn > 0);
+      const RV = rivalsAt(nextStop(), c), R = M.rows.map((r) => Object.assign({}, r, { rival: !r.you && RV.indexOf(r.name) >= 0 })), me = R.findIndex((r) => r.you), rv = R.findIndex((r) => r.rival && r.earn > 0);
       let show = [0, 1, 2].filter((k) => k < R.length); for (const k of [me, rv]) if (k >= 0 && show.indexOf(k) < 0) show.push(k);
       show.sort((a, b) => a - b);
       let h = '<table class="lb th-ml"><tr><td class="ttl" colspan="3">' + esc(M.title) + '</td></tr><tr><th>POS</th><th class="nm">PLAYER</th><th>EARNED</th></tr>';
@@ -15273,14 +15296,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       el.appendChild(elx('div', 'th-mlw', h + '</table>'));
       el.appendChild(elx('div', 'th-note', M.pro ? 'Prize money from your pro events this season, against everyone on the tour.' : 'Prize money from the local events, against the other juniors. The tour’s money list starts at Grey Oaks.'));
     } else el.appendChild(elx('div', 'th-note', 'Play your first event to get on the ' + (M.pro ? 'money list' : 'junior rankings') + '.'));
-    // your rivals: head to head
-    const rv = c.rival || { met: 0, wins: 0, losses: 0 }, name = RIVAL_N(), first = name.split(' ')[0];
-    const firstPro = CS.findIndex((St) => St.level !== 'local');
-    const row = elx('div', 'th-rival');
-    row.innerHTML = faceSVG(proByName(name)) + '<div class="tx"><div class="nm">' + esc(name) + '<i>RIVAL</i></div><div class="sb">' +
-      (rv.met ? 'Met ' + rv.met + ' time' + (rv.met === 1 ? '' : 's') + (rv.last && CAR.stopIdx(rv.last) >= 0 ? ' · last at ' + esc(CS[CAR.stopIdx(rv.last)].event) : '') : 'You’ll meet him at ' + esc(CS[firstPro].event) + ' and he’s in every pro field after') + '</div></div>' +
-      '<div class="h2h"><b>' + rv.wins + '<span>–</span>' + rv.losses + '</b>you · ' + esc(first) + '</div>';
-    el.appendChild(row);
+    // your rivals: who you're up against now, head to head, and the ones you've had before
+    const V = rivalsView(c, nextStop());
+    for (const r of V.now) {
+      const row = elx('div', 'th-rival'), first = r.name.split(' ')[0];
+      row.innerHTML = faceSVG(proByName(r.name)) + '<div class="tx"><div class="nm">' + esc(r.name) + '<i>RIVAL</i></div><div class="sb">' +
+        (r.met ? 'Met ' + r.met + ' time' + (r.met === 1 ? '' : 's') + (r.last && CAR.stopIdx(r.last) >= 0 ? ' · last at ' + esc(CS[CAR.stopIdx(r.last)].event) : '') : 'New rival · you first meet at ' + esc(CS[nextStop()].event)) + '</div></div>' +
+        '<div class="h2h"><b>' + r.wins + '<span>–</span>' + r.losses + '</b>you · ' + esc(first) + '</div>';
+      el.appendChild(row);
+    }
+    if (!V.now.length && V.next) el.appendChild(elx('div', 'th-note', 'Your next rival' + (V.next.names.length > 1 ? 's' : '') + ': ' + esc(V.next.names.join(' and ')) + ', from ' + esc(CS[V.next.stop].event) + '.'));
+    if (V.past.length) el.appendChild(elx('div', 'th-past', '<span class="pl">Past rivals</span>' + V.past.map((r) => '<span class="pr">' + esc(shortName(r.name)) + ' <b>' + r.wins + '–' + r.losses + '</b></span>').join('')));
     return el;
   }
 
