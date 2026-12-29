@@ -33,12 +33,14 @@
   function bagMissing() { const bag = save.eq && save.eq.bag; if (!bag) return []; return B.SLOTS.filter((sl) => !bag[sl]); }
   // career round: who a club is for, in plain words (the trade's names, game improvement and the rest, sit under Details)
   const TIER = { kids: 'For kids', 'game-improvement': 'Easy to hit', 'super-game-improvement': 'Easiest to hit', 'players-distance': 'Long, for good players', players: 'For good players', tour: 'For tour players' };
+  // round 31: the four steps every brand's lineup sits on (bag.js STEP); a club's step, as a card shows it
+  const stepWord = (h) => { const st = B.stepOf(h); return st == null ? (TIER[h.tier] || h.tier) : st === 0 ? 'Junior set' : B.STEP_NAME[st]; };
   const TIER_TRADE = { kids: 'Junior', 'game-improvement': 'Game improvement', 'super-game-improvement': 'Super game improvement', 'players-distance': 'Players distance', players: 'Players', tour: 'Tour' };
-  const SH = { cat: 'all', maker: 'titleist', era: 'new', open: null, sel: {}, tab: 'stats', alt: false, from: null, scroll: 0, det: false };
+  const SH = { cat: 'DR', maker: 'all', era: 'new', open: null, sel: {}, tab: 'stats', alt: false, from: null, scroll: 0, det: false, what: 'new' };
   const ydOf = (y) => (yd() ? Math.round(y) + ' yd' : Math.round(y / E.M2YD) + ' m');
-  // carry at the player's speed for one club the way it would be built (head, shaft, flex)
+  // carry for one club the way it would be built (head, shaft; round 31: no swing speed or flex)
   function carryOf(item, slot, shaft, flex, build) {
-    const fx = B.clubFx(Object.assign({ item, slot, shaft, flex }, build || {}), save.eq.ss);
+    const fx = B.clubFx(Object.assign({ item, slot, shaft, flex }, build || {}));
     return fx && fx.carryMul ? E.BASE[B.SLOTS.indexOf(slot)].carry * fx.carryMul : null;
   }
   // career round: plain words. perksOf: what the club does for you (bag.js perks, from the numbers as built, at a fixed reference
@@ -51,14 +53,27 @@
     if (b && b.lo && typeof b.lo === 'object') c.lo = b.lo[slot];
     return c;
   }
-  function perksOf(h, b, slot) { slot = slot || h.slots[0]; return B.perks(B.clubFx(buildFx(h, b, slot), B.SS_HOUSE), h, slot); }
+  function perksOf(h, b, slot) { slot = slot || h.slots[0]; return B.perks(B.clubFx(buildFx(h, b, slot)), h, slot); }
+  // round 31: a club against the one in your bag for its slot, in two plain words: "+12 yd · straighter" (null: nothing to compare)
+  function vsYours(h, slot, b) {
+    const eq = save.eq, mine = B.slotClub(eq, slot); if (!mine || h.kind === 'putter') return null;
+    const mh = B.HEAD[mine.item]; if (!mh || mh.kind === 'putter') return null;
+    if (mine.item === h.id) return 'In your bag';
+    const fx = B.clubFx(buildFx(h, b, slot)), mf = B.clubFx(mine); if (!fx || !mf) return null;
+    const d = E.BASE[B.SLOTS.indexOf(slot)].carry * (fx.carryMul - mf.carryMul), dy = yd() ? d : d / E.M2YD, r = fx.devMul / mf.devMul;
+    // Taylor (Dec 28): "+38 on yours" was confusing, so it's said in words: "38 yd longer than your driver, but a bit wilder"
+    const what = (B.SLOT_NAME[slot] || '').toLowerCase(), n = Math.round(Math.abs(dy)) + (yd() ? ' yd' : ' m');
+    const dist = Math.abs(dy) < 2 ? 'About as long as your ' + what : n + (dy > 0 ? ' longer' : ' shorter') + ' than your ' + what;
+    const up = Math.abs(dy) >= 2 && dy > 0;
+    return dist + (r <= 0.93 ? (up ? ' and straighter' : ', but straighter') : r >= 1.07 ? (up ? ', but a bit wilder' : ' and a bit wilder') : (Math.abs(dy) < 2 ? ' and about as straight' : ', about as straight'));
+  }
   function fitOf(h, slots, b) {
     const eq = save.eq, list = slots && slots.length ? slots : h.slots;
     const sl = list.find((x) => B.slotClub(eq, x)) || list[0];
     return B.goodFit(eq, h, sl, b ? buildFx(h, b, sl) : null);
   }
   // your driver's carry: how the game shows your swing speed (Taylor: no mph). With no driver in the bag, a plain adult driver's
-  function myDriver() { const c = B.slotClub(save.eq, 'DR'); return c ? { yd: carryOf(c.item, 'DR', c.shaft, c.flex, c), own: true } : { yd: B.driverYd(save.eq.ss), own: false }; }
+  function myDriver() { const c = B.slotClub(save.eq, 'DR'); return c ? { yd: carryOf(c.item, 'DR', c.shaft, c.flex, c), own: true } : { yd: B.driverYd(), own: false }; }
   function bagSub() {
     const eq = save.eq, n = B.SLOTS.filter((s2) => eq.bag[s2]).length, d = myDriver();
     const k = B.slotClub(eq, 'DR') || B.slotClub(eq, B.SLOTS.find((s2) => B.slotClub(eq, s2))), h = k && B.HEAD[k.item];
@@ -69,7 +84,7 @@
   function statsFor(h, b) {
     const cl = (v) => clamp(v, 0.04, 1);
     if (h.kind === 'putter') {
-      const fx = B.clubFx(Object.assign({ uid: 'x', item: h.id, slot: 'PT', shaft: (b && b.shaft) || h.shafts[0], flex: 'STD' }, b || {}), save.eq.ss), p = h.pfx;
+      const fx = B.clubFx(Object.assign({ uid: 'x', item: h.id, slot: 'PT', shaft: (b && b.shaft) || h.shafts[0], flex: 'STD' }, b || {})), p = h.pfx;
       return [['Aim', cl((1.06 - fx.puttDevMul) / 0.3)], ['Pace', cl((1.06 - (fx.speedNoiseMul || 1)) / 0.26)], ['Stability', p.moi === 'high' ? 0.9 : p.moi === 'mid' ? 0.6 : 0.3], ['Torque-free', p.torqueFree ? 1 : 0.05]];
     }
     const slot = (b && b.slot && h.slots.indexOf(b.slot) >= 0 && b.slot) || h.slots[Math.floor(h.slots.length / 2)];
@@ -78,10 +93,9 @@
     if (b && b.wb && typeof b.wb === 'object') c.wb = b.wb[slot] || B.wedgeDefault(h, slot);
     else if (h.kind === 'wedge' && !(b && typeof b.wb === 'string')) c.wb = B.wedgeDefault(h, slot);
     if (b && b.lo && typeof b.lo === 'object') c.lo = b.lo[slot];
-    const fx = B.clubFx(c, B.SS_HOUSE) || h.fx;
-    const sm = B.speedMul(slot, B.SS_HOUSE), carry = fx.carryMul / sm;
-    const out = [['Distance', cl((carry - 0.92) / 0.16)], ['Forgiveness', cl(((1.15 - fx.devMul) / 0.4 + (fx.mishitKeep - 0.88) / 0.1) / 2)],
-      ['Spin', cl((fx.spinMul - 0.82) / 0.4)], ['Height', cl((fx.launchDelta + 2.5) / 5)], ['Shot shaping', cl((fx.curveMul - 0.75) / 0.45)]];
+    const fx = B.clubFx(c) || h.fx, bb = B.bars(fx);
+    // round 31: the four bars (Taylor: Golf Dreams' "different distances and spin forgiveness, and you can really notice it"), height on a club's page
+    const out = [['Distance', bb.dist], ['Forgiveness', bb.forg], ['Spin', bb.spin], ['Shot shaping', bb.shape], ['Height', bb.height]];
     if (fx.keeps) out.push(['Sand', cl((fx.keeps.sand - 0.9) / 0.2)], ['Rough', cl((fx.keeps.rough - 0.92) / 0.14)], ['Tight lies', cl((fx.keeps.tight - 0.9) / 0.2)]);
     return out;
   }
@@ -95,7 +109,6 @@
     }
     return s + '</div>';
   }
-  function fitChip(info) { return '<span class="chip fit' + info.level + '" style="pointer-events:none">' + info.text + '</span>'; }
   // small builders
   const elx = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   function chipRow(items, wrap) {   // items: [label, on, fn, extraClass, disabled]
@@ -104,7 +117,6 @@
     return r;
   }
   const secH = (t, sub) => elx('div', 'sech', esc(t) + (sub ? ' <small>' + esc(sub) + '</small>' : ''));
-  const flexName = (fk) => (fk === 'K' ? 'K-Flex' : fk === 'W' ? 'Wedge' : fk);
   const hex6 = (v) => '#' + (v >>> 0).toString(16).padStart(6, '0');
   const coinHTML = '<span class="rk-coin"></span>';   // career round: a gold coin with a $ on it (money is dollars)
 
@@ -190,13 +202,14 @@
     const eq = save.eq, el = elx('button', 'rk-card citem ballc'), own = B.ownsBall(eq, bl.id), inPlay = B.ballOf(eq) === bl;
     const pic = elx('div', 'rk-pic'), im = elx('img'); im.alt = ''; const u = ballPic(bl, picPx(110)); if (u) im.src = u; pic.appendChild(im);
     if (inPlay) pic.appendChild(elx('span', 'rk-own', 'In play')); else if (own) pic.appendChild(elx('span', 'rk-own', 'Yours'));
+    { const sp = sponsorNow(); if (sp && sp.item === 'ball' && B.BALL_BRAND[bl.maker] === sp.brand) pic.appendChild(elx('span', 'rk-sp', 'Sponsor')); }
     el.appendChild(pic);
     el.appendChild(elx('div', 'rk-nm', esc(bl.name)));
     el.appendChild(elx('div', 'rk-sub', esc(bl.maker + ' · ' + bl.tag)));
     el.appendChild(elx('div', 'rk-mini', barsHTML(ballStats(bl).slice(0, 3), null, true)));
     const shut = !own && !bl.prize && !B.ballOpen(save, bl);   // round 27: the ladder
     if (shut) el.classList.add('shut');
-    el.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(bl.coins) : 'Free')));
+    el.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(B.ballPrice(eq, bl)) + (B.ballPrice(eq, bl) < bl.coins ? ' <s>' + fmtN(bl.coins) + '</s>' : '') : 'Free')));
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = 'ball:' + bl.id; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
   }
@@ -218,7 +231,7 @@
     x.appendChild(elx('div', '', barsHTML(ballStats(bl), cur !== bl ? ballStats(cur) : null)));
     if (cur !== bl) x.appendChild(elx('div', 'rk-legend', '<em></em>Your ' + esc(cur.name)));
     box.appendChild(x);
-    const bar = elx('div', 'rk-buybar'), buyB = elx('button', 'buy'), price = bl.coins;
+    const bar = elx('div', 'rk-buybar'), buyB = elx('button', 'buy'), price = B.ballPrice(eq, bl);
     if (msg) bar.appendChild(elx('div', 'note', esc(msg)));
     if (inPlay) { buyB.innerHTML = '<span>In play</span>'; buyB.disabled = true; }
     else if (own) { buyB.innerHTML = '<span>Play this ball</span>'; buyB.onclick = (e) => { e.stopPropagation(); const err = B.useBall(eq, bl.id); if (!err) { persist(); if (!save.round) applyBag(); Snd.play('chime'); } renderShop(err || 'In play: ' + bl.name + '.'); }; }
@@ -272,7 +285,7 @@
       const grid = elx('div', 'rk-grid');
       for (const bl of B.BALLS) grid.appendChild(ballCard(bl));   // round 27: in ladder order, the green-jacket ball last
       box.appendChild(grid);
-      box.appendChild(elx('p', 'rk-note', 'Each ball opens when the tour reaches its stop, and each one up the shelf is a little better. Prices are for a dozen. A ball is yours to keep once bought, and the one in play counts on every shot.'));
+      box.appendChild(elx('p', 'rk-note', 'Each ball up the shelf is a little better and costs more. Prices are for a dozen. The pink U.S. Kids Golf 4 and the green-jacket Pro V1x are won, not bought. A ball is yours to keep once bought, and the one in play counts on every shot.'));
       if (msg) box.appendChild(elx('p', 'rk-note', esc(msg)));
       return;
     }
@@ -288,32 +301,75 @@
         nb.appendChild(row); box.appendChild(nb);
       }
     }
+    // round 31: browse by what a club does as well as by brand (Taylor: different clubs, different distance, spin and forgiveness)
+    if (SH.cat !== 'PT') { const sel = elx('select', 'gsel rk-sort');
+      for (const [k, nm] of WHAT) { const o = elx('option'); o.value = k; o.textContent = 'Show: ' + nm; o.selected = SH.what === k; sel.appendChild(o); }
+      sel.onchange = () => { SH.what = sel.value; Snd.play('tick'); renderShop(); };
+      box.appendChild(sel); }
     let shown = 0;
     for (const [, nm, slots] of groups) {
-      const list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' ? SHOP_MAKERS.indexOf(h.maker) > 0 : h.maker === SH.maker) && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev))
-        .sort((a, b) => (b.year - a.year) || (SH.maker === 'all' && a.maker !== b.maker ? (SHOP_MAKERS.indexOf(a.maker) - SHOP_MAKERS.indexOf(b.maker)) : 0) || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0));
+      let list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' ? SHOP_MAKERS.indexOf(h.maker) > 0 : h.maker === SH.maker) && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev))
+        .sort((a, b) => ((B.stepOf(a) || 0) - (B.stepOf(b) || 0)) || (b.year - a.year) || (SH.maker === 'all' && a.maker !== b.maker ? (SHOP_MAKERS.indexOf(a.maker) - SHOP_MAKERS.indexOf(b.maker)) : 0) || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0));
+      list = whatSort(list);
       if (!list.length) continue;
       box.appendChild(elx('div', 'rk-h', esc(nm)));
-      const grid = elx('div', 'rk-grid');
-      for (const h of list) grid.appendChild(shopCard(h));
-      box.appendChild(grid); shown += list.length;
+      // round 31: in step order the clubs sit under their step, so the ladder reads at a glance (Taylor: the shop was "confusing and overwhelming")
+      const steps = SH.what === 'new' && slots.indexOf('PT') < 0 ? [...new Set(list.map((h) => B.stepOf(h)))] : [null];
+      for (const st of steps) {
+        const part = st == null ? list : list.filter((h) => B.stepOf(h) === st);
+        if (st != null && STEP_BLURB[st]) box.appendChild(elx('div', 'rk-stepH', '<b>' + esc(B.STEP_NAME[st]) + '</b> ' + esc(STEP_BLURB[st])));
+        const grid = elx('div', 'rk-grid');
+        for (const h of part) grid.appendChild(shopCard(h));
+        box.appendChild(grid);
+      }
+      shown += list.length;
     }
     if (!shown) box.appendChild(elx('p', 'rk-note', SH.maker === 'lab' ? 'L.A.B. Golf makes putters only.' : 'Nothing here' + (SH.era === 'old' ? ' from earlier years.' : '.')));
     if (msg) box.appendChild(elx('p', 'rk-note', esc(msg)));
   }
+  // the "what it does" chips: each sorts the clubs by that trait (Fights a slice shows only the clubs that do); Step keeps the
+  // lineup order, easiest step first. Putters keep their order
+  // round 31: the step headings and the sort menu (styled here: game.src.html belonged to another round while this was built)
+  // round 31: the sponsor's signature item wears a small badge, in the shop and in My Bag
+  { const st = document.createElement('style'); st.textContent = '.rk-nml i.sp,.rk-tt i.sp{font-style:normal;font-size:.68em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#c9a227;color:#1b1b1b;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}#letterBody .cta.ghost{color:#1f3a2b;border:2px solid #1f3a2b;background:transparent}.rk-pic .rk-sp{position:absolute;left:6px;top:6px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:#c9a227;color:#1b1b1b;border-radius:4px;padding:2px 6px}'; document.head.appendChild(st); }
+  // the sponsor deal in play: { brand, item } (none for the home pro shop or no deal)
+  function sponsorNow() { const c = save.career, sp = c && c.sponsor, C = window.Career; if (!sp || !C || C.TIERS[sp.tier].home) return null; return { brand: sp.brand, item: C.dealItem(sp) }; }
+  // is this head the kind of thing the deal asks you to carry (any model of the brand's drivers, iron sets or putters)
+  function isSponsorKind(h) {
+    const sp = sponsorNow(); if (!sp || !h || h.maker !== sp.brand) return false;
+    if (sp.item === 'driver') return h.slots.indexOf('DR') >= 0;
+    if (sp.item === 'irons') return h.kind === 'iron' && h.slots.length > 1;
+    if (sp.item === 'putter') return h.kind === 'putter';
+    return false;
+  }
+  const SP_BADGE = '<i class="sp">Sponsor</i>';
+  { const st = document.createElement('style'); st.textContent = '.rk-yr .n i.br,.rk-nml i.br{font-style:normal;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;opacity:.65;margin-right:5px}.rk-stepH{margin:14px 2px 8px;font:600 13px var(--f-body);color:var(--cr2);opacity:.92}.rk-stepH b{color:var(--gold);font-weight:800;margin-right:6px}.rk-sort{margin:4px 0 2px}'; document.head.appendChild(st); }
+  const STEP_BLURB = { 1: 'The most forgiving, and the shortest', 2: 'Forgiving, and longer', 3: 'Longer, but misses cost more', 4: 'Longest on a good strike, least forgiving' };
+  const WHAT = [['new', 'easiest first'], ['long', 'longest first'], ['straight', 'straightest first'], ['spin', 'most spin first'], ['draw', 'fights a slice'], ['low', 'low and running first']];
+  function whatSort(list) {
+    if (SH.what === 'new') return list;
+    const fxOf = (h) => { if (h.kind === 'putter') return null; const sl = mainSlot(h); return B.clubFx(buildFx(h, null, sl)); };
+    const v = new Map(); for (const h of list) v.set(h, fxOf(h));
+    const key = { long: (f) => -f.carryMul, straight: (f) => f.devMul - (f.mishitKeep - 0.9), spin: (f) => -f.spinMul, draw: (f) => -f.drawBias, low: (f) => f.spinMul + f.launchDelta / 10 }[SH.what];
+    let out = list.filter((h) => v.get(h));
+    if (SH.what === 'draw') out = out.filter((h) => v.get(h).drawBias >= 0.03);
+    return out.sort((a, b) => key(v.get(a)) - key(v.get(b)));
+  }
   function shopCard(h) {
-    const eq = save.eq, el = elx('button', 'rk-card citem'), own = h.slots.some((x) => B.owned(eq, h.id, x)), one = B.coinsFor(h.usd), slot = mainSlot(h);
+    const eq = save.eq, el = elx('button', 'rk-card citem'), own = h.slots.some((x) => B.owned(eq, h.id, x)), one = B.unitPrice(h), slot = mainSlot(h);
     const pic = elx('div', 'rk-pic'), im = elx('img'); im.alt = ''; pic.appendChild(im);
     if (own) pic.appendChild(elx('span', 'rk-own', 'In your bag'));
     else if (fitOf(h).ok) pic.appendChild(elx('span', 'rk-good', 'Good fit for you'));
+    if (isSponsorKind(h)) pic.appendChild(elx('span', 'rk-sp', 'Sponsor'));
     lazyPic(im, h, slot, {}, picView(h, false), 150);
     el.appendChild(pic);
     el.appendChild(elx('div', 'rk-brand', esc(B.MAKERS[h.maker] || '')));   // career round (Taylor F-029): the brand on every card, in every list
     el.appendChild(elx('div', 'rk-nm', esc(h.name)));
-    el.appendChild(elx('div', 'rk-sub', esc(kindName(h) + ' · ' + (TIER[h.tier] || h.tier))));
-    { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); }
-    const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk)));
-    el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 3), null, true)));
+    el.appendChild(elx('div', 'rk-sub', esc(kindName(h) + ' · ' + stepWord(h))));
+    // round 31: the club's one line first, then how it compares with yours, then the four bars with a mark for your club
+    { const pk = perksOf(h, null, slot)[0]; if (pk) el.appendChild(elx('div', 'rk-perk', esc(pk))); }
+    { const vs = vsYours(h, slot); if (vs) el.appendChild(elx('div', 'rk-for', esc(vs))); else { const f = forOf(h); if (f) el.appendChild(elx('div', 'rk-for', esc(f))); } }
+    el.appendChild(elx('div', 'rk-mini', barsHTML(statsFor(h, { slot }).slice(0, 4), null, true)));
     { const d = eq.disc ? (eq.disc[h.maker] != null ? eq.disc[h.maker] : eq.disc.all || 0) : 0, each = Math.round(one * (1 - d));   // review fix: the sponsor's price on the card too
       el.appendChild(elx('div', 'rk-price', coinHTML + fmtN(each) + (h.slots.length > 1 && h.kind !== 'wood' ? ' a club' : '') + (d > 0 ? ' <s>' + fmtN(one) + '</s>' : ''))); }
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = h.id; SH.tab = 'stats'; SH.alt = false; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
@@ -328,7 +384,7 @@
       if (h.kind === 'iron' && h.slots.length > 1) { const m = makeups(h).find((q) => q[1][0] === '5I' && q[1][q[1].length - 1] === 'PW'); if (m) sel.slots = m[1].slice(); }
       for (const s of h.slots) { if (h.kind === 'wedge') sel.wb[s] = B.wedgeDefault(h, s); sel.lo[s] = h.lofts[s]; }
     }
-    const sh = B.SHAFT[sel.shaft]; if (!sel.flex || !sh.flexes[sel.flex]) sel.flex = B.bestFlex(sh, eq.ss);
+    const sh = B.SHAFT[sel.shaft]; if (!sel.flex || !sh.flexes[sel.flex]) sel.flex = B.bestFlex(sh);
     return sel;
   }
   function buildOf(h, sel) {
@@ -349,16 +405,19 @@
     // name, maker line, carry against the club in your bag
     const top = elx('div', 'rk-title'), nm = elx('div', 'rk-tt');
     nm.appendChild(elx('h3', '', esc(h.name)));
-    nm.appendChild(elx('p', '', esc([B.MAKERS[h.maker], kindName(h), TIER[h.tier] || h.tier].concat(h.slots.some((x) => B.owned(eq, h.id, x)) ? ['In your bag'] : []).join(' · '))));
+    nm.appendChild(elx('p', '', esc([B.MAKERS[h.maker], kindName(h), stepWord(h)].concat(h.slots.some((x) => B.owned(eq, h.id, x)) ? ['In your bag'] : []).join(' · '))));
+
     const pk = perksOf(h, build, rep);
     if (pk.length) nm.appendChild(elx('div', 'rk-perks', pk.map((t) => '<span>' + esc(t) + '</span>').join('')));
+    // round 31: what the club trades for its strength, in a few words ("Long, but misses go wider")
+    { const ch = B.character(h); if (ch && / but /.test(ch)) nm.appendChild(elx('p', 'rk-forl', esc(ch))); }
     { const f = forOf(h, true); if (f) nm.appendChild(elx('p', 'rk-forl', esc(f))); }   // career round: what the club is for
     top.appendChild(nm);
     if (h.kind !== 'putter') {
       const cy = carryOf(h.id, rep, sel.shaft, sel.flex, bAt(rep)), oc = B.slotClub(eq, rep);
       const ocy = oc ? carryOf(oc.item, rep, oc.shaft, oc.flex, oc) : null, d = cy != null && ocy != null ? (yd() ? cy - ocy : (cy - ocy) / E.M2YD) : null;
       const what = sel.slots.length > 1 ? B.SLOT_NAME[showSlot(h, rep)] || showSlot(h, rep) : '';
-      top.appendChild(elx('div', 'rk-carry', (cy ? ydOf(cy) : '–') + '<small>' + esc(what ? what.toLowerCase() + ' · ' : '') + (d == null ? 'new slot' : Math.abs(d) < 0.5 ? 'same as yours' : (d > 0 ? '+' : '−') + Math.round(Math.abs(d)) + ' on yours') + '</small>'));
+      top.appendChild(elx('div', 'rk-carry', (cy ? ydOf(cy) : '–') + '<small>' + esc(what ? what.toLowerCase() + ' · ' : '') + (d == null ? 'fills a gap' : Math.abs(d) < 1 ? 'same as yours' : Math.round(Math.abs(d)) + (yd() ? ' yd ' : ' m ') + (d > 0 ? 'longer' : 'shorter') + ' than yours') + '</small>'));
     }
     box.appendChild(top);
     { const gf = fitOf(h, sel.slots, build); if (gf.ok) box.appendChild(elx('div', 'rk-goodnote', '<b>Good fit for you</b>' + esc(gf.why))); }
@@ -375,7 +434,7 @@
       x.appendChild(elx('div', '', barsHTML(statsFor(h, Object.assign(bAt(rep), { slot: rep })), mine)));
       if (mine) x.appendChild(elx('div', 'rk-legend', '<em></em>Your ' + esc(B.label(oh))));
       if (h.kind !== 'putter' && sel.slots.length > 1) x.appendChild(carriesEl(h, sel, bAt));
-      x.appendChild(elx('div', 'note', 'Pick the shaft, flex and grip under Build: the bars and the carry follow.'));
+      x.appendChild(elx('div', 'note', 'Pick the shaft and grip under Build: the bars and the carry follow.'));
     } else buildSections(x, h, sel, rr, bAt);
     box.appendChild(x);
     // the Buy bar stays at the bottom of the screen
@@ -409,8 +468,8 @@
       if (sl === 'PT') continue;
       const c = B.slotClub(eq, sl), nw = slots.indexOf(sl) >= 0;
       const old = c ? carryOf(c.item, sl, c.shaft, c.flex, c) : null;
-      if (nw) rows.push({ sl: showSlot(h, sl), nm: h.name.replace(/\s+(Irons?|Wedges?|Driver|Fairway|Hybrid)$/i, ''), y: carryOf(h.id, sl, sel.shaft, sel.flex, bAt(sl)), nw: true, was: old });
-      else if (c) rows.push({ sl: c.slot === '4H' && B.HEAD[c.item].kind === 'iron' && B.HEAD[c.item].slots.length > 1 ? '4I' : sl, nm: rowName(B.HEAD[c.item], c), y: old });
+      if (nw) rows.push({ sl: showSlot(h, sl), br: brandOf(h), nm: shortName(h), y: carryOf(h.id, sl, sel.shaft, sel.flex, bAt(sl)), nw: true, was: old });
+      else if (c) rows.push({ sl: c.slot === '4H' && B.HEAD[c.item].kind === 'iron' && B.HEAD[c.item].slots.length > 1 ? '4I' : sl, br: brandOf(B.HEAD[c.item]), nm: shortName(B.HEAD[c.item], c), y: old });
     }
     rows.sort((a, b) => (b.y || 0) - (a.y || 0));
     const u = (y) => (yd() ? y : y / E.M2YD), el = elx('div', 'rk-yl');
@@ -418,8 +477,8 @@
     rows.forEach((r, i) => {
       if (i) { const g = u(rows[i - 1].y) - u(r.y); if (g >= 20) html += '<div class="rk-gap">' + Math.round(g) + (yd() ? ' yd' : ' m') + ' gap</div>'; }
       const d = r.nw && r.was != null ? u(r.y) - u(r.was) : null;
-      html += '<div class="rk-yr' + (r.nw ? ' new' : '') + '"><span class="s">' + esc(r.sl) + '</span><span class="n">' + esc(r.nm) +
-        (r.nw ? '<small>' + (d == null ? 'new club' : Math.abs(d) < 0.5 ? 'same as yours' : (d > 0 ? '+' : '−') + Math.round(Math.abs(d)) + ' on yours') + '</small>' : '') + '</span><b>' + Math.round(u(r.y)) + '</b></div>';
+      html += '<div class="rk-yr' + (r.nw ? ' new' : '') + '"><span class="s">' + esc(r.sl) + '</span><span class="n">' + (r.br ? '<i class="br">' + esc(r.br) + '</i>' : '') + esc(r.nm) +
+        (r.nw ? '<small>' + (d == null ? 'new club' : Math.abs(d) < 0.5 ? 'same as yours' : Math.round(Math.abs(d)) + (d > 0 ? ' longer' : ' shorter')) + '</small>' : '') + '</span><b>' + Math.round(u(r.y)) + '</b></div>';
     });
     el.innerHTML = html;
     return el;
@@ -469,7 +528,7 @@
         }
       });
     }
-    if (h.finishes && h.finishes.length > 1) { x.appendChild(secH('Finish')); x.appendChild(chipRow(h.finishes.map((f) => [f.name + (f.usd ? ' +' + money(B.coinsFor(f.usd)) : ''), sel.fin === f.k, () => { sel.fin = f.k; rr(); }]), true)); }
+    if (h.finishes && h.finishes.length > 1) more.push(() => { x.appendChild(secH('Finish')); x.appendChild(chipRow(h.finishes.map((f) => [f.name + (f.usd ? ' +' + money(B.coinsFor(f.usd)) : ''), sel.fin === f.k, () => { sel.fin = f.k; rr(); }]), true)); });
     shaftSection(x, h, slot0, sel, rr, null, det);
     gripSection(x, h, sel, rr, null, det);
     if (h.kind === 'putter' && h.putter && h.putter.lengths) {
@@ -480,24 +539,23 @@
       x.appendChild(secH('Details', h.year + ' · ' + (TIER_TRADE[h.tier] || h.tier) + (h.lofts[slot0] != null ? ' · ' + B.SLOT_NAME[slot0] + ' ' + h.lofts[slot0] + '°' : '')));
       for (const f of more) f();
     }
-    detToggle(x, det, () => { SH.det = !SH.det; rr(); }, h.kind === 'putter' ? '' : h.kind === 'wedge' ? 'lofts and grinds' : 'lofts and weights');
+    detToggle(x, det, () => { SH.det = !SH.det; rr(); }, h.kind === 'putter' ? 'finish and grip colour' : h.kind === 'wedge' ? 'lofts, grinds and finish' : 'lofts, finish and grip colour');
     if (h.kind !== 'putter') x.appendChild(carriesEl(h, sel, bAt));
   }
-  // shafts (career round): about three a club from bag.js shopShafts: the stock one (free), one that flies higher and one lower,
-  // and one more only where it keeps a flex on offer. Flexes in plain words: Fits you / Too stiff / Too soft. Weights under Details
-  const SHAFT_WHY = { stock: 'Stock', higher: 'Higher flight', lower: 'Lower flight', flex: 'More flexes', yours: 'Yours' };
+  // shafts (round 31, Taylor: "1 or 2 from each brand"): the head's stock shaft (free), then one or two from each shaft maker, each
+  // flying higher or lower (bag.js shopShafts). No flex to pick: there is no swing speed to fit any more. Weights under Details
+  const SHAFT_WHY = { stock: 'Stock', higher: 'Higher flight', lower: 'Lower, flatter', mid: 'Middle flight', yours: 'Yours' };
   function shaftSection(x, h, slot, sel, rr, owned, det) {
-    const eq = save.eq, cur = sel.shaft, list = B.shopShafts(h, slot, cur), stock = (id) => h.shafts.indexOf(id) >= 0;
+    const cur = sel.shaft, list = B.shopShafts(h, slot, cur), stock = (id) => h.shafts.indexOf(id) >= 0;
     const pick = (id) => { if (owned) owned.pick(id, null); else { sel.shaft = id; sel.flex = null; rr(); } };
-    x.appendChild(secH('Shaft', h.kind === 'putter' ? '' : 'higher flight is easier to get up; lower flight spins less'));
-    x.appendChild(chipRow(list.map((o) => { const s2 = B.SHAFT[o.id], nm = s2.maker === 'Stock' || s2.model.indexOf(s2.maker) === 0 ? s2.model : s2.maker + ' ' + s2.model;
-      return [(h.kind === 'putter' ? '' : (o.why === 'stock' && !stock(o.id) ? 'Upgrade' : SHAFT_WHY[o.why]) + ' · ') + nm + (stock(o.id) || (owned && o.id === owned.c.shaft) ? '' : ' +' + money(B.shaftPrice(h, o.id))), o.id === cur, () => pick(o.id)]; }), true));
-    if (h.kind === 'putter') return;
-    const sh = B.SHAFT[cur], fl = owned ? owned.flex : sel.flex;
-    x.appendChild(secH('Flex', 'how stiff the shaft is'));
-    x.appendChild(chipRow(Object.keys(sh.flexes).map((fk) => { const fi = B.fitInfo(sh.flexes[fk].flex, eq.ss); return [flexName(fk) + (det ? ' · ' + sh.flexes[fk].g + ' g' : '') + (fi.level === 0 ? ' · fits you' : ''), fk === fl, () => { if (owned) owned.pick(cur, fk); else { sel.flex = fk; rr(); } }, 'fit' + fi.level]; })));
-    const fi = B.fitInfo(sh.flexes[fl] ? sh.flexes[fl].flex : 2, eq.ss);
-    x.appendChild(elx('div', '', fitChip(fi) + ' <span class="note">' + esc(fi.level === 0 ? 'Right for your swing' : 'For your swing it ' + fi.hint) + '</span>'));
+    x.appendChild(secH('Shaft', h.kind === 'putter' ? '' : 'a higher one is easier to get up and stops sooner; a lower one flies flatter and runs'));
+    const s = elx('select', 'gsel');
+    for (const o of list) { const s2 = B.SHAFT[o.id], nm = s2.maker === 'Stock' || s2.model.indexOf(s2.maker) === 0 ? s2.model : s2.maker + ' ' + s2.model, op = elx('option'); op.value = o.id;
+      op.textContent = (h.kind === 'putter' ? '' : SHAFT_WHY[o.why] + ' · ') + nm + (det ? ' · ' + (Object.values(s2.flexes)[0] || {}).g + ' g' : '') + (stock(o.id) || (owned && o.id === owned.c.shaft) ? '' : ' · +' + money(B.shaftPrice(h, o.id)));
+      op.selected = o.id === cur; s.appendChild(op); }
+    s.onclick = (e) => e.stopPropagation();
+    s.onchange = () => { Snd.play('tick'); pick(s.value); };
+    x.appendChild(s);
   }
   // grips: the main models (bag.js shopGrips), colourway and, under Details, size; the price is the grip's own (plus the fitting on a club you own)
   function gripSection(x, h, sel, rr, owned, det) {
@@ -508,7 +566,7 @@
     s.onclick = (e) => e.stopPropagation();
     s.onchange = () => { Snd.play('tick'); const q = B.GRIP[s.value]; sel.gr = s.value; sel.gc = q.colors[0] && q.colors[0].k; sel.gs = null; if (owned) owned.preview(); rr(); };
     x.appendChild(s);
-    if (g && g.colors && g.colors.length > 1) x.appendChild(chipRow(g.colors.map((c) => [c.name, (sel.gc || g.colors[0].k) === c.k, () => { sel.gc = c.k; rr(); }, 'sw', false, (b) => { b.style.setProperty('--sw', hex6(c.base)); b.style.setProperty('--sb', hex6(c.band)); }]), true));
+    if (det && g && g.colors && g.colors.length > 1) x.appendChild(chipRow(g.colors.map((c) => [c.name, (sel.gc || g.colors[0].k) === c.k, () => { sel.gc = c.k; rr(); }, 'sw', false, (b) => { b.style.setProperty('--sw', hex6(c.base)); b.style.setProperty('--sb', hex6(c.band)); }]), true));
     if (det && g && g.sizes && g.sizes.length > 1) x.appendChild(chipRow(g.sizes.map((z) => [z, (sel.gs || (g.sizes.indexOf('standard') >= 0 ? 'standard' : g.sizes[0])) === z, () => { sel.gs = z; rr(); }])));
     if (owned) {
       const row = elx('div', 'btnrow'), b = elx('button', 'buy ghost'), cost = B.regripPrice(gid);
@@ -527,9 +585,9 @@
     const L = B.headLoft(h, c), sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '°';
     // shaft: a change is the fitting labour plus the shaft's price when it isn't one of the head's stock shafts
     shaftSection(x, h, sl, { shaft: c.shaft, flex: c.flex }, rr, {
-      c, flex: c.flex, pick: (id, fk) => { const sh = B.SHAFT[id]; done(B.reshaft(save, c.uid, id, fk || (sh.kind === 'putter' ? 'STD' : B.bestFlex(sh, eq.ss))), 'Re-shafted.'); },
+      c, flex: c.flex, pick: (id, fk) => { const sh = B.SHAFT[id]; done(B.reshaft(save, c.uid, id, fk || (sh.kind === 'putter' ? 'STD' : B.bestFlex(sh))), 'Re-shafted.'); },
     }, det);
-    x.appendChild(elx('div', 'note', 'A new shaft or flex is ' + money(B.LABOR) + ' to fit, plus the shaft if it isn’t stock.'));
+    x.appendChild(elx('div', 'note', 'A new shaft is ' + money(B.LABOR) + ' to fit, plus the shaft if it isn’t stock.'));
     gripSection(x, h, st, rr, { c, done, preview: () => {} }, det);
     if (h.kind === 'putter') {
       const lab = h.putter && h.putter.fit === 'lab', price = B.fitPrice(h, c);
@@ -566,30 +624,29 @@
   // the bag: swing speed and the flex it fits, then the range: one ball flight per slot to its carry, empty slots dashed
   const BG = { open: null, sel: {}, alt: false, det: false };
   function renderBag(msg) {
-    const eq = save.eq, ss = eq.ss;
+    const eq = save.eq;
     $('bCoins').textContent = fmtN(save.coins);
     picReset();
     if (BG.open) { renderBagClub(BG.open, msg); return; }
     $('bSign').textContent = 'My Bag'; $('bCase').hidden = true; $('bagClub').hidden = true; $('bagMain').hidden = false; $('bSpeedRow').hidden = false;
-    // career round: your swing as your driver's carry, and the flex for each driver carry (no mph anywhere; Taylor)
+    // your driver's carry (round 31: the clubs set your distance, so there is no swing speed or flex chart any more)
     const dv = myDriver(), uu = (y) => Math.round(yd() ? y : y / E.M2YD);
     $('bSpeed').innerHTML = '<small>' + (dv.own ? 'Your driver' : 'A driver') + '</small><b>' + uu(dv.yd) + '</b>' + (yd() ? 'yd' : 'm');
-    const ideal = B.idealFlex(ss), bands = [['L', 0], ['A', 1], ['R', 2], ['S', 3], ['X', 4], ['TX', 5]];
-    $('bFlex').innerHTML = bands.map(([k, f]) => { const w = B.flexYd(f); return '<span class="' + (Math.abs(f - ideal) <= 0.5 ? 'on' : '') + '"><b>' + k + '</b><small>' + (f < 5 ? uu(w[0]) + '–' + uu(w[1]) : uu(w[0]) + '+') + '</small></span>'; }).join('');
-    $('bSpeedNote').textContent = (B.slotClub(eq, 'DR') && B.HEAD[B.slotClub(eq, 'DR').item].maker === 'uskids'
-      ? 'Kids clubs fit a swing that drives about ' + ydOf(B.driverYd(B.flexWindow(0.4)[1])) + ' or less. Past that, adult clubs go farther. '
-      : 'The letters are shaft flexes, from L (softest) to TX (stiffest), and the one lit fits how far you drive it. ')
-      + 'Your swing gets faster every round and with every new star. The dot by each club: green fits you, gold is a bit off, red doesn’t fit.';
+    $('bFlex').innerHTML = ''; $('bFlex').hidden = true;
+    { const dc = B.slotClub(eq, 'DR'), dh = dc && B.HEAD[dc.item], st = dh ? B.stepOf(dh) : null;
+      $('bSpeedNote').textContent = st === 0 ? 'You’re on the U.S. Kids starter set. Better clubs from the Pro Shop go farther.' : 'Your clubs and ball set your distance. Better clubs from the Pro Shop go farther.'; }
     $('bRoundNote').hidden = !save.round;
     // the range's scale: 0 to a little past the longest club, yardage boards every 50
     const carries = B.SLOTS.map((sl, i) => { const c = B.slotClub(eq, sl); return c && B.HEAD[c.item].kind !== 'putter' ? carryOf(c.item, c.slot, c.shaft, c.flex, c) : sl === 'PT' ? null : gapTo(i); });
     const u = (y) => (yd() ? y : y / E.M2YD), maxU = Math.max(yd() ? 260 : 240, Math.ceil(u(Math.max(...carries.filter((v) => v != null))) * 1.06 / 10) * 10);
     const lines = [], boards = [];
     for (let v = 50; v < maxU; v += 50) { const p = (v / maxU * 100).toFixed(2); lines.push('<i style="left:' + p + '%"></i>'); boards.push('<span style="left:' + p + '%">' + v + '</span>'); }
-    $('bLines').innerHTML = lines.join(''); $('bBoards').innerHTML = boards.join('');
+    // round 31 (Taylor: the grid lines were "just too much information"): no yardage boards or lines, just each club's bar and number
+    $('bLines').innerHTML = ''; $('bBoards').innerHTML = ''; $('bLines').hidden = true; $('bBoards').hidden = true; void lines; void boards;
     { const bl = B.ballOf(eq), r = $('bBall'); r.innerHTML = '';
       const im = elx('img'); im.alt = ''; const u = ballPic(bl, picPx(34)); if (u) im.src = u; r.appendChild(im);
-      r.appendChild(elx('span', 'rk-tt', '<small>Ball in play</small><b>' + esc(bl.name) + '</b>'));
+      const sp = sponsorNow();
+      r.appendChild(elx('span', 'rk-tt', '<small>Ball in play</small><b>' + esc(bl.name) + '</b>' + (sp && sp.item === 'ball' && B.BALL_BRAND[bl.maker] === sp.brand ? SP_BADGE : '')));
       r.appendChild(elx('span', 'arr', 'Balls ›'));
       r.onclick = () => { Snd.play('tick'); SH.cat = 'BL'; SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); }; }
     const box = $('bagList'); box.innerHTML = '';
@@ -603,7 +660,17 @@
     const eq = save.eq; let lo = null, hi = null;
     for (let k = i - 1; k >= 0 && hi == null; k--) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) hi = carryOf(c.item, c.slot, c.shaft, c.flex, c); }
     for (let k = i + 1; k < B.PT && lo == null; k++) { const c = B.slotClub(eq, B.SLOTS[k]); if (c) lo = carryOf(c.item, c.slot, c.shaft, c.flex, c); }
-    return hi && lo ? (hi + lo) / 2 : E.BASE[i].carry * B.speedMul(B.SLOTS[i], eq.ss);
+    return hi && lo ? (hi + lo) / 2 : E.BASE[i].carry * 0.8;
+  }
+  // round 31 (Taylor: "Qi4D Max Lite" alone is unclear): the brand as a small line above the model, wherever clubs are listed
+  const brandOf = (h) => (h.maker === 'house' ? '' : (B.MAKERS[h.maker] || '').replace(/ Golf$/, ''));
+  // a club's name for a list row (its slot is on the row's badge): the model without its club word, or for a club with no model (the
+  // U.S. Kids set, Taylor: "just say U.S. Kids driver") the club itself
+  function shortName(h, c) {
+    let n = h.name.replace(/\s+(Irons?|Wedges?|Driver|Fairway|Hybrid|Putter)$/i, '');
+    if (h.maker === 'uskids' || !n) n = h.name;
+    if (h.kind === 'wedge' && h.maker !== 'uskids' && c && typeof c.wb === 'string') { const p = B.parseWedge(c.wb); if (p && p.loft) n = p.loft + '° ' + n; }
+    return n;
   }
   // a short name for a range row (the slot is on its badge): GTS3, T100, 56° Vokey SM11, Studio Style Newport
   function rowName(h, c) {
@@ -619,19 +686,21 @@
       el.className = 'rk-row empty';
       el.innerHTML = '<span class="rk-slot">' + sl + '</span><span class="rk-th"></span><span class="rk-lane"><span class="rk-fly add" style="width:' + pct + '">+ Add a ' + esc(B.SLOT_NAME[sl].toLowerCase()) + ' · about ' + ydOf(gapTo(i)) + '</span></span>';
     } else {
-      const h = B.HEAD[c.item], sh = B.SHAFT[c.shaft], fl = sh.flexes[c.flex], fi = h.kind === 'putter' ? null : B.fitInfo(fl.flex, eq.ss);
+      const h = B.HEAD[c.item];
       const lab = sl === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : sl;
       const th = elx('span', 'rk-th'), im = elx('img'); im.alt = ''; th.appendChild(im);
       lazyPic(im, h, sl, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: c.gr, gc: c.gc, gs: c.gs }, picView(h, false), 40);
-      el.appendChild(elx('span', 'rk-slot', lab + (fi ? '<i class="f' + fi.level + '"></i>' : '')));
+      el.appendChild(elx('span', 'rk-slot', lab));
       el.appendChild(th);
       const lane = elx('span', 'rk-lane');
       // round 27 (F-034): the name sits above the bar, the lane's full width, so a long name in a short bar is never cut
       lane.className = 'rk-lane two';
-      if (h.kind === 'putter') lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly pt"><b>Putter</b></span>';
+      const sp = sponsorNow(), spOn = sp && B.sponsorSlots(eq, sp.brand, sp.item).indexOf(sl) >= 0;
+      const nmHTML = '<span class="rk-nml">' + (brandOf(h) ? '<i class="br">' + esc(brandOf(h)) + '</i> ' : '') + esc(shortName(h, c)) + (spOn ? SP_BADGE : '') + '</span>';
+      if (h.kind === 'putter') lane.innerHTML = nmHTML + '<span class="rk-fly pt"><b>Putter</b></span>';
       else {
         const cy = ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)).replace(/ (yd|m)$/, '');
-        lane.innerHTML = '<span class="rk-nml">' + esc(rowName(h, c)) + '</span><span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
+        lane.innerHTML = nmHTML + '<span class="rk-fly' + (frac < 0.3 ? ' short' : '') + '" style="width:' + pct + '"><b>' + cy + '</b></span>';
       }
       el.appendChild(lane);
     }
@@ -653,8 +722,8 @@
       $('bCase').hidden = false;
       caseEl($('bCase'), h, sl, { shaft: c.shaft, flex: c.flex, wb: c.wb, lo: c.lo, fin: c.fin, gr: st.gr || c.gr, gc: st.gc || c.gc, gs: st.gs || c.gs, hz: c.hz, op: c.op, bd: c.bd }, BG.alt, (a) => { BG.alt = a; renderBag(); }, null);
       nm.appendChild(elx('h3', '', esc(B.label(h))));
-      const fi = h.kind === 'putter' ? null : B.fitInfo(sh.flexes[c.flex].flex, eq.ss);
-      nm.appendChild(elx('p', '', esc(h.kind === 'putter' ? (h.pfx.torqueFree ? 'Face stays square · ' : '') + (h.pfx.moi === 'high' ? 'Steady on mishits' : h.pfx.moi === 'low' ? 'Blade feel' : 'Mid-size head') : sh.maker + ' ' + sh.model + ' · ' + flexName(c.flex) + (/flex|wedge/i.test(flexName(c.flex)) ? '' : ' flex') + ' · ' + fi.text)));
+      nm.appendChild(elx('p', '', esc(h.kind === 'putter' ? (h.pfx.torqueFree ? 'Face stays square · ' : '') + (h.pfx.moi === 'high' ? 'Steady on mishits' : h.pfx.moi === 'low' ? 'Blade feel' : 'Mid-size head') : stepWord(h) + ' · ' + sh.maker + ' ' + sh.model)));
+      { const ch = B.character(h); if (ch && h.kind !== 'putter') nm.appendChild(elx('p', 'rk-forl', '<b>' + esc(ch) + '</b>')); }
       { const pk = perksOf(h, c, sl); if (pk.length) nm.appendChild(elx('div', 'rk-perks', pk.map((t) => '<span>' + esc(t) + '</span>').join(''))); }
       top.appendChild(nm);
       if (h.kind !== 'putter') top.appendChild(elx('div', 'rk-carry', ydOf(carryOf(c.item, sl, c.shaft, c.flex, c)) + '<small>full carry</small>'));
@@ -694,22 +763,22 @@
   function showNotice(n) {
     if (n.kind === 'new') {
       $('nTitle').textContent = 'Your first bag';
-      $('nText').textContent = 'You start with a U.S. Kids Golf UL7-63 set: driver, 4 hybrid, 6 and 8 irons, pitching and sand wedges, and a putter. Play to get faster and longer, earn prize money, and fill the empty slots in the Pro Shop.';
+      $('nText').textContent = 'You start with a U.S. Kids set: driver, 4 hybrid, 6 and 8 irons, pitching and sand wedges, and a putter. Earn prize money and buy longer clubs and better balls in the Pro Shop.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     } else if (n.kind === 'kids15') {   // round 15: the House set retired; everyone plays up from the kids set
       $('nTitle').textContent = 'Back to the kids set';
-      $('nText').textContent = 'Everyone now starts with the U.S. Kids Golf UL7-63 set and a beginner’s swing, so your House clubs are gone' + (n.kept ? ' and the clubs you bought stay in your bag' : '') + '. Your money and results stay. Play to grow your speed and fill the bag from the Pro Shop: every club from Titleist, PING, TaylorMade, Callaway and L.A.B. Golf is there.';
+      $('nText').textContent = 'Everyone now starts with the U.S. Kids set, so your House clubs are gone' + (n.kept ? ' and the clubs you bought stay in your bag' : '') + '. Your money and results stay. Win prize money and fill the bag from the Pro Shop: every club from Titleist, PING, TaylorMade, Callaway and L.A.B. Golf is there.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     } else {
       $('nTitle').textContent = 'Upgrades are now clubs';
-      $('nText').textContent = (n.refund ? 'Your upgrades became money: +' + money(n.refund) + ' (110% of what you spent). ' : '') + 'You start with the U.S. Kids Golf UL7-63 set and a beginner’s swing, and grow into adult clubs. You keep your money and results. Buy real clubs in the Pro Shop.';
+      $('nText').textContent = (n.refund ? 'Your upgrades became money: +' + money(n.refund) + ' (110% of what you spent). ' : '') + 'You start with the U.S. Kids set and buy your way into adult clubs. You keep your money and results. Buy real clubs in the Pro Shop.';
       $('nKeep').textContent = 'Let’s go'; $('nKids').hidden = true; $('nKidsNote').hidden = true;
     }
     showScreen('scrNotice');
   }
   $('nKeep').addEventListener('click', () => { Snd.init(); Snd.play('tick'); migrateNote = null; renderMenu(); showScreen('scrMenu'); });
   $('nKids').addEventListener('click', () => {
-    if (!confirm('Start over with the U.S. Kids set and a beginner’s swing? The House set goes. Your money and results stay.')) return;
+    if (!confirm('Start over with the U.S. Kids set? The House set goes. Your money and results stay.')) return;
     B.startKids(save); if (save.round) save.round.eq = B.snapshot(save.eq); persist(); applyBag(); Snd.init(); Snd.play('chime'); migrateNote = null; renderMenu(); showScreen('scrMenu');
   });
   $('bShop').addEventListener('click', () => { Snd.play('tick'); SH.open = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); });

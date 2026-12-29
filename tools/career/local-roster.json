@@ -1,7 +1,7 @@
 {
-  "_note": "G$tick Golf career roster. Add local players to 'local' any time: name, and skill 1-10 (higher is better). Tour and Masters fields come from research/current-roster.json and research/masters-2019-field.json.",
+  "_note": "G$tick Golf career roster. Add local players to 'local' any time: name, and skill 1-10 (higher is better). Tour and Masters fields come from research/current-roster.json and research/masters-2019-field.json. Round 31 (Taylor, Dec 28): Jackson Herrington and Blades Brown are your rivals at the Little Course and Franklin Bridge and play the tour after that; Keith Hays and Taylor Hays are out of the fields.",
   "local": [
-    { "name": "Keith Hays", "skill": null },
-    { "name": "Taylor Hays", "skill": null }
+    { "name": "Blades Brown", "skill": 9 },
+    { "name": "Jackson Herrington", "skill": 8.5 }
   ]
 }

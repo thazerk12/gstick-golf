@@ -22,7 +22,7 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
       if (list[0] !== h.shafts[0]) badFirst.push(h.id);
       if (h.kind !== 'putter' && h.kind !== 'wedge') { const F = flexSet(list); for (const f of flexSet(all)) if (!F.has(f)) lost.push(h.id + ':' + f); }
     } }
-    ok('shafts: about three a club (at most 5, under 4 on average)', max <= 5 && sum / n < 4, { avg: +(sum / n).toFixed(2), max });
+    ok('shafts (round 31): the stock one and one or two from each shaft maker (at most 14)', max <= 14 && sum / n < 12, { avg: +(sum / n).toFixed(2), max });
     ok('shafts: far fewer on offer in the shop (' + before.size + ' before, ' + after.size + ' now)', after.size < before.size * 0.6, [before.size, after.size]);
     ok('shafts: the stock shaft comes first and is free', !badFirst.length && B.HEADS.every((h) => h.hidden || B.shaftPrice(h, h.shafts[0]) === 0), badFirst.slice(0, 3));
     ok('shafts: every flex the full list had is still on offer for every club', !lost.length, lost.slice(0, 5));
@@ -38,26 +38,26 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
     const uid = B.buy({ coins: 1e6, eq, stats: { rounds: 0 } }, 'titleist-gts2-dr', ['DR'], 'fujikura-ventus-white-4', 'S', { gr: 'golfpride-z-grip', gc: B.GRIP['golfpride-z-grip'].colors[0].k });
     const c = B.slotClub(eq, 'DR'), fx = B.clubFx(c, eq.ss), plain = B.clubFx(Object.assign({}, c, { shaft: 'tensei-1k-blue', gr: null }), eq.ss);
     ok('old save: a dropped shaft and grip still build and play (their numbers, their look)', uid === null && c.shaft === 'fujikura-ventus-white-4' && fx.vis.shaft === 'fujikura-ventus-white-4' && fx.vis.grip.base === B.GRIP['golfpride-z-grip'].colors[0].base && fx.spinMul !== plain.spinMul, [fx.spinMul, plain.spinMul]); }
-  // carry on the real scale: TrackMan PGA Tour driver 113 mph -> 275 yd, LPGA 94 mph -> 218 yd; 105 mph is the game's 245
-  ok('driver carry by speed: 245 yd at 105, about 275 at 113 and 218 at 94 (TrackMan tour averages)', Math.abs(B.driverYd(105) - 245) < 0.5 && Math.abs(B.driverYd(113) - 275) < 8 && Math.abs(B.driverYd(94) - 218) < 8, [94, 105, 113].map((v) => Math.round(B.driverYd(v))));
-  // LPGA 7 iron: 76 mph club speed carries 141 yd, the PGA Tour's 90 mph 172 yd: 82% at 84% of the speed (a 105 mph player x 0.844 = 88.6 mph)
-  ok('a 7 iron scales like the tour averages (82% of the carry at 84% of the speed, within 3%)', Math.abs(B.speedMul('7I', 105 * 76 / 90) - 141 / 172) < 0.03, B.speedMul('7I', 105 * 76 / 90));
-  { const kid = B.HEAD['uskids-ul7-dr'], adult = B.HEAD['titleist-gts2-dr'];
-    const k = (ss) => E.BASE[0].carry * B.clubFx({ item: kid.id, slot: 'DR', shaft: 'uskids-k', flex: 'K' }, ss).carryMul;
-    const a = (ss) => E.BASE[0].carry * B.clubFx({ item: adult.id, slot: 'DR', shaft: adult.shafts[0], flex: null }, ss).carryMul;
-    ok('kids driver at 75: about what an adult club carries at that speed (150-165 yd)', k(75) > 150 && k(75) < 165 && Math.abs(k(75) - a(75)) < 12, [k(75), a(75)].map(Math.round));
-    ok('past 75 the kids clubs fall behind: at 90 an adult driver is 15+ yd longer', a(90) - k(90) > 15, [k(90), a(90)].map(Math.round));
-    const kf = B.clubFx({ item: kid.id, slot: 'DR', shaft: 'uskids-k', flex: 'K' }, 75);
-    const adults = B.HEADS.filter((h) => h.slots[0] === 'DR' && h.maker !== 'uskids' && h.maker !== 'house').map((h) => B.clubFx({ item: h.id, slot: 'DR', shaft: h.shafts[0], flex: null }, 75));
-    ok('kids driver: straighter than every adult driver, curves less, keeps more on a mishit', adults.every((f) => kf.devMul < f.devMul && kf.curveMul < f.curveMul) && kf.mishitKeep >= 0.95, [kf.devMul, kf.curveMul, kf.mishitKeep]);
-    const k8 = B.clubFx({ item: 'uskids-ul7-8i', slot: '8I', shaft: 'uskids-k', flex: 'K' }, 75), kp = B.clubFx({ item: 'uskids-ul7-pw', slot: 'PW', shaft: 'uskids-k', flex: 'K' }, 75);
-    ok('kids clubs spin less than a plain adult club (driver, 8 iron, PW)', kf.spinMul < 1 && k8.spinMul < 1 && kp.spinMul < 1, [kf.spinMul, k8.spinMul, kp.spinMul]); }
-  ok('flex fit in plain words: Fits you, Too stiff, Too soft', B.fitInfo(1, 77).text === 'Fits you' && B.fitInfo(4, 77).text === 'Too stiff' && B.fitInfo(0, 100).text === 'Too soft');
-  { const kids = B.kidsEq(), fx = (id, sl) => B.clubFx({ item: id, slot: sl, shaft: B.HEAD[id].shafts[0], flex: null }, 105);
-    ok('perks: the kids driver is built for a beginner, a max driver is straighter on misses, an LS driver flies lower', B.perks(fx('uskids-ul7-dr', 'DR'), B.HEAD['uskids-ul7-dr'], 'DR')[0] === 'Built for a beginner’s swing'
-      && B.perks(fx('ping-g440max-dr', 'DR'), B.HEAD['ping-g440max-dr'], 'DR').indexOf('Straighter on misses') >= 0 && B.perks(fx('taylormade-qi4dls-dr', 'DR'), B.HEAD['taylormade-qi4dls-dr'], 'DR').indexOf('Lower, boring flight') >= 0);
-    const g = B.goodFit(kids, B.HEAD['ping-g440max-dr'], 'DR'), t = B.goodFit(kids, B.HEAD['titleist-620mb-irons'], '7I');
-    ok('Good fit at a beginner\'s swing: an easy-to-hit driver that goes farther yes (with its reason), tour blades no', g.ok && /farther than your driver/.test(g.why) && !t.ok, g.why); }
+  // round 31: no swing speed. The U.S. Kids set carries what it did for a new player (75 mph then), and the adult clubs climb four
+  // steps (bag.js STEP): each step's driver is longer than the step below and forgives less
+  { const kid = B.HEAD['uskids-ul7-dr'];
+    const kf = B.clubFx({ item: kid.id, slot: 'DR', shaft: 'uskids-k', flex: 'K' });
+    ok('kids driver: 150-165 yd, the same as before for a new player', E.BASE[0].carry * kf.carryMul > 150 && E.BASE[0].carry * kf.carryMul < 165, Math.round(E.BASE[0].carry * kf.carryMul));
+    const adults = B.HEADS.filter((h) => h.slots[0] === 'DR' && h.maker !== 'uskids' && h.maker !== 'house').map((h) => B.clubFx({ item: h.id, slot: 'DR', shaft: h.shafts[0], flex: null }));
+    ok('kids driver: shorter than every adult driver, straighter than all but the very straightest, keeps more on a mishit', adults.every((f) => kf.devMul < f.devMul * 1.05 && kf.carryMul < f.carryMul) && kf.mishitKeep >= 0.95, [kf.devMul, kf.curveMul, kf.mishitKeep]);
+    const k8 = B.clubFx({ item: 'uskids-ul7-8i', slot: '8I', shaft: 'uskids-k', flex: 'K' }), kp = B.clubFx({ item: 'uskids-ul7-pw', slot: 'PW', shaft: 'uskids-k', flex: 'K' });
+    ok('kids clubs spin less than a plain adult club (driver, 8 iron, PW)', kf.spinMul < 1 && k8.spinMul < 1 && kp.spinMul < 1, [kf.spinMul, k8.spinMul, kp.spinMul]);
+    const byStep = [1, 2, 3, 4].map((st) => adults.filter((f) => f.step === st && !B.HEAD[f.item].prev));
+    const med = (a) => { const v = a.slice().sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+    const cm = byStep.map((a) => med(a.map((f) => f.carryMul))), dm = byStep.map((a) => med(a.map((f) => f.devMul)));
+    ok('round 31: each step up, the drivers carry farther (10+ yd) and forgive less', cm.every((v, i) => !i || E.BASE[0].carry * (v - cm[i - 1]) >= 10) && dm.every((v, i) => !i || v > dm[i - 1]), cm.map((v) => Math.round(E.BASE[0].carry * v)));
+    ok('round 31: the speed of an old save changes nothing', B.clubFx({ item: 'ping-g440max-dr', slot: 'DR', shaft: B.HEAD['ping-g440max-dr'].shafts[0] }, 75).carryMul === B.clubFx({ item: 'ping-g440max-dr', slot: 'DR', shaft: B.HEAD['ping-g440max-dr'].shafts[0] }, 115).carryMul); }
+  ok('flex fit: every flex fits now (round 31)', B.fitInfo(1, 77).text === 'Fits you' && B.fitInfo(4, 77).text === 'Fits you' && B.fitInfo(0, 100).text === 'Fits you');
+  { const kids = B.kidsEq(), fx = (id, sl) => B.clubFx({ item: id, slot: sl, shaft: B.HEAD[id].shafts[0], flex: null });
+    ok('perks: the kids driver is easiest to hit, the G440 K straighter on misses, the Quantum Max D fights a slice', B.perks(fx('uskids-ul7-dr', 'DR'), B.HEAD['uskids-ul7-dr'], 'DR')[0] === 'Easiest to hit'
+      && B.perks(fx('ping-g440k-dr', 'DR'), B.HEAD['ping-g440k-dr'], 'DR').indexOf('Straighter on misses') >= 0 && B.perks(fx('callaway-quantummaxd-dr', 'DR'), B.HEAD['callaway-quantummaxd-dr'], 'DR').indexOf('Helps fight a slice') >= 0);
+    const g = B.goodFit(kids, B.HEAD['ping-g440k-dr'], 'DR'), t = B.goodFit(kids, B.HEAD['titleist-620mb-irons'], '7I'), w = B.goodFit(kids, B.HEAD['callaway-quantumtd-dr'], 'DR');
+    ok('Good fit means better than your club: a straight easy driver yes (with its reason), a wild tour driver no', g.ok && /farther than your driver/.test(g.why) && !w.ok && t.ok && /no 7 iron/.test(t.why), [g.why, t.why]); }
 
   /* ---------- 2. the game ---------- */
   { const r = boot({}); await wait(100); const T = r.T, S = T.save();
@@ -67,10 +67,10 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
     T.renderMenu && T.renderMenu();
     ok('menu: the Bag line shows the driver\'s carry, no mph', /driver \d+ yd/.test(r.byId.mBagSub.textContent) && !/mph/.test(r.byId.mBagSub.textContent), r.byId.mBagSub.textContent);
     r.byId.mBag.click();
-    ok('My Bag: "Your driver 156 yd", flex bands in yards', /Your driver/.test(r.byId.bSpeed.innerHTML) && /156/.test(r.byId.bSpeed.innerHTML) && /151–180/.test(r.byId.bFlex.innerHTML), r.byId.bSpeed.innerHTML);
+    ok('My Bag: "Your driver 156 yd", no flex chart (round 31)', /Your driver/.test(r.byId.bSpeed.innerHTML) && /156/.test(r.byId.bSpeed.innerHTML) && r.byId.bFlex.hidden, r.byId.bSpeed.innerHTML);
     check('bag', r.byId.bagMain); check('bag head', r.byId.bSpeedRow);
     const rows = r.byId.bagList.children; rows[0].dispatch('click', { target: rows[0] }); check('bag club', r.byId.bagClub);
-    ok('a bag club page says how the flex fits in words', /Fits you|Too soft|Too stiff/.test(textOf(r.byId.bagClub)));
+    ok('a bag club page says what kind of club it is, and no flex fit (round 31)', /Junior set|Easiest to hit|Easy to hit|good players|tour players/.test(textOf(r.byId.bagClub)) && !/Too soft|Too stiff/.test(textOf(r.byId.bagClub)));
     r.byId.bBack.click(); r.byId.bBack.click();
     r.byId.mShop.click();
     const cards = r.byId.shopList.querySelectorAll('.citem');
@@ -85,12 +85,12 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
     check('club stats', r.byId.shopClub);
     r.byId.shopClub.querySelectorAll('.rk-seg')[0].children[1].click();
     const chipsTxt = () => r.byId.shopClub.querySelectorAll('.chip').map((c) => c.textContent);
-    const shaftChips = chipsTxt().filter((t) => /^(Stock|Higher flight|Lower flight|More flexes|Upgrade|Yours) · /.test(t));
-    ok('Build: a short shaft list (3 to 5), stock first', shaftChips.length >= 3 && shaftChips.length <= 5 && /^Stock/.test(shaftChips[0]), shaftChips);
+    const shaftChips = (r.byId.shopClub.querySelectorAll('select')[0] || { children: [] }).children.map((o) => o.textContent);
+    ok('Build (round 31): one shaft menu, stock first, then higher and lower ones by maker, no flex', shaftChips.length >= 3 && shaftChips.length <= 14 && /^Stock/.test(shaftChips[0]) && shaftChips.some((t) => /^Higher flight/.test(t)) && shaftChips.some((t) => /^Lower, flatter/.test(t)) && !/Flex/.test(textOf(r.byId.shopClub)), shaftChips);
     ok('Build: lofts and shaft weights hidden until Show details', !chipsTxt().some((t) => /°$| g( ·|$)/.test(t)) && chipsTxt().some((t) => /Show details/.test(t)), chipsTxt().slice(0, 12));
     check('club build', r.byId.shopClub);
     r.byId.shopClub.querySelectorAll('.chip').find((c) => /Show details/.test(c.textContent)).click();
-    ok('Show details: the loft choices and weights appear', chipsTxt().some((t) => /^\d+(\.\d)?°$/.test(t)) && chipsTxt().some((t) => / g( ·|$)/.test(t)), chipsTxt().filter((t) => /°| g/.test(t)).slice(0, 6));
+    ok('Show details: the loft choices and shaft weights appear', chipsTxt().some((t) => /^\d+(\.\d)?°$/.test(t)) && r.byId.shopClub.querySelectorAll('select')[0].children.some((o) => / g( ·|$)/.test(o.textContent)), chipsTxt().filter((t) => /°/.test(t)).slice(0, 6));
     // an iron set: one gold row per club in the make-up
     r.byId.sBack.click();
     r.byId.shopCats.children.find((c) => c.textContent === 'Irons').click();
@@ -115,7 +115,7 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
     const r = boot({ store }); await wait(100); const T = r.T;
     ok('old save with a dropped shaft and grip: loads, the engine plays them', T.E.CLUBS[0].item === 'titleist-gts2-dr' && T.E.CLUBS[0].vis && T.E.CLUBS[0].vis.shaft === 'fujikura-ventus-white-4' && !r.errs.length, r.errs.slice(0, 2));
     r.byId.mBag.click(); const rows = r.byId.bagList.children; rows[0].dispatch('click', { target: rows[0] });
-    const txt = r.byId.bagClub.querySelectorAll('.chip').map((c) => c.textContent).join(' | ');
+    const txt = r.byId.bagClub.querySelectorAll('option').map((c) => c.textContent).join(' | ');
     ok('the bag page lists its shaft as Yours and its grip', /Yours · Fujikura Ventus White/.test(txt) && /Z-Grip/.test(textOf(r.byId.bagClub)) && !r.errs.length, txt.slice(0, 200)); }
 
   console.log(fails ? fails + ' failed' : 'all passed');

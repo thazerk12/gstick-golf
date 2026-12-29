@@ -90,7 +90,7 @@
   // the rival after an event you both played (the results screen): first meeting, then by who finished ahead and the count
   const RIVAL = {
     first: ['So you\u2019re the new one everybody\u2019s talking about. See you up the road.'],
-    firstBeat: ['You beat me in your first pro event? Alright. I\u2019ll remember that.'],
+    firstBeat: ['First time we play together and you beat me? Alright. I\u2019ll remember that.'],
     beat: ['You got me this week. Enjoy it.', 'Again? Alright, I\u2019m paying attention now.', 'You\u2019re making this a habit.'],
     lost: ['Close one. Get me next time.', 'That one\u2019s mine. See you at the next stop.', 'Good battle. I just had a little more this week.'],
     even: ['Dead level with you. We\u2019ll settle it next week.'],
@@ -123,9 +123,53 @@
     }
     return pick(L[kind], seed + ':' + kind);
   }
-  // the rival's line after an event (rm: Career.rivalMeet's result), or null when he wasn't playing
+  // round 31: each stage of the tour has its own rival (Career.STAGE_RIVALS), so each has his own lines; Rickie keeps RIVAL above
+  const RIVALS = {
+    junior: {
+      first: ['Didn\u2019t know you could play. Guess I\u2019ll have to try now.'], firstBeat: ['You beat me on my own course? Not happening twice.'],
+      beat: ['Fine, you got me. Next one\u2019s mine.', 'Again? Okay, I\u2019m actually trying next time.', 'You\u2019re getting annoying, you know that?'],
+      lost: ['Told you. See you at the next one.', 'Close, but not close enough.', 'Practice those putts and we\u2019ll talk.'],
+      even: ['Tied. That means we play again.'], bothCut: ['That was ugly for both of us.'],
+    },
+    bryan: {
+      first: ['Welcome to the big boys\u2019 events. We\u2019ll be watching.'], firstBeat: ['You beat a Bryan your first week up. Respect.'],
+      beat: ['Alright, that one goes on the channel.', 'Twice now. We\u2019re filming a rematch.', 'You\u2019ve got our number right now.'],
+      lost: ['Brothers one, you zero. Come find us next week.', 'Good fight. We just had the putter going.', 'That\u2019s a highlight for us, not you.'],
+      even: ['Dead level. We\u2019ll call that a draw for the video.'], bothCut: ['Nobody\u2019s posting this week.'],
+    },
+    scheffler: {
+      first: ['Good playing. Majors are a long week. See you at the next one.'], firstBeat: ['You beat me at a major. That doesn\u2019t happen much.'],
+      beat: ['Well played. I\u2019ll go do some work.', 'You were better than me this week. Again.', 'I\u2019m taking notes on you now.'],
+      lost: ['Solid week. Keep putting yourself there.', 'Close. One or two shots is all it is.', 'Good battle. Majors reward patience.'],
+      even: ['Same number. Good test.'], bothCut: ['Tough week for both of us. Back to work.'],
+    },
+    tiger: {
+      first: ['Augusta\u2019s a different animal. You hung in there.'], firstBeat: ['You beat me here. Not many can say that.'],
+      beat: ['You earned that one.', 'Again? You\u2019ve learned this place.', 'You\u2019re the one to beat now.'],
+      lost: ['This place takes time. Keep coming back.', 'Close. Augusta always wants one more shot.', 'Good fight. See you next April.'],
+      even: ['Even. That\u2019s how it should be here.'], bothCut: ['Weekend off. Neither of us wanted that.'],
+    },
+    other: {
+      took: ['You keep finishing just behind me. Looks like it\u2019s you and me now.', 'Three weeks running I\u2019ve beaten you. I think we\u2019re rivals.'],
+      first: ['See you up the road.'], firstBeat: ['You got me this time.'],
+      beat: ['You got me this week.', 'Okay, now we\u2019re even.', 'You\u2019ve turned it around.'],
+      lost: ['Mine again. See you next week.', 'Close one. Get me next time.', 'Good battle. I had a little more.'],
+      even: ['Level with you. Next week settles it.'], bothCut: ['We both went home early.'],
+    },
+  };
+  const RIVAL_OF = { 'Blades Brown': 'junior', 'Jackson Herrington': 'junior', 'George Bryan': 'bryan', 'Wesley Bryan': 'bryan', 'Scottie Scheffler': 'scheffler', 'Tiger Woods': 'tiger' };
+  // the rival's line after an event (rm: Career.rivalMeet's result, with the rival's name), or null when no rival was playing
   function rivalLine(rm, stopId, seed) {
     if (!rm) return null;
+    if (rm.name && rm.name !== RIVAL_NAME) {
+      const L = RIVALS[rm.took ? 'other' : RIVAL_OF[rm.name] || 'other'];
+      if (rm.took) return pick(L.took, seed);
+      if (rm.first) return pick(rm.beat ? L.firstBeat : L.first, seed);
+      if (rm.bothCut) return pick(L.bothCut, seed);
+      if (rm.beat) return L.beat[Math.min(L.beat.length - 1, Math.max(0, rm.wins - 1))];
+      if (rm.lost) return pick(L.lost, seed);
+      return pick(L.even, seed);
+    }
     if (rm.first) return pick(rm.beat ? RIVAL.firstBeat : RIVAL.first, seed);
     if (stopId === 'masters' && rm.beat) return pick(RIVAL.masters, seed);
     if (rm.bothCut) return pick(RIVAL.bothCut, seed);
@@ -134,7 +178,7 @@
     return pick(RIVAL.even, seed);
   }
 
-  const api = { LOOKS, CAST, WELCOME, LINES, RIVAL, RIVAL_KEY, RIVAL_NAME, cast, line, rivalLine, how };
+  const api = { LOOKS, CAST, WELCOME, LINES, RIVAL, RIVALS, RIVAL_OF, RIVAL_KEY, RIVAL_NAME, cast, line, rivalLine, how };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.Pros = api;
 })(typeof window !== 'undefined' ? window : globalThis);
