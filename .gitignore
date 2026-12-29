@@ -7,3 +7,5 @@ test/sounds/
 test/shots*/
 test/out/
 __pycache__/
+# round 28: made by build.py from game/*.js (edit the parts, not game.js)
+game.js
