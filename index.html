@@ -863,8 +863,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-btn.primary { min-height: 74px; background: #E3B93F; font-size: 25px; }
 .cm-btn.primary .ic { width: 48px; height: 48px; background: var(--g1); }
 .cm-btn.primary small { color: #3b2f0c; font-size: 13px; }
-#mTour { width: 94%; } #mQuick { width: 86%; } #mTour.primary { width: 100%; }
-#mRange { width: 86%; }   /* round 29: the driving range, its own entry under Quick Play (as wide as Quick Play; its title stays on one line) */
+/* gate fix R2-9: every menu card the same width, so the chevrons line up (they were stepped 100/94/86%) */
+#mContinue, #mTour, #mQuick, #mRange { width: 100%; }   /* round 29: the driving range, its own entry under Quick Play; its title stays on one line */
 #mRange .tx { white-space: nowrap; font-size: clamp(15px, 4.6vw, 18px); } #mRange .tx small { white-space: normal; }
 .cm-row { display: flex; gap: 12px; }
 .cm-row .cm-btn { flex: 1; min-height: 64px; padding: 6px 10px; gap: 9px; font-size: 16px; }
@@ -1486,7 +1486,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 28</div>
+    <div id="verLabel">Beta 1</div>
   </div>
 
   <!-- TOUR -->
@@ -18028,7 +18028,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('tLog').addEventListener('click', () => { Snd.init(); Snd.play('tick'); sendShotLog(); });   // round 15
   updateLogCount();
   /* =================== round 23: Developer mode ===================
-     The switch (menu gear > Developer mode) asks once, flips DEV_KEY and reloads, so the game boots on the test save (on) or the
+     The switch (menu gear > Settings > Developer, the only way in; gate fix: "Only Taylor should turn this on") asks once, flips DEV_KEY and reloads, so the game boots on the test save (on) or the
      real save (off). Turning it on also copies the real save's settings (sound, units, camera...) into the test save; that is the
      only thing ever read across, and nothing is ever written to the real save while it's on. The test tools show only while on. */
   // round 31: no swing speed any more (clubs set the distance), so the test tools' speed picker is gone; its button stays in the
@@ -18051,7 +18051,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('tDev').addEventListener('click', () => {
     Snd.init(); Snd.play('tick');
     const msg = DEV ? 'Turn off Developer mode? The game restarts on your real career, exactly as you left it.'
-      : 'Turn on Developer mode? The game restarts on a separate test save with every course open, $1,000,000 and every ball. Your real career is put away and not changed.';
+      : 'Only Taylor should turn this on.\n\nTurn on Developer mode? The game restarts on a separate test save with every course open, $1,000,000 and every ball. Your real career is put away and not changed.';
     if (!confirm(msg)) return;
     try {
       if (DEV) localStorage.removeItem(DEV_KEY);
@@ -18542,7 +18542,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (nameBox) you.appendChild(nameBox);
     sec('Help', [(how.appendChild(ukEl('span', 'ck-lbl', 'How to play')), how.appendChild(ukEl('span', 'ck-chev')), how),
       ukRow('tLog', 'Send shot log', 'Your last swings, to help tune the feel', 'value')]);
-    const dev = sec('Developer', [ukRow('tDev', 'Developer mode', 'A separate test save with every course open', 'switch', 'dev'),
+    const dev = sec('Developer', [ukRow('tDev', 'Developer mode', 'Only Taylor should turn this on', 'switch', 'dev'),
       ukRow('pPerf', 'Frame-time readout', 'A small timing panel during play', 'switch', 'perf')]);
     if (devBox) { dev.appendChild(devBox); for (const t of devBox.querySelectorAll('.tog')) { const i = t.querySelector('i'); ukRow(t.id, t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.id, null, 'value'); if (!i) t.querySelector('.ck-val').remove(); } }
     { const sv = $('nameSave'); if (sv) { sv.className = 'ck-btn primary'; sv.style.minHeight = '50px'; sv.style.fontSize = '17px'; } }
