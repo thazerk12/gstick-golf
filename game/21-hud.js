@@ -164,8 +164,20 @@
     hideTransients('toast');
     el.classList.toggle('low', slot === 'low');
     el.classList.add('show'); toastAt = performance.now();
+    toastClear(el);   // round 29: never over a button
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1600);
+  }
+  // round 29: if the toast's box would cover a side button (Look at 360 x 780 on the green), narrow it to the band between them
+  function toastClear(el) {
+    el.style.width = ''; el.style.top = '';
+    const r = el.getBoundingClientRect(); let pad = 0;
+    for (const id of ['btnLook', 'btnFF']) {
+      const b = $(id); if (!b || b.hidden || !b.offsetParent) continue;
+      const q = b.getBoundingClientRect();
+      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, window.innerWidth - q.left + 8, q.right + 8 > window.innerWidth / 2 ? 0 : q.right + 8);
+    }
+    if (pad > 0) el.style.width = Math.max(180, window.innerWidth - 2 * pad) + 'px';
   }
   let bannerTimer = 0;
   // the score / hole popup: the toast's card. kind 'under' (yellow underline), 'over' (warn underline) or '' (none)
