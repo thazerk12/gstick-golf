@@ -66,8 +66,10 @@
     if (R.fairHoles.length) { g.save(); g.clip(isl); g.fillStyle = css(th.rough); g.fill(isl); stroke(isl, 5, css(th.first)); stroke(isl, 0.35, 'rgba(25,55,15,0.18)'); g.restore(); }
     each(R.others, (q) => { stroke(q, 3.6, css(th.fringe)); g.fillStyle = css(th.green); g.fill(q); });
     // round 13.1: other holes' tee boxes, mown like fairway, with a soft edge (they were bright tee-coloured slabs out in the rough);
-    // this hole's own tee keeps the tee colour
-    each(R.tees, (q, P) => { const own = P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3; stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
+    // this hole's own tee keeps the tee colour. Round 33: on a real course the pads left after the tee audit (scenery `tees.remove`)
+    // are all real tees for holes in the game, so they are all mown as tees, with tee markers (buildTee), and read as tee boxes
+    const allTees = !!(hole.real && hole.real.frame && sceneryOf(hole) && sceneryOf(hole).tees);
+    each(R.tees, (q, P) => { const own = allTees || (P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3); stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
     g.restore();
     // round 18: the cart paths, roads and ground paint (map frame), drawn in the hole's frame
     if (hole.real.frame && sceneryOf(hole) && SCN.ready && SCN.key === hole.courseKey) { const q = { x: 0, z: 0 }; paintExtras(g, (e, n) => { map2hole(hole, e, n, q); return [q.x, q.z]; }, 1, hole.bounds); }

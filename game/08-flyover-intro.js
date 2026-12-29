@@ -344,6 +344,22 @@
       const x = hole.tee.x + sx * 2.0 * sd + fx * 1.0, z = hole.tee.z + sz * 2.0 * sd + fz * 1.0, y = hole.height(x, z);
       for (const [g, m] of [[head, mat], [peg, matPeg]]) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); group.add(o); }
     }
+    // round 33: every other tee pad of a real course after its tee audit gets a pair of markers too, across the pad's middle, so a
+    // back or forward tee reads as a tee box and not a mown square (only within 220 m of this tee: the ones you can see)
+    const S = hole.real && hole.real.frame && sceneryOf(hole);
+    if (S && S.tees) for (const P of hole.real.tees) {
+      if (P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3) continue;
+      const p = P.p; let cx = 0, cz = 0; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } cx /= p.length / 2; cz /= p.length / 2;
+      if (cx * cx + cz * cz > 220 * 220 && (cx - hole.green.x) ** 2 + (cz - hole.green.z) ** 2 > 220 * 220) continue;
+      let ax = 0, az = 0, al = 0;   // the pad's long side: the way it plays
+      for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); if (l > al) { al = l; ax = dx / l; az = dz / l; } }
+      let w = 0; for (let i = 0; i < p.length; i += 2) w = Math.max(w, Math.abs((p[i] - cx) * az - (p[i + 1] - cz) * ax));
+      const off = Math.min(2, w * 0.55);
+      for (const sd of [-1, 1]) {
+        const x = cx + az * off * sd, z = cz - ax * off * sd, y = hole.height(x, z);
+        for (const [g, m] of [[head, mat], [peg, matPeg]]) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); group.add(o); }
+      }
+    }
   }
 
   // slope read for putting: drifting dots plus a draped grid

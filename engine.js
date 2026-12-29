@@ -581,28 +581,37 @@
   // survey grid and every hole's patch are edited once, from a kept copy, so the ground, the lies, the scenery and the land round
   // the course all follow; water levels move with the ground under them. `holeEdits[h].addWater`: [{ p: [e, n, ...], lev }] adds a
   // pond (lev: its surface height, default the lowest edited ground round its edge less 0.35 m)
+  // `poly` [e, n, ...] instead of `p`: an outline raised `dh` all over inside (a green on its plateau), easing out from its edge.
+  // `keep`: outlines [[e, n, ...], ...] the edit fades out round (6 m), so a neighbouring green keeps its own slopes. Edits with the
+  // same `group` don't add up: the larger one wins at each spot (a ramp up to a green and the green's plateau)
   function terrainDelta(T) {
-    const E = T.map((q) => {
-      const p = q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
-      let L = 0; for (let i = 0; i + 3 < p.length; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], L, l]); L += l; }
+    const E = T.map((q, qi) => {
+      const p = q.poly || q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
+      const closed = !!q.poly, m = p.length;
+      let L = 0; for (let i = 0; i + 3 < m + (closed ? 2 : 0); i += 2) { const ax = p[i], az = p[i + 1], bx = p[(i + 2) % m], bz = p[(i + 3) % m], l = Math.hypot(bx - ax, bz - az); segs.push([ax, az, bx, bz, L, l]); L += l; }
       const reach = hw + fall; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-      for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
-      return { p, segs, L, dh0, dh1, hw, fall, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
+      for (let i = 0; i < m; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+      const keep = (q.keep || []).map((k) => mapPoly(k, 1));
+      return { p, segs, L, dh0, dh1, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
     });
+    const best = new Map();
     return (e, n) => {
-      let sum = 0;
+      best.clear();
       for (const q of E) {
         if (e < q.x0 || e > q.x1 || n < q.z0 || n > q.z1) continue;
         let bd = 1e18, bs = 0;
-        if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
+        if (q.closed) { bd = Math.max(0, sdPoly(q.P, e, n, q.hw + q.fall + 1)); }
+        else if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
         else for (const [ax, az, bx, bz, s0, l] of q.segs) {
           const dx = bx - ax, dz = bz - az; let t = ((e - ax) * dx + (n - az) * dz) / (l * l || 1); t = clamp(t, 0, 1);
           const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; }
         }
-        const k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
-        sum += k * (q.L > 0 ? lerp(q.dh0, q.dh1, bs / q.L) : q.dh0);
+        let k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
+        for (const P of q.keep) { const d = sdPoly(P, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
+        const v = k * (q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
+        if (b === undefined || Math.abs(v) > Math.abs(b)) best.set(q.grp, v);
       }
-      return sum;
+      let sum = 0; for (const v of best.values()) sum += v; return sum;
     };
   }
   function terrainApply(R, SC) {
@@ -624,9 +633,17 @@
     // round 33: ponds a scenery file adds (Mark it: Little Course 7), dropped again if the file changes; then the ground's edits
     if (!D.water1) D.water1 = D.water.slice(); D.water = D.water1.slice();
     terrainApply(R, SC);
+    // round 33: tee pads that belong to no hole in the game (another course's, or a map artefact) dropped: `tees.remove` [[e, n], ...]
+    // (a pad whose middle is within 4 m of a point). Every pad left is a real tee for a hole in the game and is drawn as one
+    if (!D.tees1) D.tees1 = D.tees.slice();
+    { const rm = (SC && SC.tees && SC.tees.remove) || []; D.tees = D.tees1.filter((t) => { let e = 0, n = 0; for (let i = 0; i < t.length; i += 2) { e += t[i]; n += t[i + 1]; } e /= t.length * 5; n /= t.length * 5; for (const q of rm) if (Math.hypot(e - q[0], n - q[1]) < 4) return false; return true; }); }
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const W of SC.holeEdits[h].addWater || []) {
       let lev = W.lev;
-      if (lev == null) { lev = 1e9; for (let i = 0; i < W.p.length; i += 2) lev = Math.min(lev, splineH(R.g, W.p[i], W.p[i + 1])); lev -= 0.35; }
+      if (lev == null) {   // the lowest ground round its edge, every metre, less 0.4 m
+        lev = 1e9; const m = W.p.length;
+        for (let i = 0; i < m; i += 2) { const ax = W.p[i], az = W.p[i + 1], bx = W.p[(i + 2) % m], bz = W.p[(i + 3) % m], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az))); for (let j = 0; j < k; j++) lev = Math.min(lev, splineH(R.g, lerp(ax, bx, j / k), lerp(az, bz, j / k))); }
+        lev -= 0.4;
+      }
       const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
       D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
     }
@@ -634,7 +651,7 @@
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
-      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2]);
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, 1]);   // round 33: [5] = placed by hand (never cleared below)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
     }
     const blds = [];
@@ -838,7 +855,9 @@
       const x = X(e, n), z = Z(e, n);
       if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
       // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
-      centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
+      // round 33: never a tree a scenery file placed on purpose (Little Course 4's tree in front of the bunker was cleared by this, since
+      // on a short par 3 the first 80 m is the whole hole)
+      centerInfo(x, z, tmpCI); if (!R.trees2[ti][5] && tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
       const t = kitShape(R.kit[ti], x, z, h, r, base);   // round 18: the kit's shape (the round 8 rule without a scenery file)
       t.rule = R.rule[ti]; t.h = h; t.e = e; t.n = n;
       t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
