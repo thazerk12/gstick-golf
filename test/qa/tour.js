@@ -26,6 +26,9 @@ const DT = 1 / 60;
     for (let guard = 0; guard < 4; guard++) {
       const on = await pg.evaluate(() => { const T = window.__tempo; for (let i = 0; i < 20 && !T.CUT.on; i++) T.tick(1 / 60, false); return T.CUT.on ? { kind: T.CUT.kind, dur: T.CUT.sc.dur } : null; });
       if (!on) break;
+      // is your outfit on a figure in this scene? (the saved shirt colour in a figure's vertex colours)
+      const sceneHasYou = outfit ? await pg.evaluate((shirt) => { const T = window.__tempo, sc = T.CUT.sc; if (!sc) return false; const r = ((shirt >> 16) & 255) / 255, g = ((shirt >> 8) & 255) / 255, b = (shirt & 255) / 255; let hit = false;
+        for (const fg of sc.figs || []) (fg.root || fg).traverse((o) => { const c = o.geometry && o.geometry.attributes && o.geometry.attributes.color; if (!c || hit) return; for (let i = 0; i < c.count; i += 3) { if (Math.abs(c.getX(i) - r) + Math.abs(c.getY(i) - g) + Math.abs(c.getZ(i) - b) < 0.12) { hit = true; break; } } }); return hit; }, outfit.set.shirt) : false;
       // sample 15 frames per call without drawing (the motion needs the poses, not pixels), draw and photograph every 0.5 s
       const frames = [], pics = [];
       for (let guard2 = 0; guard2 < 200; guard2++) {
@@ -35,6 +38,7 @@ const DT = 1 / 60;
         if (pics.length < 24) pics.push(await shot(tag + '_scene' + k + '_' + String(pics.length).padStart(2, '0'), 'css'));
       }
       const m = Q.analyseMotion(frames, DT), sw = where + ', ' + on.kind + ' scene';
+      if (outfit) { outfit.scenes++; if (sceneHasYou) outfit.seen++; }
       const sayWho = await pg.evaluate(() => (document.getElementById('cutSayW') || {}).textContent || '');
       scenes.push({ where: sw, kind: on.kind, frames: frames.length, figs: frames[0] ? frames[0].figs.length : 0, motion: Object.assign({}, m, { snaps: m.snaps.length, frozen: m.frozen, sync: m.sync, teleports: m.teleports.length, camJerks: m.camJerks.length }) });
       rep.cap({ area: 'people', kind: 'strip', where: sw, moment: 'cutscene, every 0.5 s', files: pics, who: sayWho });
@@ -49,8 +53,20 @@ const DT = 1 / 60;
     return k;
   }
   const money = () => pg.evaluate(() => window.__tempo.save().coins);
+  let outfit = null;
   try {
     await pg.evaluate(() => { const T = window.__tempo, S = T.save(); S.seenHow = true; S.settings.flyover = false; T.G.manual = true; if (S.career) { S.career.name = 'Taylor Hays'; } });
+    // round 37 (Beta 1): your golfer. A distinctive outfit is saved, the page reloaded, and it must survive the reload and show
+    // on you in the cutscenes (pink shirt, navy pants, orange flat bill). Skipped on builds without the locker room.
+    const LOOK = { shirt: 0xEAA6B8, pants: 0x2B3550, hat: 'flat', hatCol: 0xF07A1E, shoes: 0x13221A, belt: 0x13221A, tucked: true };
+    if (await pg.evaluate(() => !!window.__tempo.CUT_YOU && /look/.test(String(Object.keys(window.__tempo.save())) + (document.body.innerHTML.match(/locker|Your golfer/) ? 'look' : '')))) {
+      await pg.evaluate((L) => { const S = window.__tempo.save(); S.look = L; localStorage.setItem('tempo-golf-v1', JSON.stringify(S)); }, LOOK);
+      await pg.reload({ waitUntil: 'load' }); await pg.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 180000 });
+      const got = await pg.evaluate(() => { const T = window.__tempo; T.G.manual = true; return { look: T.save().look || null, you: T.CUT_YOU ? { shirt: T.CUT_YOU.col.shirt, pants: T.CUT_YOU.col.pants, hat: T.CUT_YOU.hat } : null }; });
+      outfit = { set: LOOK, got, seen: 0, scenes: 0 };
+      if (!got.look || got.look.shirt !== LOOK.shirt) rep.add('solid', 'blocker', 'outfit-not-saved', 'the golfer\'s outfit did not survive a reload', { numbers: got });
+      if (!got.you || got.you.shirt !== LOOK.shirt || got.you.hat !== 'flat') rep.add('ship', 'fix', 'outfit-not-applied', 'after a reload your golfer is not wearing the saved outfit', { numbers: got });
+    }
     // the tour screen as a new player sees it
     await pg.evaluate(() => { const b = document.getElementById('mTour'); b && b.click(); });
     await pg.evaluate(() => { const T = window.__tempo; T.tick(1 / 60, true); });
@@ -100,6 +116,7 @@ const DT = 1 / 60;
   } catch (e) { rep.error(e.stack || e); rep.add('solid', 'blocker', 'tour-run-failed', 'the tour player could not finish: ' + String(e.message || e).slice(0, 200)); }
   if (g.errs.length) rep.add('solid', 'blocker', 'page-errors', g.errs.length + ' page errors during the tour: ' + [...new Set(g.errs)].slice(0, 3).join(' | '));
   rep.metric('scenes', scenes);
+  if (outfit) { rep.metric('outfit', outfit); if (outfit.scenes && !outfit.seen) rep.add('ship', 'fix', 'outfit-not-in-scenes', 'your saved outfit (pink shirt) shows in none of the ' + outfit.scenes + ' cutscenes'); else if (outfit.scenes) rep.add('ship', 'note', 'outfit-in-scenes', 'your saved outfit shows in ' + outfit.seen + ' of ' + outfit.scenes + ' cutscenes (scenes without you excepted)'); }
   await g.close();
   rep.write();
 })();
