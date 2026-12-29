@@ -41,6 +41,7 @@
   function goMenu() {
     G.introTok = null; if (CUT.on) cutEnd('abort');   // career round
     G.paused = false; if (G.crowdCam) Bub.camEnd();
+    G.menuSnap = false;   // round 36: the live window's camera is placed afresh
     if (!G.hole || !G.round) { G.hole = E.buildHole(E.makeRound('showcase', 2, 0).holes[0]); buildWorld(G.hole); }
     G.mode = 'menu'; showHUD(false);
     tracer.begin(); tracer.end();

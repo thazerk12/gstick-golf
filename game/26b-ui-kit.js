@@ -15,6 +15,8 @@
   // is WebGL drawing? (03 writes a message into #loading when it isn't)
   const ukGL = () => !!(renderer && renderer.getContext && renderer.getContext());
   function menuLive() { return UK.live && G.mode === 'menu' && !$('scrMenu').hidden; }
+  // the camera and the flag keep the window's view under the menu's own screens (Tour, Shop...), so coming back doesn't swoop
+  function menuLiveView() { return UK.live && G.mode === 'menu'; }
   function ukSetLive() {
     UK.live = ukGL() && (save.settings.gfx || 'balanced') !== 'smooth';
     $('scrMenu').classList.toggle('ck-live', UK.live);
@@ -105,9 +107,25 @@
     { const sv = $('nameSave'); if (sv) { sv.className = 'ck-btn primary'; sv.style.minHeight = '50px'; sv.style.fontSize = '17px'; } }
     { const g = $('dvGo'); if (g) g.className = 'ck-btn primary'; }
     // the sheet shows whenever #mSetBox does (the older code opens and closes it by that flag)
-    const follow = () => { scrim.hidden = box.hidden; if (!box.hidden) { ukSync(); body.scrollTop = 0; } };
+    let tick = 0;
+    const follow = () => {
+      scrim.hidden = box.hidden; clearInterval(tick); tick = 0;
+      if (!box.hidden) { ukSync(); body.scrollTop = 0; tick = setInterval(ukSync, 1000); }   // values that change on their own (shot log count, name)
+    };
     new MutationObserver(follow).observe(box, { attributes: true, attributeFilter: ['hidden'] });
     scrim.addEventListener('click', (e) => { if (e.target === scrim) { Snd.play('tick'); box.hidden = true; } });
+    // capture phase, before the old buttons' own handlers:
+    body.addEventListener('click', (e) => {
+      const t = e.target;
+      // a choice row changes only by its options; a tap on its label must not cycle the setting (Scenery would rebuild the world)
+      if (t.closest('[data-gk^="choice:"]') && !t.closest('.ck-seg > span')) { e.stopPropagation(); return; }
+      // opened from Pause: Mark it notes and Play from this hole act for the paused round
+      const paused = !!(G.round && G.paused);
+      if (paused && t.closest('#tMarks')) { e.stopPropagation(); box.hidden = true; $('pMarks').click(); return; }
+      if (paused && t.closest('#dvGo')) { G.paused = false; $('scrPause').hidden = true; }
+    }, true);
+    // Escape closes the sheet first (from Pause it would otherwise resume play under it)
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !scrim.hidden) { box.hidden = true; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     sheet.addEventListener('click', () => requestAnimationFrame(ukSync));
     follow();
   }
@@ -165,9 +183,8 @@
   function ukLoading() {
     const L = $('loading'); if (!L) return;
     const logo = document.querySelector('.cm-sign .logo');
-    let busy = false, t0 = 0, raf = 0;
+    let t0 = 0, raf = 0;
     const build = (msg) => {
-      busy = true;
       const m = /^LOADING\s+(.*?)…?$/.exec(msg || ''), course = m ? m[1].replace(/…$/, '') : null, err = !m && !!msg && !/^LOADING/.test(msg);
       L.textContent = ''; L.classList.add('ck-load');
       if (logo) { const lg = logo.cloneNode(true); lg.removeAttribute('id'); lg.classList.add('ck-ld-logo'); L.appendChild(lg); }
@@ -186,7 +203,6 @@
         }
       } else UK.ld = null;
       L.appendChild(foot);
-      busy = false;
     };
     // the bar: it can't know how far a download has got, so it eases toward 92% and fills when the screen goes
     const step = (t) => { if (L.hidden || !UK.ld) { raf = 0; return; } const s = (t - t0) / 1000; UK.ld.style.width = (92 * (1 - Math.exp(-s / 1.4))).toFixed(1) + '%'; raf = requestAnimationFrame(step); };
@@ -195,7 +211,7 @@
     // the older code writes plain text into #loading ("LOADING PEBBLE BEACH…"): rebuild only then, never on our own changes
     // (rebuilding on them would loop for ever and freeze the page)
     const plain = () => L.childNodes.length === 1 && L.firstChild.nodeType === 3;
-    new MutationObserver(() => { if (!busy && plain()) { build(L.textContent.trim()); start(); } }).observe(L, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(() => { if (plain()) { build(L.textContent.trim()); start(); } }).observe(L, { childList: true, characterData: true, subtree: true });
     new MutationObserver(() => {
       if (L.hidden) {   // fade out: a copy, full bar, over the game for a moment
         if (UK.ld) UK.ld.style.width = '100%';

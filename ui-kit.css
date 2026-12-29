@@ -22,7 +22,7 @@
   --k-brass: #E3B93F; --k-brass-hi: #f2cf62; --k-brass-lo: #c99a28; --k-brass-edge: #8a6618;
   --k-wood: #7a4a2a; --k-wood2: #5e361d; --k-wood3: #46270f; --k-leather: #4a2a17; --k-leather2: #331c0e;
   --k-red: #B94529; --k-cream-dim: rgba(243, 236, 216, 0.72);
-  /* type: Fraunces italic 900 for names of things (screen titles, the logo), Archivo for everything you read */
+  /* type: Fraunces italic 900 for names of things (screen titles, the logo), Barlow for everything you read */
   --k-f-title: 'Fraunces', Georgia, serif; --k-f-body: 'Barlow', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --k-t-hero: 34px; --k-t-title: 26px; --k-t-h: 19px; --k-t-row: 16px; --k-t-body: 14.5px; --k-t-cap: 12.5px; --k-t-over: 11.5px;
   /* space and shape */
@@ -144,7 +144,7 @@
 #ckSet .tog.dev-tog.on { background: none; color: var(--k-ink); }
 #ckSet .set-name { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 16px; background: none; border: 0; }
 #ckSet .set-name input { flex: 1 1 40%; min-width: 0; height: 46px; border: 2.5px solid var(--k-ink); border-radius: 12px; padding: 0 12px; font: 700 16px var(--k-f-body); background: #fffaf0; color: var(--k-ink); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.12); }
-#ckSet .set-name .qp-go { flex: 1 1 100%; }
+#ckSet .set-name .qp-go, #ckSet .set-name .ck-btn { flex: 1 1 100%; }
 #ckSet .set-credit { margin: 0; padding: 0 6px; font: 600 11.5px/1.45 var(--k-f-body); color: rgba(243, 236, 216, 0.6); }
 #ckSet .dev-box { display: flex; flex-direction: column; gap: 0; padding: 0; margin: 0; border: 0; background: none; }
 #ckSet .dev-box[hidden] { display: none !important; }
@@ -152,7 +152,7 @@
 #ckSet .dev-box .dev-lab { margin: 0; padding: 12px 16px 6px; font: 800 11px/1 var(--k-f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-red); }
 #ckSet .dev-jump { display: flex; gap: 8px; padding: 6px 16px 10px; }
 #ckSet .dev-jump select { flex: 1 1 0; min-width: 0; height: 44px; border: 2.5px solid var(--k-ink); border-radius: 11px; padding: 0 8px; font: 700 15px var(--k-f-body); background: #fffaf0; color: var(--k-ink); }
-#ckSet .dev-box .qp-go { margin: 0 16px 12px; width: calc(100% - 32px); }
+#ckSet .dev-box .qp-go, #ckSet .dev-box .ck-btn { margin: 4px 16px 14px; width: calc(100% - 32px); }
 #ckSet .dev-box .tog { color: var(--k-ink); }
 #ckSet .ck-dev-on { display: inline-block; margin-left: 8px; padding: 3px 7px 4px; border-radius: 6px; background: var(--k-red); color: var(--k-paper); font: 800 10px/1 var(--k-f-body); letter-spacing: 0.1em; vertical-align: 2px; }
 
@@ -226,23 +226,23 @@
 #scrMenu.ck-live .cm-grain { opacity: 0.3; }
 
 /* ---------- the loading screen: the launch screen's design, sharper, with the course, a smooth bar and a golf note ---------- */
-#loading.ck-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 28px; box-sizing: border-box; text-align: center;
+.ck-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 28px; box-sizing: border-box; text-align: center;
   background: radial-gradient(90% 55% at 50% 42%, #2c5a40 0%, #224632 38%, #17301f 78%, #12251a 100%); color: var(--k-paper); letter-spacing: 0; z-index: 60; }
-#loading.ck-load .ck-ld-logo { margin: 0; font-size: clamp(46px, 14vw, 64px); color: var(--k-paper); --menu-bg: #24493a; filter: drop-shadow(0 3px 0 rgba(10, 20, 14, 0.55)); }
-#loading.ck-load .ck-ld-logo .s svg { color: var(--k-paper); }
-#loading.ck-load .ck-ld-rule { width: min(46%, 180px); height: 5px; margin: 14px 0 18px; border-radius: 3px; background: var(--k-brass); box-shadow: 0 2px 0 rgba(10, 20, 14, 0.45); }
-#loading.ck-load .ck-ld-tag { font: 800 13.5px/1 var(--k-f-body); letter-spacing: 0.16em; color: rgba(243, 236, 216, 0.7); text-transform: uppercase; }
-#loading.ck-load .ck-ld-foot { position: absolute; left: 28px; right: 28px; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
-#loading.ck-load .ck-ld-what { font: 800 13px/1.2 var(--k-f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-paper); }
-#loading.ck-load .ck-ld-bar { width: min(100%, 320px); height: 10px; border-radius: 5px; background: rgba(8, 16, 11, 0.55); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.4); overflow: hidden; }
-#loading.ck-load .ck-ld-bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass-lo)); transition: width 0.25s linear; }
-#loading.ck-load .ck-ld-q { margin: 6px 0 0; max-width: 340px; min-height: 4.6em; display: flex; flex-direction: column; gap: 7px; }
-#loading.ck-load .ck-ld-q blockquote { margin: 0; font: italic 600 16px/1.4 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 0; color: var(--k-paper); }
-#loading.ck-load .ck-ld-q figcaption { font: 800 11px/1.3 var(--k-f-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--k-brass); }
-#loading.ck-load .ck-ld-q figcaption small { display: block; margin-top: 3px; font: 500 12px/1.35 var(--k-f-body); letter-spacing: 0; text-transform: none; color: rgba(243, 236, 216, 0.6); }
+.ck-load .ck-ld-logo { margin: 0; font-size: clamp(46px, 14vw, 64px); color: var(--k-paper); --menu-bg: #24493a; filter: drop-shadow(0 3px 0 rgba(10, 20, 14, 0.55)); }
+.ck-load .ck-ld-logo .s svg { color: var(--k-paper); }
+.ck-load .ck-ld-rule { width: min(46%, 180px); height: 5px; margin: 14px 0 18px; border-radius: 3px; background: var(--k-brass); box-shadow: 0 2px 0 rgba(10, 20, 14, 0.45); }
+.ck-load .ck-ld-tag { font: 800 13.5px/1 var(--k-f-body); letter-spacing: 0.16em; color: rgba(243, 236, 216, 0.7); text-transform: uppercase; }
+.ck-load .ck-ld-foot { position: absolute; left: 28px; right: 28px; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ck-load .ck-ld-what { font: 800 13px/1.2 var(--k-f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-paper); }
+.ck-load .ck-ld-bar { width: min(100%, 320px); height: 10px; border-radius: 5px; background: rgba(8, 16, 11, 0.55); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.4); overflow: hidden; }
+.ck-load .ck-ld-bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass-lo)); transition: width 0.25s linear; }
+.ck-load .ck-ld-q { margin: 6px 0 0; max-width: 340px; min-height: 4.6em; display: flex; flex-direction: column; gap: 7px; }
+.ck-load .ck-ld-q blockquote { margin: 0; font: italic 900 15.5px/1.4 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 0; color: var(--k-paper); }
+.ck-load .ck-ld-q figcaption { font: 800 11px/1.3 var(--k-f-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--k-brass); }
+.ck-load .ck-ld-q figcaption small { display: block; margin-top: 3px; font: 500 12px/1.35 var(--k-f-body); letter-spacing: 0; text-transform: none; color: rgba(243, 236, 216, 0.6); }
 .ck-load-out { position: absolute; inset: 0; z-index: 61; pointer-events: none; animation: ckOut 0.4s ease-in forwards; }
 @keyframes ckOut { to { opacity: 0; } }
-@media (orientation: landscape) and (max-height: 560px) { #loading.ck-load .ck-ld-foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); } #loading.ck-load .ck-ld-q { display: none; } }
+@media (orientation: landscape) and (max-height: 560px) { .ck-load .ck-ld-foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); } .ck-load .ck-ld-q { display: none; } }
 /* a choice row: the label over the full-width choice (grid: buttons don't honour a full-width flex basis everywhere) */
 #ckSet .ck-row.stack { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 10px; justify-items: stretch; }
 #ckSet .ck-row.stack .ck-lbl { width: 100%; }
