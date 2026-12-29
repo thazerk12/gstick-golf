@@ -193,6 +193,8 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
   opacity: 0; transition: opacity 0.25s, transform 0.25s; width: min(90vw, 460px);
 }
 #banner.show { opacity: 1; transform: translate(-50%, 0); }
+/* gate fix R2-9: nothing of a round (the HOLE 1 / PAR banner, a toast) shows through the menu window's sky, not even while it fades */
+body:has(#scrMenu:not([hidden])) #banner, body:has(#scrMenu:not([hidden])) #toast, body:has(#scrMenu:not([hidden])) #flyCap { visibility: hidden; transition: none; }
 #banner .tcard { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 18px 10px; max-width: 100%; }
 #banner .q { font-size: 34px; line-height: 1.05; letter-spacing: 0.01em; }
 #banner .q.under .lab { text-decoration: underline var(--yellow) 4px; text-underline-offset: 6px; }
@@ -480,6 +482,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 #scrResults .earn div.bal { margin-top: 2px; padding-top: 7px; border-top: 2px solid var(--green); color: var(--green); font-weight: 800; font-size: 14px; }
 #scrResults .earn div.bal b { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 22px; line-height: 1; }
 #scrResults .earn div.gain b { color: var(--k-on, #3f7a45); }
+/* gate fix R2-7: after an event that paid no prize, one plain line on what's next */
+#scrResults .res-next { margin: 8px 0 0; font: 700 13.5px/1.35 var(--f-body); color: var(--green); text-align: left; }
 .res-cardbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; box-sizing: border-box;
   border: 2px solid var(--green); border-radius: 10px; background: var(--cream); color: var(--green); font: 800 15px/1.1 var(--k-f-body, var(--f-body)); cursor: pointer;
   box-shadow: 0 3px 0 var(--green); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

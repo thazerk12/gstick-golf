@@ -443,11 +443,12 @@
 
   /* ---------- a tour round ends: the leaderboard, the next round, the cut, a playoff, the money ---------- */
   function careerRoundDone() {
+    hideTransients();   // gate fix R2-7: no hole's callout carries into the walk-off
     const def = G.def, c = save.career, ev = c.ev, St = CS[def.stop], R = G.round;
     const total = G.scores.reduce((a, b) => a + b, 0), rel = total - R.par;
     const earn = (G.bonus || []).reduce((acc, l) => { const k = acc.find((x) => x[0] === l[0]); if (k) { k[1] += l[1]; k[2] = (k[2] || 1) + 1; } else acc.push(l.slice()); return acc; }, []);
     G.bonus = [];
-    let verdict = '', ok = true, next = null, final = false, rows = null, live = false, title = St.event, after = null, walk = null, cheer = false;
+    let verdict = '', ok = true, next = null, final = false, rows = null, live = false, title = St.event, after = null, walk = null, cheer = false, nextNote = '';   // gate fix R2-7: nextNote, the plain line under the money after an event with no prize
     $('resLetter').hidden = true; $('resRival').hidden = true; let rivalSaid = null;   // round 27
     if (!ev || ev.stop !== def.stop || (def.playoff ? ev.phase !== 'playoff' || !ev.po : ev.phase === 'playoff' || ev.r !== def.r)) { verdict = 'Round complete.'; }
     else if (def.playoff) {
@@ -478,6 +479,16 @@
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
       ok = res.passed || res.won;
       if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.all = false; TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
+      // gate fix R2-7: no prize says so plainly (shot bonuses are still yours), then what's next by the unlock rule: the next stop if
+      // it's already open (you can go on), else play it again and beat the target, or win the stage final
+      if (!rec.pay && !res.won) earn.unshift([res.pos ? 'No prize money this time' : 'No prize money · missed the cut', 0]);
+      if (!res.won && stop + 1 < CS.length) {
+        const nx = stop + 1, lock = typeof CAR.stageLock === 'function' ? CAR.stageLock(nx, c) : null, go = rec.opened != null || (CAR.isOpen(c, nx) && !lock);
+        const bon = !rec.pay && earn.some((e) => e[1] > 0) ? 'You keep your shot bonuses. ' : '';
+        nextNote = bon + (go ? 'Play it again, or go on to ' + CS[nx].event + '.' : 'Play it again to open ' + CS[nx].event +
+          (lock ? ': ' + lock.replace(/^./, (x) => x.toLowerCase()) : St.target != null ? ': shoot ' + relStr(St.target) + (St.rounds > 1 ? ' a round or better and make the cut' : ' or better') : '') + '.');
+        if (go && rec.opened == null) next = { label: 'Next: ' + CS[nx].event, go: () => { TR.all = false; TR.open = nx; renderTour(); showScreen('scrTour'); } };
+      }
       const o = CAR.offer(c, stop, res, makerCounts(), seed + ':' + stop);
       if (o) { c.letter = o; $('resLetter').hidden = false; }
       if (rec.jacket) after = 'jacket';
@@ -503,7 +514,7 @@
       $('resRival').hidden = false;
     }
     if (rows) { rb.innerHTML = boardHTML(rows, 10, live, St.level === 'masters' ? 'Leaders' : 'Leaderboard', St.level === 'masters'); rb.hidden = false; } else rb.hidden = true;
-    $('resEarn').innerHTML = earnRows(earn, gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '');   // gate fix 11 (25): the money, then the wallet now
+    $('resEarn').innerHTML = earnRows(earn, gain > 0 && B.driverYd ? '<div><span>Your swing grew</span><b>driver ' + Math.round(B.driverYd(save.eq.ss)) + ' yd</b></div>' : '') + (nextNote ? '<p class="res-next">' + esc(nextNote) + '</p>' : '');   // gate fix 11 (25): the money, then the wallet now
     G.resNext = next ? next.go : null;
     $('resNext').hidden = !next;
     if (next) {   // round 24: a long event name ("Next: Tennessee Junior PGA Championship") takes the whole row and wraps, never runs off

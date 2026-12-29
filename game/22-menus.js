@@ -44,6 +44,7 @@
     G.menuSnap = false;   // round 36: the live window's camera is placed afresh
     if (!G.hole || !G.round) { G.hole = E.buildHole(E.makeRound('showcase', 2, 0).holes[0]); buildWorld(G.hole); }
     G.mode = 'menu'; showHUD(false);
+    hideTransients(); flyCaption(null);   // gate fix R2-9: the HOLE 1 / PAR banner (or a flyover caption) never lingers behind the menu window
     tracer.begin(); tracer.end();
     renderMenu(); showScreen('scrMenu');
   }

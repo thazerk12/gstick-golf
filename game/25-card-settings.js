@@ -63,6 +63,7 @@
   }
 
   function finishRound() {
+    hideTransients();   // gate fix R2-7: no hole's callout (DOUBLE BOGEY) carries into the walk-off or the results
     const def = G.def, R = G.round;
     const total = G.scores.reduce((a, b) => a + b, 0), rel = total - R.par;
     save.stats.rounds++;
