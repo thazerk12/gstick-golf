@@ -39,7 +39,7 @@ function build() {
   build(); fs.mkdirSync(OUT, { recursive: true });
   const t0 = Date.now();
   // cheap, every round: ball flight, the simulated tour, every hole's numbers and pictures against the last release
-  const cheap = [T('flight', 'flight.js'), T('simtour', 'simtour.js'), K('course', ['--quick']), K('physics', ['--quick', '--no-browser'])];
+  const cheap = [T('flight', 'flight.js'), T('simtour', 'simtour.js'), T('cliffs', 'cliffs.js'), K('course', ['--quick']), K('physics', ['--quick', '--no-browser'])];
   const holes = [0, 1, 2].map((i) => T('holes-' + i, 'holes.js', ['--shard', i + '/3'].concat(has('--accept-baseline') ? ['--accept'] : [])));
   if (has('--round')) { await pool(cheap, 3); await pool(holes, 3); }
   else {
@@ -49,7 +49,7 @@ function build() {
       ...[0, 1, 2].map((i) => T('play-' + i, 'play.js', ['--shard', i + '/3'].concat(GATE ? ['--all-holes'] : []))),
       ...(GATE ? ['375x667', '430x932'].flatMap((sz) => [0, 1].map((i) => T('play-' + sz + '-' + i, 'play.js', ['--shard', i + '/2', '--size', sz, '--holes', '1,9,18']))) : []),
       ...tourStops.map((s, i) => T('tour-' + i, 'tour.js', ['--stops', s[0]])),
-      T('screens', 'screens.js'),
+      T('screens', 'screens.js'), T('menu', 'menu.js'),
       ...holes,
       K('saves'),
     ];
