@@ -1711,11 +1711,35 @@
   //    round 13.1: Pebble Beach 3)
   // Returns { aim, why: 'putt' | 'pin' | 'flag-layup' | 'layup' | 'layup-tree' }
   const NEAR_PIN = 60, LAY_SIDE = 6;
+  // gate R2-12: a full swing at aim `a` lands (or ends) in water or out of bounds
+  // (or 4 degrees either side of it: a real swing's miss)
+  const WET_MARGIN = 4 * Math.PI / 180;
+  // `short`: count only a ball that comes down short of that many metres (a flag shot that flies the green is played at less power)
+  function shortWet(hole, x, y, z, club, lie, a, short) {
+    const fly = flyFull(hole, x, y, z, club, lie, null, true), wet = (sf) => sf === S.WATER || sf === S.OB;
+    for (const d of [0, -WET_MARGIN, WET_MARGIN]) {
+      const f = fly(a + d); if (f.tree || short && Math.hypot(f.x - x, f.z - z) > short - 2) continue;
+      if (wet(f.surf) || (f.rest && wet(f.rest.surf))) return true;
+    }
+    return false;
+  }
+  // the aim nearest a0 (1-degree steps out to maxDeg either side) whose full swing clears the trees and lands and stops dry; null if none
+  function dryAim(hole, x, y, z, club, lie, a0, maxDeg) {
+    const fly = flyFull(hole, x, y, z, club, lie, null, true), wet = (sf) => sf === S.WATER || sf === S.OB;
+    for (let k = 1; k <= (maxDeg || 25); k++) for (const sd of [1, -1]) {
+      const a = a0 + sd * k * Math.PI / 180;
+      if ([0, -WET_MARGIN, WET_MARGIN].every((d) => { const r = fly(a + d); return !r.tree && !wet(r.surf) && !(r.rest && wet(r.rest.surf)); })) return a;
+    }
+    return null;
+  }
   function autoAim(hole, x, y, z, club, lie, carry, maxDeg) {
     const dx = hole.pin.x - x, dz = hole.pin.z - z, dist = Math.hypot(dx, dz), pin = Math.atan2(dx, dz);
     if (club.putter) return { aim: pin, why: 'putt' };
     const reach = carry * 1.05;
-    if (dist <= reach + 12 || dist <= NEAR_PIN) return { aim: pin, why: 'pin' };
+    // gate R2-12: a flag in (or just past) the club's reach is aimed at only if the full swing at it doesn't come down short in water
+    // or out of bounds (Legends North 2: from the drop by the lake a 3-wood or 5-iron from the rough flies ~8% shorter than the
+    // carry rule says, every shot found the lake and the player picked up); otherwise the lay-up below
+    if (dist <= NEAR_PIN || dist <= reach + 12 && !shortWet(hole, x, y, z, club, lie, pin, dist)) return { aim: pin, why: 'pin' };
     const fly = flyFull(hole, x, y, z, club, lie, null, true), f = fly(pin);
     const ci = hole.centerInfo(x, z, {});
     if (!f.tree && f.surf !== S.WATER && f.surf !== S.OB) {
@@ -1728,6 +1752,8 @@
     }
     const p = hole.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, hole.len));
     const aim = Math.atan2(p.x - x, p.z - z), a2 = clearAim(hole, x, y, z, club, lie, null, aim, maxDeg);
+    // gate R2-12: a lay-up whose full swing finds water turns to the nearest line that stays dry
+    if (shortWet(hole, x, y, z, club, lie, a2)) { const a3 = dryAim(hole, x, y, z, club, lie, a2, maxDeg); if (a3 != null) return { aim: a3, why: 'layup-water' }; }
     return { aim: a2, why: a2 !== aim ? 'layup-tree' : 'layup' };
   }
 
@@ -1737,7 +1763,7 @@
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); terrainApply(R, scenery(COURSES[idx].key)); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, SHAPE, OFF, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
+    ROLL, TREE, SHAPE, OFF, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, shortWet, dryAim, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
