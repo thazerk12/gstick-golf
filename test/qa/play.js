@@ -52,6 +52,18 @@ async function playCourse(br, c, holesWanted) {
       for (let i = 0; i < 4; i++) ft.push({ view: 'tee', h, ms: await Q.frame(pg) });
       Q.checkFindings(rep, await pg.evaluate(`(${Q.CHECK.toString()})()`), where + ', at the tee', tee);
       rep.cap({ area: 'courses', kind: 'still', where, moment: 'tee shot address', file: tee });
+      // the pin marker (Taylor kept today's yellow flag, Dec 29): the cloth's colour on the overlay canvas against PALETTE.yellow
+      const pm = await pg.evaluate(() => {
+        const T = window.__tempo, G = T.G, pin = G.hole.pin, cm = T.camera, F = T.FEEL.pinMarker, sz = T.size();
+        if (!G.pinMarker) return { shown: false };
+        const v = new cm.position.constructor(pin.x, pin.y + 2.3, pin.z).project(cm), k = F.h / 18, x = (v.x * 0.5 + 0.5) * sz.VW + 4 * k, y = (0.5 - v.y * 0.5) * sz.VH - 3 - F.h + 3.5 * k;
+        const cv = [...document.querySelectorAll('canvas')].find((c) => { try { return !!c.getContext('2d'); } catch (e) { return false; } }); if (!cv) return { shown: true, read: false };
+        const s = cv.width / sz.VW, d = cv.getContext('2d').getImageData(Math.round(x * s), Math.round(y * s), 1, 1).data, Y = T.PALETTE.yellow;
+        const yr = (Y >> 16) & 255, yg = (Y >> 8) & 255, yb = Y & 255;
+        return { shown: true, read: true, px: [d[0], d[1], d[2], d[3]], yellow: [yr, yg, yb], off: Math.abs(d[0] - yr) + Math.abs(d[1] - yg) + Math.abs(d[2] - yb) };
+      }).catch((e) => ({ err: e.message }));
+      rep.metric('pinmarker_' + c.key + '_' + h, pm);
+      if (pm.read && pm.px[3] > 100 && pm.off > 90) rep.add('ship', 'fix', 'pin-marker-colour', 'the pin marker over the flag is not today\'s yellow (cloth reads rgb ' + pm.px.slice(0, 3).join(',') + '); Taylor kept the yellow flag', { where, img: tee, numbers: pm });
       // the tee shot: frames while it flies, where it lands, the wait before the next shot
       const fly = await pg.evaluate(() => {
         const T = window.__tempo, G = T.G, b = G.ball; T.takeShot(0.97, 0, 1); const out = { t: 0, apexT: 0, apex: -1e9, landT: null, restT: null, aimT: null, mode: null };
