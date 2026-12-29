@@ -956,7 +956,7 @@
     // the box for a line: the normal one (lines up to 150 px, two at most, as before) and a narrower one for beside a big head
     // (up to 106 px a line, four lines at most; null when a word won't fit)
     function layout(line, maxW, maxL) {
-      fx.font = '600 13px Archivo, system-ui, sans-serif';
+      fx.font = '600 13px Barlow, Archivo, system-ui, sans-serif';
       const words = line.split(' '), lines = []; let s = '';
       for (const w of words) { const t = s ? s + ' ' + w : w; if (fx.measureText(t).width > (maxW || 150) && s) { lines.push(s); s = w; } else s = t; }
       if (s) lines.push(s);
@@ -1157,7 +1157,7 @@
         // one soft shadow under the box and tail together, then the box and tail again on top (no seam where they meet)
         fx.fillStyle = rgba(PL.cream, 0.97); fx.shadowColor = rgba(PL.green, 0.28); fx.shadowBlur = 7; fx.shadowOffsetY = 2; shape();
         fx.shadowColor = 'rgba(0,0,0,0)'; fx.shadowBlur = 0; fx.shadowOffsetY = 0; shape();
-        fx.fillStyle = css(PL.green); fx.font = '600 13px Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
+        fx.fillStyle = css(PL.green); fx.font = '600 13px Barlow, Archivo, system-ui, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle';
         c.lay.lines.forEach((t, j) => fx.fillText(t, B.x + 9, B.y + 6 + 8 + j * 16));
         fx.restore();
       }

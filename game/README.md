@@ -46,6 +46,8 @@ Until round 27 all of this was one file, `game.js`. Round 28 cut it into the par
 | `24b-golfer-look.js` | (round 37) | Your golfer: the outfit (save.look, applied to CUT_YOU for every cutscene and the tour badge) and the locker room screen, opened from the menu's shirt button and My Bag | Career & Economy |
 | `25-card-settings.js` | 9846-9988 | Scorecard, finishing and beginning rounds, menu buttons, Settings | Career & Economy |
 | `26-devmode-markit.js` | 9989-10329 | Developer mode, your name, Mark it | Career & Economy (Mark it with Courses & Visuals) |
+| `26a-loading-quotes.js` | (round 36, new) | The loading screen's golfer quotes (Taylor's Keep/Cut picks; `on`, weight `w`) and its tagline | Courses & Visuals / UI |
+| `26b-ui-kit.js` | (round 36, new) | The UI kit's screens: Settings sheet, Pause card, How to play, loading screen, live menu window (`menuLive()`), header signs that fit. Styles in `ui-kit.css` (UI-KIT.md) | Courses & Visuals / UI |
 | `27-boot-api.js` | 10330-10415 | Start-up, `window.__tempo` (the test hooks); closes the script | *shared* |
 
 The line numbers are the old `game.js` (main `d86f884`, tag-like branch `before-split`), for reading old reports.

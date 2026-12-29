@@ -389,8 +389,9 @@
   function updateFlag(t) {
     if (!world.flag) return;
     const h = G.hole, f = world.flag;
-    // real size in play; the far pin is found by the marker glyph (drawPinMarker). The menu flyover keeps its old rule
-    const sc = G.mode === 'menu' || !G.round ? Math.max(1, camera.position.distanceTo(_v.set(h.pin.x, h.pin.y, h.pin.z)) / 45) : 1;
+    // real size in play; the far pin is found by the marker glyph (drawPinMarker)
+    // round 36: the clubhouse window shows it at real size too (Taylor: "really tall"); the painted menu (Smooth) keeps the old rule
+    const sc = (G.mode === 'menu' || !G.round) && !menuLiveView() ? Math.max(1, camera.position.distanceTo(_v.set(h.pin.x, h.pin.y, h.pin.z)) / 45) : 1;
     f.scale.setScalar(sc);
     // face the wind
     f.rotation.y = Math.atan2(h.wind.x, h.wind.z) - Math.PI / 2;

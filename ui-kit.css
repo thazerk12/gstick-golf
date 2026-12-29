@@ -1,0 +1,251 @@
+/* =====================================================================================================================
+   G$tick Golf UI kit (round 36). One look for every menu and sheet: the clubhouse.
+   build.py puts this file into the page after the main styles, so it wins over older rules of the same weight.
+   Other rounds adopt it by using the classes below (ck-*) and the tokens (--k-*); see UI-KIT.md beside this file.
+
+   Materials, not boxes: felt (the green behind lists), paper (the cream cards), brass (the one main button), wood (frames and
+   bars), leather (sheet headers). Ink outlines stay on things you press (buttons, switches, the back square), never on rows of
+   text. One focal thing per screen. No glows, neon gradients or glass.
+   ===================================================================================================================== */
+/* the secondary font (Taylor picked Barlow, Dec 29): labels, buttons and small text everywhere; Fraunces stays for titles.
+   Self-hosted (fonts/barlow-*.woff2, SIL OFL 1.1, fonts/OFL-barlow.txt), four weights, about 90 KB; Archivo stays as the fallback */
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/barlow-600.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/barlow-700.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 800; font-display: swap; src: url(fonts/barlow-800.woff2) format('woff2'); }
+:root {
+  --f-body: 'Barlow', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* colour: the brand's own (round 3) plus the clubhouse woods */
+  --k-ink: #13221a; --k-ink2: #3a4a3e; --k-ink3: #5d6b60;
+  --k-paper: #F3ECD8; --k-paper2: #E9DFC4; --k-paper3: #D9CCA8; --k-paper-hi: #fbf6e8;
+  --k-felt: #1F3A2A; --k-felt2: #183022; --k-felt3: #2F5641; --k-grass: #4d7a4a; --k-on: #3f7a45;
+  --k-brass: #E3B93F; --k-brass-hi: #f2cf62; --k-brass-lo: #c99a28; --k-brass-edge: #8a6618;
+  --k-wood: #7a4a2a; --k-wood2: #5e361d; --k-wood3: #46270f; --k-leather: #4a2a17; --k-leather2: #331c0e;
+  --k-red: #B94529; --k-cream-dim: rgba(243, 236, 216, 0.72);
+  /* type: Fraunces italic 900 for names of things (screen titles, the logo), Barlow for everything you read */
+  --k-f-title: 'Fraunces', Georgia, serif; --k-f-body: 'Barlow', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --k-t-hero: 34px; --k-t-title: 26px; --k-t-h: 19px; --k-t-row: 16px; --k-t-body: 14.5px; --k-t-cap: 12.5px; --k-t-over: 11.5px;
+  /* space and shape */
+  --k-s1: 4px; --k-s2: 8px; --k-s3: 12px; --k-s4: 16px; --k-s5: 24px; --k-s6: 32px;
+  --k-r-card: 18px; --k-r-btn: 14px; --k-r-ctl: 11px;
+  /* depth: a lip under pressable things, a soft drop under cards */
+  --k-lip: 0 5px 0 var(--k-ink); --k-lip-sm: 0 3px 0 var(--k-ink);
+  --k-drop: 0 2px 0 rgba(0, 0, 0, 0.18), 0 10px 24px rgba(0, 0, 0, 0.28);
+  --k-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- surfaces ---------- */
+.ck-felt { background-color: var(--k-felt); background-image:
+  radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
+  radial-gradient(140% 90% at 50% 110%, rgba(0, 0, 0, 0.35), transparent 60%); }
+.ck-paper { background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 38%, #EDE4CB); color: var(--k-ink); border-radius: var(--k-r-card); box-shadow: var(--k-drop); }
+.ck-wood { background-color: var(--k-wood); background-image:
+  repeating-linear-gradient(92deg, rgba(0, 0, 0, 0) 0 7px, rgba(0, 0, 0, 0.06) 7px 9px, rgba(255, 255, 255, 0.03) 9px 13px),
+  linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 0, 0.18)); }
+.ck-leather { background-color: var(--k-leather); background-image:
+  radial-gradient(130% 120% at 30% 0%, rgba(255, 255, 255, 0.10), transparent 55%), linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.25)); }
+
+/* ---------- type ---------- */
+.ck-title { margin: 0; font: italic 900 var(--k-t-title)/1.05 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; letter-spacing: 0.005em; color: var(--k-paper); }
+.ck-over { margin: 0; font: 800 var(--k-t-over)/1 var(--k-f-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--k-cream-dim); }
+.ck-cap { font: 600 var(--k-t-cap)/1.35 var(--k-f-body); color: var(--k-ink3); }
+
+/* ---------- buttons: brass for the one main action, paper for the rest, quiet for leaving ---------- */
+.ck-btn { -webkit-appearance: none; appearance: none; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 0 18px; box-sizing: border-box; border: 2.5px solid var(--k-ink); border-radius: var(--k-r-btn);
+  font: 800 17px/1.1 var(--k-f-body); letter-spacing: 0.01em; color: var(--k-ink); text-align: center; cursor: pointer;
+  background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 55%, var(--k-paper2)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), var(--k-lip);
+  transition: transform 0.08s var(--k-ease), box-shadow 0.08s var(--k-ease); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ck-btn:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 1px 0 var(--k-ink); }
+.ck-btn.primary { min-height: 62px; font-size: 20px; background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass) 48%, var(--k-brass-lo));
+  box-shadow: inset 0 2px 0 rgba(255, 246, 210, 0.75), inset 0 -3px 0 rgba(120, 84, 10, 0.25), var(--k-lip); }
+.ck-btn.quiet { min-height: 44px; background: transparent; border-color: transparent; box-shadow: none; color: var(--k-paper); font-weight: 700; font-size: 15px; text-decoration: underline; text-decoration-color: rgba(243, 236, 216, 0.35); text-underline-offset: 4px; }
+.ck-btn.quiet:active { transform: none; opacity: 0.7; }
+.ck-btn.danger { color: var(--k-red); }
+.ck-sq { -webkit-appearance: none; appearance: none; flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; box-sizing: border-box;
+  border: 2.5px solid var(--k-ink); border-radius: 13px; color: var(--k-ink); cursor: pointer;
+  background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 60%, var(--k-paper2)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), var(--k-lip-sm);
+  transition: transform 0.08s var(--k-ease), box-shadow 0.08s var(--k-ease); }
+.ck-sq:active { transform: translateY(3px); box-shadow: 0 0 0 var(--k-ink); }
+.ck-sq svg { width: 22px; height: 22px; }
+
+/* ---------- lists of settings: paper cards on felt, rows split by a hairline, no boxes round each row ---------- */
+.ck-sec { display: flex; flex-direction: column; gap: 9px; }
+.ck-sec > .ck-over { padding-left: 6px; }
+.ck-list { display: flex; flex-direction: column; padding: 2px 0; }
+.ck-row { -webkit-appearance: none; appearance: none; position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; box-sizing: border-box;
+  padding: 10px 16px; margin: 0; background: none; border: 0; border-radius: 0; box-shadow: none; text-align: left; color: var(--k-ink);
+  font: 700 var(--k-t-row)/1.2 var(--k-f-body); letter-spacing: 0; text-transform: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ck-row + .ck-row::before, .ck-row + .ck-rowx::before, .ck-rowx + .ck-row::before { content: ''; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: rgba(19, 34, 26, 0.12); }
+.ck-row:active { background: rgba(19, 34, 26, 0.05); }
+.ck-row .ck-lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ck-row .ck-lbl small { font: 600 var(--k-t-cap)/1.3 var(--k-f-body); color: var(--k-ink3); }
+.ck-row .ck-val { flex: none; font: 700 15px/1 var(--k-f-body); color: var(--k-felt3); }
+.ck-row .ck-chev { flex: none; width: 9px; height: 9px; border-right: 2.5px solid var(--k-ink3); border-top: 2.5px solid var(--k-ink3); transform: rotate(45deg); margin-right: 3px; }
+.ck-row.stack { flex-wrap: wrap; row-gap: 10px; }
+.ck-row.stack .ck-seg { width: 100%; }
+.ck-row.stack .ck-lbl { flex: 1 1 100%; }
+.ck-row.danger { color: var(--k-red); }
+.ck-rowx { position: relative; padding: 10px 16px 14px; }
+.ck-note { margin: 0; font: 600 12px/1.45 var(--k-f-body); color: var(--k-cream-dim); padding: 0 6px; }
+
+/* ---------- switch ---------- */
+.ck-sw { flex: none; position: relative; width: 54px; height: 32px; border-radius: 16px; box-sizing: border-box; border: 2.5px solid var(--k-ink);
+  background: var(--k-paper3); box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.18); transition: background 0.18s var(--k-ease); }
+.ck-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 23px; height: 23px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--k-ink);
+  background: linear-gradient(180deg, #fff, var(--k-paper)); box-shadow: 0 2px 0 rgba(19, 34, 26, 0.35); transition: transform 0.2s var(--k-ease); }
+.ck-sw.on { background: linear-gradient(180deg, #4f8f52, var(--k-on)); }
+.ck-sw.on::after { transform: translateX(22px); background: linear-gradient(180deg, #fff3c8, var(--k-brass)); }
+
+/* ---------- segmented choice: every option in view, the chosen one raised ---------- */
+.ck-seg { display: flex; gap: 3px; padding: 3px; box-sizing: border-box; border-radius: 13px; background: var(--k-paper2); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.16); }
+.ck-seg > span { flex: 1 1 0; min-width: 0; display: grid; place-items: center; min-height: 38px; padding: 0 8px; border-radius: 10px; box-sizing: border-box;
+  font: 700 14px/1.1 var(--k-f-body); color: var(--k-ink2); text-align: center; white-space: nowrap; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.ck-seg > span.on { background: linear-gradient(180deg, var(--k-felt3), var(--k-felt)); color: var(--k-paper); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+/* ---------- slider (for later use: volume, sensitivity) ---------- */
+.ck-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: transparent; margin: 0; }
+.ck-slider::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--k-on) var(--v, 50%), var(--k-paper3) var(--v, 50%)); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.2); border: 2px solid var(--k-ink); }
+.ck-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 2.5px solid var(--k-ink); background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass-lo)); box-shadow: 0 2px 0 var(--k-ink); }
+
+/* ---------- a sheet (Settings): felt panel, leather header, slides up ---------- */
+.ck-scrim { position: absolute; inset: 0; z-index: 40; background: rgba(6, 12, 9, 0.62); display: flex; justify-content: center; align-items: flex-end;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); box-sizing: border-box;
+  animation: ckFade 0.2s ease-out; }
+.ck-sheet { position: relative; width: 100%; max-width: 520px; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; color: var(--k-paper);
+  border-radius: 24px 24px 0 0; border: 3px solid var(--k-ink); border-bottom: 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45); animation: ckUp 0.32s var(--k-ease); }
+.ck-sheet-h { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 20px; border-bottom: 3px solid var(--k-ink); position: relative; }
+.ck-sheet-h::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 6px; border-bottom: 1.5px dashed rgba(243, 236, 216, 0.28); }
+.ck-sheet-h .ck-title { flex: 1 1 auto; font-size: 28px; }
+.ck-sheet-b { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+  display: flex; flex-direction: column; gap: 22px; padding: 18px 14px calc(env(safe-area-inset-bottom, 0px) + 26px); }
+@keyframes ckUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ckFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ck-scrim, .ck-sheet { animation: none; } }
+@media (orientation: landscape) and (max-height: 560px) { .ck-scrim { align-items: stretch; padding-bottom: 10px; } .ck-sheet { border-radius: 22px; border-bottom: 3px solid var(--k-ink); } }
+
+/* ---------- the header bar every menu screen shares (the rk- screens), made to fit instead of cutting the name off ---------- */
+.rk-sign { text-overflow: clip; }
+.rk-sign.ck-fit { padding-left: 12px; padding-right: 12px; }
+.rk-sq, .cm-sq { background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 60%, var(--k-paper2)); }
+.rk-pill, .cm-pill { background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 70%, var(--k-paper2)); }
+
+/* =====================================================================================================================
+   Screens this round owns
+   ===================================================================================================================== */
+
+/* ---------- Settings: the old box (#mSetBox) becomes the sheet's content ---------- */
+#ckSet .cm-set { position: static; inset: auto; z-index: auto; max-height: none; overflow: visible; padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: none; color: inherit; display: flex; flex-direction: column; gap: 22px; }
+#ckSet .cm-set > h2 { display: none; }
+#ckSet .ck-paper { overflow: hidden; }
+#ckSet .tog { display: flex; }
+#ckSet .tog > i { display: none; }
+#ckSet .tog.ck-row, #ckSet .ck-row { height: auto; min-height: 58px; justify-content: flex-start; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 11px 16px; color: var(--k-ink); text-align: left; font: 700 var(--k-t-row)/1.2 var(--k-f-body); letter-spacing: 0; text-transform: none; }
+#ckSet .tog.dev-tog.on { background: none; color: var(--k-ink); }
+#ckSet .set-name { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 16px; background: none; border: 0; }
+#ckSet .set-name input { flex: 1 1 40%; min-width: 0; height: 46px; border: 2.5px solid var(--k-ink); border-radius: 12px; padding: 0 12px; font: 700 16px var(--k-f-body); background: #fffaf0; color: var(--k-ink); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.12); }
+#ckSet .set-name .qp-go, #ckSet .set-name .ck-btn { flex: 1 1 100%; }
+#ckSet .set-credit { margin: 0; padding: 0 6px; font: 600 11.5px/1.45 var(--k-f-body); color: rgba(243, 236, 216, 0.6); }
+#ckSet .dev-box { display: flex; flex-direction: column; gap: 0; padding: 0; margin: 0; border: 0; background: none; }
+#ckSet .dev-box[hidden] { display: none !important; }
+#ckSet .dev-box .dev-note { margin: 0; padding: 14px 16px 4px; font: 600 12.5px/1.45 var(--k-f-body); color: var(--k-ink2); }
+#ckSet .dev-box .dev-lab { margin: 0; padding: 12px 16px 6px; font: 800 11px/1 var(--k-f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-red); }
+#ckSet .dev-jump { display: flex; gap: 8px; padding: 6px 16px 10px; }
+#ckSet .dev-jump select { flex: 1 1 0; min-width: 0; height: 44px; border: 2.5px solid var(--k-ink); border-radius: 11px; padding: 0 8px; font: 700 15px var(--k-f-body); background: #fffaf0; color: var(--k-ink); }
+#ckSet .dev-box .qp-go, #ckSet .dev-box .ck-btn { margin: 4px 16px 14px; width: calc(100% - 32px); }
+#ckSet .dev-box .tog { color: var(--k-ink); }
+#ckSet .ck-dev-on { display: inline-block; margin-left: 8px; padding: 3px 7px 4px; border-radius: 6px; background: var(--k-red); color: var(--k-paper); font: 800 10px/1 var(--k-f-body); letter-spacing: 0.1em; vertical-align: 2px; }
+
+/* ---------- Pause: one strong Resume, then the rest; settings moved into the Settings sheet ---------- */
+#scrPause.screen { display: flex; align-items: center; justify-content: center; background: rgba(8, 15, 11, 0.7); }
+#scrPause .panel { max-width: 420px; gap: 14px; padding: 22px 18px 18px; border-radius: 24px; border: 3px solid var(--k-ink); box-shadow: 0 6px 0 var(--k-ink), 0 18px 40px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
+#scrPause .h2 { font: italic 900 var(--k-t-hero)/1 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; color: var(--k-paper); text-align: center; }
+#scrPause .lede { color: var(--k-cream-dim); text-align: center; margin: -6px auto 4px; font-size: 13.5px; font-weight: 600; }
+#scrPause .pausebox { display: flex; flex-direction: column; gap: 12px; }
+#scrPause .pausebox .ck-btn { width: 100%; }
+#scrPause .pausebox .ck-two { display: flex; gap: 10px; } #scrPause .pausebox .ck-two .ck-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; font-size: 16px; }
+#scrPause .settings { display: none; }
+
+/* ---------- How to play: a paper card per part on felt, with the kit's header ---------- */
+#scrHow.screen { background: var(--k-felt); background-image: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%), radial-gradient(140% 90% at 50% 110%, rgba(0, 0, 0, 0.35), transparent 60%); }
+#scrHow .panel { gap: 16px; margin: 0 auto; }
+#scrHow .ck-hbar { display: flex; align-items: center; gap: 12px; }
+#scrHow .back { display: none; }
+#scrHow .h2 { font: italic 900 var(--k-t-hero)/1 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; color: var(--k-paper); }
+#scrHow .howlist { gap: 10px; }
+#scrHow .howlist li { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 15px; border-radius: 16px; background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 45%, #EDE4CB); box-shadow: var(--k-drop); color: var(--k-ink2); font: 500 14.5px/1.5 var(--k-f-body); }
+#scrHow .howlist li b { font: 800 12px/1 var(--k-f-body); letter-spacing: 0.14em; color: var(--k-felt3); }
+#scrHow .keys { color: var(--k-cream-dim); font-size: 12.5px; line-height: 1.8; }
+#scrHow .keys kbd { background: rgba(243, 236, 216, 0.12); border: 1px solid rgba(243, 236, 216, 0.3); border-bottom-width: 2px; color: var(--k-paper); border-radius: 5px; padding: 1px 6px; font: 700 11.5px var(--k-f-body); }
+#scrHow .cta { font: 800 20px/1.1 var(--k-f-body); }
+
+/* ---------- the dim result screens (scorecard, range, results, notice): kit buttons, one card ---------- */
+#scrCard .panel, #scrResults .panel, #scrRange .panel { border-radius: 22px; box-shadow: 0 5px 0 rgba(19, 34, 26, 0.9), 0 18px 40px rgba(0, 0, 0, 0.4); }
+#scrCard .cta, #scrResults .cta, #scrRange .cta, #scrNotice .cta, #scrHow .cta, #scrLetter .cta, #scrJacket .cta {
+  min-height: 54px; padding: 12px 16px; border: 2.5px solid var(--k-ink); border-radius: var(--k-r-btn); font: 800 17px/1.15 var(--k-f-body); letter-spacing: 0.01em; color: var(--k-ink); white-space: normal;
+  background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass) 48%, var(--k-brass-lo)); box-shadow: inset 0 2px 0 rgba(255, 246, 210, 0.75), var(--k-lip);
+  transition: transform 0.08s var(--k-ease), box-shadow 0.08s var(--k-ease); }
+#scrCard .cta.ghost, #scrResults .cta.ghost, #scrRange .cta.ghost, #scrNotice .cta.ghost, #scrLetter .cta.ghost, #scrJacket .cta.ghost {
+  background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 55%, var(--k-paper2)); color: var(--k-ink); border: 2.5px solid var(--k-ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), var(--k-lip); }
+#scrCard .cta:active, #scrResults .cta:active, #scrRange .cta:active, #scrNotice .cta:active, #scrHow .cta:active, #scrLetter .cta:active, #scrJacket .cta:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--k-ink); }
+#scrCard .ctarow, #scrResults .ctarow, #scrRange .ctarow { gap: 10px; padding-bottom: 5px; }
+#scrNotice.screen { display: flex; align-items: center; justify-content: center; background: rgba(8, 15, 11, 0.72); }
+#scrNotice .panel { max-width: 440px; gap: 14px; padding: 24px 20px 22px; box-sizing: border-box; border-radius: 24px; border: 3px solid var(--k-ink); color: var(--k-ink);
+  background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 40%, #EDE4CB); box-shadow: 0 6px 0 var(--k-ink), 0 18px 40px rgba(0, 0, 0, 0.45); }
+#scrNotice .h2 { font: italic 900 30px/1.05 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; color: var(--k-felt); }
+#scrNotice .lede { color: var(--k-ink2); font-size: 15px; font-weight: 500; line-height: 1.5; }
+#scrNotice .note { color: var(--k-ink3); }
+
+/* ---------- toasts and banners: paper with depth, the same in every round ---------- */
+#toast .tcard, #banner .tcard { box-shadow: 0 3px 0 rgba(19, 34, 26, 0.55), 0 10px 22px rgba(0, 0, 0, 0.28); border-radius: 16px; }
+
+/* ---------- the clubhouse menu: real wood, a felt counter instead of flat stripes, pressable buttons ---------- */
+.cm-front { background-color: var(--k-felt); background-image:
+  linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 22px),
+  radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
+  radial-gradient(140% 100% at 50% 120%, rgba(0, 0, 0, 0.38), transparent 60%); }
+.cm-btn { background: linear-gradient(180deg, var(--k-paper-hi), var(--k-paper) 55%, var(--k-paper2)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 6px 0 var(--k-ink), 0 10px 16px rgba(0, 0, 0, 0.25);
+  transition: transform 0.08s var(--k-ease), box-shadow 0.08s var(--k-ease); }
+.cm-btn.primary { background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass) 48%, var(--k-brass-lo)); box-shadow: inset 0 2px 0 rgba(255, 246, 210, 0.8), inset 0 -3px 0 rgba(120, 84, 10, 0.22), 0 6px 0 var(--k-ink), 0 10px 16px rgba(0, 0, 0, 0.28); }
+.cm-btn:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 1px 0 var(--k-ink); }
+.cm-btn .ic { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), 0 2px 0 rgba(19, 34, 26, 0.6); }
+.cm-jamb, .cm-mull, .cm-trans, .cm-counter { background-color: var(--k-wood); background-image:
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 5px, rgba(0, 0, 0, 0.07) 5px 6px, rgba(255, 255, 255, 0.04) 6px 9px), linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.12)); }
+.cm-trans, .cm-counter { background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0 4px, rgba(0, 0, 0, 0.07) 4px 5px, rgba(255, 255, 255, 0.04) 5px 7px), linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.16)); }
+.cm-sign { background: linear-gradient(180deg, #284a36, var(--k-felt) 60%, #183022); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), 0 5px 0 var(--k-ink), 0 12px 20px rgba(0, 0, 0, 0.3); }
+
+/* the live window (round 36): the real course drawn by the game behind the glass; the painting stays for Smooth graphics */
+#scrMenu.screen.ck-live { background: transparent; }
+#scrMenu.ck-live .cm-view { background: transparent; }
+#scrMenu.ck-live .cm-view svg { display: none; }
+#scrMenu.ck-live .cm-view::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.10) 0 18%, rgba(255, 255, 255, 0) 18% 30%, rgba(255, 255, 255, 0.06) 30% 34%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, rgba(10, 18, 14, 0.18), rgba(10, 18, 14, 0) 30%, rgba(10, 18, 14, 0) 75%, rgba(10, 18, 14, 0.25)); }
+#scrMenu.ck-live .cm { background: none; }
+#scrMenu.ck-live .cm-top { background: none; }
+#scrMenu.ck-live .cm-grain { opacity: 0.3; }
+
+/* ---------- the loading screen: the launch screen's design, sharper, with the course, a smooth bar and a golf note ---------- */
+.ck-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 28px; box-sizing: border-box; text-align: center;
+  background: radial-gradient(90% 55% at 50% 42%, #2c5a40 0%, #224632 38%, #17301f 78%, #12251a 100%); color: var(--k-paper); letter-spacing: 0; z-index: 60; }
+.ck-load .ck-ld-logo { margin: 0; font-size: clamp(46px, 14vw, 64px); color: var(--k-paper); --menu-bg: #24493a; filter: drop-shadow(0 3px 0 rgba(10, 20, 14, 0.55)); }
+.ck-load .ck-ld-logo .s svg { color: var(--k-paper); }
+.ck-load .ck-ld-rule { width: min(46%, 180px); height: 5px; margin: 14px 0 18px; border-radius: 3px; background: var(--k-brass); box-shadow: 0 2px 0 rgba(10, 20, 14, 0.45); }
+.ck-load .ck-ld-tag { font: 800 13.5px/1 var(--k-f-body); letter-spacing: 0.16em; color: rgba(243, 236, 216, 0.7); text-transform: uppercase; }
+.ck-load .ck-ld-foot { position: absolute; left: 28px; right: 28px; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ck-load .ck-ld-what { font: 800 13px/1.2 var(--k-f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-paper); }
+.ck-load .ck-ld-bar { width: min(100%, 320px); height: 10px; border-radius: 5px; background: rgba(8, 16, 11, 0.55); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.4); overflow: hidden; }
+.ck-load .ck-ld-bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass-lo)); transition: width 0.25s linear; }
+.ck-load .ck-ld-q { margin: 6px 0 0; max-width: 340px; min-height: 4.6em; display: flex; flex-direction: column; gap: 7px; }
+.ck-load .ck-ld-q blockquote { margin: 0; font: italic 900 15.5px/1.4 var(--k-f-title); font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 0; color: var(--k-paper); }
+.ck-load .ck-ld-q figcaption { font: 800 11px/1.3 var(--k-f-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--k-brass); }
+.ck-load .ck-ld-q figcaption small { display: block; margin-top: 3px; font: 500 12px/1.35 var(--k-f-body); letter-spacing: 0; text-transform: none; color: rgba(243, 236, 216, 0.6); }
+.ck-load-out { position: absolute; inset: 0; z-index: 61; pointer-events: none; animation: ckOut 0.4s ease-in forwards; }
+@keyframes ckOut { to { opacity: 0; } }
+@media (orientation: landscape) and (max-height: 560px) { .ck-load .ck-ld-foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); } .ck-load .ck-ld-q { display: none; } }
+/* a choice row: the label over the full-width choice (grid: buttons don't honour a full-width flex basis everywhere) */
+#ckSet .ck-row.stack { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 10px; justify-items: stretch; }
+#ckSet .ck-row.stack .ck-lbl { width: 100%; }
+
+/* round 36: the big gold buttons on the rk- screens (Pro Shop on My Bag, Done in the locker room...) get the kit's brass and lip */
+.rk-big { background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass) 48%, var(--k-brass-lo)); box-shadow: inset 0 2px 0 rgba(255, 246, 210, 0.75), inset 0 -3px 0 rgba(120, 84, 10, 0.22), var(--k-lip); }

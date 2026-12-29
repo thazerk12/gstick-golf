@@ -3,7 +3,7 @@
 Writes:
   - the site at the repository root, which GitHub Pages serves (https://thazerk12.github.io/gstick-golf/):
       index.html, sw.js, manifest.webmanifest, three.min.js, augusta.js, sounds.js, icons/, splash/, .nojekyll
-    (fonts/ holds the ball pictures' two free fonts and is served as it is)
+    (fonts/ holds the free fonts, the ball pictures' two and the menus' Barlow, and is served as it is)
     (courses/*.js, the round 11 real courses, are served as they are and loaded when first played)
     This is the installable home-screen app: iOS full-screen tags, the G$ icon, iPhone launch screens, a local three.js
     (r128), and a service worker for offline play. The service worker's cache name is a hash of everything the site
@@ -15,6 +15,11 @@ Writes:
 import hashlib, json, os, re, shutil
 
 src = open('game.src.html').read()
+# round 36: the UI kit (ui-kit.css: the shared look of every menu, UI-KIT.md) goes in right after the page's own styles, so its
+# rules win over older ones of the same weight
+if os.path.exists('ui-kit.css'):
+    assert src.count('</style>') >= 1
+    src = src.replace('</style>', '</style>\n<style id="uikit">\n' + open('ui-kit.css').read() + '</style>', 1)
 eng = open('engine.js').read()
 # round 28: the game's code lives in game/, one file per topic (game/README.md has the map). The parts are pieces of one script
 # (the first opens it, the last closes it), joined here in file-name order into the same game.js the site always had. game.js is
@@ -115,7 +120,7 @@ manifest = {
         {'src': 'icons/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
     ],
 }
-# round 16.3: the two free (SIL OFL) fonts the ball pictures use, shipped with the site in fonts/ and precached
+# round 16.3: the free (SIL OFL) fonts shipped with the site in fonts/ and precached: the ball pictures' two, and (round 36) Barlow, the menus' font
 BALL_FONTS = sorted(f for f in os.listdir('fonts') if f.endswith('.woff2')) if os.path.isdir('fonts') else []
 core = ['./', './index.html', './three.min.js', './manifest.webmanifest'] + ['./' + f for f in DATA] + ['./icons/' + i for i in ICONS] + ['./splash/' + f for _, _, f in SPLASH] + ['./fonts/' + f for f in BALL_FONTS]
 sw = '''// G$tick Golf service worker. Build __VER__.

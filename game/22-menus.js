@@ -24,7 +24,7 @@
   } catch (e) { /* no observer: the signs keep the ellipsis */ }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
   // round 16.3: the pro shop and the bag are opaque too
-  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden || (GK.el && !GK.el.hidden));   // round 37: the locker room covers it too
+  const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && ((!menuEl.hidden && !menuLive()) || !$('scrShop').hidden || !$('scrBag').hidden || (GK.el && !GK.el.hidden));   // round 36: menuLive() (26b): the clubhouse window shows the live course; round 37: the locker room covers it too
   // the menu's paper grain: a 128 px tile of soft dark specks, made once (no image file, no blend mode)
   (function menuGrain() {
     try {
@@ -41,6 +41,7 @@
   function goMenu() {
     G.introTok = null; if (CUT.on) cutEnd('abort');   // career round
     G.paused = false; if (G.crowdCam) Bub.camEnd();
+    G.menuSnap = false;   // round 36: the live window's camera is placed afresh
     if (!G.hole || !G.round) { G.hole = E.buildHole(E.makeRound('showcase', 2, 0).holes[0]); buildWorld(G.hole); }
     G.mode = 'menu'; showHUD(false);
     tracer.begin(); tracer.end();
