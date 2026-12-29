@@ -196,8 +196,7 @@
       // round 13.1: a full shot out of bounds gets the cart-ride line, with the rule under it
       if (!shot.putt && shot.calls.indexOf('yank') < 0) showToast(callout('wild'), 'Out of bounds · penalty stroke · replay from the last spot', 2000);
       else showToast('OUT OF BOUNDS', 'Penalty stroke · replay from the last spot', 1800);
-      Snd.play('sad');
-      crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17
+      crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17 (round 30: no falling tones; the gallery groans)
       G.mode = 'settle'; G.timer = 1.7; return;
     }
     G.pending = null;
@@ -349,15 +348,15 @@
     // career round: money is dollars and only tour rounds pay, for the shot (birdie $10, eagle $40, albatross $100, ace $250,
     // a chip-in $15, a putt from 30 ft $10); Quick Play pays nothing
     const BN = CAR.BONUS, pay = [];
-    let word, kind = '', sound = 'chime';
-    if (picked) { word = 'PICKED UP'; kind = 'over'; sound = 'sad'; }
-    else if (score === 1) { word = 'HOLE IN ONE'; pay.push(['Hole in one', BN.hio]); kind = 'under'; sound = 'fanfare'; save.stats.hio++; }
+    let word, kind = '';   // round 30: no sound picked here any more (no musical sting on the course)
+    if (picked) { word = 'PICKED UP'; kind = 'over'; }
+    else if (score === 1) { word = 'HOLE IN ONE'; pay.push(['Hole in one', BN.hio]); kind = 'under'; save.stats.hio++; }
     else {
       word = NAMES[rel] || ('+' + rel);
-      if (rel <= -2) { pay.push(rel <= -3 ? ['Albatross', BN.albatross] : ['Eagles', BN.eagle]); kind = 'under'; sound = 'fanfare'; save.stats.eagles++; }
+      if (rel <= -2) { pay.push(rel <= -3 ? ['Albatross', BN.albatross] : ['Eagles', BN.eagle]); kind = 'under'; save.stats.eagles++; }
       else if (rel === -1) { pay.push(['Birdies', BN.birdie]); kind = 'under'; save.stats.birdies++; }
-      else if (rel === 1) { kind = 'over'; sound = null; }
-      else if (rel > 1) { kind = 'over'; sound = 'sad'; }
+      else if (rel === 1) kind = 'over';
+      else if (rel > 1) kind = 'over';
     }
     const sh = G.shot;
     if (!picked && sh && score > 1) {
@@ -367,7 +366,14 @@
     let got = 0; for (const p of pay) got += payBonus(p[0], p[1]);
     save.round = { def: G.def, scores: G.scores.slice(), eq: save.round && save.round.eq, bonus: (G.bonus || []).slice() };
     persist();
-    if (sound) setTimeout(() => Snd.play(sound), 250);
+    // round 30 (F-046, "I don't like the arcadey sound when the ball goes into the hole"): no musical sting on the course any more.
+    // The cup's own rattle and the gallery say it. With no gallery round the green, the playing partners give a light clap, as they
+    // would in real golf, only for something worth it: a putt holed from FEEL.sound.crowd.clapFt ft or more, a hole-out from off the
+    // green, or a birdie or better; never a tap-in for par (Dec 28: Taylor left it to the studio)
+    if (!picked && !(CR && CR.drawN)) {
+      const shc = G.shot, ft = shc && shc.putt ? Math.hypot(shc.sx - h.pin.x, shc.sz - h.pin.z) * 3.2808 : 0, long = !!shc && (!shc.putt || ft >= FEEL.sound.crowd.clapFt);
+      if (long || rel <= -1) setTimeout(() => Snd.partners(score === 1 || rel <= -2 ? 1.3 : rel < 0 && long ? 1.1 : rel < 0 ? 0.9 : 0.8), 450);
+    }
     // round 12: a hole-out from off the green, or a putt from holedFrom m or more, gets a line before the money
     const holedLine = !picked && sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= FEEL.callout.holedFrom) ? callout('holed') : '';
     const sub = got ? '+' + money(got) : (picked ? 'Max score is par + 5' : '');
