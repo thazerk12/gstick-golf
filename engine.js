@@ -663,7 +663,7 @@
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
-      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, 1]);   // round 33: [5] = placed by hand (never cleared below)
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, h === 'canopy' ? 0 : 1]);   // round 33: [5] = placed by hand (never cleared below); gate R2-2: the canopy fill's trees are not, so the way off the tee is cleared of them again (Augusta 11, RM West 15)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
     }
     const blds = [];
