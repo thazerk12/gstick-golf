@@ -1,7 +1,19 @@
   /* =================== screens =================== */
   const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange', 'scrMarks'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
-  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; if (DEV) devTagVis(); fitSigns(); }
+  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; if (DEV) devTagVis(); fitSigns(); fitLbNames($(id)); }
+  // gate fix R1-11: a leaderboard name that won't fit beside its RIVAL badge on a narrow phone reads as a board would print it,
+  // "J. Herrington", before it ever falls back to an ellipsis
+  function fitLbNames(root) {
+    if (!root) return;
+    for (const n of root.querySelectorAll('.lb .nmx .n')) {
+      if (n.dataset.full) { n.textContent = n.dataset.full; }
+      if (n.scrollWidth <= n.clientWidth + 1) continue;
+      const full = n.dataset.full || n.textContent, w = full.trim().split(/\s+/);
+      if (w.length < 2) continue;
+      n.dataset.full = full; n.textContent = w[0][0] + '. ' + w.slice(1).join(' ');
+    }
+  }
   // round 29: the wooden header signs fit their whole title (no "Sned's Tour C…"): the sign's font steps down from 25 px to 18 px on
   // one line, then the title takes two lines (20 px down to 14 px). Refit when a sign's text changes, a screen shows or the window
   // changes size. The CSS's one-line ellipsis stays as the last resort

@@ -83,6 +83,7 @@
     box.appendChild(elx('div', 'rk-h', 'Sponsor and gear'));
     box.appendChild(sponsorCard());
     box.appendChild(footer());
+    fitLbNames(box);   // gate fix R1-11: the money list's long names, when the screen is already up
   }
 
   /* ---------- 1. next up ---------- */

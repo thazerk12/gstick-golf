@@ -773,9 +773,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .lb .rv { display: inline-block; margin-left: 5px; padding: 1px 4px; border-radius: 4px; background: #F07A1E; color: #fff; font: 800 8.5px var(--f-body); letter-spacing: 0.06em; vertical-align: 1px; }
 /* gate fix 11: fixed columns (.fx) so a long name shortens with an ellipsis and the RIVAL badge keeps its own space */
 .lb.fx { table-layout: fixed; }
-.lb.fx col.c-pos { width: 42px; } .lb.fx col.c-n { width: 56px; } .lb.fx col.c-m { width: 96px; }
+.lb.fx col.c-pos { width: 38px; } .lb.fx col.c-n { width: 50px; } .lb.fx col.c-m { width: 90px; }
 .lb.fx td.nm { max-width: none; }
-.lb .nmx { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lb .nmx { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .lb .nmx .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb .nmx .rv { flex: none; margin-left: 0; line-height: 1.25; }
 /* round 27: your rival's line on the results screen */
@@ -15693,7 +15693,19 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* =================== screens =================== */
   const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange', 'scrMarks'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
-  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; if (DEV) devTagVis(); fitSigns(); }
+  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; if (DEV) devTagVis(); fitSigns(); fitLbNames($(id)); }
+  // gate fix R1-11: a leaderboard name that won't fit beside its RIVAL badge on a narrow phone reads as a board would print it,
+  // "J. Herrington", before it ever falls back to an ellipsis
+  function fitLbNames(root) {
+    if (!root) return;
+    for (const n of root.querySelectorAll('.lb .nmx .n')) {
+      if (n.dataset.full) { n.textContent = n.dataset.full; }
+      if (n.scrollWidth <= n.clientWidth + 1) continue;
+      const full = n.dataset.full || n.textContent, w = full.trim().split(/\s+/);
+      if (w.length < 2) continue;
+      n.dataset.full = full; n.textContent = w[0][0] + '. ' + w.slice(1).join(' ');
+    }
+  }
   // round 29: the wooden header signs fit their whole title (no "Sned's Tour C…"): the sign's font steps down from 25 px to 18 px on
   // one line, then the title takes two lines (20 px down to 14 px). Refit when a sign's text changes, a screen shows or the window
   // changes size. The CSS's one-line ellipsis stays as the last resort
@@ -16398,6 +16410,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     box.appendChild(elx('div', 'rk-h', 'Sponsor and gear'));
     box.appendChild(sponsorCard());
     box.appendChild(footer());
+    fitLbNames(box);   // gate fix R1-11: the money list's long names, when the screen is already up
   }
 
   /* ---------- 1. next up ---------- */
