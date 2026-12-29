@@ -454,9 +454,13 @@
     }
     // all of them as two instanced meshes (heads, pegs): two draw calls however many pads there are
     if (spare.length) for (const [g, m] of [[head, mat], [peg, matPeg]]) {
-      const n = spare.length / 3, im = new THREE.InstancedMesh(g, m, n), M4 = new THREE.Matrix4();
-      for (let i = 0; i < n; i++) { M4.makeTranslation(spare[i * 3], spare[i * 3 + 1], spare[i * 3 + 2]); im.setMatrixAt(i, M4); }
-      im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; group.add(im);
+      // a geometry of its own: r128 mixes up the attribute state when an instanced and a plain mesh share one
+      const n = spare.length / 3, im = new THREE.InstancedMesh(g.clone(), m, n), M4 = new THREE.Matrix4();
+      // white instance colours: the game's other instanced meshes all carry them, and r128 can hand a mesh without them a program that
+      // expects them (a scene-wide override material: the picture checker's top-down passes)
+      const W = new THREE.Color(0xffffff);
+      for (let i = 0; i < n; i++) { M4.makeTranslation(spare[i * 3], spare[i * 3 + 1], spare[i * 3 + 2]); im.setMatrixAt(i, M4); im.setColorAt(i, W); }
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.frustumCulled = false; group.add(im);
     }
   }
 

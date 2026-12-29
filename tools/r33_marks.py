@@ -133,6 +133,10 @@ def little():
             while s_ <= Lt:
                 (px, py), _, (nx, ny) = along(Lk, s_); left += [round(px + nx * 5, 1), round(py + ny * 5, 1)]; right = [round(px - nx * 5, 1), round(py - ny * 5, 1)] + right; s_ += 6
             keep.append(left + right)
+            # and the ground the golfer and the camera stand on at that hole's tee: 20 m behind it to 8 m in front, 8 m either side
+            # (Little Course 5's tee sits 6 m off hole 2's line: hole 2's ramp had put a 2 m bank behind it that hid the ball)
+            (tx, ty), (ux, uy), (vx, vy) = along(Lk, 0)
+            keep.append([v for a_, b_ in ((-20, -8), (8, -8), (8, 8), (-20, 8)) for v in (round(tx + ux * a_ + vx * b_, 1), round(ty + uy * a_ + vy * b_, 1))])
             if min(line_d((G(n)[i], G(n)[i + 1]), Lk) for i in range(0, len(G(n)), 2)) > 8 and not any(inside((Lk[i], Lk[i + 1]), G(n)) for i in range(0, len(Lk), 2)):
                 greens_k.append(left + right)   # a line that doesn't cross this green: its plateau eases out round it too
         (fx, fy) = min(((G(n)[i], G(n)[i + 1]) for i in range(0, len(G(n)), 2)), key=lambda q: math.hypot(q[0] - tee(n)[0], q[1] - tee(n)[1]))

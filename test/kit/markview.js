@@ -29,8 +29,10 @@ const path = require('path'), fs = require('fs'), K = require('./lib.js');
       if (m.cam.atPin) {   // round 33: a close look at the flag: the camera at an offset from the pin, looking at the cloth
         const p = h.pin, o = m.cam.atPin; cam.fov = m.cam.fov || 30; cam.position.set(p.x + o[0], p.y + o[1], p.z + o[2]); cam.lookAt(p.x + 0.3, p.y + 2.08, p.z); cam.updateProjectionMatrix();
       } else {
-      cam.fov = m.cam.fov; cam.position.set(m.cam.pos[0], m.cam.pos[1] + dy, m.cam.pos[2]);
-      cam.lookAt(m.cam.pos[0] + m.cam.dir[0], m.cam.pos[1] + dy + m.cam.dir[1], m.cam.pos[2] + m.cam.dir[2]); cam.updateProjectionMatrix();
+      // the game keeps its camera 0.35 m over the ground (15-camera): so does this, where an edit raised the ground under the camera
+      const cy = Math.max(m.cam.pos[1] + dy, h.height(m.cam.pos[0], m.cam.pos[2]) + 0.35), dl = cy - m.cam.pos[1] - dy;
+      cam.fov = m.cam.fov; cam.position.set(m.cam.pos[0], cy, m.cam.pos[2]);
+      cam.lookAt(m.cam.pos[0] + m.cam.dir[0], cy + m.cam.dir[1] - dl * 0.05, m.cam.pos[2] + m.cam.dir[2]); cam.updateProjectionMatrix();   // dl: lifted, a touch more down
       }
       T.tick(1 / 60, true); T.tick(1 / 60, true);
       return T.renderer.domElement.toDataURL('image/png');
