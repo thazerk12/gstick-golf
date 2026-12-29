@@ -68,10 +68,11 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
     ok('round 31: a ball further up the shelf can be bought with money alone', !bb.disabled && /Buy a dozen/.test(bb.textContent), bb.textContent);
     $('sBack').click(); $('sBack').click(); }
   { $('mBag').click(); await wait(10);
-    const rows = $('bagList').children.filter((e) => !e.classList.contains('empty'));
-    const named = rows.every((e) => /class="rk-nml"/.test(e.innerHTML) && !/rk-fly[^>]*><span>/.test(e.innerHTML));
-    ok('the bag: every club\u2019s full name on its own line above its bar', rows.length > 5 && named, rows.map((e) => e.innerHTML.slice(0, 80)).slice(0, 2));
-    ok('round 31: the U.S. Kids pitching wedge row reads plainly (brand and Pitching Wedge)', rows.some((e) => /U\.S\. Kids/.test(e.innerHTML) && /Pitching Wedge/.test(e.textContent) && !/UL7/.test(e.innerHTML))); }
+    const rows = $('bagList').children.filter((e) => !e.classList.contains('empty') && !e.classList.contains('ball'));
+    const lab = (e) => (e.attrs && e.attrs['aria-label']) || '';
+    const named = rows.every((e) => /class="nmx"/.test(e.innerHTML) && lab(e).length > 3);
+    ok('the bag (round 35: tiles): every club has its name line and its full name', rows.length > 5 && named, rows.map((e) => e.innerHTML.slice(0, 80)).slice(0, 2));
+    ok('round 31: the U.S. Kids pitching wedge reads plainly (brand and Pitching Wedge)', rows.some((e) => /U\.S\. Kids/.test(e.innerHTML) && /Pitching Wedge/.test(lab(e)) && !/UL7/.test(e.innerHTML + lab(e))), rows.map(lab)); }
   ok('no errors', !r.errs.length && !cerr.length, r.errs.concat(cerr).slice(0, 3));
   console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

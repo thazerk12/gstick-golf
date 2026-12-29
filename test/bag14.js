@@ -73,7 +73,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('quick round with the kids bag: 2 holes, no empty club picked, no errors', T.G.scores.length >= 2 && !empties && !r.errs.length, { scores: T.G.scores, shots, errs: r.errs.slice(0, 2) });
     // the bag screen renders and its rows open
     r.byId.mBag.click(); const rows = r.byId.bagList.children;
-    ok('bag screen: 13 rows, 5 empty', rows.length === 13 && rows.filter((e) => e.classList.contains('empty')).length === 5, rows.length);
+    ok('bag screen (round 35: tiles): 13 spots and the ball, 5 open', rows.length === 14 && rows.filter((e) => e.classList.contains('ball')).length === 1 && rows.filter((e) => e.classList.contains('empty')).length === 5, rows.length);
     rows[0].dispatch('click', { target: rows[0] }); ok('a bag row opens the club page with its actions', !r.byId.bagClub.hidden && r.byId.bagMain.hidden && r.byId.bagClub.querySelectorAll('.buy').length > 0 && !r.errs.length);
     r.byId.bBack.click(); ok('round 16.3: back from the club page to the range', r.byId.bagClub.hidden && !r.byId.bagMain.hidden);
   }
