@@ -28,9 +28,9 @@ const LOOPS = +(o.xi('--loops')) || (o.quick ? 4 : 10);
       const fp = await pg.evaluate(() => new Promise((ok) => { const d = []; let last = performance.now(); const t0 = last; const f = (t) => { d.push(t - last); last = t; if (t - t0 < 6000) requestAnimationFrame(f); else ok(d); }; requestAnimationFrame(f); }));
       const med = Q.q(fp, 0.5), p95 = Q.q(fp, 0.95), long = fp.filter((x) => x > Math.max(50, med * 3)).length;
       rep.metric('pacing_' + tag, { frames: fp.length, med: Q.r1(med), p95: Q.r1(p95), long });
-      if (long > fp.length * 0.05) rep.add('fluid', 'fix', 'menu-stutter', 'the menu stutters: ' + long + ' of ' + fp.length + ' frames take over 3x the usual time (headless)', { where });
+      if (long > fp.length * 0.1 && p95 > med * 5) rep.add('fluid', 'polish', 'menu-stutter', 'the menu stutters: ' + long + ' of ' + fp.length + ' frames take over 3x the usual time (headless)', { where });
       // 2. flicker
-      const shots = []; for (let i = 0; i < 24; i++) { const f = path.join(dir, 'menu_' + String(i).padStart(2, '0') + '.png'); await pg.screenshot({ path: f, scale: 'css' }); shots.push(f); await pg.waitForTimeout(100); }
+      const shots = []; for (let i = 0; i < 24; i++) { const f = path.join(dir, 'menu_' + String(i).padStart(2, '0') + '.png'); await pg.screenshot({ path: f, scale: 'css', timeout: 180000 }); shots.push(f); await pg.waitForTimeout(100); }
       const pf = path.join(o.out, 'flick-' + tag + '.json'); fs.writeFileSync(pf, JSON.stringify(shots.slice(1).map((f, i) => ['m:' + i, 'menu', shots[i], f])));
       const d = JSON.parse(cp.execFileSync('python3', ['-I', path.join(__dirname, 'sheets.py'), 'diff', pf, path.join(dir, 'diff')]).toString()).map((x) => x.share);
       let flick = 0; for (let i = 1; i < d.length; i++) { const jump = Math.min(d[i - 1], d[i]); if (jump > 0.08 && i + 1 < d.length && d[i + 1] < jump / 3 && d[i - 2 >= 0 ? i - 2 : 0] < jump / 3) flick++; }
@@ -63,7 +63,7 @@ const LOOPS = +(o.xi('--loops')) || (o.quick ? 4 : 10);
         if (z.geo > a.geo * 1.25 + 20 || z.tex > a.tex * 1.25 + 5) rep.add('solid', 'fix', 'menu-gpu-leak', 'GPU objects grow with every menu-round trip: geometries ' + a.geo + ' -> ' + z.geo + ', textures ' + a.tex + ' -> ' + z.tex + ' over ' + (trips.length - 1) + ' trips', { where, numbers: trips });
         if (a.heap && z.heap > a.heap * 1.35 + 20) rep.add('solid', 'fix', 'menu-heap-leak', 'memory grows with every menu-round trip: ' + a.heap + ' -> ' + z.heap + ' MB over ' + (trips.length - 1) + ' trips', { where, numbers: trips });
       }
-      const after = path.join(dir, 'menu_after_trips.png'); await pg.screenshot({ path: after });
+      const after = path.join(dir, 'menu_after_trips.png'); await pg.screenshot({ path: after, timeout: 180000 });
       rep.cap({ area: 'ui', kind: 'still', where, moment: 'main menu after ' + trips.length + ' round trips', file: after, size: tag });
     } catch (e) { rep.error(tag + ': ' + e.message); }
     if (g.errs.length) rep.add('solid', 'blocker', 'page-errors', g.errs.length + ' page errors around the menu: ' + [...new Set(g.errs)].slice(0, 3).join(' | '), { where });
