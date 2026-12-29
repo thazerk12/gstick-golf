@@ -68,8 +68,12 @@
   // null, or why stop i waits on an earlier stage's last event ("Win the Mason Rudolph to reach the Korn Ferry Tour")
   function stageLock(i, c) { for (const g of STAGES) if (i > g.final && !stageCleared(g, c)) return g.lock; return null; }
 
-  // share of the winner's check by finish (a win pays double the old plan, so the other places keep their old dollars)
-  const SHARE = (pos) => (pos === 1 ? 1 : pos === 2 ? 0.45 : pos === 3 ? 0.3 : pos === 4 ? 0.22 : pos === 5 ? 0.18 : pos <= 10 ? 0.12 : pos <= 20 ? 0.07 : 0.04);
+  // share of the winner's check by finish. Beta 1 gate (studio economy call): the places pay more now that the stage finals must
+  // be won and the fields score like the real events (item 12): 2nd 45 to 50%, 3rd 30 to 35%, 4th 22 to 25%, 5th 18 to 20%,
+  // 6th-10th 12 to 13%. career/ECONOMY.md's full table (60/40/30/25/15/8/5%) was tried: test/qa/simtour.js then has casual
+  // players buying tour gear by Sage Valley (sim-gear-too-fast); this one keeps tour gear for casual and average players at the
+  // U.S. Open, as before.
+  const SHARE = (pos) => (pos === 1 ? 1 : pos === 2 ? 0.5 : pos === 3 ? 0.35 : pos === 4 ? 0.25 : pos === 5 ? 0.2 : pos <= 10 ? 0.13 : pos <= 20 ? 0.07 : 0.04);
   // dollars for a shot, paid on the spot in tour rounds (not Quick Play)
   const BONUS = { birdie: 10, eagle: 40, albatross: 100, hio: 250, chipin: 15, longPutt: 10, pure: 2, ld: 25, ctp: 25 };
   const LONG_PUTT_FT = 30, CTP_FT = 10;
@@ -170,7 +174,11 @@
   // Everyone in a field moves together, so the rivals keep their places (D-025, D-027), and the targets you must shoot are
   // unchanged. WEEK: a player's form for the week (strokes per 18, the same all four rounds of a major), so a major's winner can
   // have the week real winners have while the cut line hardly moves.
-  const PACE = { 'grey-oaks': -2, santaluz: -1.5, 'sage-valley': -2, farmers: -2.5, 'us-open': -1, melbourne: -1, 'aus-open': -1, players: 0, open: -2, pga: -1.5, cypress: 0 };
+  // Beta 1 gate (the stage finals must be won): the two finals' fields play softer so a player can win one in a few tries
+  // (test/qa/simtour.js, 1000 careers a skill: an average player wins the Mason Rudolph in 2 tries (35% first time), Sage
+  // Valley in 2 (30%); a good player first time 67% and 65%). Their winners now go about +5 (Mason Rudolph, juniors) and +1
+  // (Sage Valley). Less softening walls the average player (Sage Valley at +1 here: 3 to 4 tries, simtour's sim-wall).
+  const PACE = { 'mason-rudolph': 3, 'grey-oaks': -2, santaluz: -1.5, 'sage-valley': 2, farmers: -2.5, 'us-open': -1, melbourne: -1, 'aus-open': -1, players: 0, open: -2, pga: -1.5, cypress: 0 };
   const WEEK = 1;
   const pace = (S) => PACE[S.id] || 0;
   // one round's hole scores for a simulated player: hole by hole around his round's mean (strokes over par for the holes)

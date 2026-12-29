@@ -10,7 +10,7 @@ const P18 = [4, 5, 4, 3, 4, 3, 4, 5, 4, 4, 4, 3, 5, 4, 5, 3, 4, 4];
 const n = C.fix(C.newCareer());
 ok('a new career starts with no prize money and an empty log', n.earn === 0 && Array.isArray(n.log) && !n.log.length);
 const old = C.fix({ open: 6, best: { sned: { pos: 1, rel: -3 }, 'grey-oaks': { pos: 4, rel: 2 }, santaluz: { pos: 30, rel: 9 } }, wins: { sned: 1 }, played: { sned: 1, 'grey-oaks': 1, santaluz: 1 } });
-ok('an old save gets its prize money estimated from its best finishes (21st or worse pays nothing)', old.earn === 600 + Math.round(1500 * 0.22), old.earn);
+ok('an old save gets its prize money estimated from its best finishes (21st or worse pays nothing)', old.earn === 600 + Math.round(1500 * C.SHARE(4)), old.earn);
 ok('a save that has prize money keeps it', C.fix({ earn: 1234, log: [] }).earn === 1234);
 ok('fix runs twice without changing the estimate', C.fix(JSON.parse(JSON.stringify(old))).earn === old.earn);
 

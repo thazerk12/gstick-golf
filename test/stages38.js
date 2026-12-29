@@ -19,13 +19,13 @@ function play(c, i, tot, seed) {
   const res = C.result(ev); return { res, rec: C.record(c, ev, res) };
 }
 { const c = Object.assign(C.newCareer(), { open: idx('mason-rudolph') });
-  const a = play(c, idx('mason-rudolph'), 6, 'g1');   // beats the +7 target, nowhere near the win
+  let a = null; for (let k = 0; k < 40; k++) { const cc = JSON.parse(JSON.stringify(c)), t = play(cc, idx('mason-rudolph'), 7, 'g1-' + k); if (t.res.passed && !t.res.won) { a = play(c, idx('mason-rudolph'), 7, 'g1-' + k); break; } }   // matches the +7 target, not the winner
   ok('the Mason Rudolph: beating the target without winning opens nothing', a.res.passed && !a.res.won && a.rec.opened == null && c.open === 3 && a.rec.lock === 'Win the Mason Rudolph to reach the Korn Ferry Tour', [a.res.passed, a.res.pos, a.rec]);
   const b = play(c, idx('mason-rudolph'), -12, 'g2');
   ok('the Mason Rudolph: a win opens Grey Oaks', b.res.won && b.rec.opened === 4 && c.open === 4 && C.stageLock(4, c) === null, [b.res.pos, b.rec.opened]);
   const d = play(c, idx('grey-oaks'), 5, 'g3');
   ok('inside a stage the target still opens the next stop', d.res.passed && d.rec.opened === 5, [d.res, d.rec.opened]);
-  c.open = 6; const e = play(c, idx('sage-valley'), 4, 'g4');
+  c.open = 6; let e = null; for (let k = 0; k < 40; k++) { const cc = JSON.parse(JSON.stringify(c)), t = play(cc, idx('sage-valley'), 5, 'g4-' + k); if (t.res.passed && !t.res.won) { e = play(c, idx('sage-valley'), 5, 'g4-' + k); break; } }
   ok('Sage Valley: target without the win keeps the Farmers shut', e.res.passed && !e.res.won && c.open === 6 && C.stageLock(7, c) === 'Win at Sage Valley to earn your PGA Tour card');
   const f = play(c, idx('sage-valley'), -14, 'g5');
   ok('Sage Valley: a win earns the card and opens the Farmers', f.res.won && c.open === 7 && C.stageLock(7, c) === null); }
