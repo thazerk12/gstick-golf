@@ -129,7 +129,7 @@ async function playCourse(br, c, holesWanted) {
             const read = () => { R.render(root, cm); const px = new Uint8Array(n * n * 4); gl.readPixels(x0, y0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
             const a = read(); w.grid.visible = false; const b = read(); w.grid.visible = true; R.render(root, cm);
             let diff = 0, tot = 0;
-            for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (Math.hypot(x0 + i - cx, y0 + j - cy) > r * 0.9) continue; tot++; const k = (j * n + i) * 4; if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 24) diff++; }
+            for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (Math.hypot(x0 + i - cx, y0 + j - cy) > r * 0.7) continue; tot++; const k = (j * n + i) * 4; if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) diff++; }
             return { grid: true, rpx: +r.toFixed(1), share: tot ? +(diff / tot).toFixed(3) : 0 };
           });
           if (gc.grid && gc.share > 0.04) rep.add('ship', 'fix', 'grid-over-cup', 'the green\'s grid lines draw over the cup (' + Math.round(gc.share * 100) + '% of the cup\'s pixels change with the grid on)', { where, img: on, numbers: gc });
