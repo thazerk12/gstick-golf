@@ -70,11 +70,11 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
     ok('My Bag: "Your driver 156 yd", no flex chart (round 31)', /Your driver/.test(r.byId.bSpeed.innerHTML) && /156/.test(r.byId.bSpeed.innerHTML) && r.byId.bFlex.hidden, r.byId.bSpeed.innerHTML);
     check('bag', r.byId.bagMain); check('bag head', r.byId.bSpeedRow);
     const rows = r.byId.bagList.children; rows[0].dispatch('click', { target: rows[0] }); check('bag club', r.byId.bagClub);
-    ok('a bag club page says what kind of club it is, and no flex fit (round 31)', /Junior set|Easiest to hit|Easy to hit|good players|tour players/.test(textOf(r.byId.bagClub)) && !/Too soft|Too stiff/.test(textOf(r.byId.bagClub)));
+    ok('a bag club page says what kind of club it is, and no flex fit (round 31)', /Junior set|Forgiving|All-round|Players|Tour/.test(textOf(r.byId.bagClub)) && !/Too soft|Too stiff/.test(textOf(r.byId.bagClub)));
     r.byId.bBack.click(); r.byId.bBack.click();
     r.byId.mShop.click();
     const cards = r.byId.shopList.querySelectorAll('.citem');
-    ok('cards lead with what the club does for you, and some say Good fit for you', cards.every((c) => /rk-perk/.test(c.innerHTML)) && cards.some((c) => /Good fit for you/.test(c.innerHTML)), cards.length);
+    ok('cards lead with the carry and three bars, and some say Good fit (round 35)', cards.every((c) => /r35-carry|ballc/.test(c.className + c.innerHTML) && /r35-bars/.test(c.innerHTML)) && cards.some((c) => /Good fit/.test(c.innerHTML)), cards.length);
     check('shop list', r.byId.shopList);
     const g440 = (() => { r.byId.shopMakers.children.find((c) => c.textContent === 'PING').click(); return r.byId.shopList.querySelectorAll('.citem').find((c) => /G440 MAX Driver/.test(c.textContent)); })();
     g440.dispatch('click', { target: g440 });

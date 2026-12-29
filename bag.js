@@ -52,7 +52,7 @@
      step (the most distinctive trait wins). Last year's models carry 2% less. The U.S. Kids set is step 0: the shortest and most
      forgiving clubs in the game. Builds (loft, hosel, weights, bends, grinds, shaft, grip) still move a club from there. */
   // the steps' names, in the shop's plain words (Taylor, Dec 28: the old card's "Easy to hit" labels read better than step numbers)
-  const STEP_NAME = ['Junior', 'Easiest to hit', 'Easy to hit', 'For good players', 'For tour players'];
+  const STEP_NAME = ['Junior', 'Forgiving', 'All-round', 'Players', 'Tour'];   // round 35 (Taylor: "What does the easiest thing mean?"): one plain word a step, with a picture of four pips beside it in the shop
   const STEP_OF_TIER = { kids: 0, 'super-game-improvement': 1, 'game-improvement': 2, 'players-distance': 3, players: 3, tour: 4 };
   // moved to match their brand's lineup: PING's LST heads are PING's low-spin top step (PING sells no "tour" driver)
   const STEP_FIX = { 'ping-g440lst-dr': 4, 'ping-g430lst-dr': 4, 'ping-g440lst-3w': 4, 'ping-g430lst-3w': 4 };
