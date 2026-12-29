@@ -12828,7 +12828,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // Beta 1 gate (FAILS item 9): on short putts the flag stood up behind the HUD cards. The putting camera backs off along its own
     // line from the ball (the ball keeps its place on screen) until the flag's top (top m above the cup) sits pad CSS px under the
     // lowest HUD card, at most kMax x as far
-    puttFlag: { top: 2.35, pad: 8, kMax: 2.4 } };   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
+    puttFlag: { top: 2.35, pad: 8, kMax: 2.4 },
+    ridge: { y: 0.3, maxDeg: 12, minDep: 3, far: 100 } };   // Beta 1 gate (round 2 item 5): addrLift   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
   function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
@@ -12912,11 +12913,40 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       cam.tFov = ADDR.fov0;
       return 'putt' + camPreset() + (K > 1 ? Math.round(K * 50) : '');
     }
-    const A = addrFor(G.club);
+    const A = addrFor(G.club); addrLift(A, b.x, by, b.z, yaw);
     cam.tPos.set(b.x - dx * A.back, by + A.up, b.z - dz * A.back);
     cam.tLook.set(b.x + dx * ADDR.ahead, by - A.down, b.z + dz * ADDR.ahead);
     cam.tFov = A.fov;
     return [A.back, A.up, A.down, A.fov].join();
+  }
+  // Beta 1 gate (round 2 item 5): a ball at the foot of a rise (Torrey South 13's second shot) had the address view facing the
+  // hillside, its crest near the top of the screen. When the ground within ADDR.ridge.far m ahead stands above ridge.y of the screen,
+  // the camera swings down round the ball (same distance; the ball keeps its place on screen, so the view looks up the rise) until
+  // the crest sits at ridge.y, at most ridge.maxDeg and never under minDep deg above the ball. Worked out once per ball spot, club and degree of aim; A (an addrFor result) is changed in place
+  const _lift = { key: '', deg: 0 };
+  function addrLift(A, bx, by, bz, yaw) {
+    const R = ADDR.ridge, key = [bx.toFixed(2), bz.toFixed(2), Math.round(yaw / D2R), G.club, camPreset(), VW, VH].join();
+    if (_lift.key !== key) {
+      _lift.key = key; _lift.deg = 0;
+      const h = G.hole, dx = Math.sin(yaw), dz = Math.cos(yaw), t = Math.tan(A.fov * D2R / 2), d0 = Math.hypot(A.back, A.up), dep0 = Math.atan2(A.up, A.back);
+      const pts = []; for (let s = 4; s <= R.far; s += s < 40 ? 2 : 5) pts.push([s, h.height(bx + dx * s, bz + dz * s)]);
+      const yOf = (deg) => {
+        const dep = dep0 - deg * D2R, back = d0 * Math.cos(dep), up = d0 * Math.sin(dep), down = solveDown(back, up, A.fov), th = Math.atan2(up + down, back + ADDR.ahead);
+        let e = -1e9; for (const [s, y] of pts) e = Math.max(e, Math.atan2(y - by - up, s + back));
+        return 0.5 - Math.tan(e + th) / (2 * t);
+      };
+      if (yOf(0) < R.y) {
+        let lo = 0, hi = Math.min(R.maxDeg, dep0 / D2R - R.minDep);
+        if (yOf(hi) < R.y) lo = hi; else for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (yOf(m) >= R.y) hi = m; else lo = m; }
+        _lift.deg = Math.ceil(hi * 2) / 2;
+      }
+    }
+    G.addrLiftDeg = _lift.deg;
+    if (_lift.deg > 0) {
+      const d0 = Math.hypot(A.back, A.up), dep = Math.atan2(A.up, A.back) - _lift.deg * D2R;
+      A.back = d0 * Math.cos(dep); A.up = d0 * Math.sin(dep); A.down = solveDown(A.back, A.up, A.fov);
+    }
+    return A;
   }
   // the map (round 6: look only): over the middle of ball and pin, panned and zoomed by G.view
   function mapTarget() {
@@ -13005,7 +13035,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function addrHorizonY() {
     let pitch, fov;
     if (isPutter()) { const pc = puttCam(distToPin(), G.puttK || 1); pitch = Math.atan2(pc.up + pc.down, pc.back + pc.la); fov = ADDR.fov0; }
-    else { const A = addrFor(G.club); pitch = Math.atan2(A.up + A.down, A.back + ADDR.ahead); fov = A.fov; }
+    else { const A = addrFor(G.club), b = G.ball; addrLift(A, b.x, b.y + visOff(b.x, b.z, 0), b.z, addrYaw()); pitch = Math.atan2(A.up + A.down, A.back + ADDR.ahead); fov = A.fov; }
     return 0.5 - Math.tan(pitch) / (2 * Math.tan(fov * D2R / 2));
   }
 
