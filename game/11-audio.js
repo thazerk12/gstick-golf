@@ -224,7 +224,8 @@
     function crowd(name, gain, lp, rise) {
       if (!ctx || !on || !crowdG || !crowdBufs[name] || !(gain > 0)) return null;
       const t = ctx.currentTime, q = ctx.createBufferSource(), g = ctx.createGain();
-      q.buffer = crowdBufs[name + '2'] && Math.random() < 0.5 ? crowdBufs[name + '2'] : crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
+      const two = !!crowdBufs[name + '2'], k2 = two && (last['crowd' + name] === 1 ? false : last['crowd' + name] === 2 ? true : Math.random() < 0.5); last['crowd' + name] = k2 ? 2 : 1;   // never the same take twice running
+      q.buffer = k2 ? crowdBufs[name + '2'] : crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
       if (rise) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + rise); } else g.gain.value = gain;
       let tail = g;
       if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); tail = f; }
