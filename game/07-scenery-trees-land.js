@@ -271,7 +271,7 @@
           case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
           case 'footprint': footprintStruct(B, s, ground); break;
           case 'bridge': bridgeStruct(B, s, ground, s.p ? waterY((s.p[0] + s.p[s.p.length - 2]) / 2, (s.p[1] + s.p[s.p.length - 1]) / 2) : null); break;
-          case 'wall': if (co && co.h != null && s.p && s.p.length >= 4) { for (const p of coastSnap(s.p, ground, co.h + 0.4)) wallStruct(B, Object.assign({}, s, { p }), ground); } else wallStruct(B, s, ground); break;   // round 29: on the coast, not in the sea
+          case 'wall': if (co && co.h != null && s.p && s.p.length >= 4) { const R = coastSnap(s.p, ground, co.h + 0.4), wet = !(R.length === 1 && R[0] === s.p); for (const p of R) wallStruct(B, Object.assign({}, s, { p }, wet ? { top: co.h + 1.6, t: Math.min(s.t || 0.5, 0.8) } : null), ground); } else wallStruct(B, s, ground); break;   // round 29: on the coast, not in the sea; gate fix: one moved onto the shore stays low at the bluff's foot (top at most 1.6 m over the sea, about 1.2 m over the shore it stands on, 0.8 m thick), never a row of blocks up in the tee view (Pebble 18)
           case 'hedge': wallStruct(B, Object.assign({ style: 'hedge' }, s), ground); break;
           case 'net': netStruct(B, NB, s, ground); break;
           case 'grandstand': standStruct(B, s, ground); break;

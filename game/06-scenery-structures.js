@@ -371,7 +371,9 @@
     const bulk = st === 'bulkhead' || st === 'timber';
     walkLine(P, 4, (e, n, ue, un, len) => {
       const y = ground(e, n), y0 = bulk ? y - 1.6 : y - 0.4;
-      segBox(B, e, n, ue, un, len + (st === 'hedge' ? 0.4 : 0.05), y0, (bulk ? Math.max(h, 0.5) + 1.6 : h + 0.4) + (st === 'hedge' ? (hash2(e, n) - 0.5) * 0.25 : 0), t, st === 'hedge' ? shadeC(col, 0.92 + hash2(n, e) * 0.16) : col, st === 'stone' ? shadeC(col, 1.08) : null);
+      let H = (bulk ? Math.max(h, 0.5) + 1.6 : h + 0.4) + (st === 'hedge' ? (hash2(e, n) - 0.5) * 0.25 : 0);
+      if (s.top != null) { if (y > s.top - 0.3) return; H = Math.min(H, s.top - y0); }
+      segBox(B, e, n, ue, un, len + (st === 'hedge' ? 0.4 : 0.05), y0, H, t, st === 'hedge' ? shadeC(col, 0.92 + hash2(n, e) * 0.16) : col, st === 'stone' ? shadeC(col, 1.08) : null);
     });
   }
   function netStruct(B, NB, s, ground) {
