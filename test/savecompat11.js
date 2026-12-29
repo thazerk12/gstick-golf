@@ -11,7 +11,7 @@ const OLD = path.resolve(process.argv[2]), NEW = path.join(__dirname, '..');
   const br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (root, store) => {   // one origin for both builds, so they share localStorage as on the real site
     const s = serve(root), ctx = await br.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, serviceWorkers: 'block' });
-    if (store) await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tempo-golf-v1', v); sessionStorage.setItem('seeded', '1'); } }, store);
+    if (store) await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gstick-beta1-wiped', 'test'); localStorage.setItem('tempo-golf-v1', v); sessionStorage.setItem('seeded', '1'); } }, store);
     const pg = await ctx.newPage(), errs = []; pg.on('pageerror', (e) => errs.push(e.message));
     await pg.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     await pg.goto('http://localhost:' + s.address().port + '/index.html');

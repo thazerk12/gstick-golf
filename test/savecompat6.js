@@ -13,7 +13,7 @@ async function open(browser, src, save, tag) {
   page.errs = []; page.on('pageerror', e => page.errs.push(e.message));
   await page.route('**/three.min.js', r => r.fulfill({ path: path.join(__dirname, '../three.min.js'), contentType: 'application/javascript' }));
   await page.route('**/fonts.*/**', r => r.abort());
-  if (save) await page.addInitScript((s) => { localStorage.setItem('tempo-golf-v1', s); }, save);
+  if (save) await page.addInitScript((s) => { localStorage.setItem('gstick-beta1-wiped', 'test'); localStorage.setItem('tempo-golf-v1', s); }, save);
   const f = path.join(DIR, 'sc6_' + tag + '.html');
   fs.writeFileSync(f, '<!doctype html><html><head><meta charset="utf-8"></head><body>' + fs.readFileSync(src, 'utf8') + '</body></html>');
   await page.goto('file://' + f);

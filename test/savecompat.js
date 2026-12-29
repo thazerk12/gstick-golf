@@ -10,7 +10,7 @@ const OUT = process.env.OUT || '/tmp', SRC = process.argv[2] || path.join(__dirn
   await page.route('**/fonts.*/**', r => r.abort());
   const old = { coins: 1234, upg: { power: 2, control: 1, spin: 3 }, events: { 't1-e1': { best: -2, stars: 3 } }, daily: {}, stats: { rounds: 7, hio: 0, eagles: 1, birdies: 12, longest: 251 },
     settings: { sound: false, units: 'm', guide: false }, round: { def: { kind: 'quick', seed: 'old-save', tier: 3, course: 1 }, scores: [4, 5] }, seenHow: true, shots: 210 };
-  await page.addInitScript((s) => { localStorage.setItem('tempo-golf-v1', JSON.stringify(s)); }, old);
+  await page.addInitScript((s) => { localStorage.setItem('gstick-beta1-wiped', 'test'); localStorage.setItem('tempo-golf-v1', JSON.stringify(s)); }, old);
   const f = OUT + '/sc.html'; fs.writeFileSync(f, '<!doctype html><html><head><meta charset="utf-8"></head><body>' + fs.readFileSync(SRC, 'utf8') + '</body></html>');
   await page.goto('file://' + f);
   await page.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 180000 });

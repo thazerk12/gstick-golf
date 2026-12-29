@@ -28,7 +28,7 @@ const HOUSE = (() => {
   const ctx = await br.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block', acceptDownloads: true });
   const page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tempo-golf-v1', s); sessionStorage.setItem('seeded', '1'); } }, HOUSE);
+  await page.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gstick-beta1-wiped', 'test'); localStorage.setItem('tempo-golf-v1', s); sessionStorage.setItem('seeded', '1'); } }, HOUSE);
   await page.goto('http://localhost:8776/gstick-golf/');
   await page.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 180000 });
   await page.waitForTimeout(400);

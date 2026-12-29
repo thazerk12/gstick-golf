@@ -32,7 +32,7 @@ const COUNT = () => {
     const ctx = await br.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
     const page = await ctx.newPage(), errs = [];
     page.on('pageerror', (e) => errs.push(e.message)); await routeFonts(page); await page.addInitScript(COUNT);
-    if (save) await page.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tempo-golf-v1', s); sessionStorage.setItem('seeded', '1'); } }, save);
+    if (save) await page.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gstick-beta1-wiped', 'test'); localStorage.setItem('tempo-golf-v1', s); sessionStorage.setItem('seeded', '1'); } }, save);
     await page.goto('http://localhost:8771/gstick-golf/');
     await page.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 180000 });
     await page.evaluate(() => { const k = document.getElementById('nKeep'); if (k && !document.getElementById('scrNotice').hidden) k.click(); });

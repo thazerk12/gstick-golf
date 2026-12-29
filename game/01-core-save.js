@@ -11,6 +11,23 @@
   // whole game runs on a separate test save (DEV_SAVE), so the real career under tempo-golf-v1 is never read for writing, never
   // written and never changed. Turning the switch reloads the page, so every part of the game boots on the right save.
   const REAL_KEY = 'tempo-golf-v1', DEV_KEY = 'gstick-devmode-v1', DEV_SAVE = 'gstick-dev-save-v1';
+  // Beta 1 (Taylor, Dec 29: "With beta 1 comes a full wipe of all my progress"): the first time a device boots Beta 1, every
+  // career is cleared: the real save (tour progress, money, gear, unlocks, trophies, outfit, stats, a round in progress), the
+  // Developer-mode test save and round 14's old-save backup; Developer mode goes off. The device's settings (graphics, sound,
+  // units, camera, crowd) carry over into the fresh save. Once per device: WIPE_KEY marks it done, so later loads keep the new
+  // progress. The saves as they were are kept once under WIPE_KEY + '-old' (never read by the game) in case one is wanted back.
+  // Mark it notes and shot logs are left alone.
+  const WIPE_KEY = 'gstick-beta1-wiped';
+  (() => { try {
+    if (localStorage.getItem(WIPE_KEY)) return;
+    const old = {}; let settings = null;
+    for (const k of [REAL_KEY, REAL_KEY + '-backup', DEV_SAVE, DEV_KEY]) { const v = localStorage.getItem(k); if (v != null) old[k] = v; }
+    try { const r = JSON.parse(old[REAL_KEY] || 'null'); if (r && r.settings && typeof r.settings === 'object') settings = r.settings; } catch (e) { settings = null; }
+    if (Object.keys(old).length) { try { localStorage.setItem(WIPE_KEY + '-old', JSON.stringify({ at: new Date().toISOString(), keys: old })); } catch (e) { /* no room: wipe anyway */ } }
+    for (const k of [REAL_KEY, REAL_KEY + '-backup', DEV_SAVE, DEV_KEY]) localStorage.removeItem(k);
+    if (settings) localStorage.setItem(REAL_KEY, JSON.stringify({ settings }));
+    localStorage.setItem(WIPE_KEY, new Date().toISOString());
+  } catch (e) { /* storage unavailable */ } })();
   const DEV = (() => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
   // the first time on (or after Reset test save): the test save starts as a copy of the real save, minus any round or tour event in
   // progress, so the bag, settings and name feel the same. Only the copy is ever changed
