@@ -825,7 +825,7 @@
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -848,7 +848,7 @@
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -857,7 +857,7 @@
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obAsked = 0; this.obC = null; this.obGo = 0;
   };
 
   function windAt(hole, hag, out) {
@@ -891,7 +891,50 @@
     if (this.state === 'air') this.stepAir(hole, dt, ev);
     else if (this.state === 'roll') this.stepRoll(hole, dt, ev);
     if (this.path && ++this.pk >= 3) { this.pk = 0; if (this.path.length < 4000) this.path.push([this.x, this.y, this.z]); }
-    if (this.t > 40 && this.state !== 'holed') { this.state = 'rest'; ev.push({ type: 'rest' }); }
+    if (this.t > 40 && (this.state === 'air' || this.state === 'roll')) { this.timeOut(hole, ev); return; }
+    if (this.landed && OBEND.on && !this.noObEnd && (this.state === 'roll' || this.state === 'air')) this.obWatch(hole, dt, ev);
+  };
+  // round 29: the 40 s time-out. It used to stop the ball wherever it was, so one caught mid-hop on a steep bank (Pebble Beach 5)
+  // rested 0.22 m in the air and the next shot was played from there. Now it's set down on the ground under it, and the lie there
+  // decides: water is water (the game's penalty drop), anything else is a rest (out of bounds and buildings are judged by the game)
+  Ball.prototype.timeOut = function (hole, ev) {
+    this.vx = this.vy = this.vz = 0; this.wx = this.wy = this.wz = 0; this.hangE = 0;
+    if (hole.surface(this.x, this.z) === S.WATER) {
+      const w = hole.pondAt(this.x, this.z); if (w) this.y = w.y;
+      this.state = 'water'; ev.push({ type: 'water', timeout: true }); return;
+    }
+    this.y = hole.height(this.x, this.z) + BALL_R; this.state = 'rest'; ev.push({ type: 'rest', timeout: true });
+  };
+  // round 29: out of bounds is called once the ball stops. On a few slopes past the boundary (Torrey Pines South 4's bluff) a ball
+  // kept rolling 15-40 s first. Once a landed ball has been out of bounds for OBEND.t s straight, a copy of it is played on to where
+  // it would finish, with the same steps (the physics has no randomness, so the copy's finish is the real one). The copy runs
+  // OBEND.steps steps for each of the ball's own (about a second of real time at most), so no frame waits on it. If the copy
+  // finishes out of bounds, the shot ends at the ball's next step out of bounds and on the ground (or within OBEND.hop of it), where
+  // it is, with state 'ob'; if it would come back in, end in water or drop in, nothing changes and it isn't asked again this shot.
+  // Only the wait changes: the call is always the one the full roll makes
+  const OBEND = { on: true, t: 2, hop: 0.05, steps: 40 };
+  Ball.prototype.obWatch = function (hole, dt, ev) {
+    if (this.obAsked === 2) return;   // 2: the copy finished in bounds (or in water, or in the cup): let it roll
+    const c = this.obC;
+    if (c) {   // the copy is running
+      for (let n = 0; n < OBEND.steps && (c.state === 'air' || c.state === 'roll'); n++) { c.ev.length = 0; c.step(hole, dt, c.ev); }
+      if (c.state === 'air' || c.state === 'roll') return;
+      this.obC = null;
+      if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) this.obGo = c.t; else { this.obAsked = 2; return; }
+    }
+    const out = hole.surface(this.x, this.z) === S.OB;
+    if (!this.obGo) {
+      if (this.obAsked) return;
+      if (!out) { this.obT = 0; return; }
+      if ((this.obT = (this.obT || 0) + dt) < OBEND.t) return;
+      this.obAsked = 1;
+      const k = this.obC = Object.assign(Object.create(Ball.prototype), this); k.path = null; k.noObEnd = true; k.ev = [];
+      return;
+    }
+    // the copy finished out of bounds: end it here, once the ball is out of bounds and down
+    if (!out || this.state === 'air' && this.y - BALL_R - hole.height(this.x, this.z) > OBEND.hop) return;
+    this.vx = this.vy = this.vz = 0; this.wx = this.wy = this.wz = 0;
+    this.y = hole.height(this.x, this.z) + BALL_R; this.state = 'ob'; ev.push({ type: 'ob', early: true, t: this.obGo });
   };
 
   Ball.prototype.stepAir = function (hole, dt, ev) {
