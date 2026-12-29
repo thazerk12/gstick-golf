@@ -95,11 +95,12 @@ function troubleAim(h, x, z, rnd) {
 
 // one shot to rest, with every check. Returns { ev counts, problems[] }
 function runShot(b, h, P, ctx) {
-  const ev = []; let n = 0, airT = 0, trees = 0, timeoutState = null, under = 0, gain = 0, maxUnder = 0;
+  b.obFirst = null; const ev = []; let n = 0, airT = 0, trees = 0, timeoutState = null, under = 0, gain = 0, maxUnder = 0;
   while (b.state === 'air' || b.state === 'roll') {
     const v0 = Math.hypot(b.vx, b.vy, b.vz), st0 = b.state; ev.length = 0; b.step(h, E.DT, ev);
     if (process.env.BOTS_DUMP && b.t > 30 && n % 240 === 0) console.log("  t", b.t.toFixed(1), "air", airT.toFixed(2), b.state, ctx.where, ctx.player, 'pos', b.x.toFixed(3), b.y.toFixed(3), b.z.toFixed(3), 'v', b.vx.toFixed(3), b.vy.toFixed(3), b.vz.toFixed(3), 'ground', h.height(b.x, b.z).toFixed(3), 'ev', ev.map((e) => e.type).join(','));
     if (st0 === 'air') airT += E.DT;
+    if (process.env.BOTS_OBDUMP) { const o = h.surface(b.x, b.z) === S.OB; if (o && b.obFirst == null) b.obFirst = b.t; else if (!o) b.obFirst = null; }
     for (const e of ev) {
       if (e.type === 'tree') trees++;
       if (e.type === 'bounce' && Math.hypot(b.vx, b.vy, b.vz) > v0 * 1.02 + 0.05) gain++;
@@ -113,8 +114,14 @@ function runShot(b, h, P, ctx) {
   if (gain) P('bounce-gain', 'high', 'The ball sped up on a bounce.', ctx);
   if (timeoutState) P('timeout-' + timeoutState, timeoutState === 'air' ? 'high' : 'med', 'The ball was still ' + (timeoutState === 'air' ? 'in the air' : 'rolling') + ' at the 40 s time-out.', Object.assign({ x: K.r1(b.x), z: K.r1(b.z), trees }, ctx));
   if (airT > CANOPY_T || trees > CANOPY_HITS) P('canopy-stuck', 'high', 'The ball spent ' + K.r1(airT) + ' s in the air with ' + trees + ' tree hits (caught in a crown).', Object.assign({ x: K.r1(b.x), z: K.r1(b.z) }, ctx));
+  ST.shots++; const end = b.state === 'holed' ? 'holed' : b.state === 'water' ? 'water' : h.surface(b.x, b.z) === S.OB ? 'ob' : 'in';
+  ST[end] = (ST[end] || 0) + 1; if (b.t > 15) { ST.long15++; if (end === 'ob') ST.long15ob++; } if (b.t > 40) ST.t40++; if (b.state === 'ob') ST.early++;
+  if (end === 'ob') { ST.obSecs += b.t; if (process.env.BOTS_OBDUMP && b.t > 15) console.log('  longOB', ctx.where, ctx.player, 'stroke', ctx.stroke, 't', b.t.toFixed(1), 'state', b.state, 'at', b.x.toFixed(1), b.z.toFixed(1), 'obFrom', (b.obFirst || 0).toFixed(1)); }
   return { trees, airT };
 }
+// round 29 (BOTS_SIG): totals of every shot's end and length, and a signature of every play's result, to compare two builds exactly
+const ST = { shots: 0, long15: 0, long15ob: 0, t40: 0, early: 0, obSecs: 0 }; let SIG = 0;
+const sigAdd = (r) => { const v = r.strokes * 1000003 + r.pen * 1009 + (r.water || 0) * 31 + (r.ob || 0) * 7 + (r.capped ? 1 : 0); SIG = (Math.imul(SIG, 16777619) ^ v) >>> 0; };
 
 function restChecks(b, h, P, ctx, blds) {
   if (b.state === 'holed' || b.state === 'water') return;
@@ -221,7 +228,7 @@ for (const c of list) {
         const pr = row.plays[name] = row.plays[name] || { n: 0, st: 0, capped: 0 };
         for (let k = 0; k < N; k++) {
           const P = (id, sev, what, ctx) => { row.problems++; addP(id, sev, what, ctx); };
-          const r = playHole(h, pl, rnd, P, where, blds);
+          const r = playHole(h, pl, rnd, P, where, blds); sigAdd(r); ST.plays = (ST.plays || 0) + 1; ST.obPlays = (ST.obPlays || 0) + (r.ob || 0); ST.water2 = (ST.water2 || 0) + (r.water || 0); ST.strokes = (ST.strokes || 0) + r.strokes;
           pr.n++; pr.st += r.strokes; if (r.capped) { pr.capped++; if (name === 'aim') row.capped++; } row.pen += r.pen; row.trees += r.trees; cs.shots += r.shots; totalShots += r.shots;
         }
       }
@@ -251,6 +258,7 @@ for (const [key, cs] of Object.entries(out.courses)) for (const row of cs.holes)
 rep.metric('courses', out.courses); rep.metric('shots', totalShots); rep.metric('seconds', Math.round((Date.now() - t0) / 1000));
 rep.find('info', 'shots', totalShots + ' shots on ' + list.length + ' courses (' + SEEDS + ' pin days or rounds each) in ' + Math.round((Date.now() - t0) / 1000) + ' s.');
 rep.write();
+if (process.env.BOTS_SIG) console.log('SIG', SIG.toString(16), JSON.stringify(Object.assign({}, ST, { obSecs: Math.round(ST.obSecs) })));
 
 function merge(dirs) {
   const R = dirs.map((d) => JSON.parse(fs.readFileSync(path.join(d, 'report.json'), 'utf8')));
