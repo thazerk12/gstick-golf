@@ -83,9 +83,9 @@
       if (cap && r1 > 0) this.tri([x, y0 + h, z], D, C, cap);
     }
   };
-  GB.prototype.mesh = function (mat) {
+  GB.prototype.mesh = function (mat) {   // round 29: the geometry kept as this.geo (anchors move its pieces onto the drawn ground per hole)
     if (!this.p.length) return null;
-    const g = this.geo = new THREE.BufferGeometry();   // round 29: kept (anchors move its pieces onto the drawn ground per hole) g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals(); SHARED.add(g); SCN.geos.push(g);
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   };
