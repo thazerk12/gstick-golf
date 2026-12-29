@@ -583,7 +583,8 @@
         if (/cedar|pine-cone|cypress-column/.test(kit)) P.cone.push([x, y0, z, hgt * 0.5, hgt, rot, c, sh]);
         else if ((kit === 'pine-tall' || /palm/.test(kit)) && r < 750) { const cw = hgt * (kit === 'pine-tall' ? 0.4 : 0.3), ch = hgt * (kit === 'pine-tall' ? 0.5 : 0.3); P.blob.push([x, y0 + hgt - ch, z, cw, ch, rot, c, sh]); P.stick.push([x, y0, z, 0.45, hgt - ch * 0.6, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }
         else if (kit === 'pine-tall' || /palm/.test(kit)) P.blob.push([x, y0 + hgt * 0.15, z, hgt * 0.42, hgt * 0.85, rot, c, sh]);   // far off: the crowns and the trunks' shade as one
-        else P.blob.push([x, y0, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);
+        else if (r < 600) { const ch = hgt * 0.68; P.blob.push([x, y0 + hgt * 0.27, z, hgt * lerp(0.7, 1.05, rnd()), ch, rot, c, sh]); P.stick.push([x, y0, z, 0.4, hgt * 0.27 + ch * 0.4, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }   // round 29: a crown on a trunk, not a ball hung over the ground (Torrey's flyover)
+        else P.blob.push([x, y0 - hgt * 0.12, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);   // round 29: far off, set into the ground a little so it meets it
         n++; continue;
       }
       const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
