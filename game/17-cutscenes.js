@@ -566,7 +566,7 @@
     });
     const st = tee.starter;
     if (st) {
-      const sf = solo ? -1.6 : aug ? -2.7 : -1.75, ss = solo ? -1.75 : aug ? -1.25 : -1.35; at(st, sf, ss, Yf, Ys);
+      const sf = solo ? -1.6 : aug ? -2.7 : -2.15, ss = solo ? -1.75 : aug ? -1.25 : -1.1; at(st, sf, ss, Yf, Ys);
       st.acts = [{ c: 'board', t0: -1, t1: 99, fi: 0.01, fo: 0.01 }, { c: 'present', t0: A, t1: A + 1.7, to: you }, { c: 'nod', t0: A + 1.9, t1: A + 2.7, to: you }];
       st.fitMax = 54; if (aug) st.noFit = true;
     }
