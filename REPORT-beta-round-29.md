@@ -1,0 +1,20 @@
+# Round 29: polish run (bugs, looks, the cup, the range, faces, Tiger's dap)
+
+Staged on release/big-update for Beta 1 (not main). Asked for by Taylor (Dec 28): "I want this game to run smooth and I want it to look really, really good."
+
+## What changed
+- **Faces (F-061, F-063):** every cutscene figure (pros, caddies, you) and every patron had its head, hands, cap dome and hair built inside out (`blob` winding in 16-crowd.js and 17-cutscenes.js), so the hair showed on the face as a dark mark and the head poked through the cap. Fixed, plus no hair over the face, a deeper cap dome, flatter brims with a lighter underside (no "sunglasses" band).
+- **Tiger's dap (F-059, F-063, D-029):** at the Masters first tee Tiger turns, walks straight over, you step in, the hands meet in a slap that turns into a clasp (`CUT_CLIP.dap`, arm angles solved so the hands meet), "Big dog." on the speech card as they meet, you nod. The cap tip there is gone (Taylor: "Keep the dap... We don't even have to have the cap tip in"). Other pros keep their cap tip. Scene 7.2 s (was 8.0). The skinned "realistic" figures and the springs version are shelved (Taylor: uncanny valley / stiff); kept in the project folder round-29/realism and round-29/cutscene.
+- **Ball:** the 40 s time-out sets the ball down on the ground (`Ball.prototype.timeOut`; it froze mid-air on the Pebble 5 bank). An out-of-bounds ball ends about 2 s after it goes out when a copy of it proves it finishes out (`obWatch`, `OBEND`): Torrey South 4 time-outs 57 -> 3; every result identical (12,096 + 6,048 + 6,666 bot plays, 11,902 reviewer shots). The shot log and the range use the spot it would have stopped at.
+- **World (graphics QA):** Pebble's sea wall follows the shore (`coastSnap`), no sea shards; far trees on the ground with trunks; carts never in water or on a cliff edge (`cartOk`); shrubs/azalea beds sit on the ground; buildings, carts, flagpoles, walls and geese stand on the ground actually drawn (`anchorsApply`, `drawnOff`); no coast shimmer (water depth offset). Floating structures 828 -> 14, floating far trees 13,435 -> 4, floating shrubs 730 -> 0.
+- **Cup (F-050, F-062):** no grid line over the cup (lines fade out near the pin); white liner, darker cut ring, inner shade, rim follows the green; slim flagstick with a ferrule seated in the cup (`buildPin`, `cupWallGeometry`, `FEEL.holeOut.poleR` 0.0125 -> 0.0095). Holed/lip-out rates unchanged (physics, lip.js, cupdrop8).
+- **Range (F-060):** real-size yardage boards (1.1-1.5 m) and 2.3 m pins, target greens, a mat and bucket; Driving Range is its own main-menu button (`#mRange`); its pin card shows the last ball's carry.
+- **UI:** "Let's go" no longer 140 px tall; menu cards fit two-line text; header signs fit whole titles (`fitSign`); DEV MODE tag only on menus; speech card fades in faster (no see-through look); the toast steps clear of the Look / fast-forward buttons (`toastClear`); results read "You're 1st at"; a Developer-mode jump skips the flyover.
+
+## Checks
+Bot sweep (engine, all courses; browser: all 16 courses, menus, Developer mode with every cutscene, a fresh career): no errors before or after. Tests on the merged build: parts28, career20/27/34, shop16_3, shop_plain, bag14, catalog15, range20, play29, cutscene20/27, lineskip21, golfer37, cupdrop30, partners30, sound30, devmode23, markit24, ticks22, rig29/toast29, careerintro26 all pass; saves.js, physics, bots, feel and the 144 logged swings match main (swing unchanged). Independent review: nothing blocking; its should-fix items are done. Speed kit: no course over 1.5x Augusta's frame time (sandbox noise high).
+
+## Left
+- First frame after a hole build is 7.7x a normal frame (texture upload; mostly hidden by the hole intro). A later perf round could pre-upload during the intro.
+- obWatch can run up to 8,000 copy steps in one fast-forward frame (only for about a second); cap per frame if it ever shows.
+- Path-edge / roof-eave shimmer in flyovers (low), the hole-box seam from the air.

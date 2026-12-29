@@ -4,6 +4,7 @@
   // but the look button; fast-forward only while the ball moves
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
+  let toastKey = '';   // round 29: what the side buttons were when the toast last stepped clear of them
   function hudVis() {
     const on = hudOn && G.mode !== 'flyover', m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     // round 24: no HUD over the course flyover (its caption sat on the bottom buttons and Skip on the hole card)
@@ -17,7 +18,10 @@
     const B = FEEL.beam, still = G.camLock && !G.aimDrag && !G.aimCoast && (G.beamT == null || G.beamT >= B.holdT + B.fadeT);
     hudSet('btnLook', 'hidden', !(on && m === 'aim' && !G.map && (look || still)));
     hudSet('btnFF', 'hidden', !(on && m === 'flight' && (G.ball.state === 'air' || G.ball.state === 'roll')));
+    { const te = $('toast'), k = te.classList.contains('show') ? hudLast['btnLook.hidden'] + '|' + hudLast['btnLook.style'] + '|' + hudLast['btnFF.hidden'] : '';   // round 29: the side buttons came or moved under a toast
+      if (k && k !== toastKey) toastClear(te); toastKey = k; }
     hudSet('btnCam', 'hidden', m !== 'aim' && m !== 'swing');   // the camera preset only matters at address (and keeps the low toast slot clear)
+    if (DEV) devTagVis();   // round 29: the DEV MODE tag hides in play and in cutscenes
   }
   // the flight strip's values, set once at contact. Putts: power as the flat roll, and through
   function angTxt(v) { if (v == null || !isFinite(v)) return '–'; const r = Math.round(v); return Math.abs(r) + '°' + (r > 0 ? 'R' : r < 0 ? 'L' : ''); }
@@ -89,7 +93,9 @@
     const d = distToPin();
     const onG = G.lie === S.GREEN || (G.lie === S.FRINGE && d < 25);
     hudSet('hShot', 'text', 'Shot ' + (G.strokes + (G.mode === 'flight' || G.mode === 'settle' ? 0 : 1)));
-    hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d));
+    if (isRange()) {   // round 29: the range has no pin to play to: this card shows the last ball's carry
+      const L = RNG.last; hudSet('pinDist', 'text', L && L.c != null ? fmtD(L.c) : '\u2014'); hudSet('pinSub', 'text', 'last carry');
+    } else { hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d)); hudSet('pinSub', 'text', 'to pin'); }
     // lie: name, any penalty in warn, and the bunker / green detail
     let det = '', pen = '';
     if (G.lie === S.ROUGH) { pen = '−16%'; det = 'distance'; }
@@ -163,8 +169,20 @@
     hideTransients('toast');
     el.classList.toggle('low', slot === 'low');
     el.classList.add('show'); toastAt = performance.now();
+    toastClear(el);   // round 29: never over a button
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1600);
+  }
+  // round 29: if the toast's box would cover a side button (Look at 360 x 780 on the green), narrow it to the band between them
+  function toastClear(el) {
+    el.style.width = ''; el.style.top = '';
+    const r = el.getBoundingClientRect(); let pad = 0;
+    for (const id of ['btnLook', 'btnFF']) {
+      const b = $(id); if (!b || b.hidden || !b.offsetParent) continue;
+      const q = b.getBoundingClientRect();
+      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, q.left > window.innerWidth / 2 ? window.innerWidth - q.left + 8 : q.right + 8);
+    }
+    if (pad > 0) el.style.width = Math.max(180, window.innerWidth - 2 * pad) + 'px';
   }
   let bannerTimer = 0;
   // the score / hole popup: the toast's card. kind 'under' (yellow underline), 'over' (warn underline) or '' (none)

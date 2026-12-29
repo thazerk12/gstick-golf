@@ -101,7 +101,12 @@
       SH.push({ x: t.x, z: t.z, h: t.trunkH + t.ch * 0.35, r: t.cr * 0.7, e: t.ch * 0.45, t: t.trunkR });
       return;
     }
-    const cy = t.cy, cr = t.cr, ey = t.ey || 1, top = tilt(cy);
+    // round 29: a bush with no trunk (gorse, shrub) is seated on the ground: its template's underside sits well above the template's
+    // centre (TPL.shrub is a squashed canopy, about 0.46 under it, gorse's lobes about 0.5), so placing the centre at cy (a unit
+    // ball's) left the bed hovering by about 0.55 of its own height. The crown's centre goes where its own underside meets the ground
+    let cy = t.cy; const cr = t.cr, ey = t.ey || 1;
+    if (!(t.trunkR > 0) && !PALMS[kit]) { const tg = vars[vi]; if (!tg.boundingBox) tg.computeBoundingBox(); cy = (-tg.boundingBox.min.y - 0.06) * cr * ey; }
+    const top = tilt(cy);
     if (t.trunkR > 0) {
       const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
       P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
@@ -159,18 +164,25 @@
     const holder = new THREE.Group(); holder.matrixAutoUpdate = false;
     const B = new GB(), NB = new GB(), RB = new GB(), rnd = E.mulberry32((E.hashStr(hole.courseKey) ^ 0x18) >>> 0);
     WINB.t = new GB(); WINB.p = new GB();   // round 24
+    ANCH.list = []; ANCH.gbs = [B, WINB.t, WINB.p];   // round 29
     const waterY = (e, n) => { let best = null, bd = 80; for (const w of D.water) for (const v of w.lev) { const d = Math.hypot(v[0] - e, v[1] - n); if (d < bd) { bd = d; best = v[2]; } } return best; };
     const skip = light ? { houses: 1, town: 1, statue: 1 } : {};
     let nS = 0; const shR = [];
     for (const s of S.structures || []) {
       if (skip[s.kind] || light && s.kind === 'footprint' && !s.name && (s.h || 6) < 9) continue;
       const p0 = B.p.length + RB.p.length, b0 = B.p.length;
+      // round 29: what moves onto the drawn ground per hole (anchors): things standing at a point whole, walls and hedges vertex by
+      // vertex; bridges (they span water between their banks), nets and roads stay as built; houses and towns anchor each house
+      if (s.e != null && /^(building|clubhouse|shelter|grandstand|tower|statue|flagpole)$/.test(s.kind)) anchorAt(s.e, s.n);
+      else if (s.p && (s.kind === 'footprint' || s.kind === 'plaza')) anchorAt(s.p[0], s.p[1]);
+      else if (s.p && (s.kind === 'wall' || s.kind === 'hedge')) anchorAt(s.p[0], s.p[1], true);
+      else anchorEnd();
       try {
         switch (s.kind) {
           case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
           case 'footprint': footprintStruct(B, s, ground); break;
           case 'bridge': bridgeStruct(B, s, ground, s.p ? waterY((s.p[0] + s.p[s.p.length - 2]) / 2, (s.p[1] + s.p[s.p.length - 1]) / 2) : null); break;
-          case 'wall': wallStruct(B, s, ground); break;
+          case 'wall': if (co && co.h != null && s.p && s.p.length >= 4) { for (const p of coastSnap(s.p, ground, co.h + 0.4)) wallStruct(B, Object.assign({}, s, { p }), ground); } else wallStruct(B, s, ground); break;   // round 29: on the coast, not in the sea
           case 'hedge': wallStruct(B, Object.assign({ style: 'hedge' }, s), ground); break;
           case 'net': netStruct(B, NB, s, ground); break;
           case 'grandstand': standStruct(B, s, ground); break;
@@ -187,10 +199,24 @@
         nS++; (SCN.kindTris = SCN.kindTris || {})[s.kind] = (SCN.kindTris[s.kind] || 0) + (B.p.length + RB.p.length - p0) / 9;
         if (s.kind !== 'road' && s.kind !== 'plaza' && B.p.length > b0) shR.push(b0, B.p.length);   // round 26: casts a shadow
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
+      anchorEnd();
     }
-    for (const c of S.carts || []) { const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
+    // round 29: no cart parked where the ground can't hold it: in the water or the sea, or on the lip of a cliff (Cypress 1: a cart
+    // 5 m from an 11 m drop to the sea, which the course mesh smooths into a slope, so it stood over the water). Each is an anchor
+    const wPolys = D.water.map((w) => E.mapPoly(w.p, 0.1));
+    const cartOk = (e, n) => {
+      const y = ground(e, n); if (co && co.y != null && y < co.y + 1) return false;
+      for (const wp of wPolys) if (E.sdPoly(wp, e, n, 3) < 1.5) return false;
+      for (let k = 0; k < 8; k++) { const a = k * 0.785, d = 6; if (Math.abs(ground(e + Math.cos(a) * d, n + Math.sin(a) * d) - y) > 2.6) return false; }
+      return true;
+    };
+    for (const c of S.carts || []) { if (!cartOk(c[0], c[1])) continue; anchorAt(c[0], c[1]); const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
+    anchorEnd();
     SCN.shTris = shadowTris(B.p, shR, ground); SCN.shHole = null;   // round 26: buildings, bridges, walls, stands and carts cast shadows
     for (const m of [...B.tiles(matStruct, 320), ...WINB.t.tiles(matWinT, 320), ...WINB.p.tiles(matWinP, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles (round 24: windows in their own)
+    // round 29: the anchors and the heights their pieces were built at (anchorsApply moves them from these)
+    SCN.anch = ANCH.list; SCN.anchGeo = ANCH.gbs.map((b) => b.geo || null); SCN.anchBase = SCN.anchGeo.map((g) => { if (!g) return null; const P = g.attributes.position.array, Y = new Float32Array(P.length / 3); for (let i = 0; i < Y.length; i++) Y[i] = P[i * 3 + 1]; return Y; });
+    ANCH.list = ANCH.gbs = null;
     const nWinTris = (WINB.t.p.length + WINB.p.p.length) / 9; WINB.t = WINB.p = null;
     SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9 + nWinTris;
     // the paths and paint, kept for each hole's own ground picture
@@ -308,16 +334,37 @@
   function estateBuild(holder, R, S, th, size, ground, light) {
     // round 24: 4096 px (was 2048, about a metre a pixel, soft from the flyover's height) where the phone allows it
     const D = R.d, px = light ? 1024 : (renderer.capabilities.maxTextureSize || 0) >= 4096 ? 4096 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
+    // the mesh's heights first (round 29: the sea is painted only where the mesh lies under the water, see below): the survey's
+    // ground a little under the hole's own (which sits on it), a coarser grid
+    const co = th.coast, cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
+    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
+    const past = co && co.lines ? (e, nn) => co.lines.some((L) => { const b = L.brg * D2R; return (e - L.e) * Math.sin(b) + (nn - L.n) * Math.cos(b) > 0; }) : null;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
+      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
+      // round 29: past a coastline (Torrey, the Old Course), ground already under the sea's surface goes well under it, so the two
+      // don't fight for depth from the flyover's height (land above the sea there stays as it was)
+      if (past && y < co.y + 0.3 && past(e, nn)) y = Math.min(y, co.y - 2);
+      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
+    }
+    const estH = (e, nn) => {   // round 29: the mesh's own height at a point (its two triangles a cell, as indexed below)
+      const fi = clamp(e / cell, 0, n - 1e-6), fj = clamp(nn / cell, 0, n - 1e-6), i = Math.floor(fi), j = Math.floor(fj), tx = fi - i, tz = fj - j, q = j * (n + 1) + i;
+      const A = pos[q * 3 + 1], Bh = pos[(q + 1) * 3 + 1], Ch = pos[(q + n + 1) * 3 + 1], Dh = pos[(q + n + 2) * 3 + 1];
+      return tx + tz <= 1 ? A + (Bh - A) * tx + (Ch - A) * tz : Dh + (Ch - Dh) * (1 - tx) + (Bh - Dh) * (1 - tz);
+    };
     const g = cv.getContext('2d'), k = px / size; g.setTransform(k, 0, 0, k, 0, size * k);   // course space (x, z) -> pixels
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.fillStyle = css(th.rough); g.fillRect(0, -size, size, size);
     g.imageSmoothingEnabled = true; g.drawImage(surroundField(S, th, size), 0, -size, size, size);   // round 20: the land round the course
     // the sea and low ground on the coasts painted from the survey's heights (the ocean is the survey's own low ground there)
-    const co = th.coast;
+    // round 29: only where the mesh lies under the sea's surface: on the coarse grid a cell from a cliff top down to the sea stands
+    // above the water in places the survey calls sea, and those showed as light-cyan shards along the shore (Pebble's 18th)
+    let dryMask = null;
     if (co && co.h != null) {   // a soft-edged mask from the heights, scaled up smoothly
       const M = 512, mc = document.createElement('canvas'); mc.width = mc.height = M; const mg = mc.getContext('2d'), id = mg.createImageData(M, M), cf = new THREE.Color(th.water);
-      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h ? 255 : 0; }
-      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size);
+      dryMask = document.createElement('canvas'); dryMask.width = dryMask.height = M; const dg = dryMask.getContext('2d'), dd = dg.createImageData(M, M);
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4, under = estH(e, n) < co.y + 0.05; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h && under ? 255 : 0; dd.data[o + 3] = under ? 255 : 0; }
+      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0); mc.width = mc.height = 0;   // round 29 review: free the scratch canvas (iOS counts canvas memory)
     }
     // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
     // round 20: only in a band round the holes (as each hole paints it), fading out, not over the whole survey
@@ -332,8 +379,17 @@
       g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
     } else { g.strokeStyle = css(th.rough); for (const [w, a] of [[80, 0.35], [60, 1]]) { g.globalAlpha = a; g.lineWidth = 2 * w; g.stroke(feat); } g.globalAlpha = 1; }
     g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
-    const water = mapPath(D.water.map((w) => w.p), 0.1);
+    // round 29: the sea's own outlines (at the coast's level) only where the mesh is under the water too (dryMask, above)
+    const seaW = (w) => dryMask && w.lev && w.lev.length && Math.abs(w.lev[0][2] - co.y) < 0.4;
+    const water = mapPath(D.water.filter((w) => !seaW(w)).map((w) => w.p), 0.1);
     g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
+    if (dryMask && D.water.some(seaW)) {
+      const SW = Math.min(2048, px || 2048), sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
+      const sw = mapPath(D.water.filter(seaW).map((w) => w.p), 0.1); sg.lineWidth = 3; sg.strokeStyle = css(th.bank); sg.stroke(sw); sg.fillStyle = css(th.water); sg.fill(sw);
+      sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-in'; sg.imageSmoothingEnabled = true; sg.drawImage(dryMask, 0, 0, SW, SW);
+      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size); sc.width = sc.height = 0;
+    }
+    if (dryMask) dryMask.width = dryMask.height = 0;   // round 29 review: done with it
     const fw = mapPath(D.fair, 0.1);
     g.lineWidth = 5; g.strokeStyle = css(th.first); g.stroke(fw); g.fillStyle = css(th.fairway); g.fill(fw);
     if (D.fairHoles.length) { g.fillStyle = css(th.rough); g.fill(mapPath(D.fairHoles, 0.1)); }
@@ -354,20 +410,53 @@
     for (const t of FT) { const ed = Math.min(t[0], t[1], size - t[0], size - t[1]); g.globalAlpha = 0.55 * clamp(ed / 160, 0, 1); g.fillStyle = css(new THREE.Color(t[5]).lerp(new THREE.Color(th.deep || th.rough), 0.5).multiplyScalar(0.72).getHex()); g.beginPath(); g.arc(t[0], -t[1], t[3] * 1.25, 0, 6.2832); g.fill(); }   // faded out toward the survey's edge, where the far land takes over
     g.globalAlpha = 1;
     const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = maxAniso; SCN.tex = tex; SCN.estateCanvas = cv;
-    // the mesh: the survey's ground (a little under the hole's own, which sits on it), a coarser grid
-    const cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
-    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
-      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
-      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
-    }
+    // the mesh (its heights are made above)
     const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     SHARED.add(geo); SCN.geos.push(geo);
     const mat = matEstate; mat.map = tex; mat.needsUpdate = true;
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; holder.add(m);
     SCN.estate = { geo, n, cell, size, mesh: m };
+    SCN.estH = estH;   // round 29: for what stands on it
+  }
+  // round 29: the ground as drawn at a map point while `hole` is played: the hole's own ground (the survey) inside its box where it
+  // is drawn, else the course mesh (0.8 m under the survey on its coarse grid), past the survey the far land. Returns the offset
+  // from the survey's height (ground), which is what everything was built on
+  function drawnOff(hole, e, n) {
+    const C = SCN, g = C.ground(e, n);
+    if (!C.GR.inSurvey(e, n, 0.5)) { const f = C.farMeshH ? C.farMeshH(e, n) : g; return clamp(f - g, -6, 2); }
+    if (hole && hole.real) {
+      const q = map2hole(hole, e, n, DRQ), b = hole.bounds, m = Math.max(1.5, Math.sqrt((b.maxX - b.minX) * (b.maxZ - b.minZ) / 72000)) + 0.5;
+      if (q.x > b.minX + m && q.x < b.maxX - m && q.z > b.minZ + m && q.z < b.maxZ - m && hole.footQ(q.x, q.z) >= 1.25) return 0;
+    }
+    return C.estH ? C.estH(e, n) - g : 0;
+  }
+  const DRQ = { x: 0, z: 0 };
+  // round 29: move each anchored piece of the course's structures onto the ground drawn for this hole (anchors, part 06)
+  function anchorsApply(hole) {
+    const C = SCN; if (!C.anch || !C.anchGeo) return 0;
+    const Gs = C.anchGeo, Ys = C.anchBase, changed = [false, false, false]; let moved = 0;
+    for (const a of C.anch) {
+      if (!a.t) continue;
+      if (a.per) {   // walls and hedges: each vertex onto the ground under it
+        for (let k = 0; k < 3; k++) { const g = Gs[k]; if (!g || a.t[k] <= a.s[k]) continue; const P = g.attributes.position.array, Y = Ys[k];
+          for (let v = a.s[k]; v < a.t[k]; v++) { const y = Y[v] + drawnOff(hole, P[v * 3], -P[v * 3 + 2]); if (Math.abs(P[v * 3 + 1] - y) > 0.005) { P[v * 3 + 1] = y; changed[k] = true; } } }
+        moved++; continue;
+      }
+      // whole pieces: by the ground under their lowest corners (the most it has to come down, so no corner is left in the air); one
+      // that is partly on the hole's own ground (the survey) sinks at most 0.4 m there
+      const g0 = Gs[0]; if (!g0 || a.t[0] <= a.s[0]) continue;
+      const P = g0.attributes.position.array, Y = Ys[0]; let lo = 1e9;
+      for (let v = a.s[0]; v < a.t[0]; v++) if (Y[v] < lo) lo = Y[v];
+      const nv = a.t[0] - a.s[0], st = Math.max(1, Math.floor(nv / 160)); let dmin = 1e9, onHole = false;
+      for (let v = a.s[0]; v < a.t[0]; v += st) { if (Y[v] > lo + 1.4) continue; const d = drawnOff(hole, P[v * 3], -P[v * 3 + 2]); if (d === 0) onHole = true; else if (d < dmin) dmin = d; }
+      let d = dmin > 1e8 ? 0 : dmin; if (onHole) d = Math.max(d, -0.4);
+      if (Math.abs(d - a.d) < 0.005) continue;
+      a.d = d; moved++;
+      for (let k = 0; k < 3; k++) { const g = Gs[k]; if (!g || a.t[k] <= a.s[k]) continue; const Q = g.attributes.position.array, Yk = Ys[k]; for (let v = a.s[k]; v < a.t[k]; v++) Q[v * 3 + 1] = Yk[v] + d; changed[k] = true; }
+    }
+    for (let k = 0; k < 3; k++) if (changed[k]) Gs[k].attributes.position.needsUpdate = true;
+    return moved;
   }
   // round 20: a flower bed (Augusta's azaleas, the yellow bed at Founders Circle) painted as shrubs in flower, a dark green bed
   // with the bloom in clumps, not one flat saturated shape (round 18's hot-pink ovals)
@@ -461,6 +550,7 @@
       Es.tiles = null; if (Es.mesh) Es.mesh.visible = true;
       if (CULL.on && Es.mesh && idx.length) { Es.tiles = cullTiles(Es.geo, matEstate, Math.max(250, Es.size / 6), { minX: 0, maxX: Es.size, minZ: -Es.size, maxZ: 0 }); for (const m of Es.tiles) C.holder.add(m); Es.mesh.visible = false; }
     }
+    G.anchMoved = anchorsApply(hole);   // round 29: the structures onto the ground drawn round this hole
     // far trees
     const b = hole.bounds, S = C.S, R = C.R, q = { x: 0, z: 0 }, rMax = C.light ? 650 : 1400, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
     const L = { blob: [], cone: [], stick: [] }, cand = [];
@@ -477,18 +567,18 @@
       const [e, n, h, r] = R.trees2[i]; q.x = qx; q.z = qz;
       const kit = R.kit[i] || (h > 13 || h > r * 4 ? 'pine-cone' : 'oak-round'), t = kitShapeFar(kit, h, r), Q = (S.trees && R.rule[i] >= 0 && S.trees[R.rule[i]]) || {};
       const fol = Q.foliage && Q.foliage.length ? hexN(Q.foliage[i % Q.foliage.length]) : (t.cone ? th.pine[i % th.pine.length] : th.leaves[i % th.leaves.length]);
-      const y = C.ground(e, n) - 0.3;
+      const y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: on the ground as drawn (was the survey's, 0.3 under it)
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
-      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); if (t.trunk > 0.5) L.stick.push([q.x, y, q.z, t.tr, t.trunk, hexN(Q.trunk, th.trunk)]); }
+      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
     }
     // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
     const FT = (C.fill && C.fill.trees) || [], fc = [];
     for (let i = 0; i < FT.length; i++) { map2hole(hole, FT[i][0], FT[i][1], q); const dd = Math.hypot(q.x - cx, q.z - cz) - Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2; if (dd < rMax) fc.push([dd, i, q.x, q.z]); }
     fc.sort((a, c) => a[0] - c[0]); fc.length = Math.min(fc.length, C.light ? 600 : 3200);
     for (const [dd, i, qx, qz] of fc) {
-      const [e, n, h, r, kit, fol, bloom] = FT[i], t = kitShapeFar(kit, h, r), y = C.ground(e, n) - 0.3;
+      const [e, n, h, r, kit, fol, bloom] = FT[i], t = kitShapeFar(kit, h, r), y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: as drawn
       if (t.cone) L.cone.push([qx, y + t.base, qz, t.cr, t.ch, fol]);
-      else { L.blob.push([qx, y + t.cy, qz, t.cr, t.cr * t.ey, bloom != null && (i % 3 === 0) ? farBloom(fol, bloom) : fol]); if (t.trunk > 0.5) L.stick.push([qx, y, qz, t.tr, t.trunk, th.trunk]); }
+      else { L.blob.push([qx, y + t.cy, qz, t.cr, t.cr * t.ey, bloom != null && (i % 3 === 0) ? farBloom(fol, bloom) : fol]); const tk = farStick(t); if (tk) L.stick.push([qx, y, qz, t.tr, tk, th.trunk]); }
     }
     for (const k of ['blob', 'cone', 'stick']) {
       const A = L[k]; if (!A.length) continue;
@@ -505,13 +595,16 @@
   // round 20: a flowering tree seen from afar: its leaves toned toward the bloom, not a blob of the bloom colour alone (Augusta's
   // pink and magenta dogwoods and redbuds read as flat hot-pink ovals)
   const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.55).getHex();
+  // round 29: every far crown that clears the ground gets a trunk up into it (a short or flat crown had none and hung in the air);
+  // the blob (an icosahedron) reaches 0.85 of its height under its centre
+  const farStick = (t) => { const under = t.cy - t.cr * t.ey * 0.85; return under > 0.2 ? Math.max(t.trunk, under + t.cr * t.ey * 0.35) : 0; };
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
     const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'torrey-pine': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
     const cr = low ? Math.min(r, Math.max(1, Math.min(h, 4.5) * 0.9)) : palm ? Math.min(r, 3.2, h * 0.28) : kit === 'pine-tall' ? Math.min(r, h * 0.24, 5) : flat ? Math.min(r * 1.05, h * 0.75, 11) : Math.min(r, h * 0.6, 12);
     const ey = low ? 0.6 : palm ? 0.5 : flat ? 0.55 : kit === 'pine-tall' ? 0.75 : kit === 'eucalyptus' ? 0.95 : kit === 'monterey-pine' ? 0.8 : clamp(h * 0.35 / Math.max(0.5, cr), 0.7, 1.45);
-    return { cr, ey, cy: low ? cr * ey : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };
+    return { cr, ey, cy: low ? cr * ey * 0.85 : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };   // round 29: a low crown's blob (0.85 of it under its centre) sits on the ground
   }
   // round 18: the cart paths inside a hole's ground as runs of points (hole frame) for the gallery's walkers, where they are rough
   function cartPathRuns(hole, ok) {
@@ -569,7 +662,7 @@
     GS.hole = hole; stepGeese(0);
   }
   const S_ = E.S, _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gE = new THREE.Euler(), _gUp = new V3(0, 1, 0);
-  function geeseGround(g) { return g.inB ? GS.hole.height(g.x, g.z) : SCN.ground ? (() => { const F = GS.hole.real.frame, e = F.oE - g.x * F.fN + g.z * F.fE, n = F.oN + g.x * F.fE + g.z * F.fN; return SCN.ground(e, n); })() : 0; }
+  function geeseGround(g) { return g.inB ? GS.hole.height(g.x, g.z) : SCN.ground ? (() => { const F = GS.hole.real.frame, e = F.oE - g.x * F.fN + g.z * F.fE, n = F.oN + g.x * F.fE + g.z * F.fN; return SCN.ground(e, n) + drawnOff(GS.hole, e, n); })() : 0; }   // round 29: the ground as drawn
   function geeseAlarm(x, z, r) {
     let any = false;
     for (const g of GS.list) if (g.mode !== 'fly' && g.mode !== 'run' && Math.hypot(g.x - x, g.z - z) < (r || 22)) {

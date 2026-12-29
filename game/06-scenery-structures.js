@@ -83,9 +83,9 @@
       if (cap && r1 > 0) this.tri([x, y0 + h, z], D, C, cap);
     }
   };
-  GB.prototype.mesh = function (mat) {
+  GB.prototype.mesh = function (mat) {   // round 29: the geometry kept as this.geo (anchors move its pieces onto the drawn ground per hole)
     if (!this.p.length) return null;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals(); SHARED.add(g); SCN.geos.push(g);
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   };
@@ -96,9 +96,18 @@
     for (let i = 0; i < nv; i++) { const x = P[i * 3], z = P[i * 3 + 2]; if (x < box.minX) box.minX = x; if (x > box.maxX) box.maxX = x; if (z < box.minZ) box.minZ = z; if (z > box.maxZ) box.maxZ = z; }
     const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(nv); for (let i = 0; i < nv; i++) ix[i] = i;
     g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); }   // kept with the course, like g
+    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); t.geometry.boundingSphere.radius += 6; }   // kept with the course, like g (round 29: room for the anchors' moves, down to 6 m)
     return ms;
   };
+  // round 29: anchors. The structures are built once per course on the survey's height, but the course mesh round the hole (the
+  // estate) is drawn 0.8 m under it on a grid of 8 to 27 m, so outside the hole's own ground carts, huts, flagpoles and walls stood
+  // 0.5 to 3 m above what is drawn. Each piece built between anchorAt() and the next anchorAt() / anchorEnd() is one anchor: per
+  // hole (anchorsApply) it is moved down or up onto the ground actually drawn there, whole (a cart, a house: by its lowest corner)
+  // or, for walls and hedges (per), vertex by vertex. Pieces inside the hole's own ground stay on the survey, as before
+  const ANCH = { list: null, gbs: null };
+  const anchLen = () => ANCH.gbs.map((b) => (b ? b.p.length / 3 : 0));
+  function anchorEnd() { const L = ANCH.list; if (L && L.length && !L[L.length - 1].t) L[L.length - 1].t = anchLen(); }
+  function anchorAt(e, n, per) { if (!ANCH.list) return; anchorEnd(); ANCH.list.push({ e, n, per: !!per, s: anchLen(), t: null, d: 0 }); }
   // a local frame for a structure: origin (e, n) in the map, rot deg clockwise from north (front = +v), heights from the ground
   function frameAt(e, n, rotDeg, y) {
     const r = (rotDeg || 0) * D2R, c = Math.cos(r), s = Math.sin(r);
@@ -312,6 +321,42 @@
     if (st === 'trestle') for (let i = 1; i < N; i += 2) { const t = i / N; for (const sd of [-1, 1]) { const q = pt(t, sd * 0.8, 0); B.cyl(q[0], lo - 1, q[2], 0.16, 0.14, yAt(t) - lo + 0.8, 5, pier); } }
     for (const t of [0, 1]) for (const sd of [-1, 1]) { const q = pt(t, sd * 1.05, 0); B.cyl(q[0], yAt(t) - 1.2, q[2], 0.22, 0.2, st === 'truss' ? 1.25 : 2.4, 4, st === 'arch' ? rail : pier, rail); }
   }
+  // round 29: a wall on a coast drawn from the survey's heights (Pebble's seawall on 18) moved onto the land's edge. The map's line
+  // runs 10 to 30 m out in what the survey (and so the game) has as sea and doubles back on itself, so the wall stood zig-zagging
+  // in the ocean. Every 3 m of it goes to the nearest point within 40 m where the ground is `lvl` or more (dropped where there is
+  // none), then the doubling back is taken out: points closer than 2.5 m, sharp reversals and little loops. Returns the runs
+  function coastSnap(P, ground, lvl) {
+    let wet = false; for (let i = 0; i + 1 < P.length; i += 2) if (ground(P[i], P[i + 1]) < lvl) wet = true;
+    if (!wet) return [P];   // all on land: as it was
+    const pts = [];
+    walkLine(P, 3, (e, n) => {
+      if (ground(e, n) >= lvl) { pts.push([e, n]); return; }
+      let best = null, bd = 1e9;
+      const shore = (x, y) => { let k = 0; for (let q = 0; q < 8; q++) if (ground(x + Math.cos(q * 0.785) * 5, y + Math.sin(q * 0.785) * 5) >= lvl) k++; return k >= 3; };   // the mainland's edge, not a rock
+      for (let r = 1.5; r <= 40 && !best; r += 1.5) for (let k = 0, m = Math.ceil(r * 4.2); k < m; k++) { const a = k / m * 6.2832, x = e + Math.cos(a) * r, y = n + Math.sin(a) * r; if (ground(x, y) >= lvl && shore(x, y)) { const d = r; if (d < bd) { bd = d; best = [x, y]; } } }
+      if (best) pts.push(best);
+    });
+    let Q = pts;
+    for (let pass = 0; pass < 6; pass++) {
+      const R = [];
+      for (const p of Q) if (!R.length || Math.hypot(p[0] - R[R.length - 1][0], p[1] - R[R.length - 1][1]) >= 2.5) R.push(p);
+      for (let i = 0; i < R.length; i++) for (let j = Math.min(R.length - 1, i + 40); j >= i + 3; j--) if (Math.hypot(R[i][0] - R[j][0], R[i][1] - R[j][1]) < 3) { R.splice(i + 1, j - i - 1); break; }   // loops
+      const T = []; for (let i = 0; i < R.length; i++) {
+        if (i > 0 && i < R.length - 1) { const a = R[i - 1], b = R[i], c = R[i + 1], ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1]; if ((ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1) < -0.2) continue; }   // a spike
+        T.push(R[i]);
+      }
+      const same = T.length === Q.length; Q = T; if (same) break;
+    }
+    // in runs: broken where a step is long or its middle is in the sea (a cove's mouth the line used to cut across)
+    const runs = []; let cur = [];
+    for (let i = 0; i < Q.length; i++) {
+      if (i > 0) { const a = Q[i - 1], b = Q[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 10 || ground((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < lvl - 1.4) { runs.push(cur); cur = []; } }
+      cur.push(Q[i][0], Q[i][1]);
+    }
+    runs.push(cur);
+    const len = (r) => { let L = 0; for (let i = 2; i < r.length; i += 2) L += Math.hypot(r[i] - r[i - 2], r[i + 1] - r[i - 1]); return L; };
+    return runs.filter((r) => r.length >= 4 && len(r) >= 8);   // no stubs
+  }
   function wallStruct(B, s, ground) {
     const P = s.p; if (!P || P.length < 4) return;
     const st = s.style || 'stone', h = s.h || (st === 'hedge' ? 1.4 : st === 'fence' || st === 'rail' ? 1.2 : 1), t = s.t || (st === 'hedge' ? 1.2 : st === 'stone' ? 0.5 : 0.25);
@@ -375,6 +420,7 @@
     const Q = (a, yy) => fr.pt(a, d / 2 + 0.05, yy); if (st !== 'tent') B.quad(Q(-0.5, y), Q(0.5, y), Q(0.5, y + 2), Q(-0.5, y + 2), new THREE.Color(0x3b2f26));
   }
   function houseAt(B, e, n, rot, w, d, h, roof, cw, cr, ground, trees, rnd, leaves) {
+    anchorAt(e, n);   // round 29
     const y = ground(e, n), fr = frameAt(e, n, rot, y);
     B.boxF(fr, 0, 0, y - 0.8, w, d, h + 0.8, cw, cw, true);
     roofOn(B, fr, 0, 0, w, d, y + h, roof || 'hip', Math.min(w, d) * 0.3, cr, 0.4);
@@ -410,7 +456,7 @@
     for (let i = 0; i + 3 < P.length; i += 2) {
       const e0 = P[i], n0 = P[i + 1], e1 = P[i + 2], n1 = P[i + 3], l = Math.hypot(e1 - e0, n1 - n0); if (l < 2) continue;
       const rot = Math.atan2(e1 - e0, n1 - n0) / D2R + 90; let t = 0;
-      while (t < l) { const seg = Math.min(l - t, lerp(7, 13, rnd())), c = (t + seg / 2) / l, e = lerp(e0, e1, c), n = lerp(n0, n1, c), y = ground(e, n), h = lerp(H[0], H[1], rnd()), fr = frameAt(e, n, rot, y), cw = walls[(rnd() * walls.length) | 0], cr = roofs[(rnd() * roofs.length) | 0];
+      while (t < l) { const seg = Math.min(l - t, lerp(7, 13, rnd())), c = (t + seg / 2) / l, e = lerp(e0, e1, c), n = lerp(n0, n1, c); anchorAt(e, n); const y = ground(e, n), h = lerp(H[0], H[1], rnd()), fr = frameAt(e, n, rot, y), cw = walls[(rnd() * walls.length) | 0], cr = roofs[(rnd() * roofs.length) | 0];
         B.boxF(fr, 0, 0, y - 1, seg + 0.05, dp, h + 1, cw, cw, true); roofOn(B, fr, 0, 0, seg, dp, y + h, 'gable', dp * 0.32, cr, 0.25);
         if (!sceneryLight()) windowsOn(B, fr, 0, 0, seg, dp, y, h, Math.max(2, Math.round(h / 3.2)), new THREE.Color(0x36434a), null, null, false, 0);
         if (rnd() < 0.5) B.boxF(fr, seg * 0.35, 0, y + h, 0.8, 1.4, dp * 0.32 + 1.3, shadeC(cw, 0.85));

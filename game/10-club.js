@@ -143,7 +143,7 @@
     // hole-out: the ball keeps its speed and falls under gravity in the cup; walls (radius CUP_R - BALL_R) and the flagstick
     // bounce it (wallE, poleE), the bottom (depth) bounces it (bottomE) and takes friction; it is still by `settle` s.
     // An engine capture point outside the wall is eased back inside at no more than `push` m/s (never a jump)
-    holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0125, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it
+    holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0095, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it. Round 29: poleR 0.0125 -> 0.0095 (a 15 mm stick x 1.25, as the cup and ball; the drawn stick too): at 12.5 mm the drawn ball had 1.8 mm between the stick and the wall, so every drop wedged
     ballCapEase: 0.3,                                      // s: ball size cap transition
     divot: { hold: 3, fade: 2.5 },                          // round 13.1: a divot shows hold s, then fades over fade s (as if it was fixed)
     map: { fov: 40, hK: 1.34, ball: 7, ring: 10 },            // round 13.1: the hole map's lens and height factor; ball marker and landing ring radii (CSS px)

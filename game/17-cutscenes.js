@@ -56,7 +56,13 @@
       tris++;
     }
     const quad = (a, b, c, d, bone, col, fl) => { tri(a, b, c, bone, col, fl); tri(a, c, d, bone, col, fl); };
-    const quad2 = (a, b, c, d, bone, col) => { quad(a, b, c, d, bone, col); quad(d, c, b, a, bone, col); };   // both faces (brims)
+    // both faces (brims). Round 29: the underside is drawn a lighter shade of the hat, so from below eye level it no longer reads
+    // as a dark band across the face (Taylor: "The sunglasses look bad")
+    const _uc = new THREE.Color(), lite = (col) => _uc.setHex(col).lerp(new THREE.Color(0xc8c2b4), 0.55).getHex();
+    const quad2 = (a, b, c, d, bone, col) => {
+      const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);   // the y of (b - a) x (c - a)
+      quad(a, b, c, d, bone, ny < 0 ? lite(col) : col); quad(d, c, b, a, bone, ny < 0 ? col : lite(col));
+    };
     function prism(n, c0, r0, c1, r1, bone, col, caps, rot, fl) {
       const ring = (c, r) => { const q = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rot || 0); q.push([c[0] + Math.sin(a) * r[0], c[1], c[2] + Math.cos(a) * r[1]]); } return q; };
       const A = ring(c0, r0), Q = ring(c1, r1);
@@ -68,7 +74,7 @@
       const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
       for (let k = 0; k < rings; k++) for (let i = 0; i < segs; i++) {
         const a = pt(i, k), b = pt(i + 1, k), cc = pt(i + 1, k + 1), d = pt(i, k + 1);
-        if (k === 0) tri(a, cc, d, bone, col, 0, drop); else if (k === rings - 1) tri(a, b, d, bone, col, 0, drop); else { tri(a, b, cc, bone, col, 0, drop); tri(a, cc, d, bone, col, 0, drop); }
+        if (k === 0) tri(a, d, cc, bone, col, 0, drop); else if (k === rings - 1) tri(a, d, b, bone, col, 0, drop); else { tri(a, cc, b, bone, col, 0, drop); tri(a, d, cc, bone, col, 0, drop); }   // round 29: wound outward (they were inside out: the head showed through the cap and the hair showed on the face as a dark mark)
       }
     }
     // legs, shoes (two-tone where the sole differs), hips and belt
@@ -96,10 +102,10 @@
     // the hat: a cap (curved brim), a flat-brim cap (Rickie's), a visor, or none; hair under it or on top
     if (o.hat === 'cap' || o.hat === 'flat') {
       const flat = o.hat === 'flat';
-      blob([0, 1.66, 0], [0.113, flat ? 0.1 : 0.088, 0.123], 8, 4, 2, C.hat, (x, y) => y < 1.655);
+      blob([0, 1.66, 0], [0.113, flat ? 0.108 : 0.1, 0.123], 8, 4, 2, C.hat, (x, y) => y < 1.655);   // round 29: a deeper dome over the head
       if (flat) quad2([-0.1, 1.665, 0.085], [0.1, 1.665, 0.085], [0.098, 1.665, 0.225], [-0.098, 1.665, 0.225], 2, C.hat);
-      else { quad2([-0.09, 1.665, 0.09], [0.09, 1.665, 0.09], [0.086, 1.655, 0.15], [-0.086, 1.655, 0.15], 2, C.hat); quad2([-0.086, 1.655, 0.15], [0.086, 1.655, 0.15], [0.074, 1.638, 0.2], [-0.074, 1.638, 0.2], 2, C.hat); }
-      blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.01));
+      else { quad2([-0.09, 1.665, 0.09], [0.09, 1.665, 0.09], [0.086, 1.655, 0.15], [-0.086, 1.655, 0.15], 2, C.hat); quad2([-0.086, 1.655, 0.15], [0.086, 1.655, 0.15], [0.074, 1.646, 0.2], [-0.074, 1.646, 0.2], 2, C.hat); }   // round 29: a flatter brim, clear of the eyes
+      blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.045));
     } else {
       blob([0, 1.655, -0.012], [0.108, 0.1, 0.118], 8, 4, 2, C.hair, (x, y, z) => z > 0.03 && y < 1.69);
       if (o.hairLong) { prism(8, [0, 1.66, -0.035], [0.112, 0.085], [0, 1.47, -0.055], [0.1, 0.06], 2, C.hair, 2); blob([0, 1.47, -0.055], [0.1, 0.03, 0.06], 8, 2, 2, C.hair); }   // round 27
@@ -181,6 +187,14 @@
     hold(t, A, M) { set(A, M, 3, -1.25, -0.3, 0.15); set(A, M, 5, -1.25, 0.3, -0.15); set(A, M, 4, -0.55, 0, 0); set(A, M, 6, -0.55, 0, 0); },
     back(t, A, M) { set(A, M, 3, 0.6, 0, 0.3); set(A, M, 5, 0.6, 0, -0.3); set(A, M, 4, -0.3, 0, 0); set(A, M, 6, -0.3, 0, 0); set(A, M, 1, -0.05, 0, 0); },
     nod(t, A, M) { set(A, M, 2, 0.22 * Math.sin(Math.min(1, t / 0.8) * Math.PI), 0, 0); },
+    // round 29: Tiger's dap ("Big dog."): the right hand comes up, swings in to meet the other's (a slap that turns into a clasp),
+    // a short lean in and a little shake, then away (the act's window lets go). Arm angles solved so the two hands meet halfway
+    // between two figures 0.54 m apart, facing each other
+    dap(t, A, M) {
+      const u = cutEase((t - 0.22) / 0.2), sh = t > 0.42 ? 0.05 * Math.sin((t - 0.42) * 15) * Math.max(0, 1 - (t - 0.42) / 0.6) : 0, lean = 0.09 * cutEase((t - 0.3) / 0.25);
+      set(A, M, 5, -0.75 + 0.41 * u + sh, 0.64 + 0.14 * u, -0.07 + 0.03 * u); set(A, M, 6, -1.97 + 0.07 * u, 0, 0);
+      set(A, M, 1, lean, 0, 0); set(A, M, 2, 0.06 + 0.06 * u, 0, 0);
+    },
   };
   function set(A, M, b, x, y, z) { A[b * 3] = x; A[b * 3 + 1] = y; A[b * 3 + 2] = z; M[b] = 1; }
   const _cutB = new Float32Array(33), _cutM = new Uint8Array(11);
@@ -252,16 +266,25 @@
     }
     const pro = cutFigure(P); figs.push(pro);
     // Augusta opens on a shot from behind your caddie (your name on the jumpsuit), then the same front orbit as everywhere
-    const T = aug ? 2.8 : 0, dur = aug ? 8.0 : 7.0, tip = T + (aug ? 1.0 : 2.2), F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
+    const dap = aug && key === 'tiger';   // round 29: Taylor: Tiger daps you up and says "Big dog." (the 2023 PNC first tee)
+    const T = aug ? 2.8 : 0, tip = T + (aug ? 1.0 : 2.2), D = T + 1.6, dur = dap ? D + 2.8 : aug ? 8.0 : 7.0, F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
+    if (dap) {   // Taylor: keep the dap, the cap tip can go: he turns, walks straight over, you step in, the dap and "Big dog.", a nod
+      const Pf = -0.4, Ps = 0.27, W = T + 0.45;
+      pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: W - 0.3, f: -0.25, s: 0.62, yaw: F0 }, { t: W, f: -0.25, s: 0.62, yaw: F1 }, { t: D - 0.15, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 1.5, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 2.2, f: Pf + 0.05, s: Ps + 0.18, yaw: F0 }];
+      pro.acts = [{ c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }];
+      you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: W, f: -0.45, s: -0.62, yaw: Y0 }, { t: W + 0.35, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }, { t: D - 0.1, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 1.6, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 2.3, f: Pf, s: -Ps, yaw: cutYaw(fr, 0.6, 1) }];
+      you.acts = [{ c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }, { c: 'nod', t0: D + 1.35, t1: D + 2.15 }];
+    } else {
     pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: tip - 0.7, f: -0.25, s: 0.62, yaw: F0 }, { t: tip, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 1.7, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 2.4, f: -0.25, s: 0.62, yaw: F0 }];
     pro.acts = [{ c: P.hat ? 'tip' : 'wave', t0: tip + 0.1, t1: tip + 1.6 }];
     you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 0.9, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 1.5, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }];
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3 }];
-    ev.push({ t: tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
-    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, 4.9 * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
+    }
+    ev.push({ t: dap ? D + 0.4 : tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
+    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, (dap ? 3.9 : 4.9) * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
     // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
     const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
-    const say = said ? { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said } : null;
+    const say = said ? (dap ? { t0: D + 0.3, t1: Math.min(dur - 0.25, D + 2.5), who: P.name, line: said } : { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said }) : null;
     if (!aug) return { dur, fr, figs, cam: front, ev, cap, say };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];

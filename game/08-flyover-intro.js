@@ -207,36 +207,63 @@
     return true;
   }
 
+  // round 29: the cup's liner by depth below the rim (m, colour): a thin cut-soil lip, a crisp white liner just inside the rim
+  // that shades down its height (the inner shadow), then the soil going dark toward the bottom
+  const CUP_LINER = [[0, [0.30, 0.27, 0.18]], [-0.0022, [0.36, 0.31, 0.22]], [-0.0036, [0.98, 0.98, 0.96]], [-0.014, [0.94, 0.94, 0.92]],
+    [-0.022, [0.80, 0.80, 0.78]], [-0.0255, [0.62, 0.61, 0.58]], [-0.029, [0.36, 0.29, 0.21]], [-0.05, [0.25, 0.195, 0.14]], [-0.102, [0.12, 0.095, 0.07]]];
+  // round 29: the flagstick's foot: a brushed metal ferrule that seats in the cup's bottom (the dark band was lost in the cup)
+  const matFerruleFoot = new THREE.MeshLambertMaterial({ color: 0xa7a8a4, emissive: 0x1c1c1a }); matFerruleFoot.name = 'matFerruleFoot';
+  // the normals are stored flipped (matCupWall draws back faces, which three.js lights with the normal reversed) and tilted up: lit
+  // as a vertical wall the liner came out mid-grey from the putting view, since the sun is mostly overhead; lit as if it faced up
+  // and in, it reads white in the sun and follows the course's light
+  // round 29: `off` (N + 1 values, m) lifts each column to the drawn green at the rim, tapering to nothing at the bottom
+  function cupWallGeometry(r, N, off, depth) {
+    const P = [], C = [], Nn = [], I = [], L = CUP_LINER;
+    for (const [y, c] of L) for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a); P.push(sx * r, y + off[j] * (1 + y / depth), cz * r); Nn.push(sx * 0.6, -0.8, cz * 0.6); C.push(c[0], c[1], c[2]); }
+    for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + 1, c = a + N + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+  }
+
   function buildPin(hole, th, group) {
-    const pin = hole.pin, depth = 0.102;
+    const pin = hole.pin, depth = 0.102, N = 48;
+    // round 29: the rim follows the green as drawn (its relief exaggerated, round 5) all the way round, so the cup's edge, its lid, the
+    // cut-grass ring and the ball crossing the edge all sit on the surface you see. The rim was a flat circle at the pin's height: on
+    // a sloping green the green dipped under it on one side and rose over it on the other, and a ball crossing the edge hopped
+    // 2-3 mm. world.cupRim keeps both rims (drawn and real) for the ball (cupRimOff in part 14)
+    const vis = new Float32Array(N + 1), real = new Float32Array(N + 1);
+    for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, x = pin.x + Math.sin(a) * E.CUP_R, z = pin.z + Math.cos(a) * E.CUP_R; vis[j] = hVis(x, z, hole) - pin.y; real[j] = hole.height(x, z) - pin.y; }
+    world.cupRim = { N, vis, real };
     // a real cup: white liner, dark soil below, and a depth-only lid that stops the green drawing over it
-    const wg = new THREE.CylinderGeometry(E.CUP_R, E.CUP_R, depth, 32, 24, true).translate(0, -depth / 2, 0);
-    const wp = wg.attributes.position, wc = [];
-    for (let i = 0; i < wp.count; i++) {
-      const y = wp.getY(i);
-      if (y > -0.026) wc.push(0.94, 0.94, 0.92);
-      else { const k = 0.34 - 0.18 * (-y / depth); wc.push(k, k * 0.78, k * 0.58); }
-    }
-    wg.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
-    const wall = new THREE.Mesh(wg, matCupWall); wall.position.set(pin.x, pin.y + 0.001, pin.z); wall.renderOrder = -3; group.add(wall);
+    const wall = new THREE.Mesh(cupWallGeometry(E.CUP_R, N, vis, depth), matCupWall); wall.position.set(pin.x, pin.y + 0.001, pin.z); wall.renderOrder = -3; group.add(wall);
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(E.CUP_R, 32).rotateX(-Math.PI / 2), matCupBottom);
     bottom.position.set(pin.x, pin.y - depth + 0.001, pin.z); bottom.renderOrder = -3; group.add(bottom);
-    const lid = new THREE.Mesh(new THREE.CircleGeometry(E.CUP_R * 0.995, 32).rotateX(-Math.PI / 2), matCupMask);
-    const n = hole.normal(pin.x, pin.z, { x: 0, y: 0, z: 0 });
-    lid.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(n.x, n.y, n.z));
-    lid.position.set(pin.x, pin.y + 0.0015, pin.z); lid.renderOrder = -2; group.add(lid);
+    // the lid: a fan on the rim as drawn
+    { const P = [0, 0, 0], I = []; let m = 0;
+      for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; P.push(Math.sin(a) * E.CUP_R * 0.995, vis[j], Math.cos(a) * E.CUP_R * 0.995); m += vis[j] / N; I.push(0, 1 + j, 1 + (j + 1) % N); }
+      P[1] = m;
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lg.setIndex(I);
+      const lid = new THREE.Mesh(lg, matCupMask); lid.position.set(pin.x, pin.y + 0.0015, pin.z); lid.renderOrder = -2; group.add(lid); }
     // round 16.2: the cup's cut edge: a thin soft ring of darker soil and bruised turf round the hole, so the cup reads as cut into
-    // the green, not drawn on it (a dark-to-clear gradient, multiplied so it keeps the green's own shade)
-    { const N = 40, P = [], C = [], I = [];
-      for (const [r, k] of [[1, 0.62], [1.12, 0.8], [1.32, 1]]) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; P.push(Math.sin(a) * E.CUP_R * r, 0, Math.cos(a) * E.CUP_R * r); C.push(k, k * 1.01, k * 0.97); }
-      for (let rr = 0; rr < 2; rr++) for (let j = 0; j < N; j++) { const a = rr * N + j, b = rr * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+    // the green, not drawn on it (a dark-to-clear gradient, multiplied so it keeps the green's own shade). Round 29: crisper and a
+    // little darker right at the edge (the freshly cut grass), so the hole's outline reads from the putting view on a phone; on the
+    // drawn green, point by point
+    { const P = [], C = [], I = [], RK = [[1, 0.5], [1.05, 0.66], [1.14, 0.84], [1.36, 1]];
+      for (const [r, k] of RK) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2, ox = Math.sin(a) * E.CUP_R * r, oz = Math.cos(a) * E.CUP_R * r; P.push(ox, hVis(pin.x + ox, pin.z + oz, hole) - pin.y, oz); C.push(k, k * 1.01, k * 0.97); }
+      for (let rr = 0; rr < RK.length - 1; rr++) for (let j = 0; j < N; j++) { const a = rr * N + j, b = rr * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
       const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); rg.setIndex(I);
-      const rim = new THREE.Mesh(rg, matMark); rim.quaternion.copy(lid.quaternion); rim.position.set(pin.x, pin.y + 0.002, pin.z); rim.renderOrder = 2; group.add(rim); }
+      const rim = new THREE.Mesh(rg, matMark); rim.position.set(pin.x, pin.y + 0.002, pin.z); rim.renderOrder = 2; group.add(rim); }
+    // the slope grid stays clear of the hole (round 29; matGrid's uCup)
+    matGrid.uniforms.uCup.value.set(pin.x, pin.z, E.CUP_R + 0.05, E.CUP_R + 0.15);
     const flag = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 2.4, 8).translate(0, 1.1, 0), matPole);
-    // round 16.2: a dark ferrule where the stick meets the cup, and a thin band at the top under the flag
-    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0135, 0.05, 8).translate(0, -0.07, 0), matFerrule));
-    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.03, 8).translate(0, 2.29, 0), matFerrule));
+    // round 29: the stick runs whole from the cup's bottom (its foot 2 mm over it) to the top, 12 sides so it shades round; its foot
+    // is a metal ferrule seated in the bottom, so in the hole you see the white stick go down into the cup, not a dark stub ending
+    // in mid-air. FEEL.holeOut.poleR is the same radius, so a dropping ball meets the stick that is drawn
+    const foot = -depth + 0.003, R0 = FEEL.holeOut.poleR;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, 2.3 - foot, 12).translate(0, (2.3 + foot) / 2, 0), matPole);
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(R0 * 1.06, R0 * 0.72, 0.045, 12).translate(0, foot + 0.0225, 0), matFerruleFoot));
+    // the top band under the flag (round 16.2)
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(R0 * 1.1, R0 * 1.1, 0.03, 12).translate(0, 2.29, 0), matFerrule));
     // the cloth: the same plane twice, back to back, the back one with its winding reversed and its u mirrored, so the logo
     // reads the right way round from both sides (both halves wave together: the wave moves every vertex by its x)
     const fg = flagGeometry();
@@ -246,6 +273,9 @@
     const FL = hole.real ? courseFlag(hole, th) : null;
     matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
     matFlag.emissive.setHex(FL ? new THREE.Color(FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
+    // round 29: the stick (and its ferrules) is drawn before the cup's depth lid, like the cup and the ball, so it carries on down
+    // into the hole; drawn after it, the lid cut it off flat at the green's surface
+    pole.renderOrder = -3; for (const c of pole.children) c.renderOrder = -3;
     flag.add(pole); flag.add(new THREE.Mesh(fg, matFlag));
     flag.position.set(pin.x, pin.y, pin.z);
     group.add(flag);

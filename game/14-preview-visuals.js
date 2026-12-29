@@ -233,15 +233,20 @@
       else q.tt += G.lastDt || 0;
       stepSink(q.tt);
       shadowMesh.visible = false;
+      // round 29: the drop starts from where the engine's ball is now, which the drawn ball (a physics step behind) reaches only a
+      // few ms later; until then (tt < 0) it is drawn coming up to that point along its line, so the ball no longer jumped ahead
+      // ~5 mm on the frame it went over the rim and then hung there for a frame
+      const back = q.t === 0 && q.tt < 0 ? Math.max(q.tt, -2 * E.DT) : 0, qx = q.x + q.vx * back, qz = q.z + q.vz * back, qy = q.y + q.vy * back;
       // roll the ball by the way it moved
-      const dx = q.x - q.px, dz = q.z - q.pz, d = Math.hypot(dx, dz);
+      const dx = qx - q.px, dz = qz - q.pz, d = Math.hypot(dx, dz);
       if (d > 1e-6) { _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q); }
-      q.px = q.x; q.pz = q.z;
+      q.px = qx; q.pz = qz;
       // the green's drawn relief fades out as the ball drops below the rim (the cup is drawn flat at the pin's height)
-      let yd = q.y + visOff(q.x, q.z, 0) * E.smoothstep(0, q.rd, q.y - q.rimY);
-      // above the rim's plane the drawn ball (relief offset included) never dips through the rim's edge
-      if (q.y > q.rimY) { const e = E.CUP_R - Math.hypot(q.x - h.pin.x, q.z - h.pin.z); if (Math.abs(e) < q.rd) yd = Math.max(yd, q.rimY + Math.sqrt(q.rd * q.rd - e * e)); }
-      ballMesh.position.set(q.x, yd, q.z); ballMesh.scale.setScalar(q.rd); G.ballScale = q.rd / E.BALL_R;
+      const rimR = q.rimY + cupRimOff(qx, qz, false);
+      let yd = qy + visOff(qx, qz, 0) * E.smoothstep(0, q.rd, qy - rimR);
+      // above the rim's plane the drawn ball (relief offset included) never dips through the rim's edge (round 29: the rim as drawn)
+      if (qy > rimR) { const e = E.CUP_R - Math.hypot(qx - h.pin.x, qz - h.pin.z); if (Math.abs(e) < q.rd) yd = Math.max(yd, q.rimY + cupRimOff(qx, qz, true) + Math.sqrt(q.rd * q.rd - e * e)); }
+      ballMesh.position.set(qx, yd, qz); ballMesh.scale.setScalar(q.rd); G.ballScale = q.rd / E.BALL_R;
       return;
     }
     const cd = camera.position.distanceTo(_v.set(bd.x, bd.y, bd.z));
@@ -287,7 +292,7 @@
     // round 7: over the hole (a lip, or a roll across it) the drawn ball rests on the rim's edge, never through it (applied with
     // the relief offset below)
     let yRim = -Infinity;
-    { const e = E.CUP_R - Math.hypot(bd.x - h.pin.x, bd.z - h.pin.z); if (Math.abs(e) < vr && b.state !== 'holed') yRim = h.pin.y + 0.001 + Math.sqrt(vr * vr - e * e); }
+    { const e = E.CUP_R - Math.hypot(bd.x - h.pin.x, bd.z - h.pin.z); if (Math.abs(e) < vr && b.state !== 'holed') yRim = h.pin.y + 0.001 + cupRimOff(bd.x, bd.z, true) + Math.sqrt(vr * vr - e * e); }
     // resting in the rough: drawn sunk into the lie (drawing only), eased in
     if (G.lieRough && b.state === 'rest') { G.lieK = Math.min(1, (G.lieK || 0) + (G.lastDt || 0) / FEEL.lie.sinkT); y -= FEEL.lie.sink * 2 * vr * E.smoothstep(0, 1, G.lieK); }
     if (G.lieSand && b.state === 'rest') { G.lieK = Math.min(1, (G.lieK || 0) + (G.lastDt || 0) / FEEL.lie.sinkT); y -= G.lieSand * 2 * vr * E.smoothstep(0, 1, G.lieK); }   // round 16.2
@@ -299,13 +304,21 @@
     matShadow.opacity = 0.34 * clamp(1 - hag / 40, 0.12, 1);
   }
 
+  // round 29: the cup's rim height over the pin's (m) at the edge point toward (x, z): as drawn (the green's relief) or real (the
+  // ground the engine rolls on). buildPin samples both round the rim (world.cupRim)
+  function cupRimOff(x, z, drawn) {
+    const C = world.cupRim, h = G.hole; if (!C || !h) return 0;
+    let a = Math.atan2(x - h.pin.x, z - h.pin.z) / (2 * Math.PI) * C.N; if (a < 0) a += C.N;
+    const i = Math.min(C.N - 1, Math.floor(a)), f = a - i, A = drawn ? C.vis : C.real;
+    return A[i] + (A[i + 1] - A[i]) * f;
+  }
   // ---- hole-out: real motion from the engine's capture point and speed (b.sink). Fixed 1 ms steps; lateral constraint
   // (cup wall CUP_R - BALL_R below the rim, the rim edge above it, the flagstick in the middle), gravity, a bouncing bottom
   // the engine is deterministic, so a copy of the ball stepped ahead says whether this roll over the rim drops; if it does,
   // the drop is animated from here (the rim, no overlap) instead of from the engine's capture point
   const _look = new E.Ball(), _lookEv = [];
   function sinkLookahead() {
-    const b = G.ball, c = Object.assign(_look, b); c.path = null;
+    const b = G.ball, c = Object.assign(_look, b); c.path = null; c.obC = null; c.noObEnd = true;   // round 29 review: never step the ball's own out-of-bounds copy
     for (let n = 0; n < 400 && c.state === 'roll' && c.cupT > 0; n++) { _lookEv.length = 0; c.step(G.hole, E.DT, _lookEv); }
     if (c.state === 'holed') startSinkAt(b.x, b.y - (b.drop || 0), b.z, b.vx, -E.G * b.cupT, b.vz, b.t);
   }
@@ -320,7 +333,7 @@
   function startSinkAt(x, y, z, vx, vy, vz, t0) {
     const h = G.hole, H = FEEL.holeOut, rd = FEEL.ballGreenK * E.BALL_R, rimY = h.pin.y + 0.001;   // round 7: the drawn cup wall's top
     y += rd - E.BALL_R;
-    { const e = E.CUP_R - Math.hypot(x - h.pin.x, z - h.pin.z); if (Math.abs(e) < rd) y = Math.max(y, rimY + Math.sqrt(rd * rd - e * e)); }   // no overlap with the rim's edge at the start
+    { const e = E.CUP_R - Math.hypot(x - h.pin.x, z - h.pin.z); if (Math.abs(e) < rd) y = Math.max(y, rimY + cupRimOff(x, z, false) + Math.sqrt(rd * rd - e * e)); }   // no overlap with the rim's edge at the start
     G.sinkS = { x, y, z, vx, vy, vz, px: x, pz: z, t: 0, t0, tt: 0, holedSeen: false, rimY, rd, yb: rimY - H.depth + rd,
       first: true, lastHitT: -1, rattles: 0, hits: [], still: false, log: G.sinkLog ? [[0, x - h.pin.x, y - rimY, z - h.pin.z]] : null };
     // round 30 (F-047): work the drop out now (it is deterministic: the same steps it will take on screen) and hand its contacts to
@@ -348,7 +361,7 @@
       q.x += q.vx * s; q.y += q.vy * s; q.z += q.vz * s;
       let ox = q.x - px, oz = q.z - pz, r = Math.hypot(ox, oz) || 1e-9;
       // outer limit: the wall below the rim, the rim's edge above it (round 7: with the drawn radius R)
-      const hy = q.y - q.rimY, rc = hy <= 0 ? rw : hy < R ? E.CUP_R - Math.sqrt(R * R - hy * hy) : Infinity;
+      const hy = q.y - q.rimY - cupRimOff(q.x, q.z, false), rc = hy <= 0 ? rw : hy < R ? E.CUP_R - Math.sqrt(R * R - hy * hy) : Infinity;
       if (r > rc) {
         const nx = ox / r, nz = oz / r, vr = q.vx * nx + q.vz * nz;
         if (vr > 0) { q.vx -= (1 + H.wallE) * vr * nx; q.vz -= (1 + H.wallE) * vr * nz; if (vr > H.hitMin) sinkHit(q, 'wall', vr); }
@@ -405,12 +418,13 @@
     if (!show) return;
     const lk = !!G.look; matGrid.polygonOffset = lk; matGrid.polygonOffsetFactor = lk ? FEEL.look.gridBias[0] : 0; matGrid.polygonOffsetUnits = lk ? FEEL.look.gridBias[1] : 0;
     matGrid.uniforms.uRes.value.set(VW, VH);
-    const arr = world.dots.geometry.attributes.position.array, D = world.dotData;
+    const arr = world.dots.geometry.attributes.position.array, D = world.dotData, px = G.hole.pin.x, pz = G.hole.pin.z, rc = E.CUP_R + 0.1;
     for (let i = 0; i < D.length; i++) {
       const d = D[i];
       const ph = (t * (0.25 + d.sl * 18) + d.ph) % 1;
-      const off = ph * 0.6;
-      arr[i * 3] = d.x + d.dx * off; arr[i * 3 + 1] = d.y + 0.02 - d.slv * off; arr[i * 3 + 2] = d.z + d.dz * off;
+      const off = ph * 0.6, x = d.x + d.dx * off, z = d.z + d.dz * off;
+      // round 29: a dot drifting over the hole is dropped under the green while it passes (nothing white crosses the cup)
+      arr[i * 3] = x; arr[i * 3 + 1] = d.y + 0.02 - d.slv * off - ((x - px) * (x - px) + (z - pz) * (z - pz) < rc * rc ? 1 : 0); arr[i * 3 + 2] = z;
     }
     world.dots.geometry.attributes.position.needsUpdate = true;
     world.dots.material.opacity = 0.75;

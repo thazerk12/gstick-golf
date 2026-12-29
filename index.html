@@ -249,7 +249,7 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #cutCap { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 88px; bottom: calc(9% + 14px); max-width: 300px; background: rgba(22, 46, 32, 0.92); border-radius: 10px; padding: 10px 14px 11px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; box-shadow: 0 3px 14px rgba(0,0,0,0.25); }
 #cutCap.on { opacity: 1; transform: none; }
 /* round 27: what the pro says, at the top of the scene */
-#cutSay { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: calc(9% + 14px); margin: 0 auto; max-width: 340px; box-sizing: border-box; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 4px 0 #13221a; opacity: 0; transform: translateY(-8px); transition: opacity 0.35s, transform 0.35s; pointer-events: none; }
+#cutSay { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: calc(9% + 14px); margin: 0 auto; max-width: 340px; box-sizing: border-box; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 4px 0 #13221a; opacity: 0; transform: translateY(-8px); transition: opacity 0.12s, transform 0.35s; pointer-events: none; }   /* round 29: the card is see-through only for its quick fade (it was 0.35 s, long enough to read the scene through the words) */
 #cutSay.on { opacity: 1; transform: none; }
 #cutSay .cs-l { font: 800 17px var(--f-body); line-height: 1.25; overflow-wrap: anywhere; }
 #cutSay .cs-w { margin-top: 4px; font: 800 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: #1F6B44; }
@@ -391,6 +391,7 @@ kbd { font-family: var(--f-body); font-size: 11px; font-weight: 700; border: 1px
 .cta.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
 .ctarow { display: flex; gap: 8px; flex-wrap: wrap; }
 .ctarow > * { flex: 1 1 140px; }
+#scrNotice .ctarow > * { flex: 0 0 auto; }   /* round 29: the notice's buttons stack (column): a 140 px basis made Let's go 140 px tall */
 .ctarow .cta { font-size: 22px; white-space: nowrap; }
 
 /* scorecard */
@@ -522,6 +523,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .rk-sign { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--g1); color: var(--cr); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); border-radius: 12px; padding: 4px 16px 6px;
   font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 25px; line-height: 1.15; }
+.rk-sign.two { white-space: normal; text-overflow: clip; line-height: 1.04; text-wrap: balance; padding: 4px 12px 5px; }   /* round 29: a long title takes two lines (fitSign) */
 .rk-pill { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 6px; border-radius: 18px; background: var(--cr); border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 15px var(--f-body); color: var(--ink); box-sizing: border-box; }
 .rk-coin { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); border: 2.3px solid var(--ink); box-sizing: border-box; position: relative; }
 .rk-coin::after { content: '$'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 11px/1 var(--f-body); color: var(--ink); }   /* career round: money is dollars */
@@ -823,7 +825,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   background-image: repeating-linear-gradient(90deg, transparent 0 96px, var(--ink) 96px 99px, transparent 99px 102px, #173022 102px 104px);
   padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 26px) max(16px, env(safe-area-inset-left, 0px));
   display: flex; flex-direction: column; gap: 13px; }
-.cm-btn { position: relative; display: flex; align-items: center; gap: 12px; text-align: left; padding: 0 16px; height: 58px; box-sizing: border-box;
+.cm-btn { position: relative; display: flex; align-items: center; gap: 12px; text-align: left; padding: 6px 16px; min-height: 58px; box-sizing: border-box;
   background: #F3ECD8; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 6px 0 var(--ink);
   font: 800 18px/1 var(--f-body); letter-spacing: 0.04em; text-transform: uppercase; min-width: 0; }
 .cm-btn small { display: block; font: 600 12px/1.25 var(--f-body); letter-spacing: 0.02em; text-transform: none; margin-top: 5px; color: #3a4a3e; }
@@ -831,12 +833,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-btn .ic { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 2.5px solid var(--ink); display: grid; place-items: center; box-sizing: border-box; background: var(--g3); }
 .cm-btn .ic svg { width: 22px; height: 22px; }
 .cm-btn .arr { margin-left: auto; font: 900 22px/1 var(--f-body); }
-.cm-btn.primary { height: 74px; background: #E3B93F; font-size: 25px; }
+.cm-btn.primary { min-height: 74px; background: #E3B93F; font-size: 25px; }
 .cm-btn.primary .ic { width: 48px; height: 48px; background: var(--g1); }
 .cm-btn.primary small { color: #3b2f0c; font-size: 13px; }
 #mTour { width: 94%; } #mQuick { width: 86%; } #mTour.primary { width: 100%; }
+#mRange { width: 86%; }   /* round 29: the driving range, its own entry under Quick Play (as wide as Quick Play; its title stays on one line) */
+#mRange .tx { white-space: nowrap; font-size: clamp(15px, 4.6vw, 18px); } #mRange .tx small { white-space: normal; }
 .cm-row { display: flex; gap: 12px; }
-.cm-row .cm-btn { flex: 1; height: 64px; padding: 0 10px; gap: 9px; font-size: 16px; }
+.cm-row .cm-btn { flex: 1; min-height: 64px; padding: 6px 10px; gap: 9px; font-size: 16px; }
 .cm-row .cm-btn .ic { background: #E4DAC0; width: 34px; height: 34px; }
 .cm-row .cm-btn small { font-size: 11px; }
 #scrMenu #verLabel { color: rgba(243, 236, 216, 0.75); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
@@ -1039,12 +1043,12 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   .cm { flex-direction: row; max-width: 980px; }
   .cm-top { flex: 1 1 55%; min-height: 0; }
   .cm-front { flex: 0 0 min(400px, 45%); justify-content: center; overflow-y: auto; gap: 9px; padding-top: 12px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); }
-  .cm-btn { height: 48px; } .cm-btn.primary { height: 58px; font-size: 21px; } .cm-row .cm-btn { height: 52px; }
+  .cm-btn { min-height: 48px; } .cm-btn.primary { min-height: 58px; font-size: 21px; } .cm-row .cm-btn { min-height: 52px; }
   .cm-trophy { height: min(180px, 58%); }
 }
 @media (prefers-reduced-motion: reduce) { .cm-flag, .cm-cloud, .cm-dusk, .cm-sun { animation: none; } }
-@media (max-width: 380px) { .cm-row .cm-btn { font-size: 14px; letter-spacing: 0.02em; padding: 0 8px; gap: 7px; } .cm-row .cm-btn .ic { width: 30px; height: 30px; } .cm-row .cm-btn small { font-size: 10.5px; } }
-@media (max-height: 700px) { .cm-btn { height: 52px; } .cm-btn.primary { height: 64px; } .cm-row .cm-btn { height: 56px; } .cm-front { gap: 11px; padding-top: 12px; } }
+@media (max-width: 380px) { .cm-row .cm-btn { font-size: 14px; letter-spacing: 0.02em; padding: 6px 8px; gap: 7px; } .cm-row .cm-btn .ic { width: 30px; height: 30px; } .cm-row .cm-btn small { font-size: 10.5px; } }
+@media (max-height: 700px) { .cm-btn { min-height: 52px; } .cm-btn.primary { min-height: 64px; } .cm-row .cm-btn { min-height: 56px; } .cm-front { gap: 11px; padding-top: 12px; } }
 </style>
 </head>
 <body>
@@ -1065,7 +1069,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="card info">
         <svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7 21V3"/><path fill="currentColor" d="M7.5 3.5h10l-3 3.5 3 3.5h-10z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 21h7"/></svg>
-        <div class="tx"><span class="val num" id="pinDist">412 yd</span><span class="sub">to pin</span></div>
+        <div class="tx"><span class="val num" id="pinDist">412 yd</span><span class="sub" id="pinSub">to pin</span></div>
       </div>
       <div class="card info" title="Wind relative to your aim">
         <svg class="gl" viewBox="-20 -20 40 40" aria-hidden="true"><g id="windArrow"><path d="M0 -17 L9 2 L3 0 L3 16 L-3 16 L-3 0 L-9 2 Z" fill="currentColor"/></g></svg>
@@ -1170,6 +1174,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="cm-btn primary" id="mContinue" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#F3ECD8" stroke="#13221a" stroke-width="2.4" stroke-linejoin="round"/></svg></span><span class="tx">Continue<small id="mContinueSub"></small></span><span class="arr">›</span></button>
         <button class="cm-btn" id="mTour"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22 V2" stroke="#13221a" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3 H18 L15 7 L18 11 H7 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="tx">The Tour<small id="mTourSub"></small></span><span class="arr">›</span></button>
         <button class="cm-btn" id="mQuick"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#F3ECD8" stroke="#13221a" stroke-width="2.2"/><g fill="#13221a"><circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="16" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="8" cy="16" r="1.7"/></g></svg></span><span class="tx">Quick Play<small id="mQuickSub">Courses you’ve opened</small></span><span class="arr">›</span></button>
+        <button class="cm-btn" id="mRange"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10 H19 L17.2 22 H6.8 Z" fill="#B94529" stroke="#13221a" stroke-width="2.2" stroke-linejoin="round"/><g fill="#F3ECD8" stroke="#13221a" stroke-width="1.8"><circle cx="8.6" cy="7.4" r="2.7"/><circle cx="15.4" cy="7.4" r="2.7"/><circle cx="12" cy="4.6" r="2.7"/></g></svg></span><span class="tx">Driving Range<small id="mRangeSub">How far each club really goes</small></span><span class="arr">›</span></button>
         <div class="cm-row">
           <button class="cm-btn" id="mBag"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 L8 2 M12 8 V1.5 M15 8 L16.5 2.5" stroke="#13221a" stroke-width="2.4" stroke-linecap="round"/><path d="M7 8 H17 L16 22 H8 Z" fill="#B94529" stroke="#13221a" stroke-width="2.2" stroke-linejoin="round"/></svg></span><span class="tx">Bag<small id="mBagSub"></small></span></button>
           <button class="cm-btn" id="mShop"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 H20 L18.5 21 H5.5 Z" fill="#E3B93F" stroke="#13221a" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 8 V6 A3.5 3.5 0 0 1 15.5 6 V8" fill="none" stroke="#13221a" stroke-width="2.2"/></svg></span><span class="tx">Pro Shop<small id="mShopSub">Clubs and balls</small></span></button>
@@ -2245,7 +2250,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     this.vx = 0; this.vy = 0; this.vz = 0;
     this.wx = 0; this.wy = 0; this.wz = 0;
     this.state = 'rest'; this.t = 0; this.bounces = 0; this.path = [];
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
     this.maxY = 0; this.landed = false; this.carry = 0;
     this.sx = 0; this.sz = 0;
   }
@@ -2268,7 +2273,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     this.wx = rx * b; this.wz = rz * b; this.wy = -s;
     this.state = 'air'; this.t = 0; this.bounces = 0; this.landed = false;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
     this.y += 0.01;
     this.path = [[this.x, this.y, this.z]]; this.pk = 0;
   };
@@ -2277,7 +2282,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     this.wx = this.wy = this.wz = 0;
     this.state = 'roll'; this.t = 0; this.bounces = 0; this.landed = true;
     this.sx = this.x; this.sz = this.z; this.maxY = this.y; this.carry = 0;
-    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0;
+    this.cupT = 0; this.drop = 0; this.lipped = 0; this.canopyN = 0; this.hangE = 0; this.hangT = 0; this.hangDrop = false; this.hung = 0; this.obT = 0; this.obK = 0; this.obAsked = 0; this.obC = null; this.obGo = 0; this.obFx = this.obFz = null;
   };
 
   function windAt(hole, hag, out) {
@@ -2311,7 +2316,50 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (this.state === 'air') this.stepAir(hole, dt, ev);
     else if (this.state === 'roll') this.stepRoll(hole, dt, ev);
     if (this.path && ++this.pk >= 3) { this.pk = 0; if (this.path.length < 4000) this.path.push([this.x, this.y, this.z]); }
-    if (this.t > 40 && this.state !== 'holed') { this.state = 'rest'; ev.push({ type: 'rest' }); }
+    if (this.t > 40 && (this.state === 'air' || this.state === 'roll')) { this.timeOut(hole, ev); return; }
+    if (this.landed && OBEND.on && !this.noObEnd && (this.state === 'roll' || this.state === 'air')) this.obWatch(hole, dt, ev);
+  };
+  // round 29: the 40 s time-out. It used to stop the ball wherever it was, so one caught mid-hop on a steep bank (Pebble Beach 5)
+  // rested 0.22 m in the air and the next shot was played from there. Now it's set down on the ground under it, and the lie there
+  // decides: water is water (the game's penalty drop), anything else is a rest (out of bounds and buildings are judged by the game)
+  Ball.prototype.timeOut = function (hole, ev) {
+    this.vx = this.vy = this.vz = 0; this.wx = this.wy = this.wz = 0; this.hangE = 0;
+    if (hole.surface(this.x, this.z) === S.WATER) {
+      const w = hole.pondAt(this.x, this.z); if (w) this.y = w.y;
+      this.state = 'water'; ev.push({ type: 'water', timeout: true }); return;
+    }
+    this.y = hole.height(this.x, this.z) + BALL_R; this.state = 'rest'; ev.push({ type: 'rest', timeout: true });
+  };
+  // round 29: out of bounds is called once the ball stops. On a few slopes past the boundary (Torrey Pines South 4's bluff) a ball
+  // kept rolling 15-40 s first. Once a landed ball has been out of bounds for OBEND.t s straight, a copy of it is played on to where
+  // it would finish, with the same steps (the physics has no randomness, so the copy's finish is the real one). The copy runs
+  // OBEND.steps steps for each of the ball's own (about a second of real time at most), so no frame waits on it. If the copy
+  // finishes out of bounds, the shot ends at the ball's next step out of bounds and on the ground (or within OBEND.hop of it), where
+  // it is, with state 'ob'; if it would come back in, end in water or drop in, nothing changes and it isn't asked again this shot.
+  // Only the wait changes: the call is always the one the full roll makes
+  const OBEND = { on: true, t: 2, hop: 0.05, steps: 40 };
+  Ball.prototype.obWatch = function (hole, dt, ev) {
+    if (this.obAsked === 2) return;   // 2: the copy finished in bounds (or in water, or in the cup): let it roll
+    const c = this.obC;
+    if (c) {   // the copy is running
+      for (let n = 0; n < OBEND.steps && (c.state === 'air' || c.state === 'roll'); n++) { c.ev.length = 0; c.step(hole, dt, c.ev); }
+      if (c.state === 'air' || c.state === 'roll') return;
+      this.obC = null;
+      if (c.state === 'ob' || c.state === 'rest' && hole.surface(c.x, c.z) === S.OB) { this.obGo = c.t; this.obFx = c.x; this.obFz = c.z; } else { this.obAsked = 2; return; }   // round 29 review: obFx/obFz, where it would have stopped (the shot log and the range use it)
+    }
+    if (!this.obGo) {
+      if (this.obAsked || (this.obK = (this.obK || 0) + 1) < 8) return;   // looked at every 8th step (1/30 s): it's on every rolling ball
+      this.obK = 0;
+      if (hole.surface(this.x, this.z) !== S.OB) { this.obT = 0; return; }
+      if ((this.obT = (this.obT || 0) + 8 * dt) < OBEND.t) return;
+      this.obAsked = 1;
+      const k = this.obC = Object.assign(Object.create(Ball.prototype), this); k.path = null; k.noObEnd = true; k.ev = [];
+      return;
+    }
+    // the copy finished out of bounds: end it here, once the ball is out of bounds and down
+    if (hole.surface(this.x, this.z) !== S.OB || this.state === 'air' && this.y - BALL_R - hole.height(this.x, this.z) > OBEND.hop) return;
+    this.vx = this.vy = this.vz = 0; this.wx = this.wy = this.wz = 0;
+    this.y = hole.height(this.x, this.z) + BALL_R; this.state = 'ob'; ev.push({ type: 'ob', early: true, t: this.obGo });
   };
 
   Ball.prototype.stepAir = function (hole, dt, ev) {
@@ -6012,12 +6060,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const matWood = new THREE.MeshLambertMaterial({ vertexColors: true });
   // slope grid (round 5): ribbons a fixed number of CSS px wide, built from segment ends (position, other end, side)
   const matGrid = new THREE.ShaderMaterial({
-    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 } },
-    vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side;\n' +
+    // round 29: uCup (pin x, pin z, r0, r1): the lines fade out between r1 and r0 m from the pin and are gone inside r0, so no line
+    // ever crosses the hole (they were drawn 12 mm over the green, above the cup's depth lid, straight across the hole)
+    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 1.5 }, uColor: { value: new THREE.Color(PALETTE.cream) }, uA: { value: 0.35 }, uCup: { value: new THREE.Vector4(1e9, 1e9, 0, 1e-4) } },
+    vertexShader: 'uniform vec2 uRes; uniform float uW; attribute vec3 other; attribute float side; varying vec2 vXZ;\n' +
       'void main() { vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec4 b = projectionMatrix * modelViewMatrix * vec4(other, 1.0);\n' +
+      '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +
       '  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d); d = l > 1e-6 ? d / l : vec2(1.0, 0.0);\n' +
       '  a.xy += vec2(-d.y, d.x) * side * uW / uRes * a.w; gl_Position = a; }',
-    fragmentShader: 'uniform vec3 uColor; uniform float uA; void main() { gl_FragColor = vec4(uColor, uA); }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uA; uniform vec4 uCup; varying vec2 vXZ;\n' +
+      'void main() { float k = smoothstep(uCup.z, uCup.w, length(vXZ - uCup.xy)); if (k <= 0.0) discard; gl_FragColor = vec4(uColor, uA * k); }',
     transparent: true, depthWrite: false });
   const matCupWall = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.BackSide });
   const matCupBottom = new THREE.MeshLambertMaterial({ color: 0x2b2017 });
@@ -6062,6 +6114,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '}',
     ].join('\n'),
     fog: true,
+    // round 29: a few depth steps toward the eye. The camera's near plane is 3 cm, so 1 km out the depth buffer can't tell apart
+    // surfaces a metre or two apart: the sea shimmered in a grid where the course mesh or the far land lies just under it (Pebble,
+    // Torrey, Old Course, Cypress from the flyover). The water now wins those ties; up close the step is millimetres
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
   });
   // round 19: the water keeps its 16x filtering (its glints read the noise at a grazing angle), on its own copy of the noise
   { const wt = new THREE.CanvasTexture(NOISE.rgb); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = maxAniso; matWater.uniforms.noiseMap.value = wt; }
@@ -6812,7 +6868,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     };
     const seaDir = (a, r0, r1) => { let k = 0, n = 0; for (let r = r0; r <= r1; r += (r1 - r0) / 4) { n++; if (seaAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)) k++; } return k * 2 > n; };
     // round 13.1: the land's height at a point (the disc below, between its rings), so the trees beyond the course stand on it
-    let landAt = () => farY + 2;
+    let landAt = () => farY + 2, ringAt = null;   // round 29: ringAt, see below
     if (S18) {
       const C = SCN, F = hole.real.frame;
       landAt = (x, z) => { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; return C.farMeshH ? C.farMeshH(e, n) : C.ground(e, n); };
@@ -6820,11 +6876,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (seaAt) {   // the ground round the course: sea at the sea's height, land a little under the lowest ground of the hole
       const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
       const ylAt = (r, x, z) => (r < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3));
-      landAt = (x, z) => {
+      // round 29: only without a scenery file. With one this ring is never drawn (the far land is), and the trees past the course
+      // stood on it, 5 to 10 m above the far land on the coasts (Torrey's flyover opening: crowns hanging in the air). It is kept
+      // (ringAt) for which of those trees are planted, so the same ones stand as before
+      ringAt = (x, z) => {
         const r = Math.hypot(x - cx, z - cz), a = Math.atan2(z - cz, x - cx); let j = 0; while (j < RR.length - 2 && RR[j + 1] < r) j++;
         const t = clamp((r - RR[j]) / (RR[j + 1] - RR[j]), 0, 1), y0 = ylAt(RR[j], cx + Math.cos(a) * RR[j], cz + Math.sin(a) * RR[j]), y1 = ylAt(RR[j + 1], cx + Math.cos(a) * RR[j + 1], cz + Math.sin(a) * RR[j + 1]);
         return lerp(y0, y1, t);
       };
+      if (!S18) landAt = ringAt;
       // round 13.1: the land is no longer one flat colour: broad patches toward the rough's and the hills' colours
       const cR = new THREE.Color(th.rough), cH = new THREE.Color(th.hill), cc = new THREE.Color();
       for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
@@ -6952,7 +7012,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       range(R * 1.15, 23, 120, 265, 1.0, 0x8ba56f, 0x98abb8, 112, 0x78);
       spires(R * 0.74, 380, 22, 42, th.far, 0x74);
     }
-    if (hole.real && (th.backTrees || S18)) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18);
+    if (hole.real && (th.backTrees || S18)) scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18, S18 ? ringAt : null);
   }
   // round 13.1: past the edge of the course the land was bare and flat to the horizon. Clumps of low-poly trees (or, on a links,
   // gorse) are scattered over it, thicker where a noise field says so, out to about 1.2 km: two instanced meshes, a few thousand
@@ -6968,37 +7028,41 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const FAR_FOG = '#ifdef USE_FOG\n  float fogFactor = clamp((fogDepth - fogNear * 0.6) / (fogFar - fogNear * 0.6), 0.0, 0.9);\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);\n#endif';
   matBackTree.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FAR_FOG); };
   matBackTree.customProgramCacheKey = () => 'backtree20';
-  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18) {
+  // round 29: wasAt, the ground the trees on a coast used to be planted on (buildBackdrop's ring): it still decides where they go and
+  // which were wholly under the land (those stay unplanted, so the skyline is the one Taylor has seen); landAt is what is drawn
+  function scatterBeyond(hole, th, group, cx, cz, R, seaAt, landAt, nz, S18, wasAt) {
+    const oldAt = wasAt || landAt, none = { blob: [], cone: [], stick: [] }, seen = (x, z, hgt) => !wasAt || wasAt(x, z) - 0.8 + hgt * 0.93 > landAt(x, z);
     const SB = S18 && SCN.S && SCN.S.backTrees, BT0 = th.backTrees || { n: 900, pine: 0.3, h: [10, 18], clump: -0.2 };
     // round 18: the scenery file's trees past the course (its kits' shares: the cone-shaped ones as cones), only outside the survey
     const BT = SB ? { n: Math.round((SB.n || BT0.n) * (sceneryLight() ? 0.5 : 1)), h: SB.h || BT0.h, clump: SB.clump != null ? SB.clump : BT0.clump, pine: (SB.kits || []).reduce((a, k) => a + (/cedar|pine-cone|pine-tall/.test(k.kit) ? k.share || 0 : 0), 0) } : BT0;
     const fol = SB && SB.kits ? [].concat(...SB.kits.map((k) => (k.foliage || []).map((c) => hexN(c)))) : null;
     const b = hole.bounds, pad = 18, rnd = E.mulberry32(hole.cfg.seed ^ 0x7e57), r1 = S18 ? 1900 : Math.min(R * 0.85, 1250), F = hole.real.frame;
     const inHole = S18 ? (x, z) => SCN.GR.inSurvey(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN, -12) : (x, z) => x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
-    const P = { blob: [], cone: [], stick: [] }, WM = S18 ? woodsMaskAt(SCN.S) : null;
+    const PT = { blob: [], cone: [], stick: [] }, WM = S18 ? woodsMaskAt(SCN.S) : null;
     for (let tries = 0, n = 0; tries < BT.n * 6 && n < BT.n; tries++) {
       const a = rnd() * 6.2832, r = Math.sqrt(lerp(0.0, 1, rnd())) * r1, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       const wm = WM ? WM(F.oE - x * F.fN + z * F.fE, F.oN + x * F.fE + z * F.fN) : -1;   // round 20: the real woods near the survey
       if (inHole(x, z) || (wm === 0 && rnd() < 0.9) || (wm < 0 && nz(x * 0.008 + 11, z * 0.008 - 4) < BT.clump)) continue;
       if (seaAt && seaAt(x, z)) continue;
-      if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && landAt(x, z) < (th.coast.y || 0) + 4)) continue; }
+      if (S18) { const e = F.oE - x * F.fN + z * F.fE, n = F.oN + x * F.fE + z * F.fN; if (SCN.GR.seaAtFar(e, n) || (th.coast && oldAt(x, z) < (th.coast.y || 0) + 4)) continue; }
       if (SB && SB.kits && SB.kits.length) {   // round 20: each tree its own kit and colours; tall pines as a crown on a trunk, not a spike
         let u = rnd(), K = SB.kits[0]; for (const q of SB.kits) { u -= q.share || 0; if (u <= 0) { K = q; break; } }
-        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = landAt(x, z) - 0.8;
+        const kit = K.kit || 'oak-round', hgt = lerp(BT.h[0], BT.h[1], rnd()), cs = K.foliage && K.foliage.length ? K.foliage.map((c) => hexN(c)) : th.leaves, y0 = Math.min(landAt(x, z), oldAt(x, z)) - 0.8;   // round 29: down onto the land drawn where it stood above it; one sunk into it as before stays (the skyline Taylor has seen)
         let c = cs[(rnd() * cs.length) | 0]; if (K.bloom && rnd() < 0.5) c = farBloom(c, hexN(K.bloom));
-        const sh = 0.85 + rnd() * 0.25, rot = rnd() * 6.28;
+        const sh = 0.85 + rnd() * 0.25, rot = rnd() * 6.28, P = seen(x, z, hgt) ? PT : none;   // round 29
         if (/cedar|pine-cone|cypress-column/.test(kit)) P.cone.push([x, y0, z, hgt * 0.5, hgt, rot, c, sh]);
         else if ((kit === 'pine-tall' || /palm/.test(kit)) && r < 750) { const cw = hgt * (kit === 'pine-tall' ? 0.4 : 0.3), ch = hgt * (kit === 'pine-tall' ? 0.5 : 0.3); P.blob.push([x, y0 + hgt - ch, z, cw, ch, rot, c, sh]); P.stick.push([x, y0, z, 0.45, hgt - ch * 0.6, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }
         else if (kit === 'pine-tall' || /palm/.test(kit)) P.blob.push([x, y0 + hgt * 0.15, z, hgt * 0.42, hgt * 0.85, rot, c, sh]);   // far off: the crowns and the trunks' shade as one
-        else P.blob.push([x, y0, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);
+        else if (r < 600) { const ch = hgt * 0.68; P.blob.push([x, y0 + hgt * 0.27, z, hgt * lerp(0.7, 1.05, rnd()), ch, rot, c, sh]); P.stick.push([x, y0, z, 0.4, hgt * 0.27 + ch * 0.4, 0, hexN(K.trunk, th.trunk || 0x5a4a3c), 1]); }   // round 29: a crown on a trunk, not a ball hung over the ground (Torrey's flyover)
+        else P.blob.push([x, y0 - hgt * 0.12, z, hgt * lerp(0.7, 1.05, rnd()), hgt, rot, c, sh]);   // round 29: far off, set into the ground a little so it meets it
         n++; continue;
       }
       const pine = rnd() < BT.pine, hgt = pine ? lerp(BT.h[0], BT.h[1], rnd()) * 1.3 : lerp(BT.h[0], BT.h[1], rnd()), w = hgt * (pine ? 0.42 : lerp(0.7, 1.1, rnd()));
       const cols = fol && fol.length ? fol : pine ? th.pine : th.leaves, c = cols[(rnd() * cols.length) | 0];
-      P[pine ? 'cone' : 'blob'].push([x, landAt(x, z) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
+      (seen(x, z, hgt) ? PT : none)[pine ? 'cone' : 'blob'].push([x, Math.min(landAt(x, z), oldAt(x, z)) - 0.8, z, w, hgt, rnd() * 6.28, c, 0.85 + rnd() * 0.25]); n++;
     }
     for (const k of ['blob', 'cone', 'stick']) {
-      const L = P[k]; if (!L.length) continue;
+      const L = PT[k]; if (!L.length) continue;
       const m = new THREE.InstancedMesh(k === 'stick' ? FAR_TPL.stick : BACK_TPL[k], matBackTree, L.length); m.frustumCulled = false;
       L.forEach((q, i) => {
         _obj.position.set(q[0], q[1], q[2]); _obj.rotation.set(0, q[5], 0); _obj.scale.set(q[3], q[4], q[3]); _obj.updateMatrix(); m.setMatrixAt(i, _obj.matrix);
@@ -7094,9 +7158,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (cap && r1 > 0) this.tri([x, y0 + h, z], D, C, cap);
     }
   };
-  GB.prototype.mesh = function (mat) {
+  GB.prototype.mesh = function (mat) {   // round 29: the geometry kept as this.geo (anchors move its pieces onto the drawn ground per hole)
     if (!this.p.length) return null;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals(); SHARED.add(g); SCN.geos.push(g);
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   };
@@ -7107,9 +7171,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (let i = 0; i < nv; i++) { const x = P[i * 3], z = P[i * 3 + 2]; if (x < box.minX) box.minX = x; if (x > box.maxX) box.maxX = x; if (z < box.minZ) box.minZ = z; if (z > box.maxZ) box.maxZ = z; }
     const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(nv); for (let i = 0; i < nv; i++) ix[i] = i;
     g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); }   // kept with the course, like g
+    const ms = cullTiles(g, mat, tile, box); for (const t of ms) { SHARED.add(t.geometry); SCN.geos.push(t.geometry); t.geometry.boundingSphere.radius += 6; }   // kept with the course, like g (round 29: room for the anchors' moves, down to 6 m)
     return ms;
   };
+  // round 29: anchors. The structures are built once per course on the survey's height, but the course mesh round the hole (the
+  // estate) is drawn 0.8 m under it on a grid of 8 to 27 m, so outside the hole's own ground carts, huts, flagpoles and walls stood
+  // 0.5 to 3 m above what is drawn. Each piece built between anchorAt() and the next anchorAt() / anchorEnd() is one anchor: per
+  // hole (anchorsApply) it is moved down or up onto the ground actually drawn there, whole (a cart, a house: by its lowest corner)
+  // or, for walls and hedges (per), vertex by vertex. Pieces inside the hole's own ground stay on the survey, as before
+  const ANCH = { list: null, gbs: null };
+  const anchLen = () => ANCH.gbs.map((b) => (b ? b.p.length / 3 : 0));
+  function anchorEnd() { const L = ANCH.list; if (L && L.length && !L[L.length - 1].t) L[L.length - 1].t = anchLen(); }
+  function anchorAt(e, n, per) { if (!ANCH.list) return; anchorEnd(); ANCH.list.push({ e, n, per: !!per, s: anchLen(), t: null, d: 0 }); }
   // a local frame for a structure: origin (e, n) in the map, rot deg clockwise from north (front = +v), heights from the ground
   function frameAt(e, n, rotDeg, y) {
     const r = (rotDeg || 0) * D2R, c = Math.cos(r), s = Math.sin(r);
@@ -7323,6 +7396,42 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (st === 'trestle') for (let i = 1; i < N; i += 2) { const t = i / N; for (const sd of [-1, 1]) { const q = pt(t, sd * 0.8, 0); B.cyl(q[0], lo - 1, q[2], 0.16, 0.14, yAt(t) - lo + 0.8, 5, pier); } }
     for (const t of [0, 1]) for (const sd of [-1, 1]) { const q = pt(t, sd * 1.05, 0); B.cyl(q[0], yAt(t) - 1.2, q[2], 0.22, 0.2, st === 'truss' ? 1.25 : 2.4, 4, st === 'arch' ? rail : pier, rail); }
   }
+  // round 29: a wall on a coast drawn from the survey's heights (Pebble's seawall on 18) moved onto the land's edge. The map's line
+  // runs 10 to 30 m out in what the survey (and so the game) has as sea and doubles back on itself, so the wall stood zig-zagging
+  // in the ocean. Every 3 m of it goes to the nearest point within 40 m where the ground is `lvl` or more (dropped where there is
+  // none), then the doubling back is taken out: points closer than 2.5 m, sharp reversals and little loops. Returns the runs
+  function coastSnap(P, ground, lvl) {
+    let wet = false; for (let i = 0; i + 1 < P.length; i += 2) if (ground(P[i], P[i + 1]) < lvl) wet = true;
+    if (!wet) return [P];   // all on land: as it was
+    const pts = [];
+    walkLine(P, 3, (e, n) => {
+      if (ground(e, n) >= lvl) { pts.push([e, n]); return; }
+      let best = null, bd = 1e9;
+      const shore = (x, y) => { let k = 0; for (let q = 0; q < 8; q++) if (ground(x + Math.cos(q * 0.785) * 5, y + Math.sin(q * 0.785) * 5) >= lvl) k++; return k >= 3; };   // the mainland's edge, not a rock
+      for (let r = 1.5; r <= 40 && !best; r += 1.5) for (let k = 0, m = Math.ceil(r * 4.2); k < m; k++) { const a = k / m * 6.2832, x = e + Math.cos(a) * r, y = n + Math.sin(a) * r; if (ground(x, y) >= lvl && shore(x, y)) { const d = r; if (d < bd) { bd = d; best = [x, y]; } } }
+      if (best) pts.push(best);
+    });
+    let Q = pts;
+    for (let pass = 0; pass < 6; pass++) {
+      const R = [];
+      for (const p of Q) if (!R.length || Math.hypot(p[0] - R[R.length - 1][0], p[1] - R[R.length - 1][1]) >= 2.5) R.push(p);
+      for (let i = 0; i < R.length; i++) for (let j = Math.min(R.length - 1, i + 40); j >= i + 3; j--) if (Math.hypot(R[i][0] - R[j][0], R[i][1] - R[j][1]) < 3) { R.splice(i + 1, j - i - 1); break; }   // loops
+      const T = []; for (let i = 0; i < R.length; i++) {
+        if (i > 0 && i < R.length - 1) { const a = R[i - 1], b = R[i], c = R[i + 1], ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1]; if ((ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1) < -0.2) continue; }   // a spike
+        T.push(R[i]);
+      }
+      const same = T.length === Q.length; Q = T; if (same) break;
+    }
+    // in runs: broken where a step is long or its middle is in the sea (a cove's mouth the line used to cut across)
+    const runs = []; let cur = [];
+    for (let i = 0; i < Q.length; i++) {
+      if (i > 0) { const a = Q[i - 1], b = Q[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 10 || ground((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < lvl - 1.4) { runs.push(cur); cur = []; } }
+      cur.push(Q[i][0], Q[i][1]);
+    }
+    runs.push(cur);
+    const len = (r) => { let L = 0; for (let i = 2; i < r.length; i += 2) L += Math.hypot(r[i] - r[i - 2], r[i + 1] - r[i - 1]); return L; };
+    return runs.filter((r) => r.length >= 4 && len(r) >= 8);   // no stubs
+  }
   function wallStruct(B, s, ground) {
     const P = s.p; if (!P || P.length < 4) return;
     const st = s.style || 'stone', h = s.h || (st === 'hedge' ? 1.4 : st === 'fence' || st === 'rail' ? 1.2 : 1), t = s.t || (st === 'hedge' ? 1.2 : st === 'stone' ? 0.5 : 0.25);
@@ -7386,6 +7495,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const Q = (a, yy) => fr.pt(a, d / 2 + 0.05, yy); if (st !== 'tent') B.quad(Q(-0.5, y), Q(0.5, y), Q(0.5, y + 2), Q(-0.5, y + 2), new THREE.Color(0x3b2f26));
   }
   function houseAt(B, e, n, rot, w, d, h, roof, cw, cr, ground, trees, rnd, leaves) {
+    anchorAt(e, n);   // round 29
     const y = ground(e, n), fr = frameAt(e, n, rot, y);
     B.boxF(fr, 0, 0, y - 0.8, w, d, h + 0.8, cw, cw, true);
     roofOn(B, fr, 0, 0, w, d, y + h, roof || 'hip', Math.min(w, d) * 0.3, cr, 0.4);
@@ -7421,7 +7531,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (let i = 0; i + 3 < P.length; i += 2) {
       const e0 = P[i], n0 = P[i + 1], e1 = P[i + 2], n1 = P[i + 3], l = Math.hypot(e1 - e0, n1 - n0); if (l < 2) continue;
       const rot = Math.atan2(e1 - e0, n1 - n0) / D2R + 90; let t = 0;
-      while (t < l) { const seg = Math.min(l - t, lerp(7, 13, rnd())), c = (t + seg / 2) / l, e = lerp(e0, e1, c), n = lerp(n0, n1, c), y = ground(e, n), h = lerp(H[0], H[1], rnd()), fr = frameAt(e, n, rot, y), cw = walls[(rnd() * walls.length) | 0], cr = roofs[(rnd() * roofs.length) | 0];
+      while (t < l) { const seg = Math.min(l - t, lerp(7, 13, rnd())), c = (t + seg / 2) / l, e = lerp(e0, e1, c), n = lerp(n0, n1, c); anchorAt(e, n); const y = ground(e, n), h = lerp(H[0], H[1], rnd()), fr = frameAt(e, n, rot, y), cw = walls[(rnd() * walls.length) | 0], cr = roofs[(rnd() * roofs.length) | 0];
         B.boxF(fr, 0, 0, y - 1, seg + 0.05, dp, h + 1, cw, cw, true); roofOn(B, fr, 0, 0, seg, dp, y + h, 'gable', dp * 0.32, cr, 0.25);
         if (!sceneryLight()) windowsOn(B, fr, 0, 0, seg, dp, y, h, Math.max(2, Math.round(h / 3.2)), new THREE.Color(0x36434a), null, null, false, 0);
         if (rnd() < 0.5) B.boxF(fr, seg * 0.35, 0, y + h, 0.8, 1.4, dp * 0.32 + 1.3, shadeC(cw, 0.85));
@@ -7562,7 +7672,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       SH.push({ x: t.x, z: t.z, h: t.trunkH + t.ch * 0.35, r: t.cr * 0.7, e: t.ch * 0.45, t: t.trunkR });
       return;
     }
-    const cy = t.cy, cr = t.cr, ey = t.ey || 1, top = tilt(cy);
+    // round 29: a bush with no trunk (gorse, shrub) is seated on the ground: its template's underside sits well above the template's
+    // centre (TPL.shrub is a squashed canopy, about 0.46 under it, gorse's lobes about 0.5), so placing the centre at cy (a unit
+    // ball's) left the bed hovering by about 0.55 of its own height. The crown's centre goes where its own underside meets the ground
+    let cy = t.cy; const cr = t.cr, ey = t.ey || 1;
+    if (!(t.trunkR > 0) && !PALMS[kit]) { const tg = vars[vi]; if (!tg.boundingBox) tg.computeBoundingBox(); cy = (-tg.boundingBox.min.y - 0.06) * cr * ey; }
+    const top = tilt(cy);
     if (t.trunkR > 0) {
       const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
       P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
@@ -7620,18 +7735,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const holder = new THREE.Group(); holder.matrixAutoUpdate = false;
     const B = new GB(), NB = new GB(), RB = new GB(), rnd = E.mulberry32((E.hashStr(hole.courseKey) ^ 0x18) >>> 0);
     WINB.t = new GB(); WINB.p = new GB();   // round 24
+    ANCH.list = []; ANCH.gbs = [B, WINB.t, WINB.p];   // round 29
     const waterY = (e, n) => { let best = null, bd = 80; for (const w of D.water) for (const v of w.lev) { const d = Math.hypot(v[0] - e, v[1] - n); if (d < bd) { bd = d; best = v[2]; } } return best; };
     const skip = light ? { houses: 1, town: 1, statue: 1 } : {};
     let nS = 0; const shR = [];
     for (const s of S.structures || []) {
       if (skip[s.kind] || light && s.kind === 'footprint' && !s.name && (s.h || 6) < 9) continue;
       const p0 = B.p.length + RB.p.length, b0 = B.p.length;
+      // round 29: what moves onto the drawn ground per hole (anchors): things standing at a point whole, walls and hedges vertex by
+      // vertex; bridges (they span water between their banks), nets and roads stay as built; houses and towns anchor each house
+      if (s.e != null && /^(building|clubhouse|shelter|grandstand|tower|statue|flagpole)$/.test(s.kind)) anchorAt(s.e, s.n);
+      else if (s.p && (s.kind === 'footprint' || s.kind === 'plaza')) anchorAt(s.p[0], s.p[1]);
+      else if (s.p && (s.kind === 'wall' || s.kind === 'hedge')) anchorAt(s.p[0], s.p[1], true);
+      else anchorEnd();
       try {
         switch (s.kind) {
           case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
           case 'footprint': footprintStruct(B, s, ground); break;
           case 'bridge': bridgeStruct(B, s, ground, s.p ? waterY((s.p[0] + s.p[s.p.length - 2]) / 2, (s.p[1] + s.p[s.p.length - 1]) / 2) : null); break;
-          case 'wall': wallStruct(B, s, ground); break;
+          case 'wall': if (co && co.h != null && s.p && s.p.length >= 4) { for (const p of coastSnap(s.p, ground, co.h + 0.4)) wallStruct(B, Object.assign({}, s, { p }), ground); } else wallStruct(B, s, ground); break;   // round 29: on the coast, not in the sea
           case 'hedge': wallStruct(B, Object.assign({ style: 'hedge' }, s), ground); break;
           case 'net': netStruct(B, NB, s, ground); break;
           case 'grandstand': standStruct(B, s, ground); break;
@@ -7648,10 +7770,24 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         nS++; (SCN.kindTris = SCN.kindTris || {})[s.kind] = (SCN.kindTris[s.kind] || 0) + (B.p.length + RB.p.length - p0) / 9;
         if (s.kind !== 'road' && s.kind !== 'plaza' && B.p.length > b0) shR.push(b0, B.p.length);   // round 26: casts a shadow
       } catch (err) { console.warn('scenery ' + s.kind + ': ' + err.message); }
+      anchorEnd();
     }
-    for (const c of S.carts || []) { const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
+    // round 29: no cart parked where the ground can't hold it: in the water or the sea, or on the lip of a cliff (Cypress 1: a cart
+    // 5 m from an 11 m drop to the sea, which the course mesh smooths into a slope, so it stood over the water). Each is an anchor
+    const wPolys = D.water.map((w) => E.mapPoly(w.p, 0.1));
+    const cartOk = (e, n) => {
+      const y = ground(e, n); if (co && co.y != null && y < co.y + 1) return false;
+      for (const wp of wPolys) if (E.sdPoly(wp, e, n, 3) < 1.5) return false;
+      for (let k = 0; k < 8; k++) { const a = k * 0.785, d = 6; if (Math.abs(ground(e + Math.cos(a) * d, n + Math.sin(a) * d) - y) > 2.6) return false; }
+      return true;
+    };
+    for (const c of S.carts || []) { if (!cartOk(c[0], c[1])) continue; anchorAt(c[0], c[1]); const b0 = B.p.length; cartAt(B, c[0], c[1], c[2] || 0, ground, rnd() < 0.15); shR.push(b0, B.p.length); }
+    anchorEnd();
     SCN.shTris = shadowTris(B.p, shR, ground); SCN.shHole = null;   // round 26: buildings, bridges, walls, stands and carts cast shadows
     for (const m of [...B.tiles(matStruct, 320), ...WINB.t.tiles(matWinT, 320), ...WINB.p.tiles(matWinP, 320), NB.mesh(matNet), RB.mesh(matRoad)]) if (m) holder.add(m);   // round 19: structures in tiles (round 24: windows in their own)
+    // round 29: the anchors and the heights their pieces were built at (anchorsApply moves them from these)
+    SCN.anch = ANCH.list; SCN.anchGeo = ANCH.gbs.map((b) => b.geo || null); SCN.anchBase = SCN.anchGeo.map((g) => { if (!g) return null; const P = g.attributes.position.array, Y = new Float32Array(P.length / 3); for (let i = 0; i < Y.length; i++) Y[i] = P[i * 3 + 1]; return Y; });
+    ANCH.list = ANCH.gbs = null;
     const nWinTris = (WINB.t.p.length + WINB.p.p.length) / 9; WINB.t = WINB.p = null;
     SCN.tris = (B.p.length + NB.p.length + RB.p.length) / 9 + nWinTris;
     // the paths and paint, kept for each hole's own ground picture
@@ -7769,16 +7905,37 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function estateBuild(holder, R, S, th, size, ground, light) {
     // round 24: 4096 px (was 2048, about a metre a pixel, soft from the flyover's height) where the phone allows it
     const D = R.d, px = light ? 1024 : (renderer.capabilities.maxTextureSize || 0) >= 4096 ? 4096 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
+    // the mesh's heights first (round 29: the sea is painted only where the mesh lies under the water, see below): the survey's
+    // ground a little under the hole's own (which sits on it), a coarser grid
+    const co = th.coast, cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
+    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
+    const past = co && co.lines ? (e, nn) => co.lines.some((L) => { const b = L.brg * D2R; return (e - L.e) * Math.sin(b) + (nn - L.n) * Math.cos(b) > 0; }) : null;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
+      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
+      // round 29: past a coastline (Torrey, the Old Course), ground already under the sea's surface goes well under it, so the two
+      // don't fight for depth from the flyover's height (land above the sea there stays as it was)
+      if (past && y < co.y + 0.3 && past(e, nn)) y = Math.min(y, co.y - 2);
+      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
+    }
+    const estH = (e, nn) => {   // round 29: the mesh's own height at a point (its two triangles a cell, as indexed below)
+      const fi = clamp(e / cell, 0, n - 1e-6), fj = clamp(nn / cell, 0, n - 1e-6), i = Math.floor(fi), j = Math.floor(fj), tx = fi - i, tz = fj - j, q = j * (n + 1) + i;
+      const A = pos[q * 3 + 1], Bh = pos[(q + 1) * 3 + 1], Ch = pos[(q + n + 1) * 3 + 1], Dh = pos[(q + n + 2) * 3 + 1];
+      return tx + tz <= 1 ? A + (Bh - A) * tx + (Ch - A) * tz : Dh + (Ch - Dh) * (1 - tx) + (Bh - Dh) * (1 - tz);
+    };
     const g = cv.getContext('2d'), k = px / size; g.setTransform(k, 0, 0, k, 0, size * k);   // course space (x, z) -> pixels
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.fillStyle = css(th.rough); g.fillRect(0, -size, size, size);
     g.imageSmoothingEnabled = true; g.drawImage(surroundField(S, th, size), 0, -size, size, size);   // round 20: the land round the course
     // the sea and low ground on the coasts painted from the survey's heights (the ocean is the survey's own low ground there)
-    const co = th.coast;
+    // round 29: only where the mesh lies under the sea's surface: on the coarse grid a cell from a cliff top down to the sea stands
+    // above the water in places the survey calls sea, and those showed as light-cyan shards along the shore (Pebble's 18th)
+    let dryMask = null;
     if (co && co.h != null) {   // a soft-edged mask from the heights, scaled up smoothly
       const M = 512, mc = document.createElement('canvas'); mc.width = mc.height = M; const mg = mc.getContext('2d'), id = mg.createImageData(M, M), cf = new THREE.Color(th.water);
-      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h ? 255 : 0; }
-      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size);
+      dryMask = document.createElement('canvas'); dryMask.width = dryMask.height = M; const dg = dryMask.getContext('2d'), dd = dg.createImageData(M, M);
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = (i + 0.5) / M * size, n = size - (j + 0.5) / M * size, o = (j * M + i) * 4, under = estH(e, n) < co.y + 0.05; id.data[o] = cf.r * 255; id.data[o + 1] = cf.g * 255; id.data[o + 2] = cf.b * 255; id.data[o + 3] = ground(e, n) < co.h && under ? 255 : 0; dd.data[o + 3] = under ? 255 : 0; }
+      mg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(mc, 0, -size, size, size); dg.putImageData(dd, 0, 0); mc.width = mc.height = 0;   // round 29 review: free the scratch canvas (iOS counts canvas memory)
     }
     // the native ground beyond the rough (as each hole paints it): native everywhere, then a rough band round the fairways, greens and tees
     // round 20: only in a band round the holes (as each hole paints it), fading out, not over the whole survey
@@ -7793,8 +7950,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
     } else { g.strokeStyle = css(th.rough); for (const [w, a] of [[80, 0.35], [60, 1]]) { g.globalAlpha = a; g.lineWidth = 2 * w; g.stroke(feat); } g.globalAlpha = 1; }
     g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
-    const water = mapPath(D.water.map((w) => w.p), 0.1);
+    // round 29: the sea's own outlines (at the coast's level) only where the mesh is under the water too (dryMask, above)
+    const seaW = (w) => dryMask && w.lev && w.lev.length && Math.abs(w.lev[0][2] - co.y) < 0.4;
+    const water = mapPath(D.water.filter((w) => !seaW(w)).map((w) => w.p), 0.1);
     g.lineWidth = 3; g.strokeStyle = css(th.bank); g.stroke(water); g.fillStyle = css(th.water); g.fill(water);
+    if (dryMask && D.water.some(seaW)) {
+      const SW = Math.min(2048, px || 2048), sc = document.createElement('canvas'); sc.width = sc.height = SW; const sg = sc.getContext('2d'), sk = SW / size; sg.setTransform(sk, 0, 0, sk, 0, size * sk);
+      const sw = mapPath(D.water.filter(seaW).map((w) => w.p), 0.1); sg.lineWidth = 3; sg.strokeStyle = css(th.bank); sg.stroke(sw); sg.fillStyle = css(th.water); sg.fill(sw);
+      sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-in'; sg.imageSmoothingEnabled = true; sg.drawImage(dryMask, 0, 0, SW, SW);
+      g.imageSmoothingEnabled = true; g.drawImage(sc, 0, -size, size, size); sc.width = sc.height = 0;
+    }
+    if (dryMask) dryMask.width = dryMask.height = 0;   // round 29 review: done with it
     const fw = mapPath(D.fair, 0.1);
     g.lineWidth = 5; g.strokeStyle = css(th.first); g.stroke(fw); g.fillStyle = css(th.fairway); g.fill(fw);
     if (D.fairHoles.length) { g.fillStyle = css(th.rough); g.fill(mapPath(D.fairHoles, 0.1)); }
@@ -7815,20 +7981,53 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (const t of FT) { const ed = Math.min(t[0], t[1], size - t[0], size - t[1]); g.globalAlpha = 0.55 * clamp(ed / 160, 0, 1); g.fillStyle = css(new THREE.Color(t[5]).lerp(new THREE.Color(th.deep || th.rough), 0.5).multiplyScalar(0.72).getHex()); g.beginPath(); g.arc(t[0], -t[1], t[3] * 1.25, 0, 6.2832); g.fill(); }   // faded out toward the survey's edge, where the far land takes over
     g.globalAlpha = 1;
     const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = maxAniso; SCN.tex = tex; SCN.estateCanvas = cv;
-    // the mesh: the survey's ground (a little under the hole's own, which sits on it), a coarser grid
-    const cell = Math.max(light ? 12 : 8, size / (light ? 90 : 150)), n = Math.ceil(size / cell), NV = (n + 1) * (n + 1);
-    const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), sea = co && co.h != null ? co.h : null;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const e = Math.min(i * cell, size), nn = Math.min(j * cell, size), q = j * (n + 1) + i; let y = ground(e, nn) - 0.8;
-      if (sea != null && y < sea - 0.8) y = Math.min(y, co.y - 0.6);
-      pos[q * 3] = e; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -nn; uv[q * 2] = e / size; uv[q * 2 + 1] = (size - nn) / size;
-    }
+    // the mesh (its heights are made above)
     const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     SHARED.add(geo); SCN.geos.push(geo);
     const mat = matEstate; mat.map = tex; mat.needsUpdate = true;
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; holder.add(m);
     SCN.estate = { geo, n, cell, size, mesh: m };
+    SCN.estH = estH;   // round 29: for what stands on it
+  }
+  // round 29: the ground as drawn at a map point while `hole` is played: the hole's own ground (the survey) inside its box where it
+  // is drawn, else the course mesh (0.8 m under the survey on its coarse grid), past the survey the far land. Returns the offset
+  // from the survey's height (ground), which is what everything was built on
+  function drawnOff(hole, e, n) {
+    const C = SCN, g = C.ground(e, n);
+    if (!C.GR.inSurvey(e, n, 0.5)) { const f = C.farMeshH ? C.farMeshH(e, n) : g; return clamp(f - g, -6, 2); }
+    if (hole && hole.real) {
+      const q = map2hole(hole, e, n, DRQ), b = hole.bounds, m = Math.max(1.5, Math.sqrt((b.maxX - b.minX) * (b.maxZ - b.minZ) / 72000)) + 0.5;
+      if (q.x > b.minX + m && q.x < b.maxX - m && q.z > b.minZ + m && q.z < b.maxZ - m && hole.footQ(q.x, q.z) >= 1.25) return 0;
+    }
+    return C.estH ? C.estH(e, n) - g : 0;
+  }
+  const DRQ = { x: 0, z: 0 };
+  // round 29: move each anchored piece of the course's structures onto the ground drawn for this hole (anchors, part 06)
+  function anchorsApply(hole) {
+    const C = SCN; if (!C.anch || !C.anchGeo) return 0;
+    const Gs = C.anchGeo, Ys = C.anchBase, changed = [false, false, false]; let moved = 0;
+    for (const a of C.anch) {
+      if (!a.t) continue;
+      if (a.per) {   // walls and hedges: each vertex onto the ground under it
+        for (let k = 0; k < 3; k++) { const g = Gs[k]; if (!g || a.t[k] <= a.s[k]) continue; const P = g.attributes.position.array, Y = Ys[k];
+          for (let v = a.s[k]; v < a.t[k]; v++) { const y = Y[v] + drawnOff(hole, P[v * 3], -P[v * 3 + 2]); if (Math.abs(P[v * 3 + 1] - y) > 0.005) { P[v * 3 + 1] = y; changed[k] = true; } } }
+        moved++; continue;
+      }
+      // whole pieces: by the ground under their lowest corners (the most it has to come down, so no corner is left in the air); one
+      // that is partly on the hole's own ground (the survey) sinks at most 0.4 m there
+      const g0 = Gs[0]; if (!g0 || a.t[0] <= a.s[0]) continue;
+      const P = g0.attributes.position.array, Y = Ys[0]; let lo = 1e9;
+      for (let v = a.s[0]; v < a.t[0]; v++) if (Y[v] < lo) lo = Y[v];
+      const nv = a.t[0] - a.s[0], st = Math.max(1, Math.floor(nv / 160)); let dmin = 1e9, onHole = false;
+      for (let v = a.s[0]; v < a.t[0]; v += st) { if (Y[v] > lo + 1.4) continue; const d = drawnOff(hole, P[v * 3], -P[v * 3 + 2]); if (d === 0) onHole = true; else if (d < dmin) dmin = d; }
+      let d = dmin > 1e8 ? 0 : dmin; if (onHole) d = Math.max(d, -0.4);
+      if (Math.abs(d - a.d) < 0.005) continue;
+      a.d = d; moved++;
+      for (let k = 0; k < 3; k++) { const g = Gs[k]; if (!g || a.t[k] <= a.s[k]) continue; const Q = g.attributes.position.array, Yk = Ys[k]; for (let v = a.s[k]; v < a.t[k]; v++) Q[v * 3 + 1] = Yk[v] + d; changed[k] = true; }
+    }
+    for (let k = 0; k < 3; k++) if (changed[k]) Gs[k].attributes.position.needsUpdate = true;
+    return moved;
   }
   // round 20: a flower bed (Augusta's azaleas, the yellow bed at Founders Circle) painted as shrubs in flower, a dark green bed
   // with the bloom in clumps, not one flat saturated shape (round 18's hot-pink ovals)
@@ -7922,6 +8121,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       Es.tiles = null; if (Es.mesh) Es.mesh.visible = true;
       if (CULL.on && Es.mesh && idx.length) { Es.tiles = cullTiles(Es.geo, matEstate, Math.max(250, Es.size / 6), { minX: 0, maxX: Es.size, minZ: -Es.size, maxZ: 0 }); for (const m of Es.tiles) C.holder.add(m); Es.mesh.visible = false; }
     }
+    G.anchMoved = anchorsApply(hole);   // round 29: the structures onto the ground drawn round this hole
     // far trees
     const b = hole.bounds, S = C.S, R = C.R, q = { x: 0, z: 0 }, rMax = C.light ? 650 : 1400, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
     const L = { blob: [], cone: [], stick: [] }, cand = [];
@@ -7938,18 +8138,18 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const [e, n, h, r] = R.trees2[i]; q.x = qx; q.z = qz;
       const kit = R.kit[i] || (h > 13 || h > r * 4 ? 'pine-cone' : 'oak-round'), t = kitShapeFar(kit, h, r), Q = (S.trees && R.rule[i] >= 0 && S.trees[R.rule[i]]) || {};
       const fol = Q.foliage && Q.foliage.length ? hexN(Q.foliage[i % Q.foliage.length]) : (t.cone ? th.pine[i % th.pine.length] : th.leaves[i % th.leaves.length]);
-      const y = C.ground(e, n) - 0.3;
+      const y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: on the ground as drawn (was the survey's, 0.3 under it)
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
-      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); if (t.trunk > 0.5) L.stick.push([q.x, y, q.z, t.tr, t.trunk, hexN(Q.trunk, th.trunk)]); }
+      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
     }
     // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
     const FT = (C.fill && C.fill.trees) || [], fc = [];
     for (let i = 0; i < FT.length; i++) { map2hole(hole, FT[i][0], FT[i][1], q); const dd = Math.hypot(q.x - cx, q.z - cz) - Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2; if (dd < rMax) fc.push([dd, i, q.x, q.z]); }
     fc.sort((a, c) => a[0] - c[0]); fc.length = Math.min(fc.length, C.light ? 600 : 3200);
     for (const [dd, i, qx, qz] of fc) {
-      const [e, n, h, r, kit, fol, bloom] = FT[i], t = kitShapeFar(kit, h, r), y = C.ground(e, n) - 0.3;
+      const [e, n, h, r, kit, fol, bloom] = FT[i], t = kitShapeFar(kit, h, r), y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: as drawn
       if (t.cone) L.cone.push([qx, y + t.base, qz, t.cr, t.ch, fol]);
-      else { L.blob.push([qx, y + t.cy, qz, t.cr, t.cr * t.ey, bloom != null && (i % 3 === 0) ? farBloom(fol, bloom) : fol]); if (t.trunk > 0.5) L.stick.push([qx, y, qz, t.tr, t.trunk, th.trunk]); }
+      else { L.blob.push([qx, y + t.cy, qz, t.cr, t.cr * t.ey, bloom != null && (i % 3 === 0) ? farBloom(fol, bloom) : fol]); const tk = farStick(t); if (tk) L.stick.push([qx, y, qz, t.tr, tk, th.trunk]); }
     }
     for (const k of ['blob', 'cone', 'stick']) {
       const A = L[k]; if (!A.length) continue;
@@ -7966,13 +8166,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 20: a flowering tree seen from afar: its leaves toned toward the bloom, not a blob of the bloom colour alone (Augusta's
   // pink and magenta dogwoods and redbuds read as flat hot-pink ovals)
   const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.55).getHex();
+  // round 29: every far crown that clears the ground gets a trunk up into it (a short or flat crown had none and hung in the air);
+  // the blob (an icosahedron) reaches 0.85 of its height under its centre
+  const farStick = (t) => { const under = t.cy - t.cr * t.ey * 0.85; return under > 0.2 ? Math.max(t.trunk, under + t.cr * t.ey * 0.35) : 0; };
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
     const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'torrey-pine': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
     const cr = low ? Math.min(r, Math.max(1, Math.min(h, 4.5) * 0.9)) : palm ? Math.min(r, 3.2, h * 0.28) : kit === 'pine-tall' ? Math.min(r, h * 0.24, 5) : flat ? Math.min(r * 1.05, h * 0.75, 11) : Math.min(r, h * 0.6, 12);
     const ey = low ? 0.6 : palm ? 0.5 : flat ? 0.55 : kit === 'pine-tall' ? 0.75 : kit === 'eucalyptus' ? 0.95 : kit === 'monterey-pine' ? 0.8 : clamp(h * 0.35 / Math.max(0.5, cr), 0.7, 1.45);
-    return { cr, ey, cy: low ? cr * ey : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };
+    return { cr, ey, cy: low ? cr * ey * 0.85 : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };   // round 29: a low crown's blob (0.85 of it under its centre) sits on the ground
   }
   // round 18: the cart paths inside a hole's ground as runs of points (hole frame) for the gallery's walkers, where they are rough
   function cartPathRuns(hole, ok) {
@@ -8030,7 +8233,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     GS.hole = hole; stepGeese(0);
   }
   const S_ = E.S, _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gE = new THREE.Euler(), _gUp = new V3(0, 1, 0);
-  function geeseGround(g) { return g.inB ? GS.hole.height(g.x, g.z) : SCN.ground ? (() => { const F = GS.hole.real.frame, e = F.oE - g.x * F.fN + g.z * F.fE, n = F.oN + g.x * F.fE + g.z * F.fN; return SCN.ground(e, n); })() : 0; }
+  function geeseGround(g) { return g.inB ? GS.hole.height(g.x, g.z) : SCN.ground ? (() => { const F = GS.hole.real.frame, e = F.oE - g.x * F.fN + g.z * F.fE, n = F.oN + g.x * F.fE + g.z * F.fN; return SCN.ground(e, n) + drawnOff(GS.hole, e, n); })() : 0; }   // round 29: the ground as drawn
   function geeseAlarm(x, z, r) {
     let any = false;
     for (const g of GS.list) if (g.mode !== 'fly' && g.mode !== 'run' && Math.hypot(g.x - x, g.z - z) < (r || 22)) {
@@ -8275,36 +8478,63 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return true;
   }
 
+  // round 29: the cup's liner by depth below the rim (m, colour): a thin cut-soil lip, a crisp white liner just inside the rim
+  // that shades down its height (the inner shadow), then the soil going dark toward the bottom
+  const CUP_LINER = [[0, [0.30, 0.27, 0.18]], [-0.0022, [0.36, 0.31, 0.22]], [-0.0036, [0.98, 0.98, 0.96]], [-0.014, [0.94, 0.94, 0.92]],
+    [-0.022, [0.80, 0.80, 0.78]], [-0.0255, [0.62, 0.61, 0.58]], [-0.029, [0.36, 0.29, 0.21]], [-0.05, [0.25, 0.195, 0.14]], [-0.102, [0.12, 0.095, 0.07]]];
+  // round 29: the flagstick's foot: a brushed metal ferrule that seats in the cup's bottom (the dark band was lost in the cup)
+  const matFerruleFoot = new THREE.MeshLambertMaterial({ color: 0xa7a8a4, emissive: 0x1c1c1a }); matFerruleFoot.name = 'matFerruleFoot';
+  // the normals are stored flipped (matCupWall draws back faces, which three.js lights with the normal reversed) and tilted up: lit
+  // as a vertical wall the liner came out mid-grey from the putting view, since the sun is mostly overhead; lit as if it faced up
+  // and in, it reads white in the sun and follows the course's light
+  // round 29: `off` (N + 1 values, m) lifts each column to the drawn green at the rim, tapering to nothing at the bottom
+  function cupWallGeometry(r, N, off, depth) {
+    const P = [], C = [], Nn = [], I = [], L = CUP_LINER;
+    for (const [y, c] of L) for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a); P.push(sx * r, y + off[j] * (1 + y / depth), cz * r); Nn.push(sx * 0.6, -0.8, cz * 0.6); C.push(c[0], c[1], c[2]); }
+    for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + 1, c = a + N + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+  }
+
   function buildPin(hole, th, group) {
-    const pin = hole.pin, depth = 0.102;
+    const pin = hole.pin, depth = 0.102, N = 48;
+    // round 29: the rim follows the green as drawn (its relief exaggerated, round 5) all the way round, so the cup's edge, its lid, the
+    // cut-grass ring and the ball crossing the edge all sit on the surface you see. The rim was a flat circle at the pin's height: on
+    // a sloping green the green dipped under it on one side and rose over it on the other, and a ball crossing the edge hopped
+    // 2-3 mm. world.cupRim keeps both rims (drawn and real) for the ball (cupRimOff in part 14)
+    const vis = new Float32Array(N + 1), real = new Float32Array(N + 1);
+    for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, x = pin.x + Math.sin(a) * E.CUP_R, z = pin.z + Math.cos(a) * E.CUP_R; vis[j] = hVis(x, z, hole) - pin.y; real[j] = hole.height(x, z) - pin.y; }
+    world.cupRim = { N, vis, real };
     // a real cup: white liner, dark soil below, and a depth-only lid that stops the green drawing over it
-    const wg = new THREE.CylinderGeometry(E.CUP_R, E.CUP_R, depth, 32, 24, true).translate(0, -depth / 2, 0);
-    const wp = wg.attributes.position, wc = [];
-    for (let i = 0; i < wp.count; i++) {
-      const y = wp.getY(i);
-      if (y > -0.026) wc.push(0.94, 0.94, 0.92);
-      else { const k = 0.34 - 0.18 * (-y / depth); wc.push(k, k * 0.78, k * 0.58); }
-    }
-    wg.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
-    const wall = new THREE.Mesh(wg, matCupWall); wall.position.set(pin.x, pin.y + 0.001, pin.z); wall.renderOrder = -3; group.add(wall);
+    const wall = new THREE.Mesh(cupWallGeometry(E.CUP_R, N, vis, depth), matCupWall); wall.position.set(pin.x, pin.y + 0.001, pin.z); wall.renderOrder = -3; group.add(wall);
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(E.CUP_R, 32).rotateX(-Math.PI / 2), matCupBottom);
     bottom.position.set(pin.x, pin.y - depth + 0.001, pin.z); bottom.renderOrder = -3; group.add(bottom);
-    const lid = new THREE.Mesh(new THREE.CircleGeometry(E.CUP_R * 0.995, 32).rotateX(-Math.PI / 2), matCupMask);
-    const n = hole.normal(pin.x, pin.z, { x: 0, y: 0, z: 0 });
-    lid.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(n.x, n.y, n.z));
-    lid.position.set(pin.x, pin.y + 0.0015, pin.z); lid.renderOrder = -2; group.add(lid);
+    // the lid: a fan on the rim as drawn
+    { const P = [0, 0, 0], I = []; let m = 0;
+      for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; P.push(Math.sin(a) * E.CUP_R * 0.995, vis[j], Math.cos(a) * E.CUP_R * 0.995); m += vis[j] / N; I.push(0, 1 + j, 1 + (j + 1) % N); }
+      P[1] = m;
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lg.setIndex(I);
+      const lid = new THREE.Mesh(lg, matCupMask); lid.position.set(pin.x, pin.y + 0.0015, pin.z); lid.renderOrder = -2; group.add(lid); }
     // round 16.2: the cup's cut edge: a thin soft ring of darker soil and bruised turf round the hole, so the cup reads as cut into
-    // the green, not drawn on it (a dark-to-clear gradient, multiplied so it keeps the green's own shade)
-    { const N = 40, P = [], C = [], I = [];
-      for (const [r, k] of [[1, 0.62], [1.12, 0.8], [1.32, 1]]) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; P.push(Math.sin(a) * E.CUP_R * r, 0, Math.cos(a) * E.CUP_R * r); C.push(k, k * 1.01, k * 0.97); }
-      for (let rr = 0; rr < 2; rr++) for (let j = 0; j < N; j++) { const a = rr * N + j, b = rr * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+    // the green, not drawn on it (a dark-to-clear gradient, multiplied so it keeps the green's own shade). Round 29: crisper and a
+    // little darker right at the edge (the freshly cut grass), so the hole's outline reads from the putting view on a phone; on the
+    // drawn green, point by point
+    { const P = [], C = [], I = [], RK = [[1, 0.5], [1.05, 0.66], [1.14, 0.84], [1.36, 1]];
+      for (const [r, k] of RK) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2, ox = Math.sin(a) * E.CUP_R * r, oz = Math.cos(a) * E.CUP_R * r; P.push(ox, hVis(pin.x + ox, pin.z + oz, hole) - pin.y, oz); C.push(k, k * 1.01, k * 0.97); }
+      for (let rr = 0; rr < RK.length - 1; rr++) for (let j = 0; j < N; j++) { const a = rr * N + j, b = rr * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
       const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); rg.setIndex(I);
-      const rim = new THREE.Mesh(rg, matMark); rim.quaternion.copy(lid.quaternion); rim.position.set(pin.x, pin.y + 0.002, pin.z); rim.renderOrder = 2; group.add(rim); }
+      const rim = new THREE.Mesh(rg, matMark); rim.position.set(pin.x, pin.y + 0.002, pin.z); rim.renderOrder = 2; group.add(rim); }
+    // the slope grid stays clear of the hole (round 29; matGrid's uCup)
+    matGrid.uniforms.uCup.value.set(pin.x, pin.z, E.CUP_R + 0.05, E.CUP_R + 0.15);
     const flag = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 2.4, 8).translate(0, 1.1, 0), matPole);
-    // round 16.2: a dark ferrule where the stick meets the cup, and a thin band at the top under the flag
-    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0135, 0.05, 8).translate(0, -0.07, 0), matFerrule));
-    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.03, 8).translate(0, 2.29, 0), matFerrule));
+    // round 29: the stick runs whole from the cup's bottom (its foot 2 mm over it) to the top, 12 sides so it shades round; its foot
+    // is a metal ferrule seated in the bottom, so in the hole you see the white stick go down into the cup, not a dark stub ending
+    // in mid-air. FEEL.holeOut.poleR is the same radius, so a dropping ball meets the stick that is drawn
+    const foot = -depth + 0.003, R0 = FEEL.holeOut.poleR;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, 2.3 - foot, 12).translate(0, (2.3 + foot) / 2, 0), matPole);
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(R0 * 1.06, R0 * 0.72, 0.045, 12).translate(0, foot + 0.0225, 0), matFerruleFoot));
+    // the top band under the flag (round 16.2)
+    pole.add(new THREE.Mesh(new THREE.CylinderGeometry(R0 * 1.1, R0 * 1.1, 0.03, 12).translate(0, 2.29, 0), matFerrule));
     // the cloth: the same plane twice, back to back, the back one with its winding reversed and its u mirrored, so the logo
     // reads the right way round from both sides (both halves wave together: the wave moves every vertex by its x)
     const fg = flagGeometry();
@@ -8314,6 +8544,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const FL = hole.real ? courseFlag(hole, th) : null;
     matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
     matFlag.emissive.setHex(FL ? new THREE.Color(FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
+    // round 29: the stick (and its ferrules) is drawn before the cup's depth lid, like the cup and the ball, so it carries on down
+    // into the hole; drawn after it, the lid cut it off flat at the green's surface
+    pole.renderOrder = -3; for (const c of pole.children) c.renderOrder = -3;
     flag.add(pole); flag.add(new THREE.Mesh(fg, matFlag));
     flag.position.set(pin.x, pin.y, pin.z);
     group.add(flag);
@@ -8954,7 +9187,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // hole-out: the ball keeps its speed and falls under gravity in the cup; walls (radius CUP_R - BALL_R) and the flagstick
     // bounce it (wallE, poleE), the bottom (depth) bounces it (bottomE) and takes friction; it is still by `settle` s.
     // An engine capture point outside the wall is eased back inside at no more than `push` m/s (never a jump)
-    holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0125, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it
+    holeOut: { depth: 0.102, wallE: 0.3, poleE: 0.3, poleR: 0.0095, bottomE: 0.3, bottomFric: 0.4, rollTau: 0.07, settle: 0.6, push: 0.6, hitMin: 0.02, rattleMin: 0.1, rattleGap: 0.04, step: 0.001 },   // hitMin: slower wall contact is rolling along it. Round 29: poleR 0.0125 -> 0.0095 (a 15 mm stick x 1.25, as the cup and ball; the drawn stick too): at 12.5 mm the drawn ball had 1.8 mm between the stick and the wall, so every drop wedged
     ballCapEase: 0.3,                                      // s: ball size cap transition
     divot: { hold: 3, fade: 2.5 },                          // round 13.1: a divot shows hold s, then fades over fade s (as if it was fixed)
     map: { fov: 40, hK: 1.34, ball: 7, ring: 10 },            // round 13.1: the hole map's lens and height factor; ball marker and landing ring radii (CSS px)
@@ -10976,6 +11209,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     G.def = def;
     G.flyPending = !(scores && scores.length) && save.settings.flyover !== false;   // round 18: the course flyover before a new round's first hole
+    if (def.dev && def.only) G.flyPending = false;   // round 29: a Developer-mode jump to a hole goes straight to that hole (no course flyover)
     G.round = subsetRound(E.makeRound(def.seed, def.tier, def.course), def);   // career round: a nine, or a playoff's one hole
     G.scores = scores ? scores.slice() : [];
     G.bonus = scores && save.round && save.round.bonus ? save.round.bonus.slice() : [];
@@ -11281,7 +11515,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function shotLogEnd(shot, b, h) {
     const L = shot && shot.log; if (!L || L.done) return;
     L.done = true;
-    const dx = b.x - shot.sx, dz = b.z - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
+    const fx = b.state === 'ob' && b.obFx != null ? b.obFx : b.x, fz = b.state === 'ob' && b.obFz != null ? b.obFz : b.z;   // round 29: an out-of-bounds roll ended early logs where it would have stopped
+    const dx = fx - shot.sx, dz = fz - shot.sz, ax = Math.sin(shot.aim), az = Math.cos(shot.aim);
     Object.assign(L, { label: shot.label || '', calls: (shot.calls || []).slice(), carryM: +(shot.carry || 0).toFixed(2), totalM: +Math.hypot(dx, dz).toFixed(2),
       alongM: +(dx * ax + dz * az).toFixed(2), offlineM: +(dz * ax - dx * az).toFixed(2),   /* + = right of the aim line */ end: b.state === 'holed' ? 'holed' : b.state === 'water' ? 'water' : E.SURF_NAMES[h.surface(b.x, b.z)],
       pinAfterM: +Math.hypot(h.pin.x - b.x, h.pin.z - b.z).toFixed(2), tree: !!shot.tree });
@@ -11643,15 +11878,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       else q.tt += G.lastDt || 0;
       stepSink(q.tt);
       shadowMesh.visible = false;
+      // round 29: the drop starts from where the engine's ball is now, which the drawn ball (a physics step behind) reaches only a
+      // few ms later; until then (tt < 0) it is drawn coming up to that point along its line, so the ball no longer jumped ahead
+      // ~5 mm on the frame it went over the rim and then hung there for a frame
+      const back = q.t === 0 && q.tt < 0 ? Math.max(q.tt, -2 * E.DT) : 0, qx = q.x + q.vx * back, qz = q.z + q.vz * back, qy = q.y + q.vy * back;
       // roll the ball by the way it moved
-      const dx = q.x - q.px, dz = q.z - q.pz, d = Math.hypot(dx, dz);
+      const dx = qx - q.px, dz = qz - q.pz, d = Math.hypot(dx, dz);
       if (d > 1e-6) { _ax.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_ax, rollTurn(d, G.lastDt)); ballMesh.quaternion.premultiply(_q); }
-      q.px = q.x; q.pz = q.z;
+      q.px = qx; q.pz = qz;
       // the green's drawn relief fades out as the ball drops below the rim (the cup is drawn flat at the pin's height)
-      let yd = q.y + visOff(q.x, q.z, 0) * E.smoothstep(0, q.rd, q.y - q.rimY);
-      // above the rim's plane the drawn ball (relief offset included) never dips through the rim's edge
-      if (q.y > q.rimY) { const e = E.CUP_R - Math.hypot(q.x - h.pin.x, q.z - h.pin.z); if (Math.abs(e) < q.rd) yd = Math.max(yd, q.rimY + Math.sqrt(q.rd * q.rd - e * e)); }
-      ballMesh.position.set(q.x, yd, q.z); ballMesh.scale.setScalar(q.rd); G.ballScale = q.rd / E.BALL_R;
+      const rimR = q.rimY + cupRimOff(qx, qz, false);
+      let yd = qy + visOff(qx, qz, 0) * E.smoothstep(0, q.rd, qy - rimR);
+      // above the rim's plane the drawn ball (relief offset included) never dips through the rim's edge (round 29: the rim as drawn)
+      if (qy > rimR) { const e = E.CUP_R - Math.hypot(qx - h.pin.x, qz - h.pin.z); if (Math.abs(e) < q.rd) yd = Math.max(yd, q.rimY + cupRimOff(qx, qz, true) + Math.sqrt(q.rd * q.rd - e * e)); }
+      ballMesh.position.set(qx, yd, qz); ballMesh.scale.setScalar(q.rd); G.ballScale = q.rd / E.BALL_R;
       return;
     }
     const cd = camera.position.distanceTo(_v.set(bd.x, bd.y, bd.z));
@@ -11697,7 +11937,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // round 7: over the hole (a lip, or a roll across it) the drawn ball rests on the rim's edge, never through it (applied with
     // the relief offset below)
     let yRim = -Infinity;
-    { const e = E.CUP_R - Math.hypot(bd.x - h.pin.x, bd.z - h.pin.z); if (Math.abs(e) < vr && b.state !== 'holed') yRim = h.pin.y + 0.001 + Math.sqrt(vr * vr - e * e); }
+    { const e = E.CUP_R - Math.hypot(bd.x - h.pin.x, bd.z - h.pin.z); if (Math.abs(e) < vr && b.state !== 'holed') yRim = h.pin.y + 0.001 + cupRimOff(bd.x, bd.z, true) + Math.sqrt(vr * vr - e * e); }
     // resting in the rough: drawn sunk into the lie (drawing only), eased in
     if (G.lieRough && b.state === 'rest') { G.lieK = Math.min(1, (G.lieK || 0) + (G.lastDt || 0) / FEEL.lie.sinkT); y -= FEEL.lie.sink * 2 * vr * E.smoothstep(0, 1, G.lieK); }
     if (G.lieSand && b.state === 'rest') { G.lieK = Math.min(1, (G.lieK || 0) + (G.lastDt || 0) / FEEL.lie.sinkT); y -= G.lieSand * 2 * vr * E.smoothstep(0, 1, G.lieK); }   // round 16.2
@@ -11709,13 +11949,21 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     matShadow.opacity = 0.34 * clamp(1 - hag / 40, 0.12, 1);
   }
 
+  // round 29: the cup's rim height over the pin's (m) at the edge point toward (x, z): as drawn (the green's relief) or real (the
+  // ground the engine rolls on). buildPin samples both round the rim (world.cupRim)
+  function cupRimOff(x, z, drawn) {
+    const C = world.cupRim, h = G.hole; if (!C || !h) return 0;
+    let a = Math.atan2(x - h.pin.x, z - h.pin.z) / (2 * Math.PI) * C.N; if (a < 0) a += C.N;
+    const i = Math.min(C.N - 1, Math.floor(a)), f = a - i, A = drawn ? C.vis : C.real;
+    return A[i] + (A[i + 1] - A[i]) * f;
+  }
   // ---- hole-out: real motion from the engine's capture point and speed (b.sink). Fixed 1 ms steps; lateral constraint
   // (cup wall CUP_R - BALL_R below the rim, the rim edge above it, the flagstick in the middle), gravity, a bouncing bottom
   // the engine is deterministic, so a copy of the ball stepped ahead says whether this roll over the rim drops; if it does,
   // the drop is animated from here (the rim, no overlap) instead of from the engine's capture point
   const _look = new E.Ball(), _lookEv = [];
   function sinkLookahead() {
-    const b = G.ball, c = Object.assign(_look, b); c.path = null;
+    const b = G.ball, c = Object.assign(_look, b); c.path = null; c.obC = null; c.noObEnd = true;   // round 29 review: never step the ball's own out-of-bounds copy
     for (let n = 0; n < 400 && c.state === 'roll' && c.cupT > 0; n++) { _lookEv.length = 0; c.step(G.hole, E.DT, _lookEv); }
     if (c.state === 'holed') startSinkAt(b.x, b.y - (b.drop || 0), b.z, b.vx, -E.G * b.cupT, b.vz, b.t);
   }
@@ -11730,7 +11978,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function startSinkAt(x, y, z, vx, vy, vz, t0) {
     const h = G.hole, H = FEEL.holeOut, rd = FEEL.ballGreenK * E.BALL_R, rimY = h.pin.y + 0.001;   // round 7: the drawn cup wall's top
     y += rd - E.BALL_R;
-    { const e = E.CUP_R - Math.hypot(x - h.pin.x, z - h.pin.z); if (Math.abs(e) < rd) y = Math.max(y, rimY + Math.sqrt(rd * rd - e * e)); }   // no overlap with the rim's edge at the start
+    { const e = E.CUP_R - Math.hypot(x - h.pin.x, z - h.pin.z); if (Math.abs(e) < rd) y = Math.max(y, rimY + cupRimOff(x, z, false) + Math.sqrt(rd * rd - e * e)); }   // no overlap with the rim's edge at the start
     G.sinkS = { x, y, z, vx, vy, vz, px: x, pz: z, t: 0, t0, tt: 0, holedSeen: false, rimY, rd, yb: rimY - H.depth + rd,
       first: true, lastHitT: -1, rattles: 0, hits: [], still: false, log: G.sinkLog ? [[0, x - h.pin.x, y - rimY, z - h.pin.z]] : null };
     // round 30 (F-047): work the drop out now (it is deterministic: the same steps it will take on screen) and hand its contacts to
@@ -11758,7 +12006,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       q.x += q.vx * s; q.y += q.vy * s; q.z += q.vz * s;
       let ox = q.x - px, oz = q.z - pz, r = Math.hypot(ox, oz) || 1e-9;
       // outer limit: the wall below the rim, the rim's edge above it (round 7: with the drawn radius R)
-      const hy = q.y - q.rimY, rc = hy <= 0 ? rw : hy < R ? E.CUP_R - Math.sqrt(R * R - hy * hy) : Infinity;
+      const hy = q.y - q.rimY - cupRimOff(q.x, q.z, false), rc = hy <= 0 ? rw : hy < R ? E.CUP_R - Math.sqrt(R * R - hy * hy) : Infinity;
       if (r > rc) {
         const nx = ox / r, nz = oz / r, vr = q.vx * nx + q.vz * nz;
         if (vr > 0) { q.vx -= (1 + H.wallE) * vr * nx; q.vz -= (1 + H.wallE) * vr * nz; if (vr > H.hitMin) sinkHit(q, 'wall', vr); }
@@ -11815,12 +12063,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (!show) return;
     const lk = !!G.look; matGrid.polygonOffset = lk; matGrid.polygonOffsetFactor = lk ? FEEL.look.gridBias[0] : 0; matGrid.polygonOffsetUnits = lk ? FEEL.look.gridBias[1] : 0;
     matGrid.uniforms.uRes.value.set(VW, VH);
-    const arr = world.dots.geometry.attributes.position.array, D = world.dotData;
+    const arr = world.dots.geometry.attributes.position.array, D = world.dotData, px = G.hole.pin.x, pz = G.hole.pin.z, rc = E.CUP_R + 0.1;
     for (let i = 0; i < D.length; i++) {
       const d = D[i];
       const ph = (t * (0.25 + d.sl * 18) + d.ph) % 1;
-      const off = ph * 0.6;
-      arr[i * 3] = d.x + d.dx * off; arr[i * 3 + 1] = d.y + 0.02 - d.slv * off; arr[i * 3 + 2] = d.z + d.dz * off;
+      const off = ph * 0.6, x = d.x + d.dx * off, z = d.z + d.dz * off;
+      // round 29: a dot drifting over the hole is dropped under the green while it passes (nothing white crosses the cup)
+      arr[i * 3] = x; arr[i * 3 + 1] = d.y + 0.02 - d.slv * off - ((x - px) * (x - px) + (z - pz) * (z - pz) < rc * rc ? 1 : 0); arr[i * 3 + 2] = z;
     }
     world.dots.geometry.attributes.position.needsUpdate = true;
     world.dots.material.opacity = 0.75;
@@ -12227,7 +12476,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
         for (let k = 0; k < rings; k++) for (let i = 0; i < segs; i++) {
           const a = pt(i, k), b = pt(i + 1, k), cc = pt(i + 1, k + 1), d = pt(i, k + 1);
-          if (k === 0) tri(a, cc, d, bone, slot, hk); else if (k === rings - 1) tri(a, b, d, bone, slot, hk); else quad(a, b, cc, d, bone, slot, hk);
+          if (k === 0) tri(a, d, cc, bone, slot, hk); else if (k === rings - 1) tri(a, d, b, bone, slot, hk); else quad(a, d, cc, b, bone, slot, hk);   // round 29: wound outward (heads were inside out: the hair showed on the face as a dark mark)
         }
       }
       return { P, B, S, H, tri, quad, prism, blob };
@@ -12285,6 +12534,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 1e-7) continue;
         const hk = g.H[i];
         if (!far && (hk === HK.cap || hk === HK.hair) && (a[1] + b[1] + c[1]) / 3 < (hk === HK.cap ? 1.655 : 1.6)) continue;
+        if (!far && hk === HK.hair && (a[2] + b[2] + c[2]) / 3 > 0.03 && (a[1] + b[1] + c[1]) / 3 < 1.69) continue;   // round 29: no hair over the face
         for (let k = 0; k < 3; k++) {
           const p = g.P[i + k]; pos.push(p[0], p[1], p[2]);
           rig.push(g.B[i + k], g.S[i + k], far && hk ? 1 : hk, g.S[i + k] === SL.shirt && p[1] > 0.98 && p[1] < 1.3 ? 1 : 0);
@@ -13419,7 +13669,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       tris++;
     }
     const quad = (a, b, c, d, bone, col, fl) => { tri(a, b, c, bone, col, fl); tri(a, c, d, bone, col, fl); };
-    const quad2 = (a, b, c, d, bone, col) => { quad(a, b, c, d, bone, col); quad(d, c, b, a, bone, col); };   // both faces (brims)
+    // both faces (brims). Round 29: the underside is drawn a lighter shade of the hat, so from below eye level it no longer reads
+    // as a dark band across the face (Taylor: "The sunglasses look bad")
+    const _uc = new THREE.Color(), lite = (col) => _uc.setHex(col).lerp(new THREE.Color(0xc8c2b4), 0.55).getHex();
+    const quad2 = (a, b, c, d, bone, col) => {
+      const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);   // the y of (b - a) x (c - a)
+      quad(a, b, c, d, bone, ny < 0 ? lite(col) : col); quad(d, c, b, a, bone, ny < 0 ? col : lite(col));
+    };
     function prism(n, c0, r0, c1, r1, bone, col, caps, rot, fl) {
       const ring = (c, r) => { const q = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rot || 0); q.push([c[0] + Math.sin(a) * r[0], c[1], c[2] + Math.cos(a) * r[1]]); } return q; };
       const A = ring(c0, r0), Q = ring(c1, r1);
@@ -13431,7 +13687,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
       for (let k = 0; k < rings; k++) for (let i = 0; i < segs; i++) {
         const a = pt(i, k), b = pt(i + 1, k), cc = pt(i + 1, k + 1), d = pt(i, k + 1);
-        if (k === 0) tri(a, cc, d, bone, col, 0, drop); else if (k === rings - 1) tri(a, b, d, bone, col, 0, drop); else { tri(a, b, cc, bone, col, 0, drop); tri(a, cc, d, bone, col, 0, drop); }
+        if (k === 0) tri(a, d, cc, bone, col, 0, drop); else if (k === rings - 1) tri(a, d, b, bone, col, 0, drop); else { tri(a, cc, b, bone, col, 0, drop); tri(a, d, cc, bone, col, 0, drop); }   // round 29: wound outward (they were inside out: the head showed through the cap and the hair showed on the face as a dark mark)
       }
     }
     // legs, shoes (two-tone where the sole differs), hips and belt
@@ -13459,10 +13715,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // the hat: a cap (curved brim), a flat-brim cap (Rickie's), a visor, or none; hair under it or on top
     if (o.hat === 'cap' || o.hat === 'flat') {
       const flat = o.hat === 'flat';
-      blob([0, 1.66, 0], [0.113, flat ? 0.1 : 0.088, 0.123], 8, 4, 2, C.hat, (x, y) => y < 1.655);
+      blob([0, 1.66, 0], [0.113, flat ? 0.108 : 0.1, 0.123], 8, 4, 2, C.hat, (x, y) => y < 1.655);   // round 29: a deeper dome over the head
       if (flat) quad2([-0.1, 1.665, 0.085], [0.1, 1.665, 0.085], [0.098, 1.665, 0.225], [-0.098, 1.665, 0.225], 2, C.hat);
-      else { quad2([-0.09, 1.665, 0.09], [0.09, 1.665, 0.09], [0.086, 1.655, 0.15], [-0.086, 1.655, 0.15], 2, C.hat); quad2([-0.086, 1.655, 0.15], [0.086, 1.655, 0.15], [0.074, 1.638, 0.2], [-0.074, 1.638, 0.2], 2, C.hat); }
-      blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.01));
+      else { quad2([-0.09, 1.665, 0.09], [0.09, 1.665, 0.09], [0.086, 1.655, 0.15], [-0.086, 1.655, 0.15], 2, C.hat); quad2([-0.086, 1.655, 0.15], [0.086, 1.655, 0.15], [0.074, 1.646, 0.2], [-0.074, 1.646, 0.2], 2, C.hat); }   // round 29: a flatter brim, clear of the eyes
+      blob([0, 1.645, -0.005], [0.109, 0.1, 0.121], 8, 4, 2, C.hair, (x, y, z) => !(y < 1.64 && z < -0.045));
     } else {
       blob([0, 1.655, -0.012], [0.108, 0.1, 0.118], 8, 4, 2, C.hair, (x, y, z) => z > 0.03 && y < 1.69);
       if (o.hairLong) { prism(8, [0, 1.66, -0.035], [0.112, 0.085], [0, 1.47, -0.055], [0.1, 0.06], 2, C.hair, 2); blob([0, 1.47, -0.055], [0.1, 0.03, 0.06], 8, 2, 2, C.hair); }   // round 27
@@ -13544,6 +13800,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     hold(t, A, M) { set(A, M, 3, -1.25, -0.3, 0.15); set(A, M, 5, -1.25, 0.3, -0.15); set(A, M, 4, -0.55, 0, 0); set(A, M, 6, -0.55, 0, 0); },
     back(t, A, M) { set(A, M, 3, 0.6, 0, 0.3); set(A, M, 5, 0.6, 0, -0.3); set(A, M, 4, -0.3, 0, 0); set(A, M, 6, -0.3, 0, 0); set(A, M, 1, -0.05, 0, 0); },
     nod(t, A, M) { set(A, M, 2, 0.22 * Math.sin(Math.min(1, t / 0.8) * Math.PI), 0, 0); },
+    // round 29: Tiger's dap ("Big dog."): the right hand comes up, swings in to meet the other's (a slap that turns into a clasp),
+    // a short lean in and a little shake, then away (the act's window lets go). Arm angles solved so the two hands meet halfway
+    // between two figures 0.54 m apart, facing each other
+    dap(t, A, M) {
+      const u = cutEase((t - 0.22) / 0.2), sh = t > 0.42 ? 0.05 * Math.sin((t - 0.42) * 15) * Math.max(0, 1 - (t - 0.42) / 0.6) : 0, lean = 0.09 * cutEase((t - 0.3) / 0.25);
+      set(A, M, 5, -0.75 + 0.41 * u + sh, 0.64 + 0.14 * u, -0.07 + 0.03 * u); set(A, M, 6, -1.97 + 0.07 * u, 0, 0);
+      set(A, M, 1, lean, 0, 0); set(A, M, 2, 0.06 + 0.06 * u, 0, 0);
+    },
   };
   function set(A, M, b, x, y, z) { A[b * 3] = x; A[b * 3 + 1] = y; A[b * 3 + 2] = z; M[b] = 1; }
   const _cutB = new Float32Array(33), _cutM = new Uint8Array(11);
@@ -13615,16 +13879,25 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     }
     const pro = cutFigure(P); figs.push(pro);
     // Augusta opens on a shot from behind your caddie (your name on the jumpsuit), then the same front orbit as everywhere
-    const T = aug ? 2.8 : 0, dur = aug ? 8.0 : 7.0, tip = T + (aug ? 1.0 : 2.2), F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
+    const dap = aug && key === 'tiger';   // round 29: Taylor: Tiger daps you up and says "Big dog." (the 2023 PNC first tee)
+    const T = aug ? 2.8 : 0, tip = T + (aug ? 1.0 : 2.2), D = T + 1.6, dur = dap ? D + 2.8 : aug ? 8.0 : 7.0, F0 = cutYaw(fr, 1, -0.2), F1 = cutYaw(fr, 0.6, -1), Y0 = cutYaw(fr, 1, 0.15);
+    if (dap) {   // Taylor: keep the dap, the cap tip can go: he turns, walks straight over, you step in, the dap and "Big dog.", a nod
+      const Pf = -0.4, Ps = 0.27, W = T + 0.45;
+      pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: W - 0.3, f: -0.25, s: 0.62, yaw: F0 }, { t: W, f: -0.25, s: 0.62, yaw: F1 }, { t: D - 0.15, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 1.5, f: Pf, s: Ps, yaw: cutYaw(fr, 0, -1) }, { t: D + 2.2, f: Pf + 0.05, s: Ps + 0.18, yaw: F0 }];
+      pro.acts = [{ c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }];
+      you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: W, f: -0.45, s: -0.62, yaw: Y0 }, { t: W + 0.35, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }, { t: D - 0.1, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 1.6, f: Pf, s: -Ps, yaw: cutYaw(fr, 0, 1) }, { t: D + 2.3, f: Pf, s: -Ps, yaw: cutYaw(fr, 0.6, 1) }];
+      you.acts = [{ c: 'dap', t0: D, t1: D + 1.15, fi: 0.22, fo: 0.32 }, { c: 'nod', t0: D + 1.35, t1: D + 2.15 }];
+    } else {
     pro.keys = [{ t: 0, f: -0.25, s: 0.62, yaw: F0 }, { t: tip - 0.7, f: -0.25, s: 0.62, yaw: F0 }, { t: tip, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 1.7, f: -0.25, s: 0.62, yaw: F1 }, { t: tip + 2.4, f: -0.25, s: 0.62, yaw: F0 }];
     pro.acts = [{ c: P.hat ? 'tip' : 'wave', t0: tip + 0.1, t1: tip + 1.6 }];
     you.keys = [{ t: 0, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 0.9, f: -0.45, s: -0.62, yaw: Y0 }, { t: tip + 1.5, f: -0.45, s: -0.62, yaw: cutYaw(fr, 0.6, 1) }];
     you.acts = [{ c: 'nod', t0: tip + 1.4, t1: tip + 2.2 }, { c: 'wave', t0: tip + 1.9, t1: tip + 3.3 }];
-    ev.push({ t: tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
-    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, 4.9 * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
+    }
+    ev.push({ t: dap ? D + 0.4 : tip + 0.2, fn: () => crowdReact('clap', fr.x, fr.z, { r: 40, fade: 90, min: 0.35, snd: 'applause', gain: 0.55 }) });
+    const front = cutFit(fr, (k) => cutOrbit([-0.35, 0, 0.95], 0.3, 5.6 * k, -0.22, (dap ? 3.9 : 4.9) * k, 1.6, 1.5, 44, T, dur), [-0.35, 0]);
     // round 27: the pro's line as he tips his cap (Tiger: "Big dog."; your rival's changes with your head-to-head)
     const said = window.Pros && Pros.line(key, kind, info.seed, null, save.career && save.career.rival);
-    const say = said ? { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said } : null;
+    const say = said ? (dap ? { t0: D + 0.3, t1: Math.min(dur - 0.25, D + 2.5), who: P.name, line: said } : { t0: tip + 0.15, t1: Math.min(dur - 0.3, tip + 3.4), who: P.name, line: said }) : null;
     if (!aug) return { dur, fr, figs, cam: front, ev, cap, say };
     const cad = cutFigure(CUT_CADDIE); figs.push(cad);
     cad.keys = [{ t: 0, f: -1.4, s: -1.0, yaw: cutYaw(fr, 1, 0.05) }]; cad.acts = [];
@@ -14522,6 +14795,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // but the look button; fast-forward only while the ball moves
   let hudOn = false;
   function showHUD(on) { hudOn = on; hudVis(); }
+  let toastKey = '';   // round 29: what the side buttons were when the toast last stepped clear of them
   function hudVis() {
     const on = hudOn && G.mode !== 'flyover', m = G.hold ? 'impact' : G.mode, look = !!G.look;   // round 8: nothing swaps until the cards' turn after contact
     // round 24: no HUD over the course flyover (its caption sat on the bottom buttons and Skip on the hole card)
@@ -14535,7 +14809,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const B = FEEL.beam, still = G.camLock && !G.aimDrag && !G.aimCoast && (G.beamT == null || G.beamT >= B.holdT + B.fadeT);
     hudSet('btnLook', 'hidden', !(on && m === 'aim' && !G.map && (look || still)));
     hudSet('btnFF', 'hidden', !(on && m === 'flight' && (G.ball.state === 'air' || G.ball.state === 'roll')));
+    { const te = $('toast'), k = te.classList.contains('show') ? hudLast['btnLook.hidden'] + '|' + hudLast['btnLook.style'] + '|' + hudLast['btnFF.hidden'] : '';   // round 29: the side buttons came or moved under a toast
+      if (k && k !== toastKey) toastClear(te); toastKey = k; }
     hudSet('btnCam', 'hidden', m !== 'aim' && m !== 'swing');   // the camera preset only matters at address (and keeps the low toast slot clear)
+    if (DEV) devTagVis();   // round 29: the DEV MODE tag hides in play and in cutscenes
   }
   // the flight strip's values, set once at contact. Putts: power as the flat roll, and through
   function angTxt(v) { if (v == null || !isFinite(v)) return '–'; const r = Math.round(v); return Math.abs(r) + '°' + (r > 0 ? 'R' : r < 0 ? 'L' : ''); }
@@ -14607,7 +14884,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const d = distToPin();
     const onG = G.lie === S.GREEN || (G.lie === S.FRINGE && d < 25);
     hudSet('hShot', 'text', 'Shot ' + (G.strokes + (G.mode === 'flight' || G.mode === 'settle' ? 0 : 1)));
-    hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d));
+    if (isRange()) {   // round 29: the range has no pin to play to: this card shows the last ball's carry
+      const L = RNG.last; hudSet('pinDist', 'text', L && L.c != null ? fmtD(L.c) : '\u2014'); hudSet('pinSub', 'text', 'last carry');
+    } else { hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d)); hudSet('pinSub', 'text', 'to pin'); }
     // lie: name, any penalty in warn, and the bunker / green detail
     let det = '', pen = '';
     if (G.lie === S.ROUGH) { pen = '−16%'; det = 'distance'; }
@@ -14681,8 +14960,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     hideTransients('toast');
     el.classList.toggle('low', slot === 'low');
     el.classList.add('show'); toastAt = performance.now();
+    toastClear(el);   // round 29: never over a button
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1600);
+  }
+  // round 29: if the toast's box would cover a side button (Look at 360 x 780 on the green), narrow it to the band between them
+  function toastClear(el) {
+    el.style.width = ''; el.style.top = '';
+    const r = el.getBoundingClientRect(); let pad = 0;
+    for (const id of ['btnLook', 'btnFF']) {
+      const b = $(id); if (!b || b.hidden || !b.offsetParent) continue;
+      const q = b.getBoundingClientRect();
+      if (q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right) pad = Math.max(pad, q.left > window.innerWidth / 2 ? window.innerWidth - q.left + 8 : q.right + 8);
+    }
+    if (pad > 0) el.style.width = Math.max(180, window.innerWidth - 2 * pad) + 'px';
   }
   let bannerTimer = 0;
   // the score / hole popup: the toast's card. kind 'under' (yellow underline), 'over' (warn underline) or '' (none)
@@ -14699,7 +14990,27 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   /* =================== screens =================== */
   const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange', 'scrMarks'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
-  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; }
+  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; if (DEV) devTagVis(); fitSigns(); }
+  // round 29: the wooden header signs fit their whole title (no "Sned's Tour C…"): the sign's font steps down from 25 px to 18 px on
+  // one line, then the title takes two lines (20 px down to 14 px). Refit when a sign's text changes, a screen shows or the window
+  // changes size. The CSS's one-line ellipsis stays as the last resort
+  const SIGN = { one: [25, 23, 21, 19.5, 18], two: [20, 18, 16, 14] };
+  function fitSign(el) {
+    if (!el || !el.offsetParent) return;
+    el.classList.remove('two'); el.style.fontSize = '';
+    const over = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+    if (!over()) return;
+    for (const f of SIGN.one) { el.style.fontSize = f + 'px'; if (!over()) return; }
+    el.classList.add('two');
+    for (const f of SIGN.two) { el.style.fontSize = f + 'px'; if (!over()) return; }
+  }
+  function fitSigns() { for (const el of document.querySelectorAll('.rk-sign')) fitSign(el); }
+  try {
+    const mo = new MutationObserver((ms) => { for (const m of ms) { const el = m.target.nodeType === 1 ? m.target.closest('.rk-sign') : m.target.parentElement && m.target.parentElement.closest('.rk-sign'); if (el) fitSign(el); } });
+    for (const el of document.querySelectorAll('.rk-sign')) mo.observe(el, { childList: true, characterData: true, subtree: true });
+    addEventListener('resize', () => requestAnimationFrame(fitSigns));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);   // the brand font's widths, once it has loaded
+  } catch (e) { /* no observer: the signs keep the ellipsis */ }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
   // round 16.3: the pro shop and the bag are opaque too
   const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden || (GK.el && !GK.el.hidden));   // round 37: the locker room covers it too
@@ -14922,9 +15233,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function renderCourses() {
     $('qMoney').textContent = fmtN(save.coins);
     const box = $('courseList'); box.innerHTML = '';
-    { const card = elx('div', 'qp-card qp-range');   // career round: the driving range, first (Taylor: "Definitely want to include the driving range")
-      card.appendChild(elx('div', '', '<div class="nm">Driving Range</div><div class="sb">Hit any club in your bag as often as you like and see how far each one really goes. No score, no money.</div>'));
-      const row = elx('div', 'qp-row'), b = elx('button', 'qp-go main', 'Hit balls'); b.onclick = () => startRange(); row.appendChild(b); card.appendChild(row); box.appendChild(card); }
+    // round 29: the driving range moved out of Quick Play to its own button on the main menu (Taylor: "its own standalone tab from
+    // the main menu, not in Quick Play")
     const intro = elx('p', 'tr-note', 'Play any course you’ve opened on the tour, with your own clubs. Quick Play pays no money.'); intro.style.color = 'var(--cr)'; box.appendChild(intro);
     const road = elx('div', 'tr-road');
     for (const key of CAR.quickCourses(save.career)) {
@@ -14942,7 +15252,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('qBack').addEventListener('click', () => { Snd.play('tick'); renderMenu(); showScreen('scrMenu'); });
 
   /* =================== career round: the driving range ===================
-     Taylor: "Definitely want to include the driving range" (earlier: "a driving range to test gear"). Quick Play's first card. A range
+     Taylor: "Definitely want to include the driving range" (earlier: "a driving range to test gear"). Round 29: its own button on the main menu (mRange; was Quick Play's first card). A range
      session is def.kind 'range': one generated hole with cfg.range (engine.js: 400 yd long, a fairway 92 yd wide, straight, nearly
      flat, calm, no sand or water, the trees well off to the sides), with yardage flags, boards and target rings at 50 to 250 yd (or m,
      with the units setting). Any club in the bag, as many balls as you like; no score, no money, no crowd, no swing-speed growth.
@@ -14950,7 +15260,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
      again with the same club and aim. The session (RNG.log: every ball by club) lives only in memory. It never writes save.round
      (Continue still resumes the round that was in progress) and never touches the tour, the career or the money. */
   const RNG = { log: {}, n: 0, last: null, targets: [], tex: [], mats: [] };
-  const RANGE_YDS = [50, 100, 150, 200, 250], RANGE_COLS = [0xb94529, 0xe3b93f, 0xf3ecd8, 0x2b4fb3, 0x2f5641];
+  const RANGE_YDS = [50, 100, 150, 200, 250], RANGE_COLS = [0xb94529, 0xe3b93f, 0xf3ecd8, 0x2b4fb3, 0x1d1f1c];
   const isRange = () => !!(G.def && G.def.kind === 'range');
   function startRange() {
     if (G.loadingCourse) return;
@@ -14967,43 +15277,94 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     showBanner('DRIVING RANGE', 'Any club in your bag · as many balls as you like', '', 2600);
     updateHUD(true);
   }
-  // the targets: a flag and a ring on the line at each distance, and a board with the number just right of it, all larger the
-  // farther out so the far ones still read from the tee
+  // round 29 (Taylor: "the yardage signs are way too big ... the flags are too big and don't look real. It looks kind of chunky
+  // and sloppy"): real range proportions. At each distance a target green (a mown disc with a fringe, 6 m across at 50 yd to 14 m
+  // at 250, as real target greens grow with distance) with a range flagstick in the middle (2.3 m pin, 0.55 x 0.38 m flag, the
+  // USGA 7 ft stick and a 20 x 14 in flag), and a yardage board just short of the green, under its own flag (the greens are staggered either side of the line, as on
+  // real ranges, so no flag hides another; each green's centre is the full distance from the tee): 1.1 m wide at 50 yd to 1.5 m at
+  // 250 (a stock range marker is 31 x 23 in, 0.8 x 0.6 m; the far ones a little larger), 0.3 m off the ground on two short posts,
+  // turned to face the tee, a solid colour with a thin white edge and bold numerals (they read by contrast, not size). The flag
+  // and the board share the distance's colour, as ranges colour-code them. On the tee: a hitting mat under the ball (1.5 m
+  // square, a lighter hitting strip, a rubber edge), the next bays' mats either side and a bucket of balls. Nothing here touches
+  // the ball, the swing or what the range measures (RNG.targets keeps its d, z and unit)
+  const RANGE_GEO = { pinH: 2.3, pinR: 0.018, flagW: 0.55, flagH: 0.38, boardW: [1.1, 1.5], boardK: 0.74, boardUp: 0.3, greenR: (z) => 4.5 + z * 0.04, side: [3, -4, 5, -5, 4] };   // side: each green's offset from the line (m; + is left), staggered so no flag hides another
   function rangeBuild() {
     for (const t of RNG.tex) t.dispose(); for (const m of RNG.mats) m.dispose(); RNG.tex.length = 0; RNG.mats.length = 0; RNG.targets = [];
     const h = G.hole, grp = world.group; if (!h || !grp) return;
-    const toM = yd() ? 1 / E.M2YD : 1, unit = yd() ? 'YD' : 'M';
+    const th = world.th || {}, toM = yd() ? 1 / E.M2YD : 1, unit = yd() ? 'YD' : 'M', R = RANGE_GEO;
+    // the range hole's own pin (397 yd out, past every target) and its far-pin marker would stand over the 50 yd flag: hidden here
+    // (world.flag is set again by the next hole's build)
+    if (world.flag) { world.flag.visible = false; world.flag = null; }
     const mat = (o, kind) => { const m = kind === 'basic' ? new THREE.MeshBasicMaterial(o) : new THREE.MeshLambertMaterial(o); RNG.mats.push(m); return m; };
-    const post = mat({ color: 0x3a3a34 }), ringM = mat({ color: 0xf6f3e6, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, 'basic');
+    const flat = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
+    const postM = mat({ color: 0x4a3a2a }), pinM = mat({ color: 0xf4f1e6, emissive: 0x2a2a24 }), edgeM = mat({ color: 0xe9e4d4 });
+    const greenM = mat(Object.assign({ vertexColors: true }, flat));
+    const C = (hex) => new THREE.Color(hex);
+    const cG = C(th.green || 0xaade6a), cG2 = C(th.green2 || 0xa0d661), cF = C(th.fringe || 0x8ec950);
+    // a disc draped on the ground: rings of vertices, each ring one colour
+    const disc = (cx, cz, rings, N, m, lift) => {
+      const P = [], Cl = [], Nn = [], I = [];
+      P.push(cx, h.height(cx, cz) + lift, cz); Nn.push(0, 1, 0); Cl.push(rings[0][1].r, rings[0][1].g, rings[0][1].b);
+      for (const [r, c] of rings) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; P.push(x, h.height(x, z) + lift, z); Nn.push(0, 1, 0); Cl.push(c.r, c.g, c.b); }
+      for (let j = 0; j < N; j++) I.push(0, 1 + j, 1 + (j + 1) % N);
+      for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < N; j++) { const a = 1 + k * N + j, b = 1 + k * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); g.setIndex(I);
+      const ms = new THREE.Mesh(g, m); ms.renderOrder = 1; grp.add(ms); return ms;
+    };
+    // the flag's cloth: one plane with a soft fold baked in (calm air: it hangs a little, no wind to fly it)
+    const cloth = () => {
+      const g = new THREE.PlaneGeometry(R.flagW, R.flagH, 6, 1), p = g.attributes.position.array;
+      for (let i = 0; i < p.length; i += 3) { const u = (p[i] + R.flagW / 2) / R.flagW; p[i] = u * R.flagW * 0.97; p[i + 1] += R.pinH - R.flagH / 2 - 0.03 - u * 0.03; p[i + 2] = Math.sin(u * Math.PI * 1.6) * 0.035 * u; }
+      g.computeVertexNormals(); return g;
+    };
     RANGE_YDS.forEach((d, k) => {
-      const z = d * toM, s = 0.7 + z / 110, col = RANGE_COLS[k], gy = (x) => h.height(x, z);
-      // the ring on the ground (draped, so it never sinks into the turf)
-      { const N = 56, R = 6.5 * s, w = 0.32 * s, P = [], I = [];
-        for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; for (const r of [R - w, R]) { const x = Math.sin(a) * r, zz = z + Math.cos(a) * r; P.push(x, h.height(x, zz) + 0.04, zz); } }
-        for (let j = 0; j < N; j++) { const a = j * 2, b = ((j + 1) % N) * 2; I.push(a, b, a + 1, a + 1, b, b + 1); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-        const m = new THREE.Mesh(g, ringM); m.renderOrder = 2; grp.add(m); }
-      // the flag: a pole and a coloured cloth (double sided, plain colour)
-      const fl = new THREE.Group(); fl.position.set(0, gy(0), z);
-      fl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035 * s, 0.035 * s, 3.2 * s, 6).translate(0, 1.6 * s, 0), post));
-      fl.add(new THREE.Mesh(new THREE.PlaneGeometry(1.2 * s, 0.75 * s).translate(0.6 * s, 2.8 * s, 0), mat({ color: col, side: THREE.DoubleSide, emissive: new THREE.Color(col).multiplyScalar(0.18) })));
+      const z = d * toM, col = RANGE_COLS[k], gR = R.greenR(z), gx = R.side[k], gz = Math.sqrt(z * z - gx * gx);   // the green's centre is d from the tee
+      // the target green: the putting surface in two shades (a soft centre), a fringe band, a clean edge
+      disc(gx, gz, [[gR * 0.45, cG], [gR - 0.9, cG2], [gR - 0.85, cF], [gR, cF]], 64, greenM, 0.03);
+      // the flagstick and its flag, in the middle of the green
+      const fl = new THREE.Group(); fl.position.set(gx, h.height(gx, gz), gz);
+      fl.add(new THREE.Mesh(new THREE.CylinderGeometry(R.pinR, R.pinR, R.pinH + 0.05, 6).translate(0, (R.pinH + 0.05) / 2 - 0.05, 0), pinM));
+      const fm = new THREE.Mesh(cloth(), mat({ color: col, side: THREE.DoubleSide, emissive: C(col).multiplyScalar(0.2) })); fm.rotation.y = -0.5; fl.add(fm);
       grp.add(fl);
-      // the board: cream with a green edge, the distance in the brand face, on two posts, facing the tee
-      const c = document.createElement('canvas'); c.width = 256; c.height = 136; const g2 = c.getContext('2d');
+      // the yardage board: canvas face (the number), a thin box for the board, two short posts
+      const TW = 256, TH = Math.round(TW * R.boardK), c = document.createElement('canvas'); c.width = TW; c.height = TH; const g2 = c.getContext('2d');
+      const light = col === 0xf3ecd8 || col === 0xe3b93f, ink = light ? PALETTE.green : 0xffffff;
       if (g2) {
-        g2.fillStyle = css(PALETTE.cream); g2.fillRect(0, 0, 256, 136); g2.strokeStyle = css(PALETTE.green); g2.lineWidth = 12; g2.strokeRect(6, 6, 244, 124);
-        g2.fillStyle = css(col === 0xf3ecd8 ? PALETTE.green2 : col); g2.fillRect(12, 104, 232, 20);
-        g2.fillStyle = css(PALETTE.green); g2.textAlign = 'center'; g2.textBaseline = 'alphabetic';
-        g2.font = 'italic 900 84px Fraunces, Georgia, serif'; g2.fillText(String(d), 112, 96);
-        g2.font = '800 26px Archivo, system-ui, sans-serif'; g2.fillText(unit, 214, 94);
+        g2.fillStyle = css(col); g2.fillRect(0, 0, TW, TH);
+        g2.strokeStyle = css(light ? PALETTE.green : 0xffffff); g2.lineWidth = 6; g2.strokeRect(11, 11, TW - 22, TH - 22);
+        g2.fillStyle = css(ink); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+        g2.font = '900 ' + (String(d).length > 2 ? 112 : 128) + 'px Archivo, system-ui, sans-serif'; g2.fillText(String(d), TW / 2, TH / 2 - 6);
+        g2.font = '800 22px Archivo, system-ui, sans-serif'; g2.fillText(unit, TW / 2, TH - 30);
       }
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = maxAniso; RNG.tex.push(tex);
-      const bw = 3.4 * s, bh = bw * 136 / 256, bx = -(bw / 2 + 1.6 * s), by = gy(bx) + 0.6 * s;
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh).rotateY(Math.PI), mat({ map: tex }, 'basic')); board.position.set(bx, by + bh / 2, z); grp.add(board);
-      const ph = 0.6 * s + bh * 0.5;   // the posts: from the ground to halfway up the board, just behind it
-      for (const sx of [-0.36, 0.36]) grp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06 * s, 0.06 * s, ph, 6).translate(bx + sx * bw, by - 0.6 * s + ph / 2, z + 0.05), post));
-      RNG.targets.push({ d, z, unit });
+      const bw = R.boardW[0] + (R.boardW[1] - R.boardW[0]) * k / (RANGE_YDS.length - 1), bh = bw * R.boardK, bt = 0.04;
+      const bx = gx, bz = gz - gR - 0.8, gy = h.height(bx, bz);   // just short of the green, under its own flag
+      const brd = new THREE.Group(); brd.position.set(bx, gy, bz); brd.rotation.y = Math.atan2(bx, bz);
+      const faceM = mat({ map: tex, color: 0xf2f2f2 }, 'basic'), sideM = mat({ color: col });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bt), [edgeM, edgeM, edgeM, edgeM, sideM, faceM]); box.position.set(0, R.boardUp + bh / 2, 0.03); brd.add(box);
+      const ph = R.boardUp + bh * 0.75;   // the posts: from the ground to three quarters up the board, just behind it
+      for (const sx of [-0.32, 0.32]) brd.add(new THREE.Mesh(new THREE.BoxGeometry(0.07, ph, 0.07).translate(sx * bw, ph / 2 - 0.05, 0.03 + bt / 2 + 0.035), postM));
+      grp.add(brd);
+      RNG.targets.push({ d, z, x: gx, zc: gz, unit, pinH: R.pinH, flagW: R.flagW, flagH: R.flagH, boardW: bw, boardH: bh, greenR: gR });   // round 29: sizes in m, for the tests
     });
+    // the tee line: a hitting mat under the ball (x -0.45..1.05 here, the stance on the golfer's side), the next bays' mats at 3.4 m,
+    // a bucket of balls beside your mat. Flat, a few mm off the turf, so the ball sits on it as it sits on the grass
+    const b0 = G.ball || { x: 0, z: 0.6 }, by0 = h.height(b0.x, b0.z);
+    const rubM = mat(Object.assign({ color: 0x2c2f2a }, flat)), turfM = mat(Object.assign({ color: 0x3f7f3c }, flat)), stripM = mat(Object.assign({ color: 0x5f9c4c }, flat));
+    const quad = (x0, x1, z0, z1, y, m) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2); const ms = new THREE.Mesh(g, m); ms.renderOrder = 1; grp.add(ms); };
+    for (const bay of [-2, -1, 0, 1, 2]) {
+      const ox = b0.x + bay * 3.4, x0 = ox - 0.45, z0 = b0.z - 0.75;
+      quad(x0 - 0.03, x0 + 1.53, z0 - 0.03, z0 + 1.53, by0 + 0.004, rubM);
+      quad(x0, x0 + 1.5, z0, z0 + 1.5, by0 + 0.006, turfM);
+      quad(x0 + 0.05, x0 + 0.6, z0 + 0.05, z0 + 1.45, by0 + 0.008, stripM);
+    }
+    { const bk = new THREE.Group(); bk.position.set(b0.x + 1.3, by0, b0.z + 0.5);
+      bk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.24, 12, 1, true).translate(0, 0.12, 0), mat({ color: 0xb94529, side: THREE.DoubleSide })));
+      bk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.01, 12).translate(0, 0.215, 0), mat({ color: 0xf4f4ee })));
+      const ballM = mat({ color: 0xf8f8f2 });
+      for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? 0.075 : 0; bk.add(new THREE.Mesh(new THREE.SphereGeometry(0.0214, 8, 6).translate(Math.sin(a) * r, 0.235, Math.cos(a) * r), ballM)); }
+      grp.add(bk); }
   }
   const rangeU = (m) => (yd() ? m * E.M2YD : m);
   function rangeSide(off) {   // + = right of the line
@@ -15011,7 +15372,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return v === 0 ? 'right on your line' : v + (yd() ? ' yd ' : ' m ') + (off > 0 ? 'right' : 'left') + ' of your line';
   }
   function rangeShotEnded() {
-    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), dx = b.x - shot.sx, dz = b.z - shot.sz;
+    const b = G.ball, shot = G.shot, ax = Math.sin(shot.aim), az = Math.cos(shot.aim), early = b.state === 'ob' && b.obFx != null, dx = (early ? b.obFx : b.x) - shot.sx, dz = (early ? b.obFz : b.z) - shot.sz;   // round 29: an early out-of-bounds end counts where it would have stopped
     const total = Math.hypot(dx, dz), carry = shot.putt ? 0 : shot.landed ? shot.carry : total, off = dz * ax - dx * az;
     const c = E.CLUBS.find((k) => k.id === shot.club) || {}, rec = { c: carry, t: total, o: off, putt: !!shot.putt, item: c.item || null };
     (RNG.log[shot.club] || (RNG.log[shot.club] = [])).push(rec);
@@ -15062,7 +15423,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   }
   function rangeDone() {
     for (const t of RNG.tex) t.dispose(); for (const m of RNG.mats) m.dispose(); RNG.tex.length = 0; RNG.mats.length = 0;
-    Snd.play('tick'); G.round = null; goMenu(); renderCourses(); showScreen('scrCourses');
+    Snd.play('tick'); G.round = null; goMenu();   // round 29: back to the main menu, where the range now starts
   }
   function rangePause() {
     const on = isRange(); $('pCard').hidden = on;
@@ -15155,7 +15516,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       rows = CAR.board(ev, ev.you[def.r], def.r, ev.you[def.r].length);
       if (St.rounds > 1) title = St.event + ' · round ' + (def.r + 1) + ' of ' + St.rounds;
       const me = rows.find((r) => r.you);
-      if (out.next === 'round') { verdict = 'You’re ' + CAR.posStr(me) + ' at ' + relStr(me.rel) + ' after ' + (def.r + 1) + ' round' + (def.r ? 's' : '') + '.' + (def.r === 0 && St.rounds === 4 ? ' The cut comes after round 2.' : ''); next = { label: 'Round ' + (ev.r + 1), go: () => startStop(def.stop) }; }
+      if (out.next === 'round') { verdict = 'You’re ' + (me.pos === 'CUT' || me.tie ? CAR.posStr(me) : ordinal(me.pos)) + ' at ' + relStr(me.rel) + ' after ' + (def.r + 1) + ' round' + (def.r ? 's' : '') + '.' + (def.r === 0 && St.rounds === 4 ? ' The cut comes after round 2.' : ''); next = { label: 'Round ' + (ev.r + 1), go: () => startStop(def.stop) }; }
       else if (out.next === 'cut') { verdict = 'Missed the cut: it fell at ' + relStr(out.line - 2 * CAR.sum(St.level === 'masters' ? CAR.data.masters19.par : ev.pars)) + '.'; final = true; ok = false; }
       else if (out.next === 'playoff') { verdict = 'Tied for the lead with ' + out.with.join(', ') + '. Sudden-death playoff!'; next = { label: 'Playoff · hole ' + (ev.po.holes[0] + 1), go: () => startStop(def.stop) }; }
       else final = true;
@@ -16910,6 +17271,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('mSet').addEventListener('click', () => { Snd.init(); Snd.play('tick'); $('mSetBox').hidden = !$('mSetBox').hidden; });
   $('mSetClose').addEventListener('click', () => { Snd.play('tick'); $('mSetBox').hidden = true; });
   $('mQuick').addEventListener('click', () => { Snd.init(); Snd.play('tick'); renderCourses(); showScreen('scrCourses'); });   // career round: Quick Play
+  $('mRange').addEventListener('click', () => { Snd.init(); startRange(); });   // round 29: the driving range, its own menu entry (was in Quick Play)
   $('mShop').addEventListener('click', () => { Snd.init(); Snd.play('tick'); SH.open = null; SH.from = null; renderShop(); showScreen('scrShop'); });
   $('mHow').addEventListener('click', () => { Snd.init(); $('howGo').hidden = true; G.howFrom = 'menu'; showScreen('scrHow'); });
   document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { Snd.play('tick'); renderMenu(); showScreen('scrMenu'); }));
@@ -17074,7 +17436,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return mkLen(s.toPin) + ' ' + U + ' to the pin · ' + mkLen(s.fromTee) + ' ' + U + ' from the tee · ' + sd + (s.ground ? ' · ' + String(s.ground).toLowerCase() : '');
   }
   const markCanOpen = () => DEV && !!G.round && !!G.hole && !MK.on && !G.paused && G.mode !== 'menu' && G.mode !== 'card' && $('scrResults').hidden && $('scrCard').hidden && !menuCovers();
-  function markVis() { hudSet('btnMark', 'hidden', !markCanOpen()); hudSet('devBadge', 'hidden', !DEV || !$('hudTop').hidden || !$('markLayer').hidden); }   // the tag sat on the hole card: in play the red MARK button says Developer mode
+  // round 29: the DEV MODE tag shows on the menus only: not in play (it sat on the top cards and the flight strip), not in a cutscene
+  // (the letterbox), not on a screen with a wooden header (the signs and the money pill), not over Mark it
+  function devTagVis() {
+    let show = DEV && G.mode === 'menu' && $('markLayer').hidden;
+    try { if (show && CUT.on) show = false; } catch (e) { show = false; }   // (CUT isn't made yet while the page loads)
+    if (show) for (const el of document.querySelectorAll('.screen.rk')) if (!el.hidden) { show = false; break; }
+    hudSet('devBadge', 'hidden', !show);
+  }
+  function markVis() { hudSet('btnMark', 'hidden', !markCanOpen()); devTagVis(); }   // the tag sat on the hole card: in play the red MARK button says Developer mode
   function markOpen() {
     if (!markCanOpen()) return;
     Snd.play('tick');

@@ -13,7 +13,7 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   const tickS = (s) => { for (let k = 0; k < Math.round(s * 60); k++) T.tick(1 / 60, true); };
   const run = (maxS) => { let n = 0; while (T.CUT.on && n < maxS * 60) { T.tick(1 / 60, true); n++; } return n; };
   // step a scene and note when the speech card shows, and what it says
-  const watch = () => { const seen = []; let n = 0; while (T.CUT.on && n < 12 * 60) { T.tick(1 / 60, true); n++; if ($('cutSay').classList.contains('on')) seen.push(T.CUT.t); } return { from: seen[0], to: seen[seen.length - 1], n: seen.length }; };
+  const watch = () => { const seen = []; let n = 0, t0 = -1; while (T.CUT.on && n < 12 * 60) { T.tick(1 / 60, true); n++; if (T.CUT.t < t0) break; t0 = T.CUT.t; if ($('cutSay').classList.contains('on')) seen.push(T.CUT.t); } return { from: seen[0], to: seen[seen.length - 1], n: seen.length }; };   // round 29: stops where the next scene begins (Tiger's scene got shorter)
   ok('pros.js is in the game', !!P && T.CUT_PRO.fleetwood && T.CUT_PRO.fleetwood.hairLong === true);
   { const f = T.cutFigure(T.CUT_PRO.fleetwood), g = T.cutFigure(T.CUT_PRO.rose); ok('Fleetwood\u2019s long hair adds a few triangles', f.tris > g.tris && f.tris <= 600, [f.tris, g.tris]); }
 
@@ -21,7 +21,7 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   S.career.open = 15; S.career.ev = null; T.startStop(15); await wait(40);
   const t1 = { kind: T.CUT.kind, who: $('cutSayW').textContent, line: $('cutSayL').textContent }, w1 = watch();
   const t2 = { on: T.CUT.on, who: $('cutSayW').textContent, line: $('cutSayL').textContent, cap: $('cutS').textContent }, w2 = watch();
-  ok('Augusta, first tee: Tiger says \u201CBig dog.\u201D while he tips his cap', t1.kind === 'intro' && t1.who === 'T. Woods' && t1.line === '\u201CBig dog.\u201D' && w1.n > 60 && w1.from > 3, [t1, w1]);
+  ok('Augusta, first tee: Tiger says \u201CBig dog.\u201D as he daps you up', t1.kind === 'intro' && t1.who === 'T. Woods' && t1.line === '\u201CBig dog.\u201D' && w1.n > 60 && w1.from > 3, [t1, w1]);
   ok('then Matsuyama welcomes you to Augusta, in a scene of his own', t2.on && t2.who === 'H. Matsuyama' && /Welcome to Augusta/.test(t2.line) && /Augusta National/.test(t2.cap) && w2.n > 60, [t2, w2]);
   { S.career.ev = null; T.startStop(15); await wait(40); tickS(1); $('cutLayer').dispatch('pointerdown', { target: $('cutLayer') }); T.tick(1 / 60, true); $('cutSkip').click(); T.tick(1 / 60, true);
     ok('review fix: one Skip on Tiger\u2019s scene skips the welcome too', !T.CUT.on && T.CUT.last.why === 'skip' && G.mode === 'intro'); }

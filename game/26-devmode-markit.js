@@ -137,7 +137,15 @@
     return mkLen(s.toPin) + ' ' + U + ' to the pin · ' + mkLen(s.fromTee) + ' ' + U + ' from the tee · ' + sd + (s.ground ? ' · ' + String(s.ground).toLowerCase() : '');
   }
   const markCanOpen = () => DEV && !!G.round && !!G.hole && !MK.on && !G.paused && G.mode !== 'menu' && G.mode !== 'card' && $('scrResults').hidden && $('scrCard').hidden && !menuCovers();
-  function markVis() { hudSet('btnMark', 'hidden', !markCanOpen()); hudSet('devBadge', 'hidden', !DEV || !$('hudTop').hidden || !$('markLayer').hidden); }   // the tag sat on the hole card: in play the red MARK button says Developer mode
+  // round 29: the DEV MODE tag shows on the menus only: not in play (it sat on the top cards and the flight strip), not in a cutscene
+  // (the letterbox), not on a screen with a wooden header (the signs and the money pill), not over Mark it
+  function devTagVis() {
+    let show = DEV && G.mode === 'menu' && $('markLayer').hidden;
+    try { if (show && CUT.on) show = false; } catch (e) { show = false; }   // (CUT isn't made yet while the page loads)
+    if (show) for (const el of document.querySelectorAll('.screen.rk')) if (!el.hidden) { show = false; break; }
+    hudSet('devBadge', 'hidden', !show);
+  }
+  function markVis() { hudSet('btnMark', 'hidden', !markCanOpen()); devTagVis(); }   // the tag sat on the hole card: in play the red MARK button says Developer mode
   function markOpen() {
     if (!markCanOpen()) return;
     Snd.play('tick');
