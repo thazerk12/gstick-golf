@@ -11,6 +11,13 @@
   // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
   // the nudge (m/s) it topples in with
   const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
+  // round 33: ground off the course on a real course (realHole's offCourse): ds, dO the (s, o) grid's steps along and across the line
+  // of play (m); a cliff top is where the ground falls `drop` m within `run` m; past it, ground more than `face` m below the top is off
+  // the course until it climbs back up, when that stretch gets `deep` m below both the top and the line of play (or, `beachH`, under
+  // 1.6 m and `beachDrop` m below both: the beach under the bluffs); `edge`: m inside the survey's edge; `still`: a ball rolling slower
+  // than this (m/s) on such ground stops there (it crept down cliff faces for the 40 s time-out)
+  const OFF = { ds: 2, dO: 2, run: 10, drop: 6, face: 2, deep: 8, beachH: 1.6, beachDrop: 3, chasm: 80, span: 12, edge: 4, still: 0.25,
+    sea: ['pebble-beach', 'cypress-point', 'torrey-south', 'torrey-north'] };   // sea: the courses with a beach under bluffs (the beach rule)
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
   const RPM = 2 * Math.PI / 60;
@@ -574,15 +581,87 @@
     for (const [u, v] of [[-w, -d], [w, -d], [w, d], [-w, d]]) o.push(s.e + u * c + v * sn, s.n - u * sn + v * c);
     return mapPoly(o, 1);
   }
+  // round 33: a scenery file's `terrain` reshapes the surveyed ground (Taylor's Mark it notes: a hole that should play uphill or
+  // downhill, a plateau mound along a fairway; the lidar can predate the course). Each edit is a polyline `p` [e, n, ...] (one point:
+  // a round mound), raised `dh` m across `w` m (its flat top, default 0) and easing back to the survey over `fall` m either side
+  // (smoothstep, so slopes stay continuous); `dh1` makes it a ramp, `dh` at the first point to `dh1` at the last. Edits add up. The
+  // survey grid and every hole's patch are edited once, from a kept copy, so the ground, the lies, the scenery and the land round
+  // the course all follow; water levels move with the ground under them. `holeEdits[h].addWater`: [{ p: [e, n, ...], lev }] adds a
+  // pond (lev: its surface height, default the lowest edited ground round its edge less 0.35 m)
+  // `poly` [e, n, ...] instead of `p`: an outline raised `dh` all over inside (a green on its plateau), easing out from its edge.
+  // `keep`: outlines [[e, n, ...], ...] the edit fades out round (6 m), so a neighbouring green keeps its own slopes. Edits with the
+  // same `group` don't add up: the larger one wins at each spot (a ramp up to a green and the green's plateau)
+  function terrainDelta(T) {
+    const E = T.map((q, qi) => {
+      const p = q.poly || q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
+      const closed = !!q.poly, m = p.length;
+      let L = 0; for (let i = 0; i + 3 < m + (closed ? 2 : 0); i += 2) { const ax = p[i], az = p[i + 1], bx = p[(i + 2) % m], bz = p[(i + 3) % m], l = Math.hypot(bx - ax, bz - az); segs.push([ax, az, bx, bz, L, l]); L += l; }
+      const reach = hw + fall; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < m; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+      const keep = (q.keep || []).map((k) => mapPoly(k, 1));
+      return { p, segs, L, dh0, dh1, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
+    });
+    const best = new Map();
+    return (e, n) => {
+      best.clear();
+      for (const q of E) {
+        if (e < q.x0 || e > q.x1 || n < q.z0 || n > q.z1) continue;
+        let bd = 1e18, bs = 0;
+        if (q.closed) { bd = Math.max(0, sdPoly(q.P, e, n, q.hw + q.fall + 1)); }
+        else if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
+        else for (const [ax, az, bx, bz, s0, l] of q.segs) {
+          const dx = bx - ax, dz = bz - az; let t = ((e - ax) * dx + (n - az) * dz) / (l * l || 1); t = clamp(t, 0, 1);
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; }
+        }
+        let k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
+        for (const P of q.keep) { const d = sdPoly(P, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
+        const v = k * (q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
+        if (b === undefined || Math.abs(v) > Math.abs(b)) best.set(q.grp, v);
+      }
+      let sum = 0; for (const v of best.values()) sum += v; return sum;
+    };
+  }
+  function terrainApply(R, SC) {
+    const T = SC && SC.terrain, want = T && T.length ? T : null;
+    if (R.terrFor === want) return;
+    // round 33: the untouched heights are copied only once a course has edits (a phone keeps every course it loaded)
+    const D = R.d, own = D.water1 || D.water;   // the course's own ponds, not the ones a scenery file adds
+    if (!want && !R.g.h0) { R.terrFor = want; return; }
+    const keep = (G) => { if (!G.h0) G.h0 = G.h.slice(); else G.h.set(G.h0); return G; };
+    const grids = [keep(R.g)].concat(R.patches.map(keep));
+    if (!D.water0) D.water0 = own.map((w) => w.lev.map((v) => v.slice()));
+    own.forEach((w, i) => { if (D.water0[i]) w.lev = D.water0[i].map((v) => v.slice()); });
+    R.terrFor = want; if (!want) return;
+    const f = terrainDelta(want);
+    for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const d = f(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (d) G.h[j * G.nx + i] += d; }
+    for (const w of own) for (const v of w.lev) v[2] += f(v[0], v[1]);
+  }
   function sceneryApply(R, key) {
     const SC = scenery(key);
     if (R.scFor === SC && R.trees2) return R;
     R.scFor = SC; const D = R.d;
+    // round 33: ponds a scenery file adds (Mark it: Little Course 7), dropped again if the file changes; then the ground's edits
+    if (!D.water1) D.water1 = D.water.slice(); D.water = D.water1.slice();
+    terrainApply(R, SC);
+    // round 33: tee pads that belong to no hole in the game (another course's, or a map artefact) dropped: `tees.remove` [[e, n], ...]
+    // (a pad whose middle is within 4 m of a point). Every pad left is a real tee for a hole in the game and is drawn as one
+    if (!D.tees1) D.tees1 = D.tees.slice();
+    { const rm = (SC && SC.tees && SC.tees.remove) || []; D.tees = D.tees1.filter((t) => { let e = 0, n = 0; for (let i = 0; i < t.length; i += 2) { e += t[i]; n += t[i + 1]; } e /= t.length * 5; n /= t.length * 5; for (const q of rm) if (Math.hypot(e - q[0], n - q[1]) < 4) return false; return true; }); }
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const W of SC.holeEdits[h].addWater || []) {
+      let lev = W.lev;
+      if (lev == null) {   // the lowest ground round its edge, every metre, less 0.4 m
+        lev = 1e9; const m = W.p.length;
+        for (let i = 0; i < m; i += 2) { const ax = W.p[i], az = W.p[i + 1], bx = W.p[(i + 2) % m], bz = W.p[(i + 3) % m], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az))); for (let j = 0; j < k; j++) lev = Math.min(lev, splineH(R.g, lerp(ax, bx, j / k), lerp(az, bz, j / k))); }
+        lev -= 0.4;
+      }
+      const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
+      D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
+    }
     let trees = R.trees.slice(); const bunkers = D.bunkers.slice();
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
-      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2]);
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, 1]);   // round 33: [5] = placed by hand (never cleared below)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
     }
     const blds = [];
@@ -747,18 +826,110 @@
     if (fwStart < 0) fwStart = Math.max(0, Ls - 30);
     const fwHalf = (s) => (s < 0 || s > Ls + 2 ? 0 : fwT[Math.min(fwT.length - 1, Math.round(s / 4))]);
 
+    // round 33: ground no one plays from is out of bounds (Taylor, Torrey Pines: "I'm down off a cliff, not in the water though, but
+    // I'm like on the side of a cliff"): rough below a cliff (a canyon floor, the face under its top, the foot of a bluff), the beach
+    // under the bluffs (bunker or rough), and anything past the survey's edge (the ground there is its last row stretched out). Torrey's
+    // canyons and Pebble's beach are penalty areas on the real courses; the engine's only dry penalty is out of bounds. Found once per
+    // hole on an (s, o) grid: s along the line of play from -45 to Ls + 48 (the OB ends), o across it out to obDist, sampled every
+    // OFF.ds by OFF.dO m. Walking out from the line at each s, and along each column forward and back, a cliff top is where the ground
+    // falls OFF.drop m within OFF.run m; past it, ground more than OFF.face m below the top is off the course until it climbs back up,
+    // when that stretch gets OFF.deep m below both the top and the line of play (or the beach rule). Banks, dunes and hillsides that
+    // don't fall that far below the line keep their lie; fairways, tees, greens and fringes always do. surface() reads it with the
+    // centerInfo it already has, so a lie costs one lookup more
+    const offS0 = -45, offNs = Math.ceil((Ls + 48 - offS0) / OFF.ds) + 1, offNo = Math.ceil(obDist / OFF.dO), offW = 2 * offNo + 1;
+    let offM = null;
+    function offBuild() {
+      const ns = offNs, no = offNo, nw = offW, hs = new Float32Array(ns * nw), M = new Uint8Array(ns * nw), E = new Uint8Array(ns * nw), gr = R.g, ext = gr.nx * gr.cell;
+      const href = new Float32Array(ns), sea = OFF.sea.indexOf(COURSES[cfg.course].key) >= 0;
+      for (let i = 0; i < ns; i++) {
+        const s = offS0 + i * OFF.ds, sc = clamp(s, 0, Ls), p = pointAtS(sc), bx = p.x + p.tx * (s - sc), bz = p.z + p.tz * (s - sc);
+        for (let j = -no; j <= no; j++) {
+          const x = bx + p.nx * j * OFF.dO, z = bz + p.nz * j * OFF.dO, k = i * nw + j + no, m = toMap(x, z);
+          hs[k] = ground(x, z);
+          if (Math.min(m[0], ext - m[0], m[1], ext - m[1]) < OFF.edge) E[k] = 1;   // past the survey
+        }
+      }
+      // the line's level: its lowest ground within OFF.run m along it, so a raised tee box doesn't lift it
+      const rr = Math.round(OFF.run / OFF.ds);
+      for (let i = 0; i < ns; i++) { let v = 1e9; for (let q = Math.max(0, i - rr); q <= Math.min(ns - 1, i + rr); q++) v = Math.min(v, hs[q * nw + no]); href[i] = v; }
+      // one walk: n cells from k0 by step dk (stepM m each); sh(t): the line of play's height for the walk's t-th cell. A stretch below a
+      // cliff top is marked 1 (off over rough), 2 (over rough and sand: the beach). Along the line (closed) only a chasm the hole
+      // crosses counts: at most OFF.chasm m long, climbing OFF.drop m within OFF.run m out of it, so a downhill hole below its tee or a
+      // hole that dips and climbs again keeps its lies
+      const walk = (k0, dk, n, stepM, sh, closed) => {
+        const rn = Math.max(1, Math.round(OFF.run / stepM));
+        for (let t = 0; t < n - 1; t++) {
+          const top = hs[k0 + t * dk]; let lo = 1e9;
+          for (let u = 1; u <= rn && t + u < n; u++) lo = Math.min(lo, hs[k0 + (t + u) * dk]);
+          if (top - lo < Math.min(OFF.drop, OFF.beachDrop)) continue;
+          let u = t + 1; while (u < n && hs[k0 + u * dk] >= top - OFF.face) u++;
+          let e = u, mn = 1e9; while (e < n && hs[k0 + e * dk] < top - OFF.face) { mn = Math.min(mn, hs[k0 + e * dk]); e++; }
+          // along the line, a chasm: short (OFF.chasm m) and walled both sides, not the valley of a hole that dips and climbs again
+          let ok = u < e;
+          if (ok && closed) { ok = e < n && (e - u) * stepM <= OFF.chasm; if (ok) { let lo2 = 1e9; for (let q = Math.max(u, e - rn); q < e; q++) lo2 = Math.min(lo2, hs[k0 + q * dk]); ok = hs[k0 + e * dk] - lo2 >= OFF.drop; } }
+          if (ok) {
+            const ref = Math.min(top, sh(t)), cliff = top - lo >= OFF.drop && mn < ref - OFF.deep, beach = sea && mn < OFF.beachH && mn < ref - OFF.beachDrop;
+            // down the face to the bottom, then back up its far side only while still OFF.deep below (a lower field across a creek from a
+            // raised tee is not a canyon floor)
+            if (cliff || beach) {
+              let qm = u; for (let q = u; q < e; q++) if (hs[k0 + q * dk] < hs[k0 + qm * dk]) qm = q;
+              for (let q = u; q < e; q++) { const kk = k0 + q * dk, hk = hs[kk]; if (q > qm && hk >= ref - OFF.deep && !(beach && hk < OFF.beachH)) break; if (!M[kk]) M[kk] = beach && hk < OFF.beachH ? 2 : 1; }
+              t = e - 1;
+            }
+          }
+        }
+      };
+      for (let i = 0; i < ns; i++) { const h0 = href[i], sh = () => h0; walk(i * nw + no, 1, no + 1, OFF.dO, sh, false); walk(i * nw + no, -1, no + 1, OFF.dO, sh, false); }   // out from the line
+      for (let j = 0; j < nw; j++) { walk(j, nw, ns, OFF.ds, (t) => href[t], true); walk((ns - 1) * nw + j, -nw, ns, OFF.ds, (t) => href[ns - 1 - t], true); }   // along it, both ways
+      // a spot marked by only a walk or two (a stripe one row wide) is noise in the survey: keep a mark with 4 of its 9 neighbours marked
+      const K = M.slice();
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) {
+        const k = i * nw + j; if (!K[k]) continue; let c = 0;
+        for (let a = Math.max(0, i - 1); a <= Math.min(ns - 1, i + 1); a++) for (let b = Math.max(0, j - 1); b <= Math.min(nw - 1, j + 1); b++) if (K[a * nw + b]) c++;
+        if (c < 4) M[k] = 0;
+      }
+      // and a patch shorter than OFF.span m along the line is a slope right at the threshold for a stride or two (a bar across the
+      // rough), not a cliff or a canyon, which run on: dropped
+      const st = new Int32Array(ns * nw), seen = new Uint8Array(ns * nw), minSpan = Math.ceil(OFF.span / OFF.ds);
+      for (let k0 = 0; k0 < M.length; k0++) {
+        if (!M[k0] || seen[k0]) continue;
+        let n = 0, top = 0, i0 = 1e9, i1 = -1; st[top++] = k0; seen[k0] = 1; const comp = [];
+        while (top) { const k = st[--top], i = (k / nw) | 0, j = k - i * nw; comp.push(k); n++; i0 = Math.min(i0, i); i1 = Math.max(i1, i);
+          if (i > 0 && M[k - nw] && !seen[k - nw]) { seen[k - nw] = 1; st[top++] = k - nw; } if (i < ns - 1 && M[k + nw] && !seen[k + nw]) { seen[k + nw] = 1; st[top++] = k + nw; }
+          if (j > 0 && M[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; st[top++] = k - 1; } if (j < nw - 1 && M[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; st[top++] = k + 1; } }
+        if (i1 - i0 + 1 < minSpan) for (const k of comp) M[k] = 0;
+      }
+      // the walks end row by row, so a canyon's edge comes out ragged (a comb of stripes): a 5 x 5 majority vote smooths it, keeping the
+      // mark's kind (1 or 2) from the cells that voted for it
+      const P = M.slice();
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) {
+        let c = 0, b2 = 0;
+        for (let a = Math.max(0, i - 2); a <= Math.min(ns - 1, i + 2); a++) for (let q = Math.max(0, j - 2); q <= Math.min(nw - 1, j + 2); q++) { const v = P[a * nw + q]; if (v) { c++; if (v === 2) b2++; } }
+        M[i * nw + j] = c >= 13 ? (b2 * 2 > c ? 2 : 1) : 0;
+      }
+      for (let k = 0; k < M.length; k++) if (E[k]) M[k] = 2;
+      return M;
+    }
+    // 0 in play, 1 off the course over rough, 2 off it over rough or sand (the beach, past the survey); ci: centerInfo of (x, z)
+    function offAt(ci) {
+      if (!offM) offM = offBuild();
+      const i = Math.round((ci.s - offS0) / OFF.ds), j = Math.round(ci.side * ci.d / OFF.dO) + offNo;
+      return i < 0 || i >= offNs || j < 0 || j >= offW ? 0 : offM[i * offW + j];
+    }
+    const offCourse = (x, z) => { const sf = surface(x, z); return sf === S.OB && centerInfo(x, z, tmpCI).d <= obDist && tmpCI.s >= -45 && tmpCI.s <= Ls + 48; };
+
     function waterAt(x, z, out) { for (let i = 0; i < water.length; i++) if (sdPoly(water[i], x, z, out) < out) return water[i]; return null; }
     function surface(x, z) {
       const w = waterAt(x, z, 0); if (w) return S.WATER;
       const g = sdPoly(GP, x, z, fringeW);
       if (g < 0) return S.GREEN;
-      if (inAny(sand, x, z)) return S.SAND;
+      if (inAny(sand, x, z)) return offAt(centerInfo(x, z, tmpCI)) ? S.OB : S.SAND;   // round 33: the beach under the bluffs, sand on a canyon floor
       if (g < fringeW) return S.FRINGE;
       centerInfo(x, z, tmpCI);
       if (tmpCI.d > obDist || tmpCI.s < -45 || tmpCI.s > Ls + 48) return S.OB;
       if (inAny(tees, x, z) || Math.abs(x) < 1.5 && Math.abs(z) < 2) return x * x + z * z < 400 ? S.TEE : S.FAIRWAY;
       if (inAny(fair, x, z) && !inAny(fairHoles, x, z) || inAny(others, x, z)) return S.FAIRWAY;
-      return S.ROUGH;
+      return offAt(tmpCI) ? S.OB : S.ROUGH;   // round 33: below a cliff, on the beach, past the survey
     }
     const pondAt = (x, z) => { const w = waterAt(x, z, 0.5); if (w) w.y = levelAt(w, x, z); return w; };
     const NE = 0.06;
@@ -786,7 +957,9 @@
       const x = X(e, n), z = Z(e, n);
       if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
       // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
-      centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
+      // round 33: never a tree a scenery file placed on purpose (Little Course 4's tree in front of the bunker was cleared by this, since
+      // on a short par 3 the first 80 m is the whole hole)
+      centerInfo(x, z, tmpCI); if (!R.trees2[ti][5] && tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
       const t = kitShape(R.kit[ti], x, z, h, r, base);   // round 18: the kit's shape (the round 8 rule without a scenery file)
       t.rule = R.rule[ti]; t.h = h; t.e = e; t.n = n;
       t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
@@ -810,7 +983,7 @@
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     return {
       cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
-      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding, offCourse,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
@@ -1035,6 +1208,8 @@
     const gx = G * _n.y * _n.x, gy = -G + G * _n.y * _n.y, gz = G * _n.y * _n.z;
     const k57 = 5 / 7;
     const sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy + this.vz * this.vz);
+    // round 33: a ball creeping on ground off the course (a cliff face) is out of bounds wherever it stops: stop it there
+    if (surf === S.OB && sp < OFF.still && hole.offCourse && hole.offCourse(this.x, this.z)) { this.vx = this.vy = this.vz = 0; this.state = 'rest'; ev.push({ type: 'rest' }); return; }
     const rollC = rollRes(hole, surf, sp) * G;
     const gmag = Math.sqrt(gx * gx + gy * gy + gz * gz) * k57;
     // round 19: stop wherever the slope can't beat the grass. It was gmag < 0.95 x rollC, which left a dead band (0.95-1.0) where a ball
@@ -1550,9 +1725,9 @@
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, LIP, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
-    realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
+    realGround: (idx) => { const R = realLoad(idx); terrainApply(R, scenery(COURSES[idx].key)); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, SHAPE, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
+    ROLL, TREE, SHAPE, OFF, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

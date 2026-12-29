@@ -47,6 +47,82 @@
     for (const [x, y, z] of L) { const d = new V3(x, y + 0.9, z), len = d.length(), g = new THREE.CylinderGeometry(r0 * 0.6, r0, len, 4, 1, true); g.translate(0, len / 2, 0); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()))); g.translate(0, -0.9, 0); parts.push(g.toNonIndexed()); }
     return mergeGeos(parts);
   }
+  // round 33: Augusta's azaleas (a rule with r20 'azalea'). Rounds 18-32 drew them as gorse lobes in the rule's brown with big pink
+  // icosahedra on top ("a space rock with pink fungus"). Now: one soft, billowing mound (its own indexed mesh, so its normals and its
+  // leaf shading are smooth, no facets) standing on y -1 like every crown here, and many small six-petalled blossoms lying on its
+  // own surface in clumps over the top and sides, each a hair off it (no z-fighting), in two sets: the rule's bloom and a shade lighter
+  // or deeper. The leaves are a dark green picked in code (the rules' brownish foliage was round 18's mulch-and-bloom stand-in).
+  // 192 triangles of mound and 2 a blossom (250 blossoms): 692 a bush (gorse + Xbloom was 920)
+  const AZ_LEAF = [0x25491f, 0x2b5124, 0x22431d, 0x2f5727, 0x284c22];
+  function tplAzalea(seed) {
+    const r = E.mulberry32(seed), W = 16, H = 7, bumps = [];
+    for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 * 2 + r() * 0.8, el = i < 2 ? lerp(0.9, 1.3, r()) : lerp(-0.1, 0.85, r()); bumps.push([Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el), 0.09 + r() * 0.1, Math.cos(0.42 + r() * 0.26)]); }
+    const sq = 0.8 + r() * 0.1, ph0 = r() * 6.283;
+    // a point of the mound for a longitude th and a latitude ph (-pi/2 .. pi/2): a low dome with near-upright sides, a flat-ish base
+    // just under y -1, and soft billows (each a smooth cap over the dome) where the branches mass
+    const surf = (th, ph) => {
+      const c = Math.cos(ph), s = Math.sin(ph), hr = ph < 0 ? Math.pow(c, 0.38) : Math.pow(c, 0.7), dx = Math.cos(th), dz = Math.sin(th);
+      const y = ph < 0 ? -Math.pow(-s, 1.25) * 1.04 : s * sq;
+      let k = 0.88 + 0.05 * Math.sin(th * 3 + ph0) * c; const ux = dx * c, uy = s, uz = dz * c;
+      for (const [bx, by, bz, h, cw] of bumps) { const d = ux * bx + uy * by + uz * bz, t = clamp((d - cw) / (1 - cw), 0, 1); k += h * t * t * (3 - 2 * t); }
+      if (ph < -0.8) k = lerp(k, 0.9, Math.min(1, (-0.8 - ph) / 0.6));   // the base itself stays round
+      return [dx * hr * k, y < -0.2 ? y : y * k / 0.97, dz * hr * k];
+    };
+    const pos = [], idx = [], col = [], phOf = (j) => -Math.PI / 2 + j / H * Math.PI;
+    pos.push(...surf(0, -Math.PI / 2));
+    for (let j = 1; j < H; j++) for (let i = 0; i < W; i++) pos.push(...surf((i + (j & 1) * 0.5) / W * 6.2832, phOf(j)));
+    pos.push(...surf(0, Math.PI / 2));
+    const top = 1 + (H - 1) * W, ring = (j, i) => 1 + (j - 1) * W + (i % W);
+    const tri = (a, b, c) => {   // wound to face out (the mound is star-shaped round its centre)
+      const A = a * 3, B = b * 3, C = c * 3, ux = pos[B] - pos[A], uy = pos[B + 1] - pos[A + 1], uz = pos[B + 2] - pos[A + 2], vx = pos[C] - pos[A], vy = pos[C + 1] - pos[A + 1], vz = pos[C + 2] - pos[A + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, m = (pos[A] + pos[B] + pos[C]) * nx + (pos[A + 1] + pos[B + 1] + pos[C + 1] + 0.3) * ny + (pos[A + 2] + pos[B + 2] + pos[C + 2]) * nz;
+      if (m >= 0) idx.push(a, b, c); else idx.push(a, c, b);
+    };
+    for (let i = 0; i < W; i++) tri(0, ring(1, i), ring(1, i + 1));
+    for (let j = 1; j < H - 1; j++) for (let i = 0; i < W; i++) {   // odd rings sit half a step round, so the mesh is triangles, not a grid
+      const a = ring(j, i), b = ring(j, i + 1), c = ring(j + 1, i), d = ring(j + 1, i + 1);
+      if (j & 1) { tri(a, c, d); tri(a, d, b); } else { tri(a, b, c); tri(b, d, c); }
+    }
+    for (let i = 0; i < W; i++) tri(top, ring(H - 1, i), ring(H - 1, i + 1));
+    for (let v = 0; v < pos.length / 3; v++) {   // the leaves: darker low down and in the hollows between billows, a soft mottle
+      const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], rr = Math.hypot(x, y / sq, z);
+      const k = (0.66 + 0.32 * E.smoothstep(-1, 0.7, y)) * (0.84 + 0.24 * clamp((rr - 0.86) / 0.2, 0, 1)) * (0.8 + 0.36 * hash2(x * 7.1 + seed, z * 6.3 + y * 3.7));
+      const hv = hash2(z * 5.3 - seed, x * 4.9 + y * 2.1) - 0.5; col.push(k * (0.97 + hv * 0.16), k, k * (0.95 - hv * 0.12));   // some leaves yellower, some bluer
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    g.setIndex(idx); g.computeVertexNormals(); SHARED.add(g);
+    // the blossoms: clumps (trusses) over the upper and outer surface, a few loose ones, in two sets
+    const nrm = (th, ph) => { const e = 0.01, p = surf(th, ph), a = surf(th + e, ph), b = surf(th, ph + e), t1 = new V3(a[0] - p[0], a[1] - p[1], a[2] - p[2]), t2 = new V3(b[0] - p[0], b[1] - p[1], b[2] - p[2]); return t1.cross(t2).normalize().negate(); };
+    const cl = [];
+    for (let tries = 0; cl.length < 30 && tries < 4000; tries++) {
+      const th = r() * 6.2832, ph = Math.asin(lerp(Math.sin(-0.5), 0.98, r())), p = surf(th, ph);
+      if (cl.some((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < (tries < 2000 ? 0.44 : 0.34))) continue;
+      cl.push({ th, ph, p, set: r() < 0.3 ? 1 : 0 });
+    }
+    const sets = [[], []], gs = () => (r() + r() + r() - 1.5) * 0.55, NB = 250;
+    for (const q of cl) { const n = 6 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const ph = clamp(q.ph + gs() * 0.36, -0.62, 1.5), th = q.th + gs() * 0.36 / Math.max(0.3, Math.cos(ph)); sets[r() < 0.15 ? 1 - q.set : q.set].push({ p: surf(th, ph), n: nrm(th, ph) }); } }
+    for (let k = 0; sets[0].length + sets[1].length < NB; k++) { const th = r() * 6.2832, ph = Math.asin(lerp(Math.sin(-0.6), 0.95, r())); sets[r() < 0.4 ? 1 : 0].push({ p: surf(th, ph), n: nrm(th, ph) }); }
+    while (sets[0].length + sets[1].length > NB) sets[sets[0].length > sets[1].length ? 0 : 1].pop();
+    // a blossom: a six-petalled flower of two triangles turned about 60 degrees on each other (no centre vertex), resting on the mound
+    // a hair off the leaves. Both carry one colour and one normal, so where they overlap they shade the same and can't flicker
+    const bloomGeo = (L) => {
+      const P = [], N = [], C = [], up = new V3(0, 1, 0), t1 = new V3(), t2 = new V3(), n = new V3();
+      for (const q of L) {
+        const lift = 0.012 + r() * 0.026, R = 0.12 + r() * 0.06, rot = r() * 6.283, tw = 1.047 + (r() - 0.5) * 0.24, sh = 0.64 + 0.36 * E.smoothstep(-0.8, 0.6, q.p[1]), cc = (0.86 + r() * 0.2) * sh;
+        n.copy(q.n).add(new V3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.2)).normalize();
+        t1.crossVectors(Math.abs(n.y) > 0.95 ? new V3(1, 0, 0) : up, n).normalize(); t2.crossVectors(n, t1);
+        for (const [a0, rr] of [[rot, R], [rot + tw, R * (0.86 + r() * 0.14)]]) for (let k = 0; k < 3; k++) {
+          const a = a0 + k * 2.0944, ca = Math.cos(a), sa = Math.sin(a), dx = t1.x * ca + t2.x * sa, dy = t1.y * ca + t2.y * sa, dz = t1.z * ca + t2.z * sa, dn = q.n.x * dx + q.n.y * dy + q.n.z * dz;
+          const o = lift + (dn < 0 ? -dn * rr * 1.1 : 0);   // a tipped blossom keeps its low points out of the leaves
+          P.push(q.p[0] + q.n.x * o + dx * rr, q.p[1] + q.n.y * o + dy * rr, q.p[2] + q.n.z * o + dz * rr); N.push(n.x, n.y, n.z); C.push(cc, cc, cc);
+        }
+      }
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); bg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); bg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
+      SHARED.add(bg); return bg;
+    };
+    return { crown: g, bloomA: bloomGeo(sets[0]), bloomB: bloomGeo(sets[1]) };
+  }
+  const AZ_KIT = [0, 1].map((i) => tplAzalea(1401 + i * 13));   // two shapes (each a crown and two blossom meshes: six draw calls)
   const KIT_TPL = (() => {
     const T = {};
     T['oak-round'] = TPL.canopy;
@@ -75,12 +151,14 @@
     T['palm-fan'] = [0, 1].map((i) => tplFronds(1221 + i, 18, 0.15, 0.7, 0.2, true));
     T.gorse = [0, 1].map((i) => lobes(1241 + i, ringLobes(1245 + i, 4, 0.5, -0.15, 0.2, 0.36, 0.5, 0.7, [[0, 0, 0, 0.6, 0.7]])));
     T.shrub = TPL.shrub;
+    T.azalea = AZ_KIT.map((a) => a.crown);   // round 33
     return T;
   })();
   const KIT_EXTRA = {
     bloom: (() => { const r = E.mulberry32(1301), parts = []; for (let i = 0; i < 26; i++) { const a = r() * 6.283, el = lerp(-0.35, 1.2, r()), g = new THREE.IcosahedronGeometry(0.15 + r() * 0.07, 0); g.translate(Math.cos(a) * Math.cos(el) * 0.93, Math.sin(el) * 0.85, Math.sin(a) * Math.cos(el) * 0.93); parts.push(g); } return shadeFaces(mergeGeos(parts), (x, y) => 0.85 + 0.2 * y); })(),
     moss: (() => { const r = E.mulberry32(1321), T = []; for (let i = 0; i < 16; i++) { const a = r() * 6.283, d = 0.25 + r() * 0.6, x = Math.cos(a) * d, z = Math.sin(a) * d, y0 = -0.2 - r() * 0.2, y1 = y0 - 0.35 - r() * 0.3, w = 0.06; T.push(x - w, y0, z, x + w, y0, z, x, y1, z, x, y0, z - w, x, y0, z + w, x, y1, z); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3)); g.computeVertexNormals(); return shadeFaces(g, () => 1); })(),
+    azBloomA: AZ_KIT.map((a) => a.bloomA), azBloomB: AZ_KIT.map((a) => a.bloomB),   // round 33: the azaleas' two blossom shades
     trunkPalm: shadeFaces(mergeGeos([new THREE.CylinderGeometry(0.72, 1, 1, 7, 6, true).translate(0, 0.5, 0)]), (x, y, z, nx, ny, nz, f) => (0.6 + 0.3 * y) * (((f >> 3) & 1) ? 0.85 : 1.05)),
   };
   const PINEKITS = { 'cedar-column': 1, 'pine-cone': 1 }, PALMS = { 'palm-sabal': 1, 'palm-royal': 1, 'palm-coconut': 1, 'palm-fan': 1 };
@@ -107,6 +185,17 @@
     let cy = t.cy; const cr = t.cr, ey = t.ey || 1;
     if (!(t.trunkR > 0) && !PALMS[kit]) { const tg = vars[vi]; if (!tg.boundingBox) tg.computeBoundingBox(); cy = (-tg.boundingBox.min.y - 0.06) * cr * ey; }
     const top = tilt(cy);
+    if (Q.r20 === 'azalea' || Q.azalea) {   // round 33: an azalea in flower (tplAzalea)
+      const ai = Math.floor(t.rnd * 89) % AZ_KIT.length, azg = AZ_KIT[ai].crown; if (!azg.boundingBox) azg.computeBoundingBox();
+      cy = (-azg.boundingBox.min.y - 0.06) * cr * ey;   // seated on its own underside, as round 29 seats the other bushes
+      const b = new THREE.Color(hexN(Q.bloom, 0xe0457b)), hsl = {}; b.getHSL(hsl);
+      const b2 = rnd() < 0.5 ? new THREE.Color().setHSL(hsl.h, hsl.s * 0.92, Math.min(0.93, hsl.l + 0.1)) : b.clone().lerp(new THREE.Color(0xc93a7c), 0.3);   // lighter, or deeper toward rose (darkening a coral turns it brick red)
+      const wob = 0.94 + rnd() * 0.12, sx = cr * wob, sz = cr * (2 - wob) * (0.97 + rnd() * 0.06);
+      P.push({ g: 'Kazalea|' + ai, x: t.x, y: t.y + cy, z: t.z, ry, sx, sy: cr * ey, sz, c: AZ_LEAF[Math.floor(rnd() * AZ_LEAF.length) % AZ_LEAF.length], v: 0.07 });
+      if (Q.bloom || Q.azalea) { P.push({ g: 'XazA|' + ai, x: t.x, y: t.y + cy, z: t.z, ry, sx, sy: cr * ey, sz, c: b.getHex(), v: 0.05 }); P.push({ g: 'XazB|' + ai, x: t.x, y: t.y + cy, z: t.z, ry, sx, sy: cr * ey, sz, c: b2.getHex(), v: 0.05 }); }
+      SH.push({ x: t.x, z: t.z, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: 0 });
+      return;
+    }
     if (t.trunkR > 0) {
       const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
       P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
@@ -569,6 +658,7 @@
       const fol = Q.foliage && Q.foliage.length ? hexN(Q.foliage[i % Q.foliage.length]) : (t.cone ? th.pine[i % th.pine.length] : th.leaves[i % th.leaves.length]);
       const y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: on the ground as drawn (was the survey's, 0.3 under it)
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
+      else if (Q.r20 === 'azalea' || Q.azalea) L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, Q.bloom && i % 5 < 2 ? farAzalea(AZ_LEAF[i % AZ_LEAF.length], hexN(Q.bloom)) : AZ_LEAF[i % AZ_LEAF.length]]);   // round 33: green mounds and pink ones, not the rules' brown
       else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
     }
     // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
@@ -598,6 +688,7 @@
   // round 29: every far crown that clears the ground gets a trunk up into it (a short or flat crown had none and hung in the air);
   // the blob (an icosahedron) reaches 0.85 of its height under its centre
   const farStick = (t) => { const under = t.cy - t.cr * t.ey * 0.85; return under > 0.2 ? Math.max(t.trunk, under + t.cr * t.ey * 0.35) : 0; };
+  const farAzalea = (leaf, bloom) => new THREE.Color(bloom).lerp(new THREE.Color(leaf), 0.3).getHex();   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };

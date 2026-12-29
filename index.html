@@ -1674,7 +1674,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=a3753c5e0d", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=e85c693e85", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=cdf303fda7", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=6f09671591", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=8f8e1a4adb", "torrey-south": "courses/torrey-south.js?v=2ef5564397"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=3b01daafa8", "cypress-point": "scenery/cypress-point.js?v=254a87d1b6", "franklin-bridge": "scenery/franklin-bridge.js?v=109fd7a441", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=de819e67f9", "legends-north": "scenery/legends-north.js?v=03a05b2308", "legends-south": "scenery/legends-south.js?v=bee69f43d7", "little-course": "scenery/little-course.js?v=656675ccb8", "old-course": "scenery/old-course.js?v=bebfaa033a", "pebble-beach": "scenery/pebble-beach.js?v=2dcbceb835", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=4ff9a6f67c", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=0fc2612707", "sage-valley": "scenery/sage-valley.js?v=48c5792a3e", "santaluz": "scenery/santaluz.js?v=8010f70c8b", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=fd2660defa", "torrey-north": "scenery/torrey-north.js?v=e04b4e3c02", "torrey-south": "scenery/torrey-south.js?v=51cf3138a2"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=a3753c5e0d", "franklin-bridge": "courses/franklin-bridge.js?v=d503d7fc2a", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=e85c693e85", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=cdf303fda7", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=6f09671591", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=8f8e1a4adb", "torrey-south": "courses/torrey-south.js?v=2ef5564397"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=44bc3be6dd", "cypress-point": "scenery/cypress-point.js?v=9cda55dfe2", "franklin-bridge": "scenery/franklin-bridge.js?v=7e865f399b", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=77ccbfd6bb", "legends-north": "scenery/legends-north.js?v=771f65fa0c", "legends-south": "scenery/legends-south.js?v=8fe0012a6b", "little-course": "scenery/little-course.js?v=dc323a7b65", "old-course": "scenery/old-course.js?v=f388cc1716", "pebble-beach": "scenery/pebble-beach.js?v=8d4751d184", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=2219fa9848", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=3f3f783c8a", "sage-valley": "scenery/sage-valley.js?v=bbde2ef043", "santaluz": "scenery/santaluz.js?v=e73760df38", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=63e8fbf6fb", "torrey-north": "scenery/torrey-north.js?v=1a9b8e3a00", "torrey-south": "scenery/torrey-south.js?v=1f7df0542f"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -1689,6 +1689,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
   // the nudge (m/s) it topples in with
   const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
+  // round 33: ground off the course on a real course (realHole's offCourse): ds, dO the (s, o) grid's steps along and across the line
+  // of play (m); a cliff top is where the ground falls `drop` m within `run` m; past it, ground more than `face` m below the top is off
+  // the course until it climbs back up, when that stretch gets `deep` m below both the top and the line of play (or, `beachH`, under
+  // 1.6 m and `beachDrop` m below both: the beach under the bluffs); `edge`: m inside the survey's edge; `still`: a ball rolling slower
+  // than this (m/s) on such ground stops there (it crept down cliff faces for the 40 s time-out)
+  const OFF = { ds: 2, dO: 2, run: 10, drop: 6, face: 2, deep: 8, beachH: 1.6, beachDrop: 3, chasm: 80, span: 12, edge: 4, still: 0.25,
+    sea: ['pebble-beach', 'cypress-point', 'torrey-south', 'torrey-north'] };   // sea: the courses with a beach under bluffs (the beach rule)
   const RHO = 1.225, AREA = Math.PI * BALL_R * BALL_R, MASS = 0.04593;
   const KAIR = 0.5 * RHO * AREA / MASS;
   const RPM = 2 * Math.PI / 60;
@@ -2252,15 +2259,87 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     for (const [u, v] of [[-w, -d], [w, -d], [w, d], [-w, d]]) o.push(s.e + u * c + v * sn, s.n - u * sn + v * c);
     return mapPoly(o, 1);
   }
+  // round 33: a scenery file's `terrain` reshapes the surveyed ground (Taylor's Mark it notes: a hole that should play uphill or
+  // downhill, a plateau mound along a fairway; the lidar can predate the course). Each edit is a polyline `p` [e, n, ...] (one point:
+  // a round mound), raised `dh` m across `w` m (its flat top, default 0) and easing back to the survey over `fall` m either side
+  // (smoothstep, so slopes stay continuous); `dh1` makes it a ramp, `dh` at the first point to `dh1` at the last. Edits add up. The
+  // survey grid and every hole's patch are edited once, from a kept copy, so the ground, the lies, the scenery and the land round
+  // the course all follow; water levels move with the ground under them. `holeEdits[h].addWater`: [{ p: [e, n, ...], lev }] adds a
+  // pond (lev: its surface height, default the lowest edited ground round its edge less 0.35 m)
+  // `poly` [e, n, ...] instead of `p`: an outline raised `dh` all over inside (a green on its plateau), easing out from its edge.
+  // `keep`: outlines [[e, n, ...], ...] the edit fades out round (6 m), so a neighbouring green keeps its own slopes. Edits with the
+  // same `group` don't add up: the larger one wins at each spot (a ramp up to a green and the green's plateau)
+  function terrainDelta(T) {
+    const E = T.map((q, qi) => {
+      const p = q.poly || q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
+      const closed = !!q.poly, m = p.length;
+      let L = 0; for (let i = 0; i + 3 < m + (closed ? 2 : 0); i += 2) { const ax = p[i], az = p[i + 1], bx = p[(i + 2) % m], bz = p[(i + 3) % m], l = Math.hypot(bx - ax, bz - az); segs.push([ax, az, bx, bz, L, l]); L += l; }
+      const reach = hw + fall; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < m; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+      const keep = (q.keep || []).map((k) => mapPoly(k, 1));
+      return { p, segs, L, dh0, dh1, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
+    });
+    const best = new Map();
+    return (e, n) => {
+      best.clear();
+      for (const q of E) {
+        if (e < q.x0 || e > q.x1 || n < q.z0 || n > q.z1) continue;
+        let bd = 1e18, bs = 0;
+        if (q.closed) { bd = Math.max(0, sdPoly(q.P, e, n, q.hw + q.fall + 1)); }
+        else if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
+        else for (const [ax, az, bx, bz, s0, l] of q.segs) {
+          const dx = bx - ax, dz = bz - az; let t = ((e - ax) * dx + (n - az) * dz) / (l * l || 1); t = clamp(t, 0, 1);
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; }
+        }
+        let k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
+        for (const P of q.keep) { const d = sdPoly(P, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
+        const v = k * (q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
+        if (b === undefined || Math.abs(v) > Math.abs(b)) best.set(q.grp, v);
+      }
+      let sum = 0; for (const v of best.values()) sum += v; return sum;
+    };
+  }
+  function terrainApply(R, SC) {
+    const T = SC && SC.terrain, want = T && T.length ? T : null;
+    if (R.terrFor === want) return;
+    // round 33: the untouched heights are copied only once a course has edits (a phone keeps every course it loaded)
+    const D = R.d, own = D.water1 || D.water;   // the course's own ponds, not the ones a scenery file adds
+    if (!want && !R.g.h0) { R.terrFor = want; return; }
+    const keep = (G) => { if (!G.h0) G.h0 = G.h.slice(); else G.h.set(G.h0); return G; };
+    const grids = [keep(R.g)].concat(R.patches.map(keep));
+    if (!D.water0) D.water0 = own.map((w) => w.lev.map((v) => v.slice()));
+    own.forEach((w, i) => { if (D.water0[i]) w.lev = D.water0[i].map((v) => v.slice()); });
+    R.terrFor = want; if (!want) return;
+    const f = terrainDelta(want);
+    for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const d = f(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (d) G.h[j * G.nx + i] += d; }
+    for (const w of own) for (const v of w.lev) v[2] += f(v[0], v[1]);
+  }
   function sceneryApply(R, key) {
     const SC = scenery(key);
     if (R.scFor === SC && R.trees2) return R;
     R.scFor = SC; const D = R.d;
+    // round 33: ponds a scenery file adds (Mark it: Little Course 7), dropped again if the file changes; then the ground's edits
+    if (!D.water1) D.water1 = D.water.slice(); D.water = D.water1.slice();
+    terrainApply(R, SC);
+    // round 33: tee pads that belong to no hole in the game (another course's, or a map artefact) dropped: `tees.remove` [[e, n], ...]
+    // (a pad whose middle is within 4 m of a point). Every pad left is a real tee for a hole in the game and is drawn as one
+    if (!D.tees1) D.tees1 = D.tees.slice();
+    { const rm = (SC && SC.tees && SC.tees.remove) || []; D.tees = D.tees1.filter((t) => { let e = 0, n = 0; for (let i = 0; i < t.length; i += 2) { e += t[i]; n += t[i + 1]; } e /= t.length * 5; n /= t.length * 5; for (const q of rm) if (Math.hypot(e - q[0], n - q[1]) < 4) return false; return true; }); }
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const W of SC.holeEdits[h].addWater || []) {
+      let lev = W.lev;
+      if (lev == null) {   // the lowest ground round its edge, every metre, less 0.4 m
+        lev = 1e9; const m = W.p.length;
+        for (let i = 0; i < m; i += 2) { const ax = W.p[i], az = W.p[i + 1], bx = W.p[(i + 2) % m], bz = W.p[(i + 3) % m], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az))); for (let j = 0; j < k; j++) lev = Math.min(lev, splineH(R.g, lerp(ax, bx, j / k), lerp(az, bz, j / k))); }
+        lev -= 0.4;
+      }
+      const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
+      D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
+    }
     let trees = R.trees.slice(); const bunkers = D.bunkers.slice();
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
-      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2]);
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, 1]);   // round 33: [5] = placed by hand (never cleared below)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
     }
     const blds = [];
@@ -2425,18 +2504,110 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (fwStart < 0) fwStart = Math.max(0, Ls - 30);
     const fwHalf = (s) => (s < 0 || s > Ls + 2 ? 0 : fwT[Math.min(fwT.length - 1, Math.round(s / 4))]);
 
+    // round 33: ground no one plays from is out of bounds (Taylor, Torrey Pines: "I'm down off a cliff, not in the water though, but
+    // I'm like on the side of a cliff"): rough below a cliff (a canyon floor, the face under its top, the foot of a bluff), the beach
+    // under the bluffs (bunker or rough), and anything past the survey's edge (the ground there is its last row stretched out). Torrey's
+    // canyons and Pebble's beach are penalty areas on the real courses; the engine's only dry penalty is out of bounds. Found once per
+    // hole on an (s, o) grid: s along the line of play from -45 to Ls + 48 (the OB ends), o across it out to obDist, sampled every
+    // OFF.ds by OFF.dO m. Walking out from the line at each s, and along each column forward and back, a cliff top is where the ground
+    // falls OFF.drop m within OFF.run m; past it, ground more than OFF.face m below the top is off the course until it climbs back up,
+    // when that stretch gets OFF.deep m below both the top and the line of play (or the beach rule). Banks, dunes and hillsides that
+    // don't fall that far below the line keep their lie; fairways, tees, greens and fringes always do. surface() reads it with the
+    // centerInfo it already has, so a lie costs one lookup more
+    const offS0 = -45, offNs = Math.ceil((Ls + 48 - offS0) / OFF.ds) + 1, offNo = Math.ceil(obDist / OFF.dO), offW = 2 * offNo + 1;
+    let offM = null;
+    function offBuild() {
+      const ns = offNs, no = offNo, nw = offW, hs = new Float32Array(ns * nw), M = new Uint8Array(ns * nw), E = new Uint8Array(ns * nw), gr = R.g, ext = gr.nx * gr.cell;
+      const href = new Float32Array(ns), sea = OFF.sea.indexOf(COURSES[cfg.course].key) >= 0;
+      for (let i = 0; i < ns; i++) {
+        const s = offS0 + i * OFF.ds, sc = clamp(s, 0, Ls), p = pointAtS(sc), bx = p.x + p.tx * (s - sc), bz = p.z + p.tz * (s - sc);
+        for (let j = -no; j <= no; j++) {
+          const x = bx + p.nx * j * OFF.dO, z = bz + p.nz * j * OFF.dO, k = i * nw + j + no, m = toMap(x, z);
+          hs[k] = ground(x, z);
+          if (Math.min(m[0], ext - m[0], m[1], ext - m[1]) < OFF.edge) E[k] = 1;   // past the survey
+        }
+      }
+      // the line's level: its lowest ground within OFF.run m along it, so a raised tee box doesn't lift it
+      const rr = Math.round(OFF.run / OFF.ds);
+      for (let i = 0; i < ns; i++) { let v = 1e9; for (let q = Math.max(0, i - rr); q <= Math.min(ns - 1, i + rr); q++) v = Math.min(v, hs[q * nw + no]); href[i] = v; }
+      // one walk: n cells from k0 by step dk (stepM m each); sh(t): the line of play's height for the walk's t-th cell. A stretch below a
+      // cliff top is marked 1 (off over rough), 2 (over rough and sand: the beach). Along the line (closed) only a chasm the hole
+      // crosses counts: at most OFF.chasm m long, climbing OFF.drop m within OFF.run m out of it, so a downhill hole below its tee or a
+      // hole that dips and climbs again keeps its lies
+      const walk = (k0, dk, n, stepM, sh, closed) => {
+        const rn = Math.max(1, Math.round(OFF.run / stepM));
+        for (let t = 0; t < n - 1; t++) {
+          const top = hs[k0 + t * dk]; let lo = 1e9;
+          for (let u = 1; u <= rn && t + u < n; u++) lo = Math.min(lo, hs[k0 + (t + u) * dk]);
+          if (top - lo < Math.min(OFF.drop, OFF.beachDrop)) continue;
+          let u = t + 1; while (u < n && hs[k0 + u * dk] >= top - OFF.face) u++;
+          let e = u, mn = 1e9; while (e < n && hs[k0 + e * dk] < top - OFF.face) { mn = Math.min(mn, hs[k0 + e * dk]); e++; }
+          // along the line, a chasm: short (OFF.chasm m) and walled both sides, not the valley of a hole that dips and climbs again
+          let ok = u < e;
+          if (ok && closed) { ok = e < n && (e - u) * stepM <= OFF.chasm; if (ok) { let lo2 = 1e9; for (let q = Math.max(u, e - rn); q < e; q++) lo2 = Math.min(lo2, hs[k0 + q * dk]); ok = hs[k0 + e * dk] - lo2 >= OFF.drop; } }
+          if (ok) {
+            const ref = Math.min(top, sh(t)), cliff = top - lo >= OFF.drop && mn < ref - OFF.deep, beach = sea && mn < OFF.beachH && mn < ref - OFF.beachDrop;
+            // down the face to the bottom, then back up its far side only while still OFF.deep below (a lower field across a creek from a
+            // raised tee is not a canyon floor)
+            if (cliff || beach) {
+              let qm = u; for (let q = u; q < e; q++) if (hs[k0 + q * dk] < hs[k0 + qm * dk]) qm = q;
+              for (let q = u; q < e; q++) { const kk = k0 + q * dk, hk = hs[kk]; if (q > qm && hk >= ref - OFF.deep && !(beach && hk < OFF.beachH)) break; if (!M[kk]) M[kk] = beach && hk < OFF.beachH ? 2 : 1; }
+              t = e - 1;
+            }
+          }
+        }
+      };
+      for (let i = 0; i < ns; i++) { const h0 = href[i], sh = () => h0; walk(i * nw + no, 1, no + 1, OFF.dO, sh, false); walk(i * nw + no, -1, no + 1, OFF.dO, sh, false); }   // out from the line
+      for (let j = 0; j < nw; j++) { walk(j, nw, ns, OFF.ds, (t) => href[t], true); walk((ns - 1) * nw + j, -nw, ns, OFF.ds, (t) => href[ns - 1 - t], true); }   // along it, both ways
+      // a spot marked by only a walk or two (a stripe one row wide) is noise in the survey: keep a mark with 4 of its 9 neighbours marked
+      const K = M.slice();
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) {
+        const k = i * nw + j; if (!K[k]) continue; let c = 0;
+        for (let a = Math.max(0, i - 1); a <= Math.min(ns - 1, i + 1); a++) for (let b = Math.max(0, j - 1); b <= Math.min(nw - 1, j + 1); b++) if (K[a * nw + b]) c++;
+        if (c < 4) M[k] = 0;
+      }
+      // and a patch shorter than OFF.span m along the line is a slope right at the threshold for a stride or two (a bar across the
+      // rough), not a cliff or a canyon, which run on: dropped
+      const st = new Int32Array(ns * nw), seen = new Uint8Array(ns * nw), minSpan = Math.ceil(OFF.span / OFF.ds);
+      for (let k0 = 0; k0 < M.length; k0++) {
+        if (!M[k0] || seen[k0]) continue;
+        let n = 0, top = 0, i0 = 1e9, i1 = -1; st[top++] = k0; seen[k0] = 1; const comp = [];
+        while (top) { const k = st[--top], i = (k / nw) | 0, j = k - i * nw; comp.push(k); n++; i0 = Math.min(i0, i); i1 = Math.max(i1, i);
+          if (i > 0 && M[k - nw] && !seen[k - nw]) { seen[k - nw] = 1; st[top++] = k - nw; } if (i < ns - 1 && M[k + nw] && !seen[k + nw]) { seen[k + nw] = 1; st[top++] = k + nw; }
+          if (j > 0 && M[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; st[top++] = k - 1; } if (j < nw - 1 && M[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; st[top++] = k + 1; } }
+        if (i1 - i0 + 1 < minSpan) for (const k of comp) M[k] = 0;
+      }
+      // the walks end row by row, so a canyon's edge comes out ragged (a comb of stripes): a 5 x 5 majority vote smooths it, keeping the
+      // mark's kind (1 or 2) from the cells that voted for it
+      const P = M.slice();
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) {
+        let c = 0, b2 = 0;
+        for (let a = Math.max(0, i - 2); a <= Math.min(ns - 1, i + 2); a++) for (let q = Math.max(0, j - 2); q <= Math.min(nw - 1, j + 2); q++) { const v = P[a * nw + q]; if (v) { c++; if (v === 2) b2++; } }
+        M[i * nw + j] = c >= 13 ? (b2 * 2 > c ? 2 : 1) : 0;
+      }
+      for (let k = 0; k < M.length; k++) if (E[k]) M[k] = 2;
+      return M;
+    }
+    // 0 in play, 1 off the course over rough, 2 off it over rough or sand (the beach, past the survey); ci: centerInfo of (x, z)
+    function offAt(ci) {
+      if (!offM) offM = offBuild();
+      const i = Math.round((ci.s - offS0) / OFF.ds), j = Math.round(ci.side * ci.d / OFF.dO) + offNo;
+      return i < 0 || i >= offNs || j < 0 || j >= offW ? 0 : offM[i * offW + j];
+    }
+    const offCourse = (x, z) => { const sf = surface(x, z); return sf === S.OB && centerInfo(x, z, tmpCI).d <= obDist && tmpCI.s >= -45 && tmpCI.s <= Ls + 48; };
+
     function waterAt(x, z, out) { for (let i = 0; i < water.length; i++) if (sdPoly(water[i], x, z, out) < out) return water[i]; return null; }
     function surface(x, z) {
       const w = waterAt(x, z, 0); if (w) return S.WATER;
       const g = sdPoly(GP, x, z, fringeW);
       if (g < 0) return S.GREEN;
-      if (inAny(sand, x, z)) return S.SAND;
+      if (inAny(sand, x, z)) return offAt(centerInfo(x, z, tmpCI)) ? S.OB : S.SAND;   // round 33: the beach under the bluffs, sand on a canyon floor
       if (g < fringeW) return S.FRINGE;
       centerInfo(x, z, tmpCI);
       if (tmpCI.d > obDist || tmpCI.s < -45 || tmpCI.s > Ls + 48) return S.OB;
       if (inAny(tees, x, z) || Math.abs(x) < 1.5 && Math.abs(z) < 2) return x * x + z * z < 400 ? S.TEE : S.FAIRWAY;
       if (inAny(fair, x, z) && !inAny(fairHoles, x, z) || inAny(others, x, z)) return S.FAIRWAY;
-      return S.ROUGH;
+      return offAt(tmpCI) ? S.OB : S.ROUGH;   // round 33: below a cliff, on the beach, past the survey
     }
     const pondAt = (x, z) => { const w = waterAt(x, z, 0.5); if (w) w.y = levelAt(w, x, z); return w; };
     const NE = 0.06;
@@ -2464,7 +2635,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const x = X(e, n), z = Z(e, n);
       if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4 || x * x + z * z < 25) continue;
       // the way off the tee is clear today: the 2018 survey still has the trees that stood where the 5th and 13th tees were moved back to
-      centerInfo(x, z, tmpCI); if (tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
+      // round 33: never a tree a scenery file placed on purpose (Little Course 4's tree in front of the bunker was cleared by this, since
+      // on a short par 3 the first 80 m is the whole hole)
+      centerInfo(x, z, tmpCI); if (!R.trees2[ti][5] && tmpCI.s < Math.max(fwStart, 60) + 20 && tmpCI.d < 6 + Math.min(r, 5)) { cleared++; continue; }
       const t = kitShape(R.kit[ti], x, z, h, r, base);   // round 18: the kit's shape (the round 8 rule without a scenery file)
       t.rule = R.rule[ti]; t.h = h; t.e = e; t.n = n;
       t.sc = 1; t.y = height(x, z); t.rnd = hash01(e, n); trees.push(t);
@@ -2488,7 +2661,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     return {
       cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
-      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
+      real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding, offCourse,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
       wind: { x: Math.sin(windDir) * windSpd, z: Math.cos(windDir) * windSpd, speed: windSpd, dir: windDir }, stimp, greenRoll,
@@ -2713,6 +2886,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const gx = G * _n.y * _n.x, gy = -G + G * _n.y * _n.y, gz = G * _n.y * _n.z;
     const k57 = 5 / 7;
     const sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy + this.vz * this.vz);
+    // round 33: a ball creeping on ground off the course (a cliff face) is out of bounds wherever it stops: stop it there
+    if (surf === S.OB && sp < OFF.still && hole.offCourse && hole.offCourse(this.x, this.z)) { this.vx = this.vy = this.vz = 0; this.state = 'rest'; ev.push({ type: 'rest' }); return; }
     const rollC = rollRes(hole, surf, sp) * G;
     const gmag = Math.sqrt(gx * gx + gy * gy + gz * gz) * k57;
     // round 19: stop wherever the slope can't beat the grass. It was gmag < 0.95 x rollC, which left a dead band (0.95-1.0) where a ball
@@ -3228,9 +3403,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     G, BALL_R, BALL_GREEN_K, GREEN_R, CUP, CUP_R, LIP, M2YD, DT, S, SURF_NAMES, SP, CLUBS, COURSES, EVENTS, TOUR, REAL, RPM, isReal, realReady,
     // round 18: the course's data with its scenery applied, and its ground (map frame, absolute heights)
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
-    realGround: (idx) => { const R = realLoad(idx); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
+    realGround: (idx) => { const R = realLoad(idx); terrainApply(R, scenery(COURSES[idx].key)); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, SHAPE, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
+    ROLL, TREE, SHAPE, OFF, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
@@ -6695,8 +6870,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       else if (k.startsWith('canopy')) { geo = TPL.canopy[+k.slice(6)]; mat = matLeaf; }
       else if (k.startsWith('pine')) { geo = TPL.pine[+k.slice(4)]; mat = matPine; }
       else if (k.startsWith('shrub')) { geo = TPL.shrub[+k.slice(5)]; mat = matShrub; }
-      else if (k[0] === 'K') { const [kit, vi] = k.slice(1).split('|'); geo = (KIT_TPL[kit] || TPL.canopy)[+vi]; mat = PINEKITS[kit] ? matPine : kit === 'gorse' || kit === 'shrub' ? matShrub : PALMS[kit] ? matPalm : matLeaf; }   // round 18
+      else if (k[0] === 'K') { const [kit, vi] = k.slice(1).split('|'); geo = (KIT_TPL[kit] || TPL.canopy)[+vi]; mat = PINEKITS[kit] ? matPine : kit === 'azalea' ? matLeaf : kit === 'gorse' || kit === 'shrub' ? matShrub : PALMS[kit] ? matPalm : matLeaf; }   // round 18
       else if (k === 'Xbloom') { geo = KIT_EXTRA.bloom; mat = matLeaf; }
+      else if (k.startsWith('Xaz')) { geo = KIT_EXTRA[k[3] === 'A' ? 'azBloomA' : 'azBloomB'][+k.slice(5)]; mat = matLeaf; }   // round 33: azalea blossoms (same sway as their mound)
       else if (k === 'Xmoss') { geo = KIT_EXTRA.moss; mat = matLeaf; }
       else if (k === 'trunkPalm') { geo = KIT_EXTRA.trunkPalm; mat = matWood; }
       else if (k === 'cactus') { geo = TPL.cactus; mat = matWood; }
@@ -6784,8 +6960,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (R.fairHoles.length) { g.save(); g.clip(isl); g.fillStyle = css(th.rough); g.fill(isl); stroke(isl, 5, css(th.first)); stroke(isl, 0.35, 'rgba(25,55,15,0.18)'); g.restore(); }
     each(R.others, (q) => { stroke(q, 3.6, css(th.fringe)); g.fillStyle = css(th.green); g.fill(q); });
     // round 13.1: other holes' tee boxes, mown like fairway, with a soft edge (they were bright tee-coloured slabs out in the rough);
-    // this hole's own tee keeps the tee colour
-    each(R.tees, (q, P) => { const own = P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3; stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
+    // this hole's own tee keeps the tee colour. Round 33: on a real course the pads left after the tee audit (scenery `tees.remove`)
+    // are all real tees for holes in the game, so they are all mown as tees, with tee markers (buildTee), and read as tee boxes
+    const allTees = !!(hole.real && hole.real.frame && sceneryOf(hole) && sceneryOf(hole).tees);
+    each(R.tees, (q, P) => { const own = allTees || (P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3); stroke(q, 1.2, own ? 'rgba(25,55,15,0.22)' : rgba(th.first, 0.9)); g.fillStyle = css(own ? th.tee : th.fairway); g.fill(q); });
     g.restore();
     // round 18: the cart paths, roads and ground paint (map frame), drawn in the hole's frame
     if (hole.real.frame && sceneryOf(hole) && SCN.ready && SCN.key === hole.courseKey) { const q = { x: 0, z: 0 }; paintExtras(g, (e, n) => { map2hole(hole, e, n, q); return [q.x, q.z]; }, 1, hole.bounds); }
@@ -7353,7 +7531,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (const k in S.theme || {}) { const v = S.theme[k]; th[k] = Array.isArray(v) ? v.map((x) => hexN(x)) : hexN(v); }
     if (S.flag) {
       const F = S.flag, o = { bg: hexN(F.bg, 0xffffff), ink: hexN(F.ink, PALETTE.green) };
-      if (F.name) o.name = F.name; if (F.emblem) o.emblem = F.emblem;
+      if (F.name) o.name = F.name; if (F.emblem) o.emblem = F.emblem; if (F.v === 33) o.d33 = F;   // round 33: the redrawn flags (08 flagTexture33)
       if (F.pattern) { o.pattern = F.pattern; o.bg2 = hexN(F.bg2, 0xffffff); } if (F.fly) o.fly = hexN(F.fly); if (F.script) { o.script = true; ballFonts(); }
       if (F.byHole) { const BH = {}; for (const n in F.byHole) BH[n] = { bg: hexN(F.byHole[n].bg), ink: hexN(F.byHole[n].ink) }; o.byHole = (n) => BH[n] || null; }
       else if (base.flag && base.flag.byHole) o.byHole = base.flag.byHole;
@@ -7871,6 +8049,82 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (const [x, y, z] of L) { const d = new V3(x, y + 0.9, z), len = d.length(), g = new THREE.CylinderGeometry(r0 * 0.6, r0, len, 4, 1, true); g.translate(0, len / 2, 0); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()))); g.translate(0, -0.9, 0); parts.push(g.toNonIndexed()); }
     return mergeGeos(parts);
   }
+  // round 33: Augusta's azaleas (a rule with r20 'azalea'). Rounds 18-32 drew them as gorse lobes in the rule's brown with big pink
+  // icosahedra on top ("a space rock with pink fungus"). Now: one soft, billowing mound (its own indexed mesh, so its normals and its
+  // leaf shading are smooth, no facets) standing on y -1 like every crown here, and many small six-petalled blossoms lying on its
+  // own surface in clumps over the top and sides, each a hair off it (no z-fighting), in two sets: the rule's bloom and a shade lighter
+  // or deeper. The leaves are a dark green picked in code (the rules' brownish foliage was round 18's mulch-and-bloom stand-in).
+  // 192 triangles of mound and 2 a blossom (250 blossoms): 692 a bush (gorse + Xbloom was 920)
+  const AZ_LEAF = [0x25491f, 0x2b5124, 0x22431d, 0x2f5727, 0x284c22];
+  function tplAzalea(seed) {
+    const r = E.mulberry32(seed), W = 16, H = 7, bumps = [];
+    for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 * 2 + r() * 0.8, el = i < 2 ? lerp(0.9, 1.3, r()) : lerp(-0.1, 0.85, r()); bumps.push([Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el), 0.09 + r() * 0.1, Math.cos(0.42 + r() * 0.26)]); }
+    const sq = 0.8 + r() * 0.1, ph0 = r() * 6.283;
+    // a point of the mound for a longitude th and a latitude ph (-pi/2 .. pi/2): a low dome with near-upright sides, a flat-ish base
+    // just under y -1, and soft billows (each a smooth cap over the dome) where the branches mass
+    const surf = (th, ph) => {
+      const c = Math.cos(ph), s = Math.sin(ph), hr = ph < 0 ? Math.pow(c, 0.38) : Math.pow(c, 0.7), dx = Math.cos(th), dz = Math.sin(th);
+      const y = ph < 0 ? -Math.pow(-s, 1.25) * 1.04 : s * sq;
+      let k = 0.88 + 0.05 * Math.sin(th * 3 + ph0) * c; const ux = dx * c, uy = s, uz = dz * c;
+      for (const [bx, by, bz, h, cw] of bumps) { const d = ux * bx + uy * by + uz * bz, t = clamp((d - cw) / (1 - cw), 0, 1); k += h * t * t * (3 - 2 * t); }
+      if (ph < -0.8) k = lerp(k, 0.9, Math.min(1, (-0.8 - ph) / 0.6));   // the base itself stays round
+      return [dx * hr * k, y < -0.2 ? y : y * k / 0.97, dz * hr * k];
+    };
+    const pos = [], idx = [], col = [], phOf = (j) => -Math.PI / 2 + j / H * Math.PI;
+    pos.push(...surf(0, -Math.PI / 2));
+    for (let j = 1; j < H; j++) for (let i = 0; i < W; i++) pos.push(...surf((i + (j & 1) * 0.5) / W * 6.2832, phOf(j)));
+    pos.push(...surf(0, Math.PI / 2));
+    const top = 1 + (H - 1) * W, ring = (j, i) => 1 + (j - 1) * W + (i % W);
+    const tri = (a, b, c) => {   // wound to face out (the mound is star-shaped round its centre)
+      const A = a * 3, B = b * 3, C = c * 3, ux = pos[B] - pos[A], uy = pos[B + 1] - pos[A + 1], uz = pos[B + 2] - pos[A + 2], vx = pos[C] - pos[A], vy = pos[C + 1] - pos[A + 1], vz = pos[C + 2] - pos[A + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, m = (pos[A] + pos[B] + pos[C]) * nx + (pos[A + 1] + pos[B + 1] + pos[C + 1] + 0.3) * ny + (pos[A + 2] + pos[B + 2] + pos[C + 2]) * nz;
+      if (m >= 0) idx.push(a, b, c); else idx.push(a, c, b);
+    };
+    for (let i = 0; i < W; i++) tri(0, ring(1, i), ring(1, i + 1));
+    for (let j = 1; j < H - 1; j++) for (let i = 0; i < W; i++) {   // odd rings sit half a step round, so the mesh is triangles, not a grid
+      const a = ring(j, i), b = ring(j, i + 1), c = ring(j + 1, i), d = ring(j + 1, i + 1);
+      if (j & 1) { tri(a, c, d); tri(a, d, b); } else { tri(a, b, c); tri(b, d, c); }
+    }
+    for (let i = 0; i < W; i++) tri(top, ring(H - 1, i), ring(H - 1, i + 1));
+    for (let v = 0; v < pos.length / 3; v++) {   // the leaves: darker low down and in the hollows between billows, a soft mottle
+      const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], rr = Math.hypot(x, y / sq, z);
+      const k = (0.66 + 0.32 * E.smoothstep(-1, 0.7, y)) * (0.84 + 0.24 * clamp((rr - 0.86) / 0.2, 0, 1)) * (0.8 + 0.36 * hash2(x * 7.1 + seed, z * 6.3 + y * 3.7));
+      const hv = hash2(z * 5.3 - seed, x * 4.9 + y * 2.1) - 0.5; col.push(k * (0.97 + hv * 0.16), k, k * (0.95 - hv * 0.12));   // some leaves yellower, some bluer
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    g.setIndex(idx); g.computeVertexNormals(); SHARED.add(g);
+    // the blossoms: clumps (trusses) over the upper and outer surface, a few loose ones, in two sets
+    const nrm = (th, ph) => { const e = 0.01, p = surf(th, ph), a = surf(th + e, ph), b = surf(th, ph + e), t1 = new V3(a[0] - p[0], a[1] - p[1], a[2] - p[2]), t2 = new V3(b[0] - p[0], b[1] - p[1], b[2] - p[2]); return t1.cross(t2).normalize().negate(); };
+    const cl = [];
+    for (let tries = 0; cl.length < 30 && tries < 4000; tries++) {
+      const th = r() * 6.2832, ph = Math.asin(lerp(Math.sin(-0.5), 0.98, r())), p = surf(th, ph);
+      if (cl.some((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < (tries < 2000 ? 0.44 : 0.34))) continue;
+      cl.push({ th, ph, p, set: r() < 0.3 ? 1 : 0 });
+    }
+    const sets = [[], []], gs = () => (r() + r() + r() - 1.5) * 0.55, NB = 250;
+    for (const q of cl) { const n = 6 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const ph = clamp(q.ph + gs() * 0.36, -0.62, 1.5), th = q.th + gs() * 0.36 / Math.max(0.3, Math.cos(ph)); sets[r() < 0.15 ? 1 - q.set : q.set].push({ p: surf(th, ph), n: nrm(th, ph) }); } }
+    for (let k = 0; sets[0].length + sets[1].length < NB; k++) { const th = r() * 6.2832, ph = Math.asin(lerp(Math.sin(-0.6), 0.95, r())); sets[r() < 0.4 ? 1 : 0].push({ p: surf(th, ph), n: nrm(th, ph) }); }
+    while (sets[0].length + sets[1].length > NB) sets[sets[0].length > sets[1].length ? 0 : 1].pop();
+    // a blossom: a six-petalled flower of two triangles turned about 60 degrees on each other (no centre vertex), resting on the mound
+    // a hair off the leaves. Both carry one colour and one normal, so where they overlap they shade the same and can't flicker
+    const bloomGeo = (L) => {
+      const P = [], N = [], C = [], up = new V3(0, 1, 0), t1 = new V3(), t2 = new V3(), n = new V3();
+      for (const q of L) {
+        const lift = 0.012 + r() * 0.026, R = 0.12 + r() * 0.06, rot = r() * 6.283, tw = 1.047 + (r() - 0.5) * 0.24, sh = 0.64 + 0.36 * E.smoothstep(-0.8, 0.6, q.p[1]), cc = (0.86 + r() * 0.2) * sh;
+        n.copy(q.n).add(new V3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.2)).normalize();
+        t1.crossVectors(Math.abs(n.y) > 0.95 ? new V3(1, 0, 0) : up, n).normalize(); t2.crossVectors(n, t1);
+        for (const [a0, rr] of [[rot, R], [rot + tw, R * (0.86 + r() * 0.14)]]) for (let k = 0; k < 3; k++) {
+          const a = a0 + k * 2.0944, ca = Math.cos(a), sa = Math.sin(a), dx = t1.x * ca + t2.x * sa, dy = t1.y * ca + t2.y * sa, dz = t1.z * ca + t2.z * sa, dn = q.n.x * dx + q.n.y * dy + q.n.z * dz;
+          const o = lift + (dn < 0 ? -dn * rr * 1.1 : 0);   // a tipped blossom keeps its low points out of the leaves
+          P.push(q.p[0] + q.n.x * o + dx * rr, q.p[1] + q.n.y * o + dy * rr, q.p[2] + q.n.z * o + dz * rr); N.push(n.x, n.y, n.z); C.push(cc, cc, cc);
+        }
+      }
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); bg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); bg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
+      SHARED.add(bg); return bg;
+    };
+    return { crown: g, bloomA: bloomGeo(sets[0]), bloomB: bloomGeo(sets[1]) };
+  }
+  const AZ_KIT = [0, 1].map((i) => tplAzalea(1401 + i * 13));   // two shapes (each a crown and two blossom meshes: six draw calls)
   const KIT_TPL = (() => {
     const T = {};
     T['oak-round'] = TPL.canopy;
@@ -7899,12 +8153,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     T['palm-fan'] = [0, 1].map((i) => tplFronds(1221 + i, 18, 0.15, 0.7, 0.2, true));
     T.gorse = [0, 1].map((i) => lobes(1241 + i, ringLobes(1245 + i, 4, 0.5, -0.15, 0.2, 0.36, 0.5, 0.7, [[0, 0, 0, 0.6, 0.7]])));
     T.shrub = TPL.shrub;
+    T.azalea = AZ_KIT.map((a) => a.crown);   // round 33
     return T;
   })();
   const KIT_EXTRA = {
     bloom: (() => { const r = E.mulberry32(1301), parts = []; for (let i = 0; i < 26; i++) { const a = r() * 6.283, el = lerp(-0.35, 1.2, r()), g = new THREE.IcosahedronGeometry(0.15 + r() * 0.07, 0); g.translate(Math.cos(a) * Math.cos(el) * 0.93, Math.sin(el) * 0.85, Math.sin(a) * Math.cos(el) * 0.93); parts.push(g); } return shadeFaces(mergeGeos(parts), (x, y) => 0.85 + 0.2 * y); })(),
     moss: (() => { const r = E.mulberry32(1321), T = []; for (let i = 0; i < 16; i++) { const a = r() * 6.283, d = 0.25 + r() * 0.6, x = Math.cos(a) * d, z = Math.sin(a) * d, y0 = -0.2 - r() * 0.2, y1 = y0 - 0.35 - r() * 0.3, w = 0.06; T.push(x - w, y0, z, x + w, y0, z, x, y1, z, x, y0, z - w, x, y0, z + w, x, y1, z); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3)); g.computeVertexNormals(); return shadeFaces(g, () => 1); })(),
+    azBloomA: AZ_KIT.map((a) => a.bloomA), azBloomB: AZ_KIT.map((a) => a.bloomB),   // round 33: the azaleas' two blossom shades
     trunkPalm: shadeFaces(mergeGeos([new THREE.CylinderGeometry(0.72, 1, 1, 7, 6, true).translate(0, 0.5, 0)]), (x, y, z, nx, ny, nz, f) => (0.6 + 0.3 * y) * (((f >> 3) & 1) ? 0.85 : 1.05)),
   };
   const PINEKITS = { 'cedar-column': 1, 'pine-cone': 1 }, PALMS = { 'palm-sabal': 1, 'palm-royal': 1, 'palm-coconut': 1, 'palm-fan': 1 };
@@ -7931,6 +8187,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     let cy = t.cy; const cr = t.cr, ey = t.ey || 1;
     if (!(t.trunkR > 0) && !PALMS[kit]) { const tg = vars[vi]; if (!tg.boundingBox) tg.computeBoundingBox(); cy = (-tg.boundingBox.min.y - 0.06) * cr * ey; }
     const top = tilt(cy);
+    if (Q.r20 === 'azalea' || Q.azalea) {   // round 33: an azalea in flower (tplAzalea)
+      const ai = Math.floor(t.rnd * 89) % AZ_KIT.length, azg = AZ_KIT[ai].crown; if (!azg.boundingBox) azg.computeBoundingBox();
+      cy = (-azg.boundingBox.min.y - 0.06) * cr * ey;   // seated on its own underside, as round 29 seats the other bushes
+      const b = new THREE.Color(hexN(Q.bloom, 0xe0457b)), hsl = {}; b.getHSL(hsl);
+      const b2 = rnd() < 0.5 ? new THREE.Color().setHSL(hsl.h, hsl.s * 0.92, Math.min(0.93, hsl.l + 0.1)) : b.clone().lerp(new THREE.Color(0xc93a7c), 0.3);   // lighter, or deeper toward rose (darkening a coral turns it brick red)
+      const wob = 0.94 + rnd() * 0.12, sx = cr * wob, sz = cr * (2 - wob) * (0.97 + rnd() * 0.06);
+      P.push({ g: 'Kazalea|' + ai, x: t.x, y: t.y + cy, z: t.z, ry, sx, sy: cr * ey, sz, c: AZ_LEAF[Math.floor(rnd() * AZ_LEAF.length) % AZ_LEAF.length], v: 0.07 });
+      if (Q.bloom || Q.azalea) { P.push({ g: 'XazA|' + ai, x: t.x, y: t.y + cy, z: t.z, ry, sx, sy: cr * ey, sz, c: b.getHex(), v: 0.05 }); P.push({ g: 'XazB|' + ai, x: t.x, y: t.y + cy, z: t.z, ry, sx, sy: cr * ey, sz, c: b2.getHex(), v: 0.05 }); }
+      SH.push({ x: t.x, z: t.z, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: 0 });
+      return;
+    }
     if (t.trunkR > 0) {
       const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
       P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
@@ -8393,6 +8660,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const fol = Q.foliage && Q.foliage.length ? hexN(Q.foliage[i % Q.foliage.length]) : (t.cone ? th.pine[i % th.pine.length] : th.leaves[i % th.leaves.length]);
       const y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: on the ground as drawn (was the survey's, 0.3 under it)
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
+      else if (Q.r20 === 'azalea' || Q.azalea) L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, Q.bloom && i % 5 < 2 ? farAzalea(AZ_LEAF[i % AZ_LEAF.length], hexN(Q.bloom)) : AZ_LEAF[i % AZ_LEAF.length]]);   // round 33: green mounds and pink ones, not the rules' brown
       else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
     }
     // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
@@ -8422,6 +8690,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 29: every far crown that clears the ground gets a trunk up into it (a short or flat crown had none and hung in the air);
   // the blob (an icosahedron) reaches 0.85 of its height under its centre
   const farStick = (t) => { const under = t.cy - t.cr * t.ey * 0.85; return under > 0.2 ? Math.max(t.trunk, under + t.cr * t.ey * 0.35) : 0; };
+  const farAzalea = (leaf, bloom) => new THREE.Color(bloom).lerp(new THREE.Color(leaf), 0.3).getHex();   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
@@ -8796,7 +9065,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // (THEMES[key].flag, else white with dark green lettering); plain lettering only, no club's emblem. Generated courses keep the G$
     const FL = hole.real ? courseFlag(hole, th) : null;
     matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
-    matFlag.emissive.setHex(FL ? new THREE.Color(FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
+    if (!FL || !FL.d33) flagLast = null;   // round 33: a font arriving later redraws only a round-33 flag still showing
+    const FB = FL && FL.d33 ? (FL.d33.byHole && FL.d33.byHole[String(FL.n)] || {}).bg || FL.d33.bg : FL && FL.bg;
+    matFlag.emissive.setHex(FL ? new THREE.Color(FB).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
     // round 29: the stick (and its ferrules) is drawn before the cup's depth lid, like the cup and the ball, so it carries on down
     // into the hole; drawn after it, the lid cut it off flat at the green's surface
     pole.renderOrder = -3; for (const c of pole.children) c.renderOrder = -3;
@@ -8824,9 +9095,101 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 13.1: a real course's flag: { bg, ink, name } for this hole. `byHole` (the Old Course) gives other colours to some holes
   function courseFlag(hole, th) {
     const F = th.flag || {}, n = hole.cfg.index + 1, o = (F.byHole && F.byHole(n)) || {};
+    if (F.d33) return { d33: F.d33, n };   // round 33
     return { bg: o.bg != null ? o.bg : F.bg != null ? F.bg : 0xffffff, ink: o.ink != null ? o.ink : F.ink != null ? F.ink : PALETTE.green, name: F.script ? (F.name || E.COURSES[hole.course].name) : (F.name || E.COURSES[hole.course].name).toUpperCase(), emblem: F.emblem || null, pattern: F.pattern || null, bg2: F.bg2, fly: F.fly != null ? F.fly : null, script: !!F.script };
   }
+  /* ---- round 33: every course's flag redrawn from its real flag (Taylor, Dec 28: "look at Google Images of that course and the flag"):
+     its own colours, lettering and layout, the course name and the hole number, no club emblem; where the real flag has one, a
+     simple drawing of our own or nothing. The scenery file's `flag` with v: 33: { bg, ink, name, font: serif | sans | script | fun,
+     italic, upper, lines: [..] (stacked name), sub (a small line under the name), layout: top | stack | emblem-mid, emblem:
+     cypress | pine | wheat | kid | arch, emblemInk, border, pattern: checker | diag, bg2, cells: [nx, ny], numInk, byHole: { n: {..} } }.
+     The lettering waits for its font (fonts/, loaded once) and the flag is drawn again when it arrives ---- */
+  let flagFontState = 0, flagLast = null;
+  function flagFonts() {
+    if (flagFontState || typeof FontFace !== 'function' || !document.fonts) return;
+    flagFontState = 1;
+    const list = [['Libre Baskerville', 'fonts/libre-baskerville-700.woff2', '700'], ['Pacifico', 'fonts/pacifico-400.woff2', '400']];
+    Promise.all(list.map(([f, u, w]) => new FontFace(f, 'url(' + u + ')', { weight: w }).load().then((ff) => { document.fonts.add(ff); }, () => null))).then(() => {
+      flagFontState = 2;
+      if (flagLast && world.flag && matFlag.map) { matFlag.map.dispose(); matFlag.map = flagTexture33(flagLast.d33, flagLast.n); matFlag.needsUpdate = true; }
+    });
+  }
+  const FLAG_FACE = { serif: '"Libre Baskerville", Georgia, "Times New Roman", serif', sans: 'Archivo, system-ui, sans-serif', script: '"Dancing Script", "Snell Roundhand", cursive', fun: 'Pacifico, "Dancing Script", cursive' };
+  function flagTexture33(D0, num) {
+    flagFonts(); flagLast = { d33: D0, n: num };
+    const D = Object.assign({}, D0, (D0.byHole && D0.byHole[String(num)]) || {});
+    const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
+    const g = c.getContext('2d'), ink = D.ink || '#1f3a2a', face = FLAG_FACE[D.font] || FLAG_FACE.serif, wt = D.font === 'fun' ? '400' : '700';
+    const font = (px, it) => (it || D.italic ? 'italic ' : '') + wt + ' ' + Math.round(px) + 'px ' + face;
+    g.fillStyle = D.bg || '#ffffff'; g.fillRect(0, 0, W, Hc);
+    if (D.pattern === 'checker') { const [nx, ny] = D.cells || [4, 3]; g.fillStyle = D.bg2 || '#ffffff'; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2) g.fillRect(i * W / nx, j * Hc / ny, W / nx + 1, Hc / ny + 1); }
+    if (D.pattern === 'diag') { g.fillStyle = D.bg2; g.beginPath(); g.moveTo(W * 0.52, Hc); g.lineTo(W * 0.7, 0); g.lineTo(W, 0); g.lineTo(W, Hc); g.closePath(); g.fill(); }   // white by the pole, the colour out to the fly
+    if (D.border) { g.strokeStyle = D.border; g.lineWidth = 22; g.strokeRect(11, 11, W - 22, Hc - 22); }
+    const halo = D.pattern === 'checker' ? (D.halo || D.bg2 || '#ffffff') : null;
+    const txt = (str, x, y) => { if (halo) { g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = halo; g.strokeText(str, x, y); } g.fillText(str, x, y); };
+    const fit = (str, px, maxW, it) => { g.font = font(px, it); while (px > 14 && g.measureText(str).width > maxW) { px -= 2; g.font = font(px, it); } return px; };
+    const name = D.upper ? String(D.name).toUpperCase() : String(D.name), pad = D.border ? 44 : 30;
+    g.fillStyle = ink; g.textAlign = 'center';
+    let emX = null, emY = null, emR = Hc * 0.2, numX, numY, numPx = Hc * 0.46;
+    if (D.layout === 'stack') {   // the name in stacked lines on the left, the number big on the right (Augusta)
+      const L = D.lines || [name], lh = (Hc - pad * 2) / L.length, x = W * (D.stackX || 0.36), sw = W * (D.stackW || 0.62) - pad;
+      g.textBaseline = 'middle'; let px = lh * 0.86; for (const l of L) px = Math.min(px, fit(l, px, sw, false)); g.font = font(px);
+      L.forEach((l, i) => txt(l, x, pad + lh * (i + 0.5)));
+      numX = W * (D.numX || 0.83); numY = Hc * 0.5; numPx = Hc * 0.56;
+    } else {
+      g.textBaseline = 'top'; const top = D.border ? 34 : D.font === 'fun' ? 8 : 18, px = fit(name, D.font === 'fun' ? 66 : 54, W - pad * 2, false); txt(name, W / 2, top);
+      let y = top + px * (D.font === 'fun' ? 1.45 : 1.18);
+      if (D.sub) { const sp = fit(D.sub, 22, W - pad * 2.4, false); g.font = '700 ' + sp + 'px ' + FLAG_FACE.sans; if (g.letterSpacing !== undefined) g.letterSpacing = '4px'; txt(D.sub, W / 2, y); if (g.letterSpacing !== undefined) g.letterSpacing = '0px'; y += sp * 1.5; }
+      const rest = Hc - y - (D.border ? 30 : 12);
+      if (D.emblem && D.layout === 'emblem-mid') { emX = W * 0.38; emY = y + rest * 0.5; emR = rest * 0.46; numX = W * 0.78; numY = y + rest * 0.52; numPx = rest * 0.86; }
+      else if (D.emblem) { emX = W * 0.27; emY = y + rest * 0.5; emR = rest * 0.48; numX = W * 0.66; numY = y + rest * 0.52; numPx = rest * 0.9; }
+      else { numX = W / 2; numY = y + rest * 0.52; numPx = rest * 0.92; }
+    }
+    if (emX != null) flagEmblem(g, D.emblem, emX, emY, emR, D.emblemInk || ink);
+    g.fillStyle = D.numInk || ink; g.textBaseline = 'middle'; g.font = (D.font === 'sans' ? '800 ' : D.font === 'fun' ? '400 ' : (D.italic ? 'italic ' : '') + '700 ') + Math.round(numPx) + 'px ' + (D.font === 'script' ? FLAG_FACE.serif : face);
+    if (D.numOutline) { g.lineWidth = Math.max(8, numPx * 0.07); g.lineJoin = 'round'; g.strokeStyle = D.numOutline; g.strokeText(String(num), numX, numY + numPx * 0.04); }   // Taylor: a black outline so the number reads over the band
+    txt(String(num), numX, numY + (D.font === 'fun' ? numPx * 0.08 : numPx * 0.04));
+    const t = new THREE.CanvasTexture(c); t.anisotropy = maxAniso; return t;
+  }
+  // round 33: the flags' own small drawings (simple shapes of ours, never a club's emblem), centred on x, y, about r tall either way
+  function flagEmblem(g, kind, x, y, r, col) {
+    g.save(); g.translate(x, y); g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+    const blob = (cx, cy, rx, ry, a) => { g.beginPath(); g.ellipse(cx * r, cy * r, rx * r, ry * r, a || 0, 0, Math.PI * 2); g.fill(); };
+    if (kind === 'cypress') {   // a lone windswept cypress: a leaning, forked trunk and flat layered clumps, on a low rise
+      g.beginPath(); g.moveTo(-0.95 * r, 0.95 * r); g.quadraticCurveTo(-0.1 * r, 0.62 * r, 0.95 * r, 0.95 * r); g.closePath(); g.fill();
+      g.lineWidth = r * 0.13; g.beginPath(); g.moveTo(-0.05 * r, 0.85 * r); g.quadraticCurveTo(-0.12 * r, 0.3 * r, 0.12 * r, -0.05 * r); g.stroke();
+      g.lineWidth = r * 0.08; g.beginPath(); g.moveTo(0.02 * r, 0.25 * r); g.quadraticCurveTo(-0.35 * r, 0.05 * r, -0.55 * r, -0.1 * r); g.stroke();
+      g.beginPath(); g.moveTo(0.1 * r, 0.0); g.quadraticCurveTo(0.4 * r, -0.2 * r, 0.6 * r, -0.28 * r); g.stroke();
+      blob(-0.55, -0.2, 0.38, 0.14, -0.1); blob(0.1, -0.42, 0.62, 0.17, 0.05); blob(0.62, -0.36, 0.34, 0.13, 0.1); blob(-0.18, -0.62, 0.42, 0.13, -0.05); blob(0.3, -0.7, 0.3, 0.1);
+    } else if (kind === 'pine') {   // a windswept Torrey pine: a bending, forking trunk under a broad, uneven, clumped crown
+      g.lineWidth = r * 0.13; g.beginPath(); g.moveTo(-0.05 * r, r); g.quadraticCurveTo(0.12 * r, 0.35 * r, -0.02 * r, -0.1 * r); g.stroke();
+      g.lineWidth = r * 0.08; for (const [ax, ay, bx, by] of [[0.04, 0.3, -0.5, -0.2], [0.02, 0.1, 0.48, -0.32], [0, -0.05, -0.08, -0.5]]) { g.beginPath(); g.moveTo(ax * r, ay * r); g.quadraticCurveTo((ax + bx) / 2 * r, (ay + by) / 2 * r + 0.1 * r, bx * r, by * r); g.stroke(); }
+      blob(-0.52, -0.32, 0.36, 0.2, -0.15); blob(0.5, -0.44, 0.4, 0.21, 0.12); blob(-0.08, -0.62, 0.44, 0.24); blob(-0.3, -0.5, 0.3, 0.18); blob(0.22, -0.66, 0.3, 0.17); blob(0.72, -0.3, 0.22, 0.13, 0.3);
+    } else if (kind === 'wheat') {   // a wheat sprig: a curved stem and paired grains
+      g.lineWidth = r * 0.06; g.beginPath(); g.moveTo(-0.1 * r, r); g.quadraticCurveTo(0.05 * r, 0.1 * r, 0.12 * r, -0.85 * r); g.stroke();
+      for (let k = 0; k < 6; k++) { const t = k / 6, py = (-0.75 + t * 1.15) * r, px = (0.11 - t * 0.12) * r; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(px + sd * 0.13 * r, py, 0.09 * r, 0.2 * r, sd * 0.55, 0, Math.PI * 2); g.fill(); } }
+      g.beginPath(); g.ellipse(0.13 * r, -0.92 * r, 0.07 * r, 0.16 * r, 0, 0, Math.PI * 2); g.fill();
+    } else if (kind === 'kid') {   // a kid golfer at the finish: big head, belt-buckle facing the target, club wrapped behind the shoulders, back heel up
+      g.beginPath(); g.arc(0.02 * r, -0.62 * r, 0.2 * r, 0, Math.PI * 2); g.fill();   // head
+      g.beginPath(); g.moveTo(-0.18 * r, -0.4 * r); g.lineTo(0.2 * r, -0.4 * r); g.lineTo(0.16 * r, 0.12 * r); g.lineTo(-0.16 * r, 0.12 * r); g.closePath(); g.fill();   // body
+      g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(-0.1 * r, 0.1 * r); g.lineTo(-0.2 * r, 0.95 * r); g.stroke();   // lead leg, planted
+      g.beginPath(); g.moveTo(0.1 * r, 0.1 * r); g.quadraticCurveTo(0.22 * r, 0.55 * r, 0.32 * r, 0.62 * r); g.lineTo(0.3 * r, 0.92 * r); g.stroke();   // trail leg, bent, on its toe
+      g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(0.14 * r, -0.32 * r); g.quadraticCurveTo(-0.1 * r, -0.2 * r, -0.28 * r, -0.5 * r); g.stroke();   // arms up over the lead shoulder
+      g.lineWidth = r * 0.05; g.beginPath(); g.moveTo(-0.3 * r, -0.52 * r); g.quadraticCurveTo(0.15 * r, -0.98 * r, 0.62 * r, -0.4 * r); g.stroke();   // the club behind the head, hanging down the back
+      g.beginPath(); g.ellipse(0.64 * r, -0.36 * r, 0.1 * r, 0.05 * r, 1.0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(-0.12 * r, -0.83 * r, 0.24 * r, 0.06 * r, 0, Math.PI, Math.PI * 2); g.fill();   // cap peak
+    } else if (kind === 'arch') {   // a low stone arch bridge
+      g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(-r, 0.3 * r); g.quadraticCurveTo(0, -0.55 * r, r, 0.3 * r); g.stroke();
+      g.beginPath(); g.moveTo(-0.55 * r, 0.42 * r); g.quadraticCurveTo(0, -0.1 * r, 0.55 * r, 0.42 * r); g.lineTo(0.55 * r, 0.6 * r); g.lineTo(-0.55 * r, 0.6 * r); g.closePath(); g.stroke();
+    }
+    g.restore();
+  }
+  if (typeof window !== 'undefined') {   // round 33: for the flag sheet (test/kit/flags.js): a scenery `flag` drawn as the game draws it
+    window.__flag33 = (D, n) => flagTexture33(D, n).image.toDataURL('image/png');
+    window.__flagOld = (S, n) => { const bh = S.byHole && S.byHole[String(n)]; return flagTextureCourse({ bg: hexN((bh && bh.bg) || S.bg, 0xffffff), ink: hexN((bh && bh.ink) || S.ink, PALETTE.green), name: S.script ? S.name : String(S.name).toUpperCase(), emblem: S.emblem || null, pattern: S.pattern || null, bg2: hexN(S.bg2, 0xffffff), fly: S.fly != null ? hexN(S.fly) : null, script: !!S.script }, n).image.toDataURL('image/png'); };
+  }
   function flagTextureCourse(F, num) {
+    if (F.d33) return flagTexture33(F.d33, F.n);
     const W = 512, Hc = Math.round(512 * 0.42 / 0.62), c = document.createElement('canvas'); c.width = W; c.height = Hc;
     const g = c.getContext('2d'), pad = 34;
     g.fillStyle = css(F.bg); g.fillRect(0, 0, W, Hc);
@@ -8897,6 +9260,30 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     for (const sd of [-1, 1]) {
       const x = hole.tee.x + sx * 2.0 * sd + fx * 1.0, z = hole.tee.z + sz * 2.0 * sd + fz * 1.0, y = hole.height(x, z);
       for (const [g, m] of [[head, mat], [peg, matPeg]]) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); group.add(o); }
+    }
+    // round 33: every other tee pad of a real course after its tee audit gets a pair of markers too, across the pad's middle, so a
+    // back or forward tee reads as a tee box and not a mown square (only within 220 m of this tee: the ones you can see)
+    const S = hole.real && hole.real.frame && sceneryOf(hole);
+    const spare = [];
+    if (S && S.tees) for (const P of hole.real.tees) {
+      if (P.x0 < 3 && P.x1 > -3 && P.z0 < 3 && P.z1 > -3) continue;
+      const p = P.p; let cx = 0, cz = 0; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } cx /= p.length / 2; cz /= p.length / 2;
+      if (cx * cx + cz * cz > 220 * 220 && (cx - hole.green.x) ** 2 + (cz - hole.green.z) ** 2 > 220 * 220) continue;
+      let ax = 0, az = 0, al = 0;   // the pad's long side: the way it plays
+      for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); if (l > al) { al = l; ax = dx / l; az = dz / l; } }
+      let w = 0; for (let i = 0; i < p.length; i += 2) w = Math.max(w, Math.abs((p[i] - cx) * az - (p[i + 1] - cz) * ax));
+      const off = Math.min(2, w * 0.55);
+      for (const sd of [-1, 1]) { const x = cx + az * off * sd, z = cz - ax * off * sd; spare.push(x, hole.height(x, z), z); }
+    }
+    // all of them as two instanced meshes (heads, pegs): two draw calls however many pads there are
+    if (spare.length) for (const [g, m] of [[head, mat], [peg, matPeg]]) {
+      // a geometry of its own: r128 mixes up the attribute state when an instanced and a plain mesh share one
+      const n = spare.length / 3, im = new THREE.InstancedMesh(g.clone(), m, n), M4 = new THREE.Matrix4();
+      // white instance colours: the game's other instanced meshes all carry them, and r128 can hand a mesh without them a program that
+      // expects them (a scene-wide override material: the picture checker's top-down passes)
+      const W = new THREE.Color(0xffffff);
+      for (let i = 0; i < n; i++) { M4.makeTranslation(spare[i * 3], spare[i * 3 + 1], spare[i * 3 + 2]); im.setMatrixAt(i, M4); im.setColorAt(i, W); }
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.frustumCulled = false; group.add(im);
     }
   }
 
