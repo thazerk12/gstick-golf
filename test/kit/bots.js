@@ -37,6 +37,22 @@ const TRACE = !!process.env.BOTS_TRACE, ONLY_HOLES = process.env.BOTS_HOLES ? pr
 if (o.extra.includes('--merge')) { merge(o.extra[o.extra.indexOf('--merge') + 1].split(',')); process.exit(0); }
 
 const E = K.engine(o.site), S = E.S, YD = E.M2YD;
+// round 31: BOTS_BAG plays a bag from bag.js instead of the game's plain adult set: kids (the U.S. Kids start), or a step 1-4
+// bag (one current head per slot from that step), or kids+DR<step> (the kids set with a step's driver). Empty slots are skipped
+if (process.env.BOTS_BAG) { const B = require(path.join(o.site, 'bag.js')); E.calibrateBag(B.bagSpec(botBag(B, process.env.BOTS_BAG)), B.speedMuls()); }
+function botBag(B, spec) {
+  const PICK = { 1: { DR: 'ping-g440k-dr', '3W': 'taylormade-qi4dmaxlite-fw', '4H': 'callaway-quantummaxfast-4h', IR: 'callaway-quantummaxos-irons', WG: 'callaway-quantummax-wedges' },
+    2: { DR: 'ping-g440max-dr', '3W': 'taylormade-qi4dmax-3w', '4H': 'ping-g440-4h', IR: 'ping-g440-irons', WG: 'callaway-cb12' },
+    3: { DR: 'titleist-gts3-dr', '3W': 'titleist-gts3-3w', '4H': 'titleist-gt3-4h', IR: 'titleist-t150-irons', WG: 'titleist-vokey-sm11' },
+    4: { DR: 'titleist-gts4-dr', '3W': 'taylormade-qi4dtour-3w', '4H': 'callaway-apex-ui-4h', IR: 'titleist-620cb-irons', WG: 'taylormade-mg5' } };
+  const eq = B.kidsEq(); if (process.env.BOTS_SS) eq.ss = +process.env.BOTS_SS;   // BOTS_SS: an old build's swing speed (before round 31)
+  const m = /^kids(\+DR(\d))?$/.exec(spec);
+  const put = (id, sl) => { const h = B.HEAD[id]; if (!h || h.slots.indexOf(sl) < 0) return; const uid = 'b' + sl; eq.inv.push({ uid, item: id, slot: sl, shaft: h.shafts[0], flex: B.bestFlex(B.SHAFT[h.shafts[0]]) }); eq.bag[sl] = uid; };
+  if (m) { if (m[2]) put(PICK[m[2]].DR, 'DR'); return eq; }
+  const P = PICK[spec]; if (!P) throw new Error('BOTS_BAG: ' + spec);
+  for (const sl of B.SLOTS) { if (sl === 'PT') continue; const g = sl === 'DR' || sl === '3W' || sl === '4H' ? sl : ['GW', 'SW', 'LW'].indexOf(sl) >= 0 ? 'WG' : 'IR'; put(P[g], sl); if (!eq.bag[sl] && g === 'WG') put(PICK[2].WG, sl); }
+  return eq;
+}
 const rep = new K.Report('bots', o);
 const SC = globalThis.CourseScenery || {};
 
@@ -47,7 +63,8 @@ function autoClub(h, x, z, lie) {
   const dist = Math.hypot(h.pin.x - x, h.pin.z - z);
   if (lie === S.GREEN || (lie === S.FRINGE && dist < 16) || (lie !== S.SAND && lie !== S.ROUGH && dist < 5)) return PT;
   const n = E.CLUBS.length - 1;
-  for (let i = n - 1; i >= 0; i--) { if (i === 0 && lie !== S.TEE) continue; if (E.CLUBS[i].fullCarry * lieMul(E.CLUBS[i], lie) >= dist * 0.96) return i; }
+  for (let i = n - 1; i >= 0; i--) { if (E.CLUBS[i].empty || (i === 0 && lie !== S.TEE)) continue; if (E.CLUBS[i].fullCarry * lieMul(E.CLUBS[i], lie) >= dist * 0.96) return i; }
+  for (let i = lie === S.TEE ? 0 : 1; i < n; i++) if (!E.CLUBS[i].empty) return i;   // round 31: the longest club in the bag
   return lie === S.TEE ? 0 : 1;
 }
 const ci = { d: 0, s: 0, side: 1 };
@@ -226,7 +243,7 @@ for (const c of list) {
   });
   cs.seconds = Math.round((Date.now() - tc) / 1000);
   // per-player round score vs par
-  for (const name in PLAYERS) { let st = 0, par = 0, cap = 0, n = 0; for (const row of cs.holes) { const p = row.plays[name]; st += p.st / p.n; par += row.par; cap += p.capped; n += p.n; } cs.players[name] = { score: K.r1(st), par, over: K.r1(st - par), cappedPct: K.r1(cap / n * 100) }; }
+  for (const name in PLAYERS) { if (ONLY_PLAYERS && !ONLY_PLAYERS.includes(name)) continue; let st = 0, par = 0, cap = 0, n = 0; for (const row of cs.holes) { const p = row.plays[name]; st += p.st / p.n; par += row.par; cap += p.capped; n += p.n; } cs.players[name] = { score: K.r1(st), par, over: K.r1(st - par), cappedPct: K.r1(cap / n * 100) }; }
   fs.writeFileSync(path.join(o.out, 'partial-' + c.key + '.json'), JSON.stringify({ course: cs, problems: Object.fromEntries(Object.entries(probs).map(([k, p]) => [k, { n: p.n, where: Object.fromEntries(Object.entries(p.where).filter(([w]) => w.startsWith(c.name + ' '))) }])) }));
   console.log(c.name, 'shots', cs.shots, 'aim', JSON.stringify(cs.players.aim), 'problems', Object.values(cs.problems).reduce((a, b) => a + b, 0), cs.seconds + ' s');
   function addP(id, sev, what, ctx) {
@@ -241,7 +258,7 @@ for (const p of Object.values(probs)) {
 }
 // holes the main player can't finish
 for (const [key, cs] of Object.entries(out.courses)) for (const row of cs.holes) {
-  const p = row.plays.aim, cap = p.capped / p.n;
+  const p = row.plays.aim; if (!p) continue; const cap = p.capped / p.n;
   if (cap > 0.02) rep.find(cap > 0.1 ? 'high' : 'med', 'cant-finish', 'The main bot picked up (' + CAP + '+ strokes) in ' + p.capped + ' of ' + p.n + ' plays.', { where: cs.name + ' ' + row.n, course: key, hole: row.n, score: cap });
   else if (p.st / p.n - row.par > 2.5) rep.find('low', 'bot-hard', 'The main bot averages ' + K.r1(p.st / p.n) + ' on this par ' + row.par + '.', { where: cs.name + ' ' + row.n, course: key, hole: row.n, score: p.st / p.n - row.par });
 }

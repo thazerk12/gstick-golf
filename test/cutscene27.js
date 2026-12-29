@@ -45,9 +45,10 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par - 1, false); }
   T.showCard(); T.finishRound(); run(12);
   const rv = $('resRival'), bd = $('resBoard').innerHTML;
-  ok('Grey Oaks at -18: the results show Rickie Fowler noticed (first meeting, you beat him)', !rv.hidden && /Rickie Fowler/.test(rv.innerHTML) && /first pro event/.test(rv.innerHTML) && /Head to head: you 1, Rickie 0/.test(rv.innerHTML), rv.innerHTML);
-  ok('the board tags him RIVAL and shows his row even outside the top 10', /Rickie Fowler<span class="rv">RIVAL<\/span>/.test(bd), bd.length);
-  ok('the save keeps the head-to-head', S.career.rival && S.career.rival.met === 1 && S.career.rival.wins === 1);
+  // round 31: the development stops' rivals are the Bryan brothers (Rickie is the rival on the tour stops)
+  ok('round 31: Grey Oaks at -18: the results show a Bryan noticed (first meeting, you beat him)', !rv.hidden && /(Wesley|George) Bryan/.test(rv.innerHTML) && /You beat a Bryan your first week up/.test(rv.innerHTML) && /Head to head: you 1, (Wesley|George) 0/.test(rv.innerHTML), rv.innerHTML);
+  ok('the board tags both brothers RIVAL and shows them even outside the top 10', /Wesley Bryan<span class="rv">RIVAL<\/span>/.test(bd) && /George Bryan<span class="rv">RIVAL<\/span>/.test(bd) && !/Rickie Fowler<span class="rv">/.test(bd), bd.length);
+  ok('the save keeps the head-to-head for each rival', S.career.rivals && S.career.rivals['Wesley Bryan'].met === 1 && S.career.rivals['George Bryan'].wins === 1);
   { const lc = T.E.COURSES.findIndex((c) => c.key === 'little-course'); T.startRound(T.quickDef(lc)); await wait(300); run(12); tickS(2);
     for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par, false); }
     T.showCard(); T.finishRound(); run(12);
@@ -55,22 +56,22 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   { S.career.open = 0; S.career.ev = null; T.startStop(0); await wait(40); run(12); tickS(3);
     for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par, false); }
     T.showCard(); T.finishRound(); run(12);
-    ok('no rival at the local events', $('resRival').hidden && !/RIVAL/.test($('resBoard').innerHTML)); }
+    ok('round 31: at the local events the rivals are Blades Brown and Jackson Herrington, not Rickie', /RIVAL/.test($('resBoard').innerHTML) && !/Rickie[^<]*<[^>]*>[^<]*RIVAL/.test($('resBoard').innerHTML) && /Blades Brown|Jackson Herrington/.test($('resBoard').innerHTML) && !/Keith Hays/.test($('resBoard').innerHTML)); }
 
   // 4. the shop's ball ladder and the bag's names
   { S.career.open = 4; T.renderShop && 0; $('mShop') && $('mShop').click(); await wait(10);
     const cat = $('shopCats') && $('shopCats').children.find((c) => c.textContent === 'Balls'); if (cat) cat.click();
     const cards = $('shopList').querySelectorAll('.citem'), txt = cards.map((c) => c.textContent);
-    ok('the shelf at Grey Oaks: the Soft Feel is open, the Q-Star Tour opens at Santaluz', cards.length === 12 && /Srixon Soft Feel/.test(txt[4]) && !cards[4].classList.contains('shut') && /Opens at Santaluz/.test(txt[5]), txt.slice(3, 7));
+    ok('round 31: the shelf at Grey Oaks: every bought ball is open, money is the only lock', cards.length === 12 && /Srixon Soft Feel/.test(txt[4]) && !cards[4].classList.contains('shut') && /Q-Star/.test(txt[5]) && !cards[5].classList.contains('shut'), txt.slice(3, 7));
     cards[5].dispatch('click', { target: cards[5] });
     const bb = $('shopClub').querySelectorAll('.buy').pop();
-    ok('a ball that isn\u2019t open yet can\u2019t be bought, and says where it opens', bb.disabled && /Opens when the tour reaches the Santaluz Classic/.test(bb.textContent), bb.textContent);
+    ok('round 31: a ball further up the shelf can be bought with money alone', !bb.disabled && /Buy a dozen/.test(bb.textContent), bb.textContent);
     $('sBack').click(); $('sBack').click(); }
   { $('mBag').click(); await wait(10);
     const rows = $('bagList').children.filter((e) => !e.classList.contains('empty'));
     const named = rows.every((e) => /class="rk-nml"/.test(e.innerHTML) && !/rk-fly[^>]*><span>/.test(e.innerHTML));
     ok('the bag: every club\u2019s full name on its own line above its bar', rows.length > 5 && named, rows.map((e) => e.innerHTML.slice(0, 80)).slice(0, 2));
-    ok('the U.S. Kids pitching wedge row has its whole name', rows.some((e) => /U\.S\. Kids[^<]*Pitching|U\.S\. Kids[^<]*PW|UL7/.test(e.innerHTML))); }
+    ok('round 31: the U.S. Kids pitching wedge row reads plainly (brand and Pitching Wedge)', rows.some((e) => /U\.S\. Kids/.test(e.innerHTML) && /Pitching Wedge/.test(e.textContent) && !/UL7/.test(e.innerHTML))); }
   ok('no errors', !r.errs.length && !cerr.length, r.errs.concat(cerr).slice(0, 3));
   console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

@@ -6,14 +6,20 @@ const path = require('path'), ROOT = path.join(__dirname, '..');
 const C = require(path.join(ROOT, 'career.js')), B = require(path.join(ROOT, 'bag.js'));
 const N = +(process.argv[2] || 60);
 const P18 = [4, 5, 4, 3, 4, 3, 4, 5, 4, 4, 4, 3, 5, 4, 5, 3, 4, 4], P9 = Array(9).fill(3);
-// gear: the cheapest current adult club per slot, and the dearest (tour level)
-const H = B.HEADS.filter((h) => !h.hidden && !h.prev && h.maker !== 'uskids' && h.maker !== 'house');
-const price = (k) => H.filter((h) => (k === 'IR' ? h.kind === 'iron' && h.slots.length > 1 : h.slots[0] === k && !(h.kind === 'iron' && h.slots.length > 1))).map((h) => B.coinsFor(h.usd) * (k === 'IR' ? 6 : 1)).sort((a, b) => a - b);
-const P = {}; for (const k of ['DR', '3W', '4H', 'IR', 'GW', 'SW', 'PT']) P[k] = price(k);
+// gear (round 31: clubs set the distance, money is the only lock): the bot buys up the steps. A step's bag is one club per slot
+// group at that step's price (bag.js unitPrice): driver, 3 wood, hybrid, six irons (5 to PW, 5% off as a set) and two wedges.
+// The strokes each buy is worth come from the robot golfers (test/kit/bots.js with BOTS_BAG, Franklin Bridge and Legends):
+// kids -> an Easy driver about 2, the rest of an Easy bag about 3, the Max bag 2 to 3; at the targets, which round 31 set for
+// the bag most players carry at each stop, that is worth about the old gear's 3 strokes in all, spread over five buys
+const H = B.HEADS.filter((h) => !h.hidden && !h.prev && h.maker !== 'uskids' && h.maker !== 'house' && h.kind !== 'putter');
+const cost = (st, g) => { const hs = H.filter((h) => B.stepOf(h) === st && (g === 'IR' ? h.kind === 'iron' && h.slots.length > 1 : g === 'WG' ? h.kind === 'wedge' : h.slots[0] === g && h.slots.length === 1 || (h.slots[0] === g && h.kind === 'wood'))); return hs.length ? Math.min(...hs.map((h) => B.unitPrice(h))) : B.STEP_PRICE[g === 'DR' || g === '3W' || g === '4H' ? g : g][st - 1]; };
+const bagOf = (st, noDr) => (noDr ? 0 : cost(st, 'DR')) + cost(st, '3W') + cost(st, '4H') + Math.round(cost(st, 'IR') * 6 * 0.95) + Math.round(cost(st, 'WG') * 2 * 0.95);
 const STEPS = [
-  ['adult driver', P.DR[0], 0.8],
-  ['full adult bag', P['3W'][0] + P['4H'][0] + P.IR[0] + P.GW[0] + P.SW[0] + P.PT[0], 1.5],
-  ['tour gear', Object.values(P).reduce((a, v) => a + v[v.length - 1], 0), 0.7],
+  ['adult driver', cost(1, 'DR'), 0.6],
+  ['full adult bag', bagOf(1, true), 0.8],
+  ['easy-to-hit bag', bagOf(2), 0.7],
+  ['good players bag', bagOf(3), 0.5],
+  ['tour gear', bagOf(4), 0.4],
 ];
 // skill: strokes against the target per 18 at the start; better with every round played and with gear
 const SKILLS = [['casual', 2.5], ['average', 0.5], ['good', -2.5]];
@@ -49,7 +55,7 @@ function play(skill, seed) {
   log.rounds = rounds; return log;
 }
 const ord = C.STOPS.map((s) => s.event);
-console.log('prices: adult driver $' + STEPS[0][1] + ', rest of an adult bag $' + STEPS[1][1] + ', tour gear $' + STEPS[2][1]);
+console.log('prices: ' + STEPS.map((q) => q[0] + ' $' + q[1]).join(', '));
 for (const [nm, sk] of SKILLS) {
   const runs = []; for (let k = 0; k < N; k++) runs.push(play(sk, nm + k));
   const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };

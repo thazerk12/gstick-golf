@@ -30,8 +30,8 @@ const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ')
     ok(b.coins >= 1e6 && b.open === 15 && b.quick === 16 && b.balls === b.nBalls, 'on: $' + b.coins + ', stop ' + b.open + ', ' + b.quick + ' Quick Play courses, ' + b.balls + '/' + b.nBalls + ' balls');
     ok(b.real === R1, 'on: real save untouched');
     ok(b.round === null, 'on: test save starts with no round in progress');
-    // play in dev: swing speed, jump to Augusta hole 12, a few shots' worth of state, buy a club
-    await pg.click('#mSet'); await pg.click('#tDevSS'); const ss1 = (await st()).ss;
+    // play in dev: jump to Augusta hole 12, a few shots' worth of state (round 31: no swing speed picker any more)
+    await pg.click('#mSet'); ok(await pg.evaluate(() => document.getElementById('tDevSS').hidden), 'round 31: the swing speed picker is gone');
     await pg.selectOption('#dvCourse', { label: 'Augusta National' }).catch(async () => { const v = await pg.evaluate(() => [...document.querySelectorAll('#dvCourse option')].pop().value); await pg.selectOption('#dvCourse', v); });
     await pg.selectOption('#dvHole', '12'); await pg.click('#dvGo');
     await pg.waitForTimeout(800); if (await pg.evaluate(() => !document.getElementById('scrHow').hidden)) await pg.click('#howGo');
@@ -40,12 +40,12 @@ const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ')
     ok(jumped.hole === 12 && jumped.n === 7 && jumped.kind === 'quick', 'jump: ' + jumped.course + ' hole ' + jumped.hole + ', ' + jumped.n + ' holes to play');
     await pg.evaluate(() => { const T = window.__tempo, s = T.save(); s.coins -= 12345; });
     await pg.evaluate(() => { window.__tempo.G.paused = false; window.__tempo.G.round = null; }); await pg.evaluate(() => { document.getElementById('tSound').click(); document.getElementById('tSound').click(); });   // persists the test save
-    const c = await st(); ok(c.real === R1, 'playing in dev: real save untouched'); ok(ss1 !== b.ss && c.ss === ss1, 'swing speed changed ' + b.ss + ' -> ' + ss1); ok(JSON.parse(c.devSave).coins === 1e6 - 12345, 'test save written while playing (' + JSON.parse(c.devSave).coins + ')');
+    const c = await st(); ok(c.real === R1, 'playing in dev: real save untouched'); ok(JSON.parse(c.devSave).coins === 1e6 - 12345, 'test save written while playing (' + JSON.parse(c.devSave).coins + ')');
     await pg.evaluate(() => { window.__mark = 1; }); await pg.reload(); await booted();
     await flip(); const d = await st();
     ok(!d.dev && !d.badge && !d.box && d.real === R1 && d.coins === a.coins && d.open === a.open && d.round === a.round && d.ss === a.ss, 'off: back to the real career exactly ($' + d.coins + ', stop ' + d.open + ', round ' + d.round + ')');
     await flip(); const e = await st();
-    ok(e.dev && e.real === R1 && e.round !== null && e.ss === ss1, 'on again: the test save kept its own round and swing speed; real untouched');
+    ok(e.dev && e.real === R1 && e.round !== null, 'on again: the test save kept its own round; real untouched');
     await press('#mSet', '#tDevReset');
     const f = await st(); ok(f.dev && f.round === null && f.coins >= 1e6 && f.real === R1, 'reset test save: fresh copy, real untouched');
     await flip(); const h = await st(); ok(!h.dev && h.real === R1 && h.bak === BK && h.coins === a.coins, 'off again: real career (and its backup) exactly as before');
