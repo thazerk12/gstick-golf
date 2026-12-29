@@ -282,12 +282,16 @@
   // clubs: flat-shaded Lambert in the brand palette, lit by the same sun and sky as the course (no chrome, no reflections).
   // Each club is three meshes on one vertex-coloured material: grip (static), shaft (bent on the CPU), head + ferrule (rides
   // the tip). r128's Lambert lights per vertex, so the facets come from un-indexed geometry with one normal per face.
-  const matClub = new THREE.MeshLambertMaterial({ vertexColors: true }); matClub.flatShading = true; matClub.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * 0.42;\n#include <fog_fragment>'); };   // r128's Lambert takes no flatShading option, so it is set directly
+  const matClub = new THREE.MeshLambertMaterial({ vertexColors: true }); matClub.flatShading = false; matClub.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '  gl_FragColor.rgb += diffuseColor.rgb * 0.42;\n#include <fog_fragment>'); };   // r128's Lambert takes no flatShading option, so it is set directly
   const _cc = new THREE.Color();
   // add one part: col is a palette colour or fn(cx, cy, cz, nx, ny, nz) -> colour per face, in the part's own frame; m places it
+  // round 35 (Taylor F-068: "You can kind of see they're poly"): parts marked smooth (wood heads) and round parts (shafts, grips,
+  // necks) keep shared vertex normals, so they shade round; everything else keeps a normal per face, as before
   function clubPart(list, geo, col, m) {
+    const sm = geo.index && (geo.userData.smooth || geo.type === 'CylinderGeometry');
+    if (sm) geo.computeVertexNormals();
     const g = geo.index ? geo.toNonIndexed() : geo;
-    g.computeVertexNormals();
+    if (!sm) g.computeVertexNormals();
     const p = g.attributes.position.array, nn = g.attributes.normal.array, c = new Float32Array(p.length);
     for (let i = 0; i < p.length; i += 9) {
       const hex = typeof col === 'function' ? col((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 1] + p[i + 4] + p[i + 7]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3, nn[i], nn[i + 1], nn[i + 2]) : col;
@@ -339,7 +343,7 @@
   function clubSpec(i) {
     const c = E.CLUBS[i], hd = clubHead(i), vis = Object.assign({}, c.vis);
     if (vis.shaft) vis.shaftHex = shaftColour(B.SHAFT[vis.shaft]);
-    if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0, look: hd && hd.look, vis, cat: !!hd };
+    if (c.putter) return { type: 'putter', th: 73, rArm: 0.52, Ls: 0.72, loft: 3, aTop: 26, bTop: 0, aFin: 30, bFin: 0, look: hd && hd.look, vis, cat: !!hd, pname: hd ? hd.name : '' };
     if (i <= 2 && !(hd && hd.kind !== 'wood')) {
       // round 15: woods are drawn at their own size (cc; 460cc = the round 13 driver) and outline preset
       const lk = hd && hd.look, base = WOOD_DIMS[i];
@@ -427,20 +431,34 @@
       // pear-shaped head: an outline (wider at the back and heel, a flatter face; round 15: bent by the model's preset), lofted through
       // rings from the sole to a low domed crown. Colours by part: face, top-line, crown (carbon crowns: the rear panel a shade lighter), sole
       const L = sp.dims[0], Hh = sp.dims[1] * K.headH.wood, Dp = sp.dims[2], W = K.wood, lk = sp.look;
-      const O = woodOutline(W.outline, lk && lk.shape), N = O.length, cx = W.crown[0] * L, cz = W.crown[1] * Dp;
+      // round 35: the outline is resampled three times finer along a smooth closed curve, so the head reads round, not faceted
+      const O0 = woodOutline(W.outline, lk && lk.shape), RS = 3, O = [];
+      for (let j = 0; j < O0.length; j++) { const p0 = O0[(j - 1 + O0.length) % O0.length], p1 = O0[j], p2 = O0[(j + 1) % O0.length], p3 = O0[(j + 2) % O0.length];
+        for (let q = 0; q < RS; q++) { const t = q / RS, t2 = t * t, t3 = t2 * t, cr = (a, b, c2, d) => 0.5 * (2 * b + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3); O.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]); } }
+      const N = O.length, cx = W.crown[0] * L, cz = W.crown[1] * Dp;
       const ring = (sc, y) => O.map(([u, v]) => [cx + (u * L - cx) * sc, y, cz + (v * Dp - cz) * sc]);
-      const Rg = { sole: ring(W.sole, 0), skirt: ring(1, W.skirt * Hh), edge: ring(W.edge[0], W.edge[1] * Hh), line: ring(W.line[0], W.line[1] * Hh), c1: ring(W.c1[0], W.c1[1] * Hh), c2: ring(W.c2[0], W.c2[1] * Hh) };
-      const topP = [cx, Hh, cz], front = (j) => j < W.faceN;   // outline segments 0..faceN-1 run along the face
+      const Rg = { sole: ring(W.sole, 0), skirt: ring(1, W.skirt * Hh), edge: ring(W.edge[0], W.edge[1] * Hh), line: ring(W.line[0], W.line[1] * Hh), c1: ring(W.c1[0], W.c1[1] * Hh),
+        c2: ring(W.c2[0], W.c2[1] * Hh), c3: ring(W.c2[0] * 0.48, W.c2[1] * Hh + (1 - W.c2[1]) * Hh * 0.75) };
+      Rg.c1b = ring((W.c1[0] + W.c2[0]) / 2 + 0.02, ((W.c1[1] + W.c2[1]) / 2 + 0.008) * Hh);   // round 35: two more crown rings, for a rounder dome
+      const topP = [cx, Hh, cz], front = (j) => j < W.faceN * RS;   // outline segments 0..faceN-1 (before resampling) run along the face
       const groups = { face: [], line: [], crown: [], crown2: [], sole: [] }, weave = lk && lk.carbon;
       const tri = (g, a, b, c2) => g.push(a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2]);
-      const band = (A, Bq, gFront, gBack, wv) => { for (let j = 0; j < N; j++) { const q = (j + 1) % N, g = front(j) ? gFront : gBack; tri(wv && j % 2 ? groups.crown2 : g, A[j], Bq[q], Bq[j]); tri(wv && j % 2 === 0 ? groups.crown2 : g, A[j], A[q], Bq[q]); } };
+      const band = (A, Bq, gFront, gBack, wv) => { for (let j = 0; j < N; j++) { const q = (j + 1) % N, g = front(j) ? gFront : gBack, jj = Math.floor(j / RS); tri(wv && jj % 2 ? groups.crown2 : g, A[j], Bq[q], Bq[j]); tri(wv && jj % 2 === 0 ? groups.crown2 : g, A[j], A[q], Bq[q]); } };
       band(Rg.sole, Rg.skirt, groups.face, groups.crown);      // lower body: the face at the front, crown colour round the sides
       band(Rg.skirt, Rg.edge, groups.face, groups.crown);
       band(Rg.edge, Rg.line, groups.line, groups.crown);       // the thin top-line along the face only
       band(Rg.line, Rg.c1, groups.crown, groups.crown);
-      band(Rg.c1, Rg.c2, groups.crown, groups.crown);
-      for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(weave ? groups.crown2 : groups.crown, Rg.c2[j], Rg.c2[q], topP); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }   // round 15: a carbon crown's rear panel a shade lighter
-      const mk = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return shearLoft(g, sp.loft); };
+      band(Rg.c1, Rg.c1b, groups.crown, groups.crown);
+      band(Rg.c1b, Rg.c2, groups.crown, groups.crown);
+      band(Rg.c2, Rg.c3, weave ? groups.crown2 : groups.crown, weave ? groups.crown2 : groups.crown);
+      for (let j = 0; j < N; j++) { const q = (j + 1) % N; tri(weave ? groups.crown2 : groups.crown, Rg.c3[j], Rg.c3[q], topP); tri(groups.sole, Rg.sole[q], Rg.sole[j], [cx, 0, cz]); }   // round 15: a carbon crown's rear panel a shade lighter
+      // round 35: each colour panel is one smooth surface (shared corners, so the light rolls across the crown), with a crease only where
+      // panels meet (face edge, top-line, sole), like the real head
+      const mk = (arr) => {
+        const idx = [], pos = [], seen = new Map();
+        for (let i = 0; i < arr.length; i += 3) { const key = Math.round(arr[i] * 1e6) + ',' + Math.round(arr[i + 1] * 1e6) + ',' + Math.round(arr[i + 2] * 1e6); let v = seen.get(key); if (v == null) { v = pos.length / 3; seen.set(key, v); pos.push(arr[i], arr[i + 1], arr[i + 2]); } idx.push(v); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.userData.smooth = true; return shearLoft(g, sp.loft);
+      };
       const crownC = lk ? lk.crown : CLUB_HEAD;
       H.push([mk(groups.face), lk ? lk.face : PL.green], [mk(groups.line), lk ? lk.accent : PL.cream], [mk(groups.crown), crownC], [mk(groups.sole), lk ? lk.sole : PL.cream2]);
       if (groups.crown2.length) H.push([mk(groups.crown2), lighten(crownC, 0.07)]);
@@ -474,7 +492,8 @@
       sh.quadraticCurveTo(...P(0.034, 0.035), ...P(0.035, 0.026));
       sh.lineTo(...P(0.035, 0.008)); sh.quadraticCurveTo(...P(0.035, 0), ...P(0.03, 0));
       const T = sp.cat ? ty.T + (ty.back || 0) : 0.0085;
-      const blade = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 3 });
+      const ib = Math.min(0.0007, T * 0.18), blade = new THREE.ExtrudeGeometry(sh, { depth: T - ib * 2, bevelEnabled: true, bevelThickness: ib, bevelSize: ib, bevelOffset: -ib, bevelSegments: 2, curveSegments: 10 });   // round 35: softly rounded edges
+      blade.translate(0, 0, ib);
       blade.translate(0, 0, -T + off); shearLoft(blade, sp.loft);
       const fk = vis.finish || (lk && lk.finish), fin = lk && (FINISH[fk] || FINISH.chrome);   // round 14: the line's finish; round 15: the finish you picked
       const bodyC = lk ? (vis.finishHex != null ? vis.finishHex : lk.body != null && !vis.finish ? lk.body : fin[0]) : CLUB_HEAD, faceC = lk ? (vis.finishHex != null ? darken(vis.finishHex, 0.18) : fin[1]) : PL.cream2;
@@ -486,7 +505,8 @@
       const fl = new THREE.Shape();
       fl.moveTo(...P(0.028, 0)); fl.lineTo(...P(-0.03, 0)); fl.quadraticCurveTo(...P(-0.043, 0.002), ...P(-0.042, flH * cres));
       fl.lineTo(...P(0.03, flH)); fl.quadraticCurveTo(...P(0.032, 0.004), ...P(0.028, 0));
-      const flange = new THREE.ExtrudeGeometry(fl, { depth: flD, bevelEnabled: false, curveSegments: 3 });
+      const fb2 = Math.min(0.0008, flD * 0.15), flange = new THREE.ExtrudeGeometry(fl, { depth: flD - fb2 * 2, bevelEnabled: true, bevelThickness: fb2, bevelSize: fb2, bevelOffset: -fb2, bevelSegments: 2, curveSegments: 10 });
+      flange.translate(0, 0, fb2);
       flange.translate(0, 0, -flD - T * 0.6 + off); shearLoft(flange, sp.loft * 0.5);
       H.push([flange, vis.sole === 'cambered' ? lighten(bodyC, 0.08) : bodyC]);
       if (sp.cat) {
@@ -511,14 +531,24 @@
       // round 15: putter heads by shape (blade, Anser-style, mid mallet, fang, big mallet, L.A.B. styles), drawn low (headH) so the
       // ball shows above them at address; neck by type; sight lines, dots or an arc in the model's paint colour
       const pl = sp.look, Hh = 0.024 * K.headH.putter;
-      const shape = pl ? pl.shape : 'house', D0 = pl && pl.dims ? pl.dims : null;
+      // round 35 (Taylor: "Is the lab DF3 in the game... why doesn't it look like the attached photo?"): each model's real plan-view
+      // family, from its name (round-35/putter-shapes.md): the DF3's bar and ring, two-ball, Spider wings, Jailbird stripes, frames,
+      // half-moons, winged mid-mallets and the VZN's hexagon. Anything not named keeps its catalog shape
+      const shape = pl ? putterArch(sp.pname || '', pl.shape) : 'house', D0 = pl && pl.dims ? pl.dims : null;
       const Lp = clamp(D0 ? D0[0] : shape === 'blade' || shape === 'anser' || shape === 'labblade' ? 0.09 : shape === 'midmallet' ? 0.095 : 0.105, 0.08, 0.125);
       const Dp = clamp(D0 ? D0[2] : { blade: 0.03, anser: 0.03, labblade: 0.032, midmallet: 0.06, fang: 0.09, mallet: 0.09, labdf: 0.1, labmezz: 0.075, house: 0.074 }[shape] || 0.074, 0.026, 0.115);
       const bodyC = pl ? (vis.finishHex != null ? vis.finishHex : pl.body) : PL.green, faceC = pl ? pl.face : PL.green2, sightC = pl ? pl.sight : PL.cream, inlayC = pl && pl.inlay != null ? pl.inlay : null;
-      const ext = (shp, h, y0) => { const g = new THREE.ExtrudeGeometry(shp, { depth: h, bevelEnabled: false, curveSegments: 5 }); g.rotateX(-Math.PI / 2); if (y0) g.translate(0, y0, 0); return g; };
+      // round 35 (Taylor F-068: "You can kind of see they're poly"): bodies get a soft rounded edge and smoother curves; thin inlays stay flat
+      const ext = (shp, h, y0) => {
+        const bv = h > 0.004 ? Math.min(0.0014, h * 0.14) : 0;
+        const g = new THREE.ExtrudeGeometry(shp, bv ? { depth: h - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: 3, curveSegments: 14 } : { depth: h, bevelEnabled: false, curveSegments: 14 });
+        g.rotateX(-Math.PI / 2); g.translate(0, (y0 || 0) + bv, 0); return g;
+      };
+      const hole = (sh, pts) => { const pth = new THREE.Path(); pth.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) pth.lineTo(pts[q][0], pts[q][1]); sh.holes.push(pth); return sh; };
+      const holeC = (sh, x, y, r) => { const pth = new THREE.Path(); pth.absarc(x, y, r, 0, Math.PI * 2, true); sh.holes.push(pth); return sh; };
       const half = Lp / 2;
       const outline = (pts) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < pts.length; q++) { const p = pts[q]; if (p.length === 4) sh.quadraticCurveTo(p[0], p[1], p[2], p[3]); else sh.lineTo(p[0], p[1]); } return sh; };
-      let alignLen = Dp * 0.6, prongX = null;
+      let alignLen = Dp * 0.6, prongX = null, neckZ = null, sightKind = null;
       if (shape === 'house') {   // the round 7 mallet
         const sh = new THREE.Shape(); sh.moveTo(0.056, 0); sh.lineTo(-0.056, 0); sh.bezierCurveTo(-0.064, 0.03, -0.05, 0.072, 0, 0.074); sh.bezierCurveTo(0.05, 0.072, 0.064, 0.03, 0.056, 0);
         H.push([ext(sh, Hh), bodyC]);
@@ -545,6 +575,46 @@
         H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.7, -half * 0.75, Dp], [-half * 0.2, Dp, 0, Dp * 0.8], [half * 0.2, Dp], [half * 0.75, Dp, half, Dp * 0.7], [half, 0]]), Hh), bodyC]);
         if (inlayC != null) H.push([ext(outline([[half * 0.75, Dp * 0.25], [-half * 0.75, Dp * 0.25], [-half * 0.6, Dp * 0.7], [half * 0.6, Dp * 0.7]]), 0.0008, Hh), inlayC]);
         alignLen = Dp * 0.75;
+      } else if (shape === 'labdf3') {   // L.A.B. DF3 (Taylor's photo): a flat face bar, a short bridge, and a D-shaped ring with a ball-sized hole
+        const L = Lp, a = 0.33 * L;
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, 0.19 * L], [-half + 0.05 * L, 0.24 * L], [half - 0.05 * L, 0.24 * L], [half, 0.19 * L]]), Hh), bodyC]);
+        H.push([ext(outline([[0.11 * L, 0.2 * L], [-0.11 * L, 0.2 * L], [-0.11 * L, a + 0.06 * L], [0.11 * L, a + 0.06 * L]]), Hh * 0.8), bodyC]);
+        H.push([ext(holeC(outline([[0.45 * L, a], [-0.45 * L, a], [-0.45 * L, a + 0.72 * L, 0, a + 0.72 * L], [0.45 * L, a + 0.72 * L, 0.45 * L, a]]), 0, 0.63 * L, 0.2 * L), Hh * 0.92), bodyC]);
+        neckZ = a; sightKind = 'T'; alignLen = 0.36 * L;
+      } else if (shape === 'twoball') {   // Odyssey 2-Ball: a face bar, a round back, two white discs the size of a ball
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half, Dp, 0, Dp], [half, Dp, half, Dp * 0.45]]), Hh), bodyC]);
+        sightKind = 'balls';
+      } else if (shape === 'spider') {   // TaylorMade Spider: a face body, a centre channel, and two wings flaring to the full width at the back
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.3], [-half * 1.04, Dp * 0.98, -half * 0.86, Dp], [-half * 0.2, Dp * 0.86], [half * 0.2, Dp * 0.86], [half * 0.86, Dp, half * 1.04, Dp * 0.98], [half, Dp * 0.3]]);
+        for (const sx2 of [-1, 1]) hole(sh, [[sx2 * half * 0.3, Dp * 0.34], [sx2 * half * 0.78, Dp * 0.34], [sx2 * half * 0.86, Dp * 0.82], [sx2 * half * 0.34, Dp * 0.74]]);
+        H.push([ext(sh, Hh), bodyC]);
+        H.push([ext(outline([[half * 0.16, Dp * 0.06], [-half * 0.16, Dp * 0.06], [-half * 0.16, Dp * 0.84], [half * 0.16, Dp * 0.84]]), 0.0008, Hh), inlayC != null ? inlayC : 0xE9E9E6]);
+        alignLen = Dp * 0.78;
+      } else if (shape === 'jailbird') {   // Odyssey Jailbird: a big squared mallet with two white stripes front to back
+        H.push([ext(outline([[half, 0], [-half, 0], [-half, Dp * 0.85, -half * 0.86, Dp], [half * 0.86, Dp], [half, Dp * 0.85, half, 0]]), Hh), bodyC]);
+        for (const sx2 of [-1, 1]) H.push([ext(outline([[sx2 * half * 0.22, Dp * 0.05], [sx2 * half * 0.5, Dp * 0.05], [sx2 * half * 0.5, Dp * 0.95], [sx2 * half * 0.22, Dp * 0.95]]), 0.0008, Hh), 0xF2F2F0]);
+        sightKind = 'none';
+      } else if (shape === 'frame') {   // frame mallets (PING Craz-E and Ketsch, L.A.B. DF 2.1 and Reno): rails round a big open window
+        const sh = outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.85, -half * 0.85, Dp], [half * 0.85, Dp], [half * 1.02, Dp * 0.85, half, 0]]);
+        hole(sh, [[half * 0.62, Dp * 0.3], [-half * 0.62, Dp * 0.3], [-half * 0.62, Dp * 0.82], [half * 0.62, Dp * 0.82]]);
+        H.push([ext(sh, Hh), bodyC]);
+        H.push([ext(outline([[0.007, Dp * 0.25], [-0.007, Dp * 0.25], [-0.007, Dp * 0.86], [0.007, Dp * 0.86]]), Hh * 0.6), bodyC]);   // the centre rail the line sits on
+        alignLen = Dp * 0.8;
+      } else if (shape === 'halfmoon' || shape === 'fetch') {   // half-moon mid-mallets (L.A.B. OZ, Odyssey Rossie, PING Mundy); PING Fetch adds a ball hole
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.22], [-half, Dp, 0, Dp], [half, Dp, half, Dp * 0.22]]);
+        if (shape === 'fetch') holeC(sh, 0, Dp * 0.6, Math.min(0.0215, Dp * 0.3));
+        H.push([ext(sh, Hh), bodyC]);
+        alignLen = shape === 'fetch' ? Dp * 0.35 : Dp * 0.7;
+      } else if (shape === 'wing') {   // winged mid-mallets (Scotty Phantom 5 and 9, PING Ally Blue, Odyssey Ten): wings sweep back round an open notch
+        const sh = outline([[half, 0], [-half, 0], [-half, Dp * 0.45], [-half * 0.95, Dp, -half * 0.62, Dp], [-half * 0.3, Dp], [-half * 0.3, Dp * 0.55], [half * 0.3, Dp * 0.55], [half * 0.3, Dp], [half * 0.62, Dp, half * 0.95, Dp], [half, Dp * 0.45]]);
+        H.push([ext(sh, Hh), bodyC]);
+        if (inlayC != null) H.push([ext(outline([[half * 0.62, Dp * 0.12], [-half * 0.62, Dp * 0.12], [-half * 0.5, Dp * 0.45], [half * 0.5, Dp * 0.45]]), 0.0008, Hh), inlayC]);
+        alignLen = Dp * 0.5;
+      } else if (shape === 'vzn') {   // L.A.B. VZN: six-sided with a small square hole
+        const sh = outline([[half * 0.85, 0], [-half * 0.85, 0], [-half, Dp * 0.35], [-half * 0.45, Dp], [half * 0.45, Dp], [half, Dp * 0.35]]);
+        hole(sh, [[0.011, Dp * 0.45 - 0.011], [-0.011, Dp * 0.45 - 0.011], [-0.011, Dp * 0.45 + 0.011], [0.011, Dp * 0.45 + 0.011]]);
+        H.push([ext(sh, Hh), bodyC]);
+        sightKind = 'T'; alignLen = 0.3 * Lp;
       } else {   // mallet: a big rounded high-MOI head
         H.push([ext(outline([[half, 0], [-half, 0], [-half * 1.02, Dp * 0.6, -half * 0.75, Dp], [half * 0.75, Dp], [half * 1.02, Dp * 0.6, half, 0]]), Hh), bodyC]);
         if (inlayC != null) H.push([ext(outline([[half * 0.7, Dp * 0.35], [-half * 0.7, Dp * 0.35], [-half * 0.55, Dp * 0.88], [half * 0.55, Dp * 0.88]]), 0.0008, Hh), inlayC]);
@@ -552,7 +622,10 @@
       const Hi = Math.min(0.016, Hh * 0.9);                                                                       // round 7: the insert no taller than the body
       H.push([boxAt(Lp * 0.82, Hi, 0.0018, 0, Hi / 2 + 0.002, 0.0006), faceC]);                                 // face insert
       const al = pl ? pl.align || 'line' : 'house', yT = (shape === 'blade' || shape === 'anser' || shape === 'labblade' ? Hh : Hh) + 0.0004;
-      if (al === 'house') for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), sightC]);
+      if (sightKind === 'T') { H.push([boxAt(alignLen, 0.0008, 0.0024, 0, yT, -0.12 * Lp), sightC]); H.push([boxAt(0.0024, 0.0008, 0.2 * Lp, 0, yT, -0.12 * Lp - 0.1 * Lp), sightC]); }
+      else if (sightKind === 'balls') { const r = Math.min(0.0215, Dp * 0.19); for (const z of [0.3, 0.72]) { H.push([new THREE.CylinderGeometry(r, r, 0.0008, 40).translate(0, yT, -Dp * z), 0x151515]); H.push([new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.0009, 40).translate(0, yT + 0.0001, -Dp * z), 0xF4F4F0]); } }
+      else if (sightKind === 'none') { /* the stripes are the aid */ }
+      else if (al === 'house') for (const x of [-0.0058, 0.0058]) H.push([boxAt(0.0026, 0.0008, 0.058, x, Hh + 0.0003, -0.036), sightC]);
       else if (al === 'line') H.push([boxAt(0.0022, 0.0008, alignLen, 0, yT, -alignLen / 2 - 0.002), sightC]);
       else if (al === 'lines') for (const x of [-0.0065, 0, 0.0065]) H.push([boxAt(0.0018, 0.0008, alignLen * (x ? 0.85 : 1), x, yT, -alignLen / 2 - 0.002), sightC]);
       else if (al === 'dots') for (const z of [0.4, 0.75]) H.push([new THREE.CylinderGeometry(0.0105, 0.0105, 0.0008, 16).translate(0, yT, -Dp * z), sightC]);
@@ -561,7 +634,7 @@
       // necks: plumber's and L-necks rise from the heel on a short post; centre and onset necks sit near the middle; slant and flow
       // necks come straight off the heel
       const neck = pl ? pl.neck || 'plumber' : 'house', nx = neck === 'center' ? 0.012 : neck === 'onset' ? 0.016 : neck === 'single' || neck === 'double' ? 0.026 : K.putterNeckX;
-      let base = new V3(nx, Hh - 0.002, -0.009), nl = 0.056;
+      let base = new V3(neckZ != null ? 0 : nx, Hh - 0.002, neckZ != null ? -neckZ : -0.009), nl = 0.056;
       if (neck === 'plumber' || neck === 'lneck' || neck === 'jet' || neck === 'double') {
         const ph = neck === 'jet' ? 0.006 : 0.011;
         H.push([boxAt(0.007, ph, 0.006, nx - 0.004, Hh + ph / 2 - 0.001, -0.006), bodyC]);
@@ -584,6 +657,19 @@
     return { grp, gripMesh, sp, flex, meshes: 3, cp: cp.clone().applyQuaternion(hq).add(hp).add(tipG.position) };
   }
 
+  // round 35: a putter's plan-view family from its model name (round-35/putter-shapes.md); others keep the catalog's shape
+  function putterArch(n, sh) {
+    if (/\bDF3/.test(n)) return 'labdf3';
+    if (/DF 2\.1|Reno|Craz-E|Ketsch/.test(n)) return 'frame';
+    if (/VZN/.test(n)) return 'vzn';
+    if (/^OZ\.|Rossie|Mundy|Santa Fe|Soto/.test(n)) return 'halfmoon';
+    if (/Fetch/.test(n)) return 'fetch';
+    if (/2-Ball|Two-?Ball/i.test(n) && !/Blade/.test(n)) return 'twoball';
+    if (/Jailbird/.test(n)) return 'jailbird';
+    if (/^Spider/.test(n)) return 'spider';
+    if (/Phantom (5|9|3)|Ally Blue|^Ten$|#10/.test(n)) return 'wing';
+    return sh;
+  }
   const clubRoot = new THREE.Group(), planeG = new THREE.Group();
   clubRoot.add(planeG); scene.add(clubRoot); clubRoot.visible = false;
   const clubModels = {};
