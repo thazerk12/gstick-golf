@@ -121,6 +121,7 @@
     beam.geo.setDrawRange(0, (n - 1) * beam.perSeg); beam.mesh.visible = true; matBeam.uniforms.uFade.value = fade;
   }
 
+  const TR_CLIP = { d: 0.6, side: 0.2, fw: new THREE.Vector3(), px: 0, py: 0, pz: 0 };   // Beta 1 gate: tracer clip depth (m), side-vector floor
   function updateTracer() {
     const b = G.ball, F = FEEL.tracer, sh = G.shot;
     const live = sh && !sh.putt && b.path && b.path.length >= 2 && G.mode !== 'swing' && G.mode !== 'impact';
@@ -140,6 +141,21 @@
       let dx = bd.x - lx, dy = bd.y - ly, dz = bd.z - lz; const dl = Math.hypot(dx, dy, dz);
       if (dl > vr * 1.5) { dx /= dl; dy /= dl; dz /= dl; X[n] = bd.x - dx * vr; Y[n] = bd.y - dy * vr; Z[n] = bd.z - dz * vr; n++; }
     }
+    // Beta 1 gate (round 2 item 10): the part of the path behind the camera, or right at it, projected through the camera plane, so
+    // the ribbon kinked at a right angle or folded into a V at the bottom of the screen. Keep only the last stretch in front of the
+    // camera (the one that runs to the ball), cut where it crosses TR_CLIP.d m in front
+    {
+      const fw = TR_CLIP.fw; camera.getWorldDirection(fw); const cq = camera.position, dMin = TR_CLIP.d;
+      const dep = (i) => (X[i] - cq.x) * fw.x + (Y[i] - cq.y) * fw.y + (Z[i] - cq.z) * fw.z;
+      let j = n - 1; if (dep(j) < dMin) { tracer.end(); return; }
+      while (j > 0 && dep(j - 1) >= dMin) j--;
+      if (j > 0) {
+        const a = dep(j - 1), c = dep(j), t = (c - dMin) / ((c - a) || 1e-9);
+        X[j - 1] = X[j] + (X[j - 1] - X[j]) * t; Y[j - 1] = Y[j] + (Y[j - 1] - Y[j]) * t; Z[j - 1] = Z[j] + (Z[j - 1] - Z[j]) * t; j--;
+        for (let i = j; i < n; i++) { X[i - j] = X[i]; Y[i - j] = Y[i]; Z[i - j] = Z[i]; }
+        n -= j;
+      }
+    }
     if (n < 2) { tracer.end(); return; }
     TRP.cum[0] = 0; for (let i = 1; i < n; i++) TRP.cum[i] = TRP.cum[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1], Z[i] - Z[i - 1]);
     const Ltot = TRP.cum[n - 1], dBall = 2 * E.BALL_R * G.ballScale, cp = camera.position;
@@ -150,8 +166,18 @@
       const i0 = i > 0 ? i - 1 : 0, i1 = i < n - 1 ? i + 1 : n - 1;
       const tx = X[i1] - X[i0], ty = Y[i1] - Y[i0], tz = Z[i1] - Z[i0];
       const vx = cp.x - X[i], vy = cp.y - Y[i], vz = cp.z - Z[i], dist = Math.sqrt(vx * vx + vy * vy + vz * vz);
-      let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx; const sl = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
-      sx /= sl; sy /= sl; sz /= sl;
+      let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx; let sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
+      // Beta 1 gate: where the path runs straight at or away from the camera the side vector shrinks to nothing and turns at random:
+      // lean it toward level-across-the-path there, and keep it on the same side as the point before (no half-twist in the ribbon)
+      const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1, wk = clamp(1 - sl / (tl * (dist || 1) * TR_CLIP.side), 0, 1);
+      if (sl > 1e-9) { sx /= sl; sy /= sl; sz /= sl; } else { sx = sy = sz = 0; }
+      if (wk > 0) {
+        const hl = Math.hypot(tx, tz) || 1, sg = (tz * sx - tx * sz) >= 0 ? 1 : -1, hx = tz / hl * sg, hz = -tx / hl * sg;
+        sx = sx * (1 - wk) + hx * wk; sy *= 1 - wk; sz = sz * (1 - wk) + hz * wk;
+        const l2 = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1; sx /= l2; sy /= l2; sz /= l2;
+      }
+      if (i > 0 && sx * TR_CLIP.px + sy * TR_CLIP.py + sz * TR_CLIP.pz < 0) { sx = -sx; sy = -sy; sz = -sz; }
+      TR_CLIP.px = sx; TR_CLIP.py = sy; TR_CLIP.pz = sz;
       const fromHead = Ltot - TRP.cum[i], k = i / (n - 1);
       // half-width from camera distance, tapering from `start` at the shot's start to full at the ball; at the ball the core
       // is held to ballMax of the drawn ball's diameter
