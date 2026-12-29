@@ -12,7 +12,7 @@ Writes:
   - game.js: the game's code, joined from the parts in game/ (round 28). Not committed; the tests and tools that load game.js
     read this copy, so build before running them.
 """
-import hashlib, json, os, shutil
+import hashlib, json, os, re, shutil
 
 src = open('game.src.html').read()
 eng = open('engine.js').read()
@@ -20,17 +20,23 @@ eng = open('engine.js').read()
 # (the first opens it, the last closes it), joined here in file-name order into the same game.js the site always had. game.js is
 # written for the tests and tools that load it, and isn't committed: edit the parts, never game.js.
 GAME_DIR = 'game'
+PART = re.compile(r'^\d\d[a-z]?-[a-z0-9-]+\.js$')   # NN-topic.js; a new part between two others: 04a-topic.js
 parts = sorted(f for f in os.listdir(GAME_DIR) if f.endswith('.js'))
-assert parts and all(len(f) > 3 and f[:2].isdigit() for f in parts), 'game/ parts must be named NN-topic.js: ' + str(parts)
+odd = [f for f in parts if not PART.match(f)]
+assert parts and not odd, 'game/ holds only parts named NN-topic.js (a stray copy would be joined into the game): ' + str(odd or parts)
 game = ''.join(open(os.path.join(GAME_DIR, f)).read() for f in parts)
-# a game.js edited by hand (newer than every part and different from them) would be lost here: stop and say so
+# a game.js edited by hand since the last build would be lost here: stop and say so. .game-built.sha1 (git-ignored) holds the
+# hash of the game.js this script last wrote
+BUILT = '.game-built.sha1'
+sha = lambda t: hashlib.sha1(t.encode()).hexdigest()
 if os.path.exists('game.js') and os.environ.get('GAME_JS_OVERWRITE') != '1':
     old = open('game.js').read()
-    newest = max(os.path.getmtime(os.path.join(GAME_DIR, f)) for f in parts)
-    if old != game and os.path.getmtime('game.js') > newest:
+    was = open(BUILT).read().strip() if os.path.exists(BUILT) else None
+    if old != game and (sha(old) != was if was else os.path.getmtime('game.js') > max(os.path.getmtime(os.path.join(GAME_DIR, f)) for f in parts)):
         raise SystemExit('build.py: game.js was changed by hand after the last build. game.js is made from game/*.js; move the change '
                          'into the right part (game/README.md), or run with GAME_JS_OVERWRITE=1 to throw it away.')
 open('game.js', 'w', newline='').write(game)
+open(BUILT, 'w').write(sha(game) + '\n')
 # round 14: the club catalog (equipment.js) and the bag logic (bag.js) ride in the engine's script tag, after the engine
 eng = eng + '\n' + open('equipment.js').read() + '\n' + open('bag.js').read()
 # career round: the career's data and logic, and the trophy pictures, ride there too

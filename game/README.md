@@ -39,7 +39,7 @@ Until round 27 all of this was one file, `game.js`. Round 28 cut it into the par
 | `20-fx-ticks.js` | 8128-8417 | The overlay canvas (the STRAIGHT / PURE fan, the distance label) and round 22's target ticks | Gameplay & Feel |
 | `21-hud.js` | 8418-8597 | HUD cards, toasts, stats strip | Gameplay & Feel |
 | `22-menus.js` | 8598-8646 | Screen switching and the clubhouse menu | Career & Economy |
-| `23-career-tour.js` | 8647-9120 | Tour, Quick Play, leaderboards, the driving range, trophies, sponsors, green jacket, end of a tour round | Career & Economy |
+| `23-career-tour.js` | 8647-9120 | Tour, Quick Play, leaderboards, the driving range, trophies, sponsors, green jacket, end of a tour round (and the small `cutscene()` wrapper that starts the scenes in 17) | Career & Economy |
 | `24-shop-bag.js` | 9121-9845 | Pro shop, club and ball pictures, the bag, the locker, menu buttons for them | Career & Economy |
 | `25-card-settings.js` | 9846-9988 | Scorecard, finishing and beginning rounds, menu buttons, Settings | Career & Economy |
 | `26-devmode-markit.js` | 9989-10329 | Developer mode, your name, Mark it | Career & Economy (Mark it with Courses & Visuals) |
