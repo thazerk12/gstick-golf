@@ -128,16 +128,30 @@
     const jr = S.level === 'masters' ? [] : JR_RIVALS.map((name) => ({ name, country: 'USA', rank: 0, avg: 70.3 - 0.8 * Z_JR_PRO, z: Z_JR_PRO, junior: true }));
     return must.concat(bry, jr, rest).slice(0, S.field - 1);
   }
+  // Beta 1 gate (item 12: "tour fields score near par"): the normal fields were scaled so the target sat where the round 11 cut
+  // lines did, which left the leaders near par (Santaluz +1, majors won at -1 to +4). PACE moves each pro field's line, in strokes
+  // per 18 holes, so its winning score lands in the real event's range (career/research/course-events.json; test/qa/simtour.js):
+  // the development stops won at -1 to -3 (Korn Ferry winners go -14 to -26 over 72), the Farmers at -4 (-13 to -15 most years,
+  // Justin Rose -23 in 2026), THE PLAYERS -3 (Cameron Young, -13), the Australian Open -4 (-15 in 2025), the U.S. Open at Torrey
+  // South about -2 (Rahm -6 in 2021, Tiger -1 in 2008), The Open at the Old Course about -10 (-14 to -20 there since 2005) and
+  // the PGA at Pebble about -9 (Wadkins -6 in 1977, Woodland -13 at the 2019 U.S. Open). The U.S. Open cut lands at +10, your
+  // target pace for 36 holes. The local junior fields are unchanged (winners near par), so a new player can still win early.
+  // Everyone in a field moves together, so the rivals keep their places (D-025, D-027), and the targets you must shoot are
+  // unchanged. WEEK: a player's form for the week (strokes per 18, the same all four rounds of a major), so a major's winner can
+  // have the week real winners have while the cut line hardly moves.
+  const PACE = { 'grey-oaks': -2, santaluz: -1.5, 'sage-valley': -2, farmers: -2.5, 'us-open': -1, melbourne: -1, 'aus-open': -1, players: 0, open: -2, pga: -1.5, cypress: 0 };
+  const WEEK = 1;
+  const pace = (S) => PACE[S.id] || 0;
   // one round's hole scores for a simulated player: hole by hole around his round's mean (strokes over par for the holes)
   function simRound(key, pars, mean) {
     const r = rng(key), H = pars.length, mh = mean / H, sd = 0.6;
     return pars.map((par) => clamp(Math.round(mh + gauss(r) * sd), par === 3 ? -1 : -2, 3) + par);
   }
   function roundMean(p, S, H, mode, rIdx, key) {
-    const r = rng('m:' + key), day = gauss(r) * 1.2 * Math.sqrt(H / 18);
-    if (p.local) { const z = p.z + (JR_HOME[S.id] && JR_RIVALS.indexOf(p.name) >= 0 ? JR_HOME[S.id] : 0); return (mode === 'real' ? 4 - 2 * z : S.target + 1.5 - 1.8 * z) * H / 18 + day; }
+    const r = rng('m:' + key), day = gauss(r) * 1.2 * Math.sqrt(H / 18) + (S.rounds > 1 ? gauss(rng('w:' + key.replace(/:\d+$/, ''))) * WEEK * H / 18 : 0);
+    if (p.local) { const z = p.z + (JR_HOME[S.id] && JR_RIVALS.indexOf(p.name) >= 0 ? JR_HOME[S.id] : 0); return (mode === 'real' ? 4 - 2 * z : S.target + 1.5 + pace(S) - 1.8 * z) * H / 18 + day; }
     if (mode === 'real') return (p.avg - 72 + (S.level === 'major' ? 2.5 : S.level === 'tour' ? 0.8 : 0)) * H / 18 + day;   // majors play harder
-    return (S.target + 1.5 - 1.8 * p.z) * H / 18 + day;
+    return (S.target + 1.5 + pace(S) - 1.8 * p.z) * H / 18 + day;
   }
 
   /* ---------- an event ----------
