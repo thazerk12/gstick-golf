@@ -104,7 +104,7 @@
     // round 16.2: with the putter out on the green or fringe: what the putt plays like and the rise or fall to the hole
     if ((G.lie === S.GREEN || G.lie === S.FRINGE) && E.CLUBS[G.club].putter && G.mode !== 'flight' && G.mode !== 'settle' && FEEL.puttFeel.on) { const rd = puttReadWords(); if (rd) det = rd; }   // round 25: the read in words
     else if ((G.lie === S.GREEN || G.lie === S.FRINGE) && E.CLUBS[G.club].putter && G.mode !== 'flight' && G.mode !== 'settle') { const pl = puttPlays(); if (pl) det = 'Plays ' + fmtFt(pl.plays) + (fmtRise(pl.rise) ? ' ' + fmtRise(pl.rise) : ''); }
-    hudSet('lieTxt', 'text', E.SURF_NAMES[G.lie]);
+    hudSet('lieTxt', 'text', (G.lie === S.ROUGH && h.lieName && G.ball && h.lieName(G.ball.x, G.ball.z)) || E.SURF_NAMES[G.lie]);   // gate R2-5: Augusta's pine straw reads as such
     hudSet('lieDet', 'text', det); hudSet('lieDet', 'hidden', !det);
     hudSet('liePen', 'text', pen); hudSet('liePen', 'hidden', !pen);
     hudSet('lieGlyph', 'd', LIE_GLYPH[G.lie] || LIE_GLYPH[S.ROUGH]);

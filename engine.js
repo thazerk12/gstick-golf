@@ -991,8 +991,17 @@
     }
     const inBuilding = (x, z) => { for (let i = 0; i < blds.length; i++) if (sdPoly(blds[i], x, z, 0) < 0) return true; return false; };
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
+    // gate R2-5: what the lie card calls a rough lie painted as the scenery file's native band or woods floor (`native.name`,
+    // `woodsName`: Augusta's pine straw), so the card and the ground agree. The lie plays as rough either way
+    const SCn = scenery(COURSES[cfg.course].key) || {}, natN = SCn.native && SCn.native.name, woodN = SCn.woodsName, ciL = { d: 0, s: 0, side: 1 };
+    const lieName = (natN || woodN) ? (x, z) => {
+      if (surface(x, z) !== S.ROUGH) return null;
+      if (woodN && inAny(woods, x, z)) return woodN;
+      if (natN) { centerInfo(x, z, ciL); if (ciL.d >= (SCn.native.from || 40) && ciL.s > -60 && ciL.s < Ls + 70) return natN; }
+      return null;
+    } : null;
     return {
-      cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
+      cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD), lieName,
       real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding, offCourse,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,

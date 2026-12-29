@@ -31,8 +31,9 @@ Colours are `"#rrggbb"` strings. Keep them in the game's clean, slightly saturat
 | `theme` | palette overrides merged over `THEMES[key]` in game.js: any of fairway, fairway2, first, rough, rough2, deep, green, green2, fringe, sand, sandRim, straw, tee, bed, bank, water, waterDeep, trunk, leaves (array), pine (array), shrub (array), rock (array), hill, hill2, ridgeTop, far, land, skyTop, fog, sun, hemiSky, hemiGround |
 | `flag` | `{ bg, ink, name, emblem, byHole }`: pin flag. Taylor's rule: the course name and the hole number, the real flag's colour and style, no club emblems. `emblem: "bridge"` is a simple red bridge drawing of our own (Franklin Bridge only). `byHole: { "10": { "bg": "#..", "ink": "#.." } }` |
 | `light` | `{ elev: [lo, hi], az, fogNear, fogFar }`: sun elevation range (deg), the sun's bearing from the course (deg from north), fog distances (m) |
-| `native` | `{ colour, alt, from, to }`: a band of native ground (fescue, pine straw, scrub, heath...) painted from `from` m off the line of play out to `to` m (default 85, the out-of-bounds line), under the fairways, greens, bunkers and water |
+| `native` | `{ colour, alt, from, to, name }`: a band of native ground (fescue, pine straw, scrub, heath...) painted from `from` m off the line of play out to `to` m (default 85, the out-of-bounds line), under the fairways, greens, bunkers and water. `name` (gate round 2): what the lie card calls a rough lie on the band ("Pine straw"); it still plays as rough |
 | `woods` | colour of the floor inside the survey's `woods` outlines (pine straw, mulch, scrub) |
+| `woodsName` | what the lie card calls a rough lie inside those outlines ("Pine straw"; gate round 2) |
 | `trees` | the tree rules (below) |
 | `backTrees` | the trees scattered past the course: `{ n, h: [lo, hi], clump, kits: [{ kit, share, foliage: [..] }] }` |
 | `structures` | buildings, bridges, walls, nets... (below) |
