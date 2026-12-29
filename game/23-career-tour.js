@@ -362,7 +362,7 @@
 
       '<p>' + (T.home ? 'We watched you finish at ' + esc(theEvent(CS[o.stop].event)) + ' and we’d love to have you as one of ours. Wear the club’s colours and the shop will look after you.'
         : 'Your play at ' + esc(theEvent(CS[o.stop].event)) + ' caught our eye. We’d like to offer you a ' + esc(T.name.toLowerCase()) + ' deal with ' + esc(brand) + '.') + '</p>' +
-      '<p class="deal"><b>' + esc(CAR.dealLine(o, money)) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
+      '<p class="deal"><b>' + esc(CAR.dealLine(o, money, 'our')) + '</b> ' + esc(money(T.sign)) + ' for signing.</p>' +   // round 31: the whole deal in one sentence
       (c.sponsor && c.sponsor.brand !== o.brand && !CAR.TIERS[c.sponsor.tier].home ? '<p>Signing with us ends your deal with ' + esc(CAR.BRAND_NAME[c.sponsor.brand]) + '.</p>' : '') +
       // round 34 (Taylor): signed by the brand's own (made-up) rep, his title under the name
       '<p class="sig">' + (T.home ? 'See you on the range,' : 'Welcome to the team,') + '<br><span class="rep">' + esc(T.home ? 'The head pro' : (CAR.REPS && CAR.REPS[o.brand]) || 'The ' + brand + ' tour rep') + '</span>' + (T.home ? '' : '<br><span class="rt">' + esc(brand) + ' Tour Representative</span>') + '</p>' +

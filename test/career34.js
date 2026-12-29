@@ -45,5 +45,8 @@ ok('fix runs twice without changing the estimate', C.fix(JSON.parse(JSON.stringi
   const c = C.fix({ open: 5, best: { 'grey-oaks': { pos: 2, rel: 0 } }, played: { 'grey-oaks': 1 }, wins: {} });
   const r1 = C.moneyList(c).rank; c.log = Array(12).fill(0).map(() => ({ s: 'grey-oaks', pos: 2, pay: 337 })); c.played['grey-oaks'] = 13;
   const M = C.moneyList(c); ok('replays at a stop do not climb the money list', M.rank === r1 && M.you === C.payFor(4, 2), [r1, M.rank, M.you]); }
+{ // Taylor (Dec 29): the letter is the sponsor speaking: "our irons"; the game's own screens say "their"
+  const sp = { tier: 2, brand: 'titleist' };
+  ok('the sponsor\'s letter says "our irons", the game says "their irons"', /play our irons\.$/.test(C.dealLine(sp, null, 'our')) && /play their irons\.$/.test(C.dealLine(sp))); }
 ok('every stop has a short name for the road', C.STOPS.every((S) => C.SHORT[S.id] && C.SHORT[S.id].length <= 12));
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

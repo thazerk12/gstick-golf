@@ -362,10 +362,11 @@
   function dealItem(sp) { if (!sp) return null; const T = TIERS[sp.tier]; let it = T && T.item; if (it === 'ball' && sp.brand === 'ping') it = 'putter'; return it || null; }
   const ITEM_WORD = { driver: 'driver', irons: 'irons', ball: 'ball', putter: 'putter' };
   // the deal in one sentence: "30% off Titleist gear, plus $300 each event you play their irons."
-  function dealLine(sp, money) {
+  // voice 'our': the sponsor speaking (its letter, Taylor Dec 29: "each time you play our irons"); else the game: "their irons"
+  function dealLine(sp, money, voice) {
     if (!sp) return ''; const T = TIERS[sp.tier], m = money || ((n) => '$' + n), it = dealItem(sp);
     if (T.home) return Math.round(T.disc * 100) + '% off the whole pro shop, plus ' + m(T.per) + ' each event you play.';
-    return Math.round(T.disc * 100) + '% off ' + BRAND_NAME[sp.brand] + ' gear, plus ' + m(T.per) + ' each event you play their ' + ITEM_WORD[it] + '.';
+    return Math.round(T.disc * 100) + '% off ' + BRAND_NAME[sp.brand] + ' gear, plus ' + m(T.per) + ' each event you play ' + (voice === 'our' ? 'our ' : 'their ') + ITEM_WORD[it] + '.';
   }
   // the tier an event result earns (-1: none)
   function tierEarned(i, res) {
