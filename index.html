@@ -8177,7 +8177,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     T['pine-tall'] = [0, 1, 2].map((i) => lobes(1021 + i, ringLobes(1025 + i, 3, 0.5, -0.2, 0.3, 0.38, 0.52, 0.62, [[0, 0.1, 0, 0.5, 0.6]])));
     T['monterey-pine'] = [0, 1].map((i) => lobes(1041 + i, ringLobes(1045 + i, 5, 0.55, -0.35, 0.45, 0.34, 0.5, 0.7, [[0, 0.2, 0, 0.6, 0.7]]), (x, y, z, nx, ny, nz, f) => (0.58 + 0.42 * E.smoothstep(-0.9, 0.7, y)) * (0.84 + 0.3 * hash2(f * 2.3, 1041 + i))));
     T['cypress-windswept'] = [0, 1].map((i) => { const r = E.mulberry32(1061 + i), L = []; for (let k = 0; k < 5; k++) { const t = k / 4; L.push([lerp(-0.45, 0.4, t) + (r() - 0.5) * 0.3, lerp(-0.55, 0.65, t) + (r() - 0.5) * 0.1, (r() - 0.5) * 0.5, lerp(0.62, 0.42, t) * (0.85 + r() * 0.3), 0.32]); } L.push([0.1, 0.72, 0, 0.7, 0.22]); return lobes(1065 + i, L); });
-    T['torrey-pine'] = [0, 1].map((i) => { const r = E.mulberry32(1081 + i), L = []; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + r(), d = 0.45 + r() * 0.4; L.push([Math.cos(a) * d, -0.2 + r() * 0.65, Math.sin(a) * d, 0.26 + r() * 0.14, 0.6]); }
+    // gate fix (Beta 1): a Torrey pine's open, clumpy crown (tufts at the ends of upturned limbs, at many heights, gaps between them),
+    // not a flat ring of lobes (that read as an acacia). Same crown size: the engine's crown ball is unchanged
+    T['torrey-pine'] = [0, 1].map((i) => { const r = E.mulberry32(1081 + i), L = []; for (let k = 0; k < 8; k++) { const a = k * 2.4 + r() * 0.8, t = k / 7, d = lerp(0.72, 0.2, t) + (r() - 0.5) * 0.2, y = lerp(-0.45, 0.62, t) + (r() - 0.5) * 0.18; L.push([Math.cos(a) * d, y, Math.sin(a) * d, 0.2 + r() * 0.12, 0.95]); }
       return withPart(lobes(1085 + i, L), limbs(L, 0.07), 0.42); });
     T['live-oak'] = [0, 1, 2].map((i) => lobes(1101 + i, ringLobes(1105 + i, 5, 0.62, -0.3, 0.25, 0.36, 0.5, 0.55, [[0, 0.1, 0, 0.6, 0.55]])));
     T.eucalyptus = [0, 1].map((i) => { const r = E.mulberry32(1121 + i), L = []; for (let k = 0; k < 6; k++) { const a = k * 2.4 + r(), d = 0.35 + r() * 0.45; L.push([Math.cos(a) * d, lerp(-0.6, 0.7, k / 5), Math.sin(a) * d, 0.28 + r() * 0.16, 1.1]); }
@@ -8748,7 +8750,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
-    const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'torrey-pine': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
+    if (kit === 'torrey-pine') return { cr: Math.min(r, h * 0.42, 8), ey: 0.85, cy: h - Math.min(r, h * 0.42, 8) * 0.85, trunk: h - Math.min(r, h * 0.42, 8) * 0.85 * 1.4, tr: 0.3 };   // gate fix: a far Torrey pine is a deep, rounded crown, not a flat plate on a tall bare trunk (that read as an acacia)
+    const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
     const cr = low ? Math.min(r, Math.max(1, Math.min(h, 4.5) * 0.9)) : palm ? Math.min(r, 3.2, h * 0.28) : kit === 'pine-tall' ? Math.min(r, h * 0.24, 5) : flat ? Math.min(r * 1.05, h * 0.75, 11) : Math.min(r, h * 0.6, 12);
     const ey = low ? 0.6 : palm ? 0.5 : flat ? 0.55 : kit === 'pine-tall' ? 0.75 : kit === 'eucalyptus' ? 0.95 : kit === 'monterey-pine' ? 0.8 : clamp(h * 0.35 / Math.max(0.5, cr), 0.7, 1.45);
     return { cr, ey, cy: low ? cr * ey * 0.85 : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };   // round 29: a low crown's blob (0.85 of it under its centre) sits on the ground
