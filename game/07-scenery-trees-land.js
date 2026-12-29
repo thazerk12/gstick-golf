@@ -467,6 +467,23 @@
       const bw = Math.max(16, (S.native.from || 40) * 1.4); g.strokeStyle = css(th.rough); g.lineWidth = bw;
       g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
     } else { g.strokeStyle = css(th.rough); for (const [w, a] of [[80, 0.35], [60, 1]]) { g.globalAlpha = a; g.lineWidth = 2 * w; g.stroke(feat); } g.globalAlpha = 1; }
+    // gate fix (Beta 1): bare bluffs and canyon walls (scenery `bluffs`: Torrey Pines North): the survey's steep ground, past the
+    // holes' rough band, painted as the theme's sandstone (th.rock, light to dark by a noise), fading in from `slope` (rise over run);
+    // the grass ran down every cliff to the Pacific, so the mesa read as inland savanna. Paint only: the ground is the survey's
+    if (S.bluffs) {
+      const BL = S.bluffs, NB = 384, bs = size / NB, bc = document.createElement('canvas'); bc.width = bc.height = NB; const bg = bc.getContext('2d'), bd = bg.createImageData(NB, NB);
+      const RK = (BL.colours || th.rock || ['#dccaa6', '#c9a77a', '#a8683f']).map((c) => new THREE.Color(typeof c === 'string' ? hexN(c) : c)), s0 = BL.slope || 0.55, nzB = E.makeNoise(E.mulberry32(0xb1f5)), cB = new THREE.Color();
+      for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) {
+        const e = (i + 0.5) * bs, nn = size - (j + 0.5) * bs, y = ground(e, nn); if (y < (co && co.y != null ? co.y : 0) + 1.5) continue;
+        const sl = Math.hypot(ground(e + bs, nn) - ground(e - bs, nn), ground(e, nn + bs) - ground(e, nn - bs)) / (2 * bs), a = E.smoothstep(s0, s0 + 0.4, sl); if (a <= 0) continue;
+        const v = clamp(0.5 + 0.9 * nzB(e * 0.02, nn * 0.02), 0, 1); if (v < 0.5) cB.copy(RK[0]).lerp(RK[1], v * 2); else cB.copy(RK[1]).lerp(RK[2], (v - 0.5) * 1.2);
+        const o = (j * NB + i) * 4; bd.data[o] = cB.r * 255; bd.data[o + 1] = cB.g * 255; bd.data[o + 2] = cB.b * 255; bd.data[o + 3] = 255 * a * (BL.a || 0.9);
+      }
+      bg.putImageData(bd, 0, 0);
+      bg.setTransform(NB / size, 0, 0, NB / size, 0, NB); bg.globalCompositeOperation = 'destination-out'; bg.lineJoin = bg.lineCap = 'round';   // clear of the holes and their rough band
+      bg.lineWidth = 2 * ((S.native && S.native.from ? S.native.from * 1.4 : 40) + 8); bg.stroke(feat); bg.fill(feat);
+      g.imageSmoothingEnabled = true; g.drawImage(bc, 0, -size, size, size); bc.width = bc.height = 0;
+    }
     g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
     // round 29: the sea's own outlines (at the coast's level) only where the mesh is under the water too (dryMask, above)
     const seaW = (w) => dryMask && w.lev && w.lev.length && Math.abs(w.lev[0][2] - co.y) < 0.4;
@@ -580,7 +597,8 @@
   function farLandBuild(holder, S, th, size, GR, co) {
     const F = S.far, c = F ? F.c : [size / 2, size / 2], ground = GR.ground, eye = ground(c[0], c[1]) + 25;
     const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
-    const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water);
+    const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water), seaHz = co && co.haze != null;   // gate fix: a coast with `haze` (Torrey North) has the far sea as sea, not as far land
+    if (seaHz) cSea.setHex(th.waterDeep || th.water).lerp(new THREE.Color(th.water), 0.5).lerp(new THREE.Color(th.fog), 0.25);
     const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6, WT = woodsTint(S, th);
     const pos = [], posR = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
     for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
@@ -593,7 +611,7 @@
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
       pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd)); posR.push(e, y, -n);
       if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)).lerp(WT.c, WT.k); }   // round 20: toward the woods
-      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, FAR_HAZE)); col.push(cc.r, cc.g, cc.b);
+      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, FAR_HAZE) * (isSea && seaHz ? co.haze * 1.4 : 1)); col.push(cc.r, cc.g, cc.b);
     }
     // no triangle wholly inside the survey (a long one would cut through the course's valleys)
     const idx = [], tri = (a, b2, c) => { if (!(ins[a] && ins[b2] && ins[c])) idx.push(a, b2, c); };

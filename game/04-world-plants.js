@@ -184,6 +184,12 @@
   { const wt = new THREE.CanvasTexture(NOISE.rgb); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = maxAniso; matWater.uniforms.noiseMap.value = wt; }
   skyMat.uniforms.noiseMap.value = detailTex;
   matWater.uniforms.time = shaderTime;
+  // gate fix (Beta 1): the open sea past a coastline (buildBackdrop) where the theme's coast has `haze` (0-1): the same water, its
+  // haze reaching only that share as thick, so from a mesa 100 m up (Torrey Pines North) the Pacific 2-4 km out reads as ocean, not
+  // as more sky. It shares the water's uniforms (time, colours, sun, fog), plus its own uFogK
+  const matSea = new THREE.ShaderMaterial({ uniforms: Object.assign({ uFogK: { value: 1 } }, matWater.uniforms), vertexShader: matWater.vertexShader,
+    fragmentShader: 'uniform float uFogK;\n' + matWater.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, fogDepth * uFogK));\n#endif'),
+    fog: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 
   /* ---- low-poly templates (built once) ---- */
   const SHARED = new Set();
