@@ -14,6 +14,7 @@ const SIZES = (o.xi('--sizes') || (o.quick ? '393x852' : '375x667,393x852,430x93
 
 const hideAll = () => { for (const e of document.querySelectorAll('[id^=scr]')) e.hidden = true; };
 const STEPS = [
+  ['notice', `{ const n = document.getElementById('scrNotice'); if (n && !n.hidden) { const b = n.querySelector('button, .cta'); if (b) b.click(); } }`, false, true],   // a first-bag or update notice over the menu
   ['menu', null],
   ['settings', `document.getElementById('mSet').click()`, true],
   ['settings-close', `{ const b = document.getElementById('mSetClose'); if (b && b.offsetParent) b.click(); }`, false, true],
