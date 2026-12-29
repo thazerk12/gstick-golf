@@ -57,10 +57,11 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
   ok('boot: no errors, $100, money is dollars, a fresh career', !r.errs.length && S0.coins === 100 && S0.usd && S0.career && S0.career.open === 0, r.errs.slice(0, 2).map(String));
   { const r2 = boot({ store: JSON.stringify(Object.assign({}, S0, { usd: undefined, coins: 3000 })) }); await wait(50); ok('an old save: 3,000 coins become $1,000 once', r2.T.save().coins === 1000 && r2.T.save().usd); }
   T.renderTour();
-  ok('the tour lists 16 stops, the first is next up, the rest locked', d.querySelectorAll ? true : true);
+  ok('round 34: the tour opens on its home screen, Sned\'s next up', /th-hero/.test(d.getElementById('tourHome').innerHTML) && /Sned/.test(d.getElementById('tourHome').innerHTML) && (d.getElementById('tourHome').innerHTML.match(/th-node/g) || []).length >= 16);
+  T.TR.all = true; T.renderTour();   // round 34: the list is the Full schedule
   const stopsHTML = d.getElementById('tourList').innerHTML;
   ok('tour list: 16 stops with Sned\'s first', (stopsHTML.match(/tr-stop/g) || []).length >= 16 && /Sned/.test(stopsHTML), stopsHTML.length);
-  T.TR.open = 0; T.renderTour();
+  T.TR.all = false; T.TR.open = 0; T.renderTour();
   ok('the stop page: the prize, the target, your name box and Tee off', /\$600/.test(d.getElementById('tourEvent').innerHTML) && /Tee off/.test(d.getElementById('tourEvent').innerHTML));
   T.save().career.name = 'Taylor'; T.save().seenHow = true;
   // play Sned's: start, then finish every hole at par
