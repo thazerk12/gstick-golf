@@ -246,9 +246,6 @@
     const FL = hole.real ? courseFlag(hole, th) : null;
     matFlag.map = FL ? flagTextureCourse(FL, hole.cfg.index + 1) : flagTexture(th.accent); matFlag.color.setHex(0xffffff);
     matFlag.emissive.setHex(FL ? new THREE.Color(FL.d33 ? FL.d33.bg : FL.bg).multiplyScalar(0.16).getHex() : 0x3a2a00); matFlag.needsUpdate = true;
-    // round 33: the pin marker glyph (20-fx-ticks) in this flag's own colours (Taylor: "the flag pin icon ... from when you're swinging")
-    { const D = FL && FL.d33 ? Object.assign({}, FL.d33, (FL.d33.byHole && FL.d33.byHole[String(FL.n)]) || {}) : null;
-      world.flagCol = D ? { bg: D.bg || '#ffffff', bg2: D.pattern ? D.bg2 : null, ink: D.border || D.ink || '#1f3a2a' } : FL ? { bg: css(FL.bg), bg2: FL.pattern || FL.fly != null ? css(FL.fly != null ? FL.fly : FL.bg2) : null, ink: css(FL.ink) } : null; }
     flag.add(pole); flag.add(new THREE.Mesh(fg, matFlag));
     flag.position.set(pin.x, pin.y, pin.z);
     group.add(flag);

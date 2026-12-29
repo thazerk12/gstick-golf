@@ -12,11 +12,7 @@
     fx.save(); fx.globalAlpha = a; fx.lineJoin = 'round'; fx.lineCap = 'round';
     const glyph = () => { fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x, y - h); fx.lineTo(x + 10 * k, y - h + 3.5 * k); fx.lineTo(x, y - h + 7 * k); };
     fx.strokeStyle = css(PALETTE.cream); fx.lineWidth = 4.5 * k; glyph(); fx.stroke();                     // thin cream outline
-    // round 33: on a real course the glyph's cloth is the course's own flag colours (world.flagCol, 08), edged in its lettering colour
-    const FC = world.flagCol;
-    fx.fillStyle = FC ? FC.bg : css(PALETTE.yellow); fx.beginPath(); fx.moveTo(x, y - h); fx.lineTo(x + 10 * k, y - h + 3.5 * k); fx.lineTo(x, y - h + 7 * k); fx.closePath(); fx.fill();
-    if (FC && FC.bg2) { fx.fillStyle = FC.bg2; fx.beginPath(); fx.moveTo(x + 5 * k, y - h + 1.75 * k); fx.lineTo(x + 10 * k, y - h + 3.5 * k); fx.lineTo(x + 5 * k, y - h + 5.25 * k); fx.closePath(); fx.fill(); }
-    if (FC) { fx.strokeStyle = FC.ink; fx.lineWidth = 1.2 * k; fx.beginPath(); fx.moveTo(x, y - h); fx.lineTo(x + 10 * k, y - h + 3.5 * k); fx.lineTo(x, y - h + 7 * k); fx.stroke(); }
+    fx.fillStyle = css(PALETTE.yellow); fx.beginPath(); fx.moveTo(x, y - h); fx.lineTo(x + 10 * k, y - h + 3.5 * k); fx.lineTo(x, y - h + 7 * k); fx.closePath(); fx.fill();
     fx.strokeStyle = css(PALETTE.green); fx.lineWidth = 2 * k; fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x, y - h); fx.stroke();
     fx.restore();
   }
