@@ -13,9 +13,9 @@ const ok = (name, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok  
   ok('the Brands row starts with All', tabs[0].textContent === 'All', tabs.map((t) => t.textContent));
   tabs[0].click();
   const cards = r.byId.shopList.querySelectorAll('.citem');
-  const brandOf = (c) => { const b = c.querySelectorAll('.rk-brand')[0] || c.querySelectorAll('.br')[0];   // round 35: the card's brand line return b ? textOf(b).trim() : ''; };
+  const brandOf = (c) => { const b = c.querySelectorAll('.rk-brand')[0] || c.querySelectorAll('.br')[0]; return b ? textOf(b).trim() : ''; };
   const brands = [...new Set(cards.map(brandOf))];
-  ok('All lists every brand\'s clubs', cards.length > 40 && brands.length >= 5, [cards.length, brands]);
+  ok('All lists every brand\'s clubs (drivers first since round 31; L.A.B. makes putters only)', cards.length >= 15 && brands.length >= 4, [cards.length, brands]);
   ok('every card names its brand', cards.every((c) => brandOf(c)));
   ok('every card says how it compares with your club (round 35: plain chips, Taylor F-065)', cards.every((c) => /r35-chip /.test(c.innerHTML)));
   const miss = r.byId.shopList.querySelectorAll('.r35-open')[0], mt = miss ? miss.querySelectorAll('button').map((b) => b.textContent).join(' ') : '';

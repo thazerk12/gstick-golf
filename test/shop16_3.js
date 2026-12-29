@@ -45,12 +45,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   /* ---------- 2. the game ---------- */
   { const r = boot({}); await wait(100); const T = r.T, S = T.save();
     r.byId.nKeep.click(); S.coins = 6000; r.byId.mShop.click();
-    ok('round 31: the shop opens on drivers from every brand (All first), in their steps', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 6 && r.byId.shopMakers.children[0].textContent === 'All' && r.byId.shopMakers.children[0].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length === 1 && r.byId.shopList.querySelectorAll('.rk-stepH').length === 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
+    ok('round 31: the shop opens on drivers from every brand (All first), in their steps', !r.byId.scrShop.hidden && r.byId.shopMakers.children.length === 6 && r.byId.shopMakers.children[0].textContent === 'All' && r.byId.shopMakers.children[0].className.indexOf('on') >= 0 && r.byId.shopList.querySelectorAll('.rk-h').length === 1 && r.byId.shopList.querySelectorAll('.r35-step').length === 4, r.byId.shopList.querySelectorAll('.rk-h').map((e) => e.textContent));
     const cards = r.byId.shopList.querySelectorAll('.citem');
-    ok('cards: a picture, a name, four bars and a price each', cards.length > 15 && cards.every((c) => c.querySelectorAll('IMG').length === 1 && /rk-bars mini/.test(c.innerHTML) && (c.innerHTML.match(/<span>/g) || []).length >= 4 && /rk-price/.test(c.innerHTML)), cards.length);
+    ok('cards (round 35): a picture, a name, plain chips against your club and a price each, no bars', cards.length > 15 && cards.every((c) => c.querySelectorAll('IMG').length === 1 && /r35-chip /.test(c.innerHTML) && !/r35-bars|rk-bars/.test(c.innerHTML) && /rk-price/.test(c.innerHTML)), cards.length);
     const driverCard = cards.find((c) => /Driver/.test(c.textContent)); driverCard.dispatch('click', { target: driverCard });
+    { const nb = r.byId.shopClub.querySelectorAll('.chip').find((c) => /All the numbers/.test(c.textContent)); ok('round 35: the page leads with chips; the numbers wait behind All the numbers', /r35-chip /.test(r.byId.shopClub.innerHTML) && !/r35-bars/.test(r.byId.shopClub.innerHTML) && !!nb); if (nb) nb.click(); }
     ok('a driver\'s page: the case, the maker on the sign, Stats with every bar, and a Buy bar', !r.byId.sCase.hidden && Object.values(B.MAKERS).indexOf(r.byId.sSign.textContent) >= 0 && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Forgiveness|Spin|Height|Shot shaping)<\/span>/g) || []).length === 5 && /rk-buybar/.test(r.byId.shopClub.innerHTML));
-    ok('the bars mark the driver in your bag', /<em style="left:/.test(r.byId.shopClub.innerHTML) && /rk-legend/.test(r.byId.shopClub.innerHTML));
+    ok('the bars mark the driver in your bag (green and red against it, a tick for spin)', /<u class="(up|dn)"|<em style="left:/.test(r.byId.shopClub.innerHTML) && /r35-key/.test(r.byId.shopClub.innerHTML));
     ok('the carry tag compares with your driver, in words', /(longer|shorter) than yours|same as yours/.test(r.byId.shopClub.innerHTML), (r.byId.shopClub.innerHTML.match(/rk-carry">[^<]*<small>[^<]*/) || [])[0]);
     const seg = r.byId.shopClub.querySelectorAll('.rk-seg')[0];
     seg.children[1].click();
@@ -65,7 +66,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('round 31: a new career sees every ball with its price, none waiting for a stop', !balls.some((b) => /Opens at/.test(b.innerHTML) || b.classList.contains('shut')) && /360/.test(balls[10].innerHTML));
     balls[1].dispatch('click', { target: balls[1] });
     const pinkB = r.byId.shopClub.querySelectorAll('.buy').pop();
-    ok('the pink 4\'s page: four ball bars, and a prize you win (no Buy)', r.byId.sSign.textContent === 'Balls' && (r.byId.shopClub.innerHTML.match(/<span>(Distance|Spin|Straight|Putting)<\/span>/g) || []).length === 4 && pinkB.disabled && /Win/.test(pinkB.innerHTML));
+    ok('the pink 4\'s page: chips against your ball, and a prize you win (no Buy)', r.byId.sSign.textContent === 'Balls' && /r35-chip up/.test(r.byId.shopClub.innerHTML) && pinkB.disabled && /Win/.test(pinkB.innerHTML));
     const c0 = T.E.CLUBS[0].carry;
     T.Bag.giveBall(S.eq, 'uskids-4'); T.renderShop(); r.byId.shopClub.querySelectorAll('.buy').pop().click();   // as if won on the tour
     ok('won it: Play this ball puts it in play, no money spent, the driver carries farther', T.Bag.ballOf(S.eq).id === 'uskids-4' && S.coins === 6000 && T.E.CLUBS[0].carry > c0 * 1.004 && !r.errs.length, [c0, T.E.CLUBS[0].carry, S.coins]);
@@ -75,11 +76,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // the bag
     r.byId.mBag.click();
     const rows = r.byId.bagList.children;
-    ok('the range: 13 rows, the ball row names the pink 4, no yardage boards (round 31: too much)', rows.length === 13 && /U.S. Kids Golf/.test(r.byId.bBall.innerHTML) && !r.byId.bBoards.innerHTML && r.byId.bBoards.hidden);
-    const w = rows.map((e) => { const m = e.innerHTML.match(/rk-fly[^"]*" style="width:([0-9.]+)%/); return m ? +m[1] : null; });
-    const full = w.filter((v, i) => v != null && !rows[i].classList.contains('empty'));
-    ok('longer clubs fly farther down the range', full.every((v, i) => !i || v <= full[i - 1] + 0.01), w);
-    r.byId.bBall.click();
+    const ballT = rows.find((e) => e.classList.contains('ball'));
+    ok('the bag (round 35: tiles): 13 spots and a ball tile that names the pink 4, no yardage boards', rows.length === 14 && ballT && /U.S. Kids Golf/.test(ballT.innerHTML) && !r.byId.bBoards.innerHTML && r.byId.bBoards.hidden);
+    const w = rows.filter((e) => !e.classList.contains('empty') && !e.classList.contains('ball') && !e.classList.contains('pt')).map((e) => { const m = e.innerHTML.match(/class="yd">(\d+)/); return m ? +m[1] : null; });
+    ok('the tiles run longest club first', w.length > 4 && w.every((v, i) => v != null && (!i || v <= w[i - 1])), w);
+    ballT.click();
     ok('the ball row opens the Balls shelf, and back returns to the bag', !r.byId.scrShop.hidden && r.byId.shopList.querySelectorAll('.citem').length === 12);
     r.byId.sBack.click(); ok('(back in the bag)', !r.byId.scrBag.hidden);
     // a club picture with the ink outline draws without errors

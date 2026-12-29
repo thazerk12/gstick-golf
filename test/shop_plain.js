@@ -74,7 +74,7 @@ const textOf = (e) => (e._text || '') + (e._html || '').replace(/<[^>]*>/g, ' ')
     r.byId.bBack.click(); r.byId.bBack.click();
     r.byId.mShop.click();
     const cards = r.byId.shopList.querySelectorAll('.citem');
-    ok('cards lead with the carry and three bars, and some say Good fit (round 35)', cards.every((c) => /r35-carry|ballc/.test(c.className + c.innerHTML) && /r35-bars/.test(c.innerHTML)) && cards.some((c) => /Good fit/.test(c.innerHTML)), cards.length);
+    ok('cards lead with the carry and plain chips against your club, and some say Good fit (round 35)', cards.every((c) => /r35-carry|ballc/.test(c.className + c.innerHTML) && /r35-chip /.test(c.innerHTML) && !/r35-bars/.test(c.innerHTML)) && cards.some((c) => /Good fit/.test(c.innerHTML)), cards.length);
     check('shop list', r.byId.shopList);
     const g440 = (() => { r.byId.shopMakers.children.find((c) => c.textContent === 'PING').click(); return r.byId.shopList.querySelectorAll('.citem').find((c) => /G440 MAX Driver/.test(c.textContent)); })();
     g440.dispatch('click', { target: g440 });

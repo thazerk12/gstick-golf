@@ -164,6 +164,12 @@
     '.r35-card{gap:0 14px;grid-template-columns:108px minmax(0,1fr)}.r35-card .rk-pic{height:108px}.r35-carry{border-top:0;padding-top:0}',
     '.r35-lock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 9px}.r35-lock .r35-tile .yd{background:var(--cr2);font-size:12px}',
     '#bagClub > .chips .chip{color:var(--cr);border-color:var(--cr3)}',
+    '.r35-cmp{grid-column:1/-1;margin-top:9px;font:700 12px var(--f-body);color:var(--sub)}.r35-cmp+.r35-full .r35-chips{margin-top:5px}',
+    '.r35-vs{margin:2px 0 4px}.r35-vs .sech{margin:0 0 6px}.r35-vh{margin:10px 0 5px;font:800 13px var(--f-body);color:var(--ink)}',
+    '.r35-vr{display:grid;grid-template-columns:88px minmax(0,1fr) 84px;gap:8px;align-items:center;margin:5px 0;font:700 12.5px var(--f-body);color:var(--ink)}.r35-vr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r35-vr em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}',
+    '.r35-vr i{position:relative;display:block;height:16px;border-radius:8px;background:var(--cr2);border:2px solid var(--ink);overflow:hidden;box-sizing:border-box}.r35-vr i b{position:absolute;left:0;top:0;bottom:0;border-radius:6px}',
+    '.r35-vr.this i b{background:var(--gold)}.r35-vr.yours i b{background:#9b9a80}.r35-vr.yours{color:var(--sub)}',
+    '.r35-tile.open .yd{font-size:11px;line-height:1.15;padding:4px 2px;white-space:normal}',
     '.r35-does{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);font:700 13px/1.35 var(--f-body)}',
   ].join(''); document.head.appendChild(st); }
   // bars that compare: [[label, value 0-1, yours 0-1 or null, 'good' (more is better) or 'neu']]. Green: what this club adds over
@@ -194,25 +200,46 @@
       if (mine.item === h.id) return [['same', 'In your bag']];
       const a = statsFor(h, b || {}), m = statsFor(B.HEAD[mine.item], mine), out = [];
       const cmp = (k, up, dn, same) => { const x = a.find((q) => q[0] === k)[1] - m.find((q) => q[0] === k)[1]; out.push(x > 0.06 ? ['up', up] : x < -0.06 ? ['dn', dn] : ['same', same]); };
-      cmp('Aim', 'Starts putts truer', 'Putts start less true', 'Same aim'); cmp('Pace', 'Steadier pace', 'Less steady pace', 'Same pace');
+      cmp('Aim', 'Starts putts truer than yours', 'Putts start less true than yours', 'Aims like yours'); cmp('Pace', 'Steadier pace than yours', 'Less steady pace than yours', 'Same pace as yours');
       return out;
     }
     if (!mine) return [['new', 'Fills your open ' + nmLow(slot) + ' spot']];
     if (mine.item === h.id) return [['same', 'In your bag']];
     const fx = B.clubFx(buildFx(h, b, slot)), mf = B.clubFx(mine); if (!fx || !mf) return [];
     const out = [], d = E.BASE[B.SLOTS.indexOf(slot)].carry * (fx.carryMul - mf.carryMul), n = Math.round(Math.abs(yd() ? d : d / E.M2YD)), u = yd() ? ' yd' : ' m';
-    out.push(n < 2 ? ['same', 'Same distance'] : d > 0 ? ['up', n + u + ' longer'] : ['dn', n + u + ' shorter']);
+    out.push(n < 2 ? ['same', 'Same distance as yours'] : d > 0 ? ['up', n + u + ' longer than yours'] : ['dn', n + u + ' shorter than yours']);
     const f = B.bars(fx).forg - B.bars(mf).forg;
-    out.push(f > 0.04 ? ['up', 'Straighter on misses'] : f < -0.04 ? ['dn', 'Wilder on misses'] : ['same', 'Just as straight']);
-    if (slot !== 'DR' && slot !== '3W') { const sr = fx.spinMul / mf.spinMul; if (sr > 1.04) out.push(['up', 'Stops faster on greens']); else if (sr < 0.96) out.push(['neu', 'Rolls out more']); }
+    out.push(f > 0.04 ? ['up', 'Straighter than yours on misses'] : f < -0.04 ? ['dn', 'Wilder than yours on misses'] : ['same', 'Just as straight as yours']);
+    if (slot !== 'DR' && slot !== '3W') { const sr = fx.spinMul / mf.spinMul; if (sr > 1.04) out.push(['up', 'Stops faster than yours on greens']); else if (sr < 0.96) out.push(['neu', 'Rolls out more than yours']); }
     return out;
   }
   function ballChips(bl, cur) {
     if (bl === cur) return [['same', 'In play']];
+    void 0;
     const a = ballStats(bl), m = ballStats(cur), out = [], x = (k) => a.find((q) => q[0] === k)[1] - m.find((q) => q[0] === k)[1];
     const one = (k, up, dn) => { const v = x(k); if (v > 0.08) out.push(['up', up]); else if (v < -0.08) out.push(['dn', dn]); };
-    one('Distance', 'Longer', 'Shorter'); one('Straightness', 'Straighter', 'Wilder'); one('Spin', 'More spin into greens', 'Less spin'); one('Putting', 'Truer putts', 'Less true putts');
+    one('Distance', 'Longer than yours', 'Shorter than yours'); one('Straightness', 'Straighter than yours', 'Wilder than yours'); one('Spin', 'More spin than yours into greens', 'Less spin than yours'); one('Putting', 'Truer putts than yours', 'Less true putts than yours');
     return out.length ? out : [['same', 'Plays like your ' + cur.name]];
+  }
+  // round 35 (Taylor F-066: "Still don't know exactly what they mean"): the line above the chips, naming the club they're measured against
+  function vsLine(slot) {
+    const c = B.slotClub(save.eq, slot), h = c && B.HEAD[c.item]; if (!h) return '';
+    return 'Compared with your ' + nmLow(slot === '4H' && h.kind === 'iron' && h.slots.length > 1 ? '4I' : slot).replace('4i', '4 iron') + ' (' + (h.maker === 'uskids' ? 'U.S. Kids' : shortName(h, c)) + (h.kind === 'putter' ? '' : ', ' + ydOf(carryOf(c.item, slot, c.shaft, c.flex, c))) + '):';
+  }
+  // the club page's picture (Taylor: "it seems like we lost the bar graphs"): this club and yours side by side, distance in yards
+  // and how straight misses stay, in plain words
+  function vsBars(h, slot, b) {
+    const eq = save.eq, c = B.slotClub(eq, slot), oh = c && B.HEAD[c.item], same = oh && oh.id === h.id;
+    const fx = B.clubFx(buildFx(h, b, slot)), mf = c && !same && oh.kind !== 'putter' ? B.clubFx(c) : null; if (!fx) return '';
+    const base = E.BASE[B.SLOTS.indexOf(slot)].carry, ty = base * fx.carryMul, my = mf ? base * mf.carryMul : null, top = Math.max(ty, my || 0) * 1.12;
+    const row = (cls, who, w, txt) => '<div class="r35-vr ' + cls + '"><span>' + esc(who) + '</span><i><b style="width:' + (Math.max(0.05, Math.min(1, w)) * 100).toFixed(1) + '%"></b></i><em>' + esc(txt) + '</em></div>';
+    const mineNm = mf ? 'Your ' + (oh.maker === 'uskids' ? 'U.S. Kids' : shortName(oh, c)) : '';
+    let s = '<div class="r35-vs"><div class="sech">' + (mf ? 'This club vs yours' : 'This club') + '</div><div class="r35-vh">Distance</div>' + row('this', 'This club', ty / top, ydOf(ty));
+    if (mf) s += row('yours', mineNm, my / top, ydOf(my));
+    const st = B.bars(fx).forg, sm = mf ? B.bars(mf).forg : null, word = (v) => (v >= 0.75 ? 'Very straight' : v >= 0.55 ? 'Straight' : v >= 0.38 ? 'Some curve' : 'Wild');
+    s += '<div class="r35-vh">Straightness on a miss</div>' + row('this', 'This club', st, word(st));
+    if (mf) s += row('yours', mineNm, sm, word(sm));
+    return s + '</div>';
   }
   const chipsHTML = (list, big) => '<div class="r35-chips' + (big ? ' big' : '') + '">' + list.map(([k, t]) => '<span class="r35-chip ' + k + '">' + (k === 'up' ? '<s>▲</s>' : k === 'dn' ? '<s>▼</s>' : k === 'same' ? '<s>=</s>' : k === 'new' ? '<s>+</s>' : '') + esc(t) + '</span>').join('') + '</div>';
   // the clubs either side of a slot in your bag, for "between your driver (208) and 4 hybrid (136)"
@@ -326,6 +353,7 @@
     if (shut) el.classList.add('shut');
     hd.appendChild(elx('div', 'rk-price' + (shut ? ' shut' : ''), bl.prize ? 'Tour prize' : shut ? 'Opens at ' + esc(stopShort(bl.opensAt)) : coinHTML + (bl.coins ? fmtN(B.ballPrice(eq, bl)) + (B.ballPrice(eq, bl) < bl.coins ? ' <s>' + fmtN(bl.coins) + '</s>' : '') : 'Free')));
     el.appendChild(hd);
+    if (!inPlay) el.appendChild(elx('div', 'r35-cmp', esc('Compared with your ' + cur.name + ':')));
     el.appendChild(elx('div', 'r35-full', chipsHTML(ballChips(bl, cur))));
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = 'ball:' + bl.id; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
     return el;
@@ -401,7 +429,6 @@
     $('shopMakers').hidden = SH.cat === 'BL';
     if (SH.cat === 'BL') {
       box.appendChild(elx('div', 'rk-h', 'Golf balls'));
-      box.appendChild(elx('div', 'r35-open', 'Each ball says how it compares with your ' + esc(B.ballOf(save.eq).name) + '.'));
       const grid = elx('div', 'r35-list');
       for (const bl of B.BALLS) grid.appendChild(ballCard(bl));   // round 27: in ladder order, the green-jacket ball last
       box.appendChild(grid);
@@ -426,7 +453,7 @@
     }
     SH.what = 'new';   // round 35: the "Show: easiest first" picker is gone (Taylor: "What does the easiest thing mean?"); the steps read in order
     // the colour key, only when the cards have a club of yours to compare with
-    if (SH.cat !== 'BL' && groups.some((g) => g[2].some((sl) => B.slotClub(save.eq, sl) && (!SH.fill || sl === SH.fill)))) box.appendChild(elx('div', 'r35-open', 'Each card says how it compares with the club in your bag.'));
+    if (SH.cat !== 'BL' && groups.some((g) => g[2].some((sl) => B.slotClub(save.eq, sl) && (!SH.fill || sl === SH.fill)))) void 0;   // round 35: each card now names the club it's compared with
     let shown = 0;
     for (const [, nm, slots] of groups) {
       let list = B.HEADS.filter((h) => !h.hidden && (SH.maker === 'all' ? SHOP_MAKERS.indexOf(h.maker) > 0 : h.maker === SH.maker) && slots.indexOf(mainSlot(h)) >= 0 && (SH.era === 'old' ? !!h.prev : !h.prev) && (!SH.fill || h.slots.indexOf(SH.fill) >= 0))
@@ -496,11 +523,13 @@
     el.appendChild(hd);
     if (h.kind === 'putter') {
       const pk = perksOf(h, null, 'PT'); el.appendChild(elx('div', 'r35-carry', '<span>' + esc(pk[0] || 'Putter') + '</span>'));
+      { const vl = vsLine('PT'); if (vl && !h.slots.some((x) => B.owned(eq, h.id, x))) el.appendChild(elx('div', 'r35-cmp', esc(vl))); }
       el.appendChild(elx('div', 'r35-full', chipsHTML(chipsVs(h, 'PT'))));
     } else {
       const cy = carryOf(h.id, slot, h.shafts[0], null, buildFx(h, null, slot)), vs = vsYours(h, slot), what = h.slots.length > 1 && h.kind !== 'wood' ? (B.SLOT_NAME[showSlot(h, slot)] || slot) + ' ' : '';
-      void vs; const ch = chipsVs(h, slot), pk = perksOf(h, null, slot).find((t) => !ch.some((c) => c[1] === t));   // the club's own strength, unless a chip already says it
+      void vs; const ch = chipsVs(h, slot), pk = perksOf(h, null, slot).find((t) => !ch.some((c) => c[1].toLowerCase().indexOf(t.split(' ')[0].toLowerCase()) >= 0));   // the club's own strength, unless a chip already says it
       el.appendChild(elx('div', 'r35-carry', '<b>' + esc(what) + (cy ? ydOf(cy) : '') + '</b>' + (pk ? '<span>' + esc(pk) + '</span>' : '')));
+      { const vl = vsLine(slot), mc = B.slotClub(eq, slot); if (vl && !(mc && mc.item === h.id)) el.appendChild(elx('div', 'r35-cmp', esc(vl))); }
       el.appendChild(elx('div', 'r35-full', chipsHTML(ch)));
     }
     el.addEventListener('click', () => { SH.scroll = $('scrShop').scrollTop; SH.open = h.id; SH.tab = 'stats'; SH.alt = false; Snd.play('tick'); renderShop(); $('scrShop').scrollTop = 0; });
@@ -570,7 +599,7 @@
       // round 35: the three that matter, green where it beats your club and red where it falls short; the rest behind More
       const oc = B.slotClub(eq, rep), oh = oc && B.HEAD[oc.item], pt = h.kind === 'putter', mine = oh && oh.id !== h.id && (oh.kind === 'putter') === pt ? statsFor(oh, pt ? oc : Object.assign({}, oc, { slot: rep })) : null;
       const all = statsFor(h, Object.assign(bAt(rep), { slot: rep })), top3 = pt ? all.slice(0, 2) : all.filter((q) => MAIN3.indexOf(q[0]) >= 0), rest = all.filter((q) => top3.indexOf(q) < 0);
-      x.appendChild(elx('div', 'r35-panel', (oh && oh.id !== h.id ? '<div class="sech">Against your ' + esc(shortName(oh, oc)) + '</div>' : '') + chipsHTML(chipsVs(h, rep, bAt(rep)), true)));
+      x.appendChild(elx('div', 'r35-panel', (pt ? '' : vsBars(h, rep, bAt(rep))) + (oh && oh.id !== h.id ? '<div class="r35-cmp" style="margin-top:14px">' + esc(vsLine(rep)) + '</div>' : '') + chipsHTML(chipsVs(h, rep, bAt(rep)), true)));
       { const mb = elx('button', 'chip det' + (SH.more ? ' on' : '')); mb.textContent = SH.more ? 'Hide the numbers' : 'All the numbers'; mb.onclick = (e) => { e.stopPropagation(); SH.more = !SH.more; Snd.play('tick'); rr(); };
         const r = elx('div', 'chips'); r.style.marginTop = '12px'; r.appendChild(mb); x.appendChild(r);
         if (SH.more) x.appendChild(elx('div', 'r35-panel', cmpBars(cmpRows(top3.concat(rest), mine), true) + (mine ? '<div class="r35-key">' + KEY_HTML.replace(/yours/g, 'your ' + esc(shortName(oh, oc))) + '</div>' : ''))); }
@@ -799,7 +828,7 @@
       t.appendChild(pc); t.appendChild(elx('span', 'nmx', esc(bl.name))); t.appendChild(elx('span', 'yd', 'Balls ›'));
       t.onclick = () => { Snd.play('tick'); SH.cat = 'BL'; SH.open = null; SH.fill = null; SH.from = 'bag'; renderShop(); showScreen('scrShop'); };
       grid.appendChild(t); }
-    hint.innerHTML = (open ? 'Each number is how far that club carries. Tap a <b>+</b> to see the clubs that fill that spot.' : 'Each number is how far that club carries. Tap a club to tune it, sell it or swap it.');
+    hint.innerHTML = (open ? 'Each number is how far that club carries. Tap a <b>+</b> to shop for a club to fill that spot.' : 'Each number is how far that club carries. Tap a club to tune it or swap it.');
     void carries; void maxU; void u;
     // round 35: the locker as tiles too. Every club you've bought stays here for good; tap one to swap it into the bag
     const lk = eq.inv.filter((c) => eq.bag[c.slot] !== c.uid && B.HEAD[c.item]), lb = $('lockerList'); lb.innerHTML = ''; lb.className = 'r35-lock';
@@ -838,8 +867,7 @@
     if (!c) {
       t.className = 'r35-tile open empty';
       t.appendChild(elx('span', 'sl', esc(sl))); t.appendChild(elx('span', 'pic', '+'));
-      t.appendChild(elx('span', 'nmx', esc(B.SLOT_NAME[sl] || sl)));
-      t.appendChild(elx('span', 'yd', sl === 'PT' ? 'Putter' : '~' + yN(gapTo(i)) + '<small>' + (yd() ? 'yd' : 'm') + '</small>'));
+      t.appendChild(elx('span', 'yd', 'Add a ' + esc(nmLow(sl))));   // round 35 (Taylor F-066: "~108 yd" puzzled him): no yards until you own the club
       t.onclick = () => { Snd.play('tick'); if (sl === 'PT') { BG.open = sl; renderBag(); } else shopForSpot(sl, 'bag'); };
       t.setAttribute('aria-label', 'Open spot: ' + (B.SLOT_NAME[sl] || sl));
       return t;
