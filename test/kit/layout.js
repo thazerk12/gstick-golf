@@ -83,11 +83,13 @@ async function main() {
     await shot('tour-end', () => pg.evaluate(() => { const s = document.getElementById('scrTour'); s.scrollTop = s.scrollHeight; }));
     await pg.evaluate(() => { const T = window.__tempo; document.getElementById('scrTour').hidden = true; document.getElementById('scrMenu').hidden = false; });
     await shot('shop', () => click('#mShop'));
-    await shot('shop-club', () => pg.evaluate(() => { const e = [...document.querySelectorAll('#shopList *')].find((x) => x.onclick || x.tagName === 'BUTTON' || getComputedStyle(x).cursor === 'pointer'); if (!e) throw new Error('no shop card'); e.click(); }));
+    // round 31: the shop list opens with chips (the gaps in your bag, the Show menu) above the cards, so open a club card itself
+    await shot('shop-club', () => pg.evaluate(() => { const e = document.querySelector('#shopList .rk-card.citem') || [...document.querySelectorAll('#shopList *')].find((x) => x.onclick || x.tagName === 'BUTTON' || getComputedStyle(x).cursor === 'pointer'); if (!e) throw new Error('no shop card'); e.click(); }));
     await shot('shop-club-end', () => pg.evaluate(() => { const s = document.getElementById('scrShop'); s.scrollTop = s.scrollHeight; }));
     await pg.evaluate(() => document.getElementById('sBack').click());
+    await pg.evaluate(() => { if (document.getElementById('scrShop').hidden) document.getElementById('mShop').click(); });   // round 31: back on the list, not the menu
     await shot('shop-balls', () => pg.evaluate(() => { const b = [...document.querySelectorAll('#shopCats *')].find((x) => /ball/i.test(x.textContent) && x.children.length === 0); if (!b) throw new Error('no ball tab'); b.click(); }));
-    await shot('shop-ball', () => pg.evaluate(() => { const e = [...document.querySelectorAll('#shopList *')].find((x) => getComputedStyle(x).cursor === 'pointer'); if (!e) throw new Error('no ball card'); e.click(); }));
+    await shot('shop-ball', () => pg.evaluate(() => { const e = document.querySelector('#shopList .rk-card.citem') || [...document.querySelectorAll('#shopList *')].find((x) => getComputedStyle(x).cursor === 'pointer'); if (!e) throw new Error('no ball card'); e.click(); }));
     await pg.evaluate(() => { const T = window.__tempo; for (const id of ['scrShop']) document.getElementById(id).hidden = true; document.getElementById('scrMenu').hidden = false; });
     await shot('bag', () => click('#mBag'));
     await shot('bag-slot', () => pg.evaluate(() => { const e = [...document.querySelectorAll('#bagList *')].find((x) => getComputedStyle(x).cursor === 'pointer'); if (!e) throw new Error('no bag slot'); e.click(); }));
