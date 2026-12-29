@@ -233,7 +233,7 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
 #cutCap { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 88px; bottom: calc(9% + 14px); max-width: 300px; background: rgba(22, 46, 32, 0.92); border-radius: 10px; padding: 10px 14px 11px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; box-shadow: 0 3px 14px rgba(0,0,0,0.25); }
 #cutCap.on { opacity: 1; transform: none; }
 /* round 27: what the pro says, at the top of the scene */
-#cutSay { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: calc(9% + 14px); margin: 0 auto; max-width: 340px; box-sizing: border-box; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 4px 0 #13221a; opacity: 0; transform: translateY(-8px); transition: opacity 0.35s, transform 0.35s; pointer-events: none; }
+#cutSay { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: calc(9% + 14px); margin: 0 auto; max-width: 340px; box-sizing: border-box; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 4px 0 #13221a; opacity: 0; transform: translateY(-8px); transition: opacity 0.12s, transform 0.35s; pointer-events: none; }   /* round 29: the card is see-through only for its quick fade (it was 0.35 s, long enough to read the scene through the words) */
 #cutSay.on { opacity: 1; transform: none; }
 #cutSay .cs-l { font: 800 17px var(--f-body); line-height: 1.25; overflow-wrap: anywhere; }
 #cutSay .cs-w { margin-top: 4px; font: 800 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: #1F6B44; }
@@ -375,6 +375,7 @@ kbd { font-family: var(--f-body); font-size: 11px; font-weight: 700; border: 1px
 .cta.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
 .ctarow { display: flex; gap: 8px; flex-wrap: wrap; }
 .ctarow > * { flex: 1 1 140px; }
+#scrNotice .ctarow > * { flex: 0 0 auto; }   /* round 29: the notice's buttons stack (column): a 140 px basis made Let's go 140 px tall */
 .ctarow .cta { font-size: 22px; white-space: nowrap; }
 
 /* scorecard */
@@ -506,6 +507,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .rk-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .rk-sign { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--g1); color: var(--cr); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); border-radius: 12px; padding: 4px 16px 6px;
   font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 25px; line-height: 1.15; }
+.rk-sign.two { white-space: normal; text-overflow: clip; line-height: 1.04; text-wrap: balance; padding: 4px 12px 5px; }   /* round 29: a long title takes two lines (fitSign) */
 .rk-pill { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 6px; border-radius: 18px; background: var(--cr); border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 15px var(--f-body); color: var(--ink); box-sizing: border-box; }
 .rk-coin { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); border: 2.3px solid var(--ink); box-sizing: border-box; position: relative; }
 .rk-coin::after { content: '$'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 11px/1 var(--f-body); color: var(--ink); }   /* career round: money is dollars */
@@ -804,7 +806,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   background-image: repeating-linear-gradient(90deg, transparent 0 96px, var(--ink) 96px 99px, transparent 99px 102px, #173022 102px 104px);
   padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 26px) max(16px, env(safe-area-inset-left, 0px));
   display: flex; flex-direction: column; gap: 13px; }
-.cm-btn { position: relative; display: flex; align-items: center; gap: 12px; text-align: left; padding: 0 16px; height: 58px; box-sizing: border-box;
+.cm-btn { position: relative; display: flex; align-items: center; gap: 12px; text-align: left; padding: 6px 16px; min-height: 58px; box-sizing: border-box;
   background: #F3ECD8; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 6px 0 var(--ink);
   font: 800 18px/1 var(--f-body); letter-spacing: 0.04em; text-transform: uppercase; min-width: 0; }
 .cm-btn small { display: block; font: 600 12px/1.25 var(--f-body); letter-spacing: 0.02em; text-transform: none; margin-top: 5px; color: #3a4a3e; }
@@ -812,12 +814,12 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-btn .ic { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 2.5px solid var(--ink); display: grid; place-items: center; box-sizing: border-box; background: var(--g3); }
 .cm-btn .ic svg { width: 22px; height: 22px; }
 .cm-btn .arr { margin-left: auto; font: 900 22px/1 var(--f-body); }
-.cm-btn.primary { height: 74px; background: #E3B93F; font-size: 25px; }
+.cm-btn.primary { min-height: 74px; background: #E3B93F; font-size: 25px; }
 .cm-btn.primary .ic { width: 48px; height: 48px; background: var(--g1); }
 .cm-btn.primary small { color: #3b2f0c; font-size: 13px; }
 #mTour { width: 94%; } #mQuick { width: 86%; } #mTour.primary { width: 100%; }
 .cm-row { display: flex; gap: 12px; }
-.cm-row .cm-btn { flex: 1; height: 64px; padding: 0 10px; gap: 9px; font-size: 16px; }
+.cm-row .cm-btn { flex: 1; min-height: 64px; padding: 6px 10px; gap: 9px; font-size: 16px; }
 .cm-row .cm-btn .ic { background: #E4DAC0; width: 34px; height: 34px; }
 .cm-row .cm-btn small { font-size: 11px; }
 #scrMenu #verLabel { color: rgba(243, 236, 216, 0.75); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
@@ -900,12 +902,12 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   .cm { flex-direction: row; max-width: 980px; }
   .cm-top { flex: 1 1 55%; min-height: 0; }
   .cm-front { flex: 0 0 min(400px, 45%); justify-content: center; overflow-y: auto; gap: 9px; padding-top: 12px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); }
-  .cm-btn { height: 48px; } .cm-btn.primary { height: 58px; font-size: 21px; } .cm-row .cm-btn { height: 52px; }
+  .cm-btn { min-height: 48px; } .cm-btn.primary { min-height: 58px; font-size: 21px; } .cm-row .cm-btn { min-height: 52px; }
   .cm-trophy { height: min(180px, 58%); }
 }
 @media (prefers-reduced-motion: reduce) { .cm-flag, .cm-cloud, .cm-dusk, .cm-sun { animation: none; } }
-@media (max-width: 380px) { .cm-row .cm-btn { font-size: 14px; letter-spacing: 0.02em; padding: 0 8px; gap: 7px; } .cm-row .cm-btn .ic { width: 30px; height: 30px; } .cm-row .cm-btn small { font-size: 10.5px; } }
-@media (max-height: 700px) { .cm-btn { height: 52px; } .cm-btn.primary { height: 64px; } .cm-row .cm-btn { height: 56px; } .cm-front { gap: 11px; padding-top: 12px; } }
+@media (max-width: 380px) { .cm-row .cm-btn { font-size: 14px; letter-spacing: 0.02em; padding: 6px 8px; gap: 7px; } .cm-row .cm-btn .ic { width: 30px; height: 30px; } .cm-row .cm-btn small { font-size: 10.5px; } }
+@media (max-height: 700px) { .cm-btn { min-height: 52px; } .cm-btn.primary { min-height: 64px; } .cm-row .cm-btn { min-height: 56px; } .cm-front { gap: 11px; padding-top: 12px; } }
 </style>
 
 <div id="app">

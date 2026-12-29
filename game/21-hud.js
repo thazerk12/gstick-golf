@@ -18,6 +18,7 @@
     hudSet('btnLook', 'hidden', !(on && m === 'aim' && !G.map && (look || still)));
     hudSet('btnFF', 'hidden', !(on && m === 'flight' && (G.ball.state === 'air' || G.ball.state === 'roll')));
     hudSet('btnCam', 'hidden', m !== 'aim' && m !== 'swing');   // the camera preset only matters at address (and keeps the low toast slot clear)
+    if (DEV) devTagVis();   // round 29: the DEV MODE tag hides in play and in cutscenes
   }
   // the flight strip's values, set once at contact. Putts: power as the flat roll, and through
   function angTxt(v) { if (v == null || !isFinite(v)) return '–'; const r = Math.round(v); return Math.abs(r) + '°' + (r > 0 ? 'R' : r < 0 ? 'L' : ''); }

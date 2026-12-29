@@ -1,7 +1,27 @@
   /* =================== screens =================== */
   const SCREENS = ['scrMenu', 'scrTour', 'scrShop', 'scrBag', 'scrNotice', 'scrHow', 'scrCard', 'scrResults', 'scrPause', 'scrCourses', 'scrTrophy', 'scrLetter', 'scrJacket', 'scrRange', 'scrMarks'];
   function hideScreens() { SCREENS.forEach((s) => { $(s).hidden = true; }); }
-  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; }
+  function showScreen(id) { hideScreens(); $(id).hidden = false; $(id).scrollTop = 0; $('mSetBox').hidden = true; if (DEV) devTagVis(); fitSigns(); }
+  // round 29: the wooden header signs fit their whole title (no "Sned's Tour C…"): the sign's font steps down from 25 px to 18 px on
+  // one line, then the title takes two lines (20 px down to 14 px). Refit when a sign's text changes, a screen shows or the window
+  // changes size. The CSS's one-line ellipsis stays as the last resort
+  const SIGN = { one: [25, 23, 21, 19.5, 18], two: [20, 18, 16, 14] };
+  function fitSign(el) {
+    if (!el || !el.offsetParent) return;
+    el.classList.remove('two'); el.style.fontSize = '';
+    const over = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+    if (!over()) return;
+    for (const f of SIGN.one) { el.style.fontSize = f + 'px'; if (!over()) return; }
+    el.classList.add('two');
+    for (const f of SIGN.two) { el.style.fontSize = f + 'px'; if (!over()) return; }
+  }
+  function fitSigns() { for (const el of document.querySelectorAll('.rk-sign')) fitSign(el); }
+  try {
+    const mo = new MutationObserver((ms) => { for (const m of ms) { const el = m.target.nodeType === 1 ? m.target.closest('.rk-sign') : m.target.parentElement && m.target.parentElement.closest('.rk-sign'); if (el) fitSign(el); } });
+    for (const el of document.querySelectorAll('.rk-sign')) mo.observe(el, { childList: true, characterData: true, subtree: true });
+    addEventListener('resize', () => requestAnimationFrame(fitSigns));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);   // the brand font's widths, once it has loaded
+  } catch (e) { /* no observer: the signs keep the ellipsis */ }
   // round 14.1: the clubhouse menu is opaque, so while it shows the 3D course isn't drawn (the flyover camera still moves)
   // round 16.3: the pro shop and the bag are opaque too
   const menuEl = $('scrMenu'), menuCovers = () => G.mode === 'menu' && (!menuEl.hidden || !$('scrShop').hidden || !$('scrBag').hidden);
