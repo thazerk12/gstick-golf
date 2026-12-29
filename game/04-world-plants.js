@@ -487,8 +487,9 @@
       else if (k.startsWith('canopy')) { geo = TPL.canopy[+k.slice(6)]; mat = matLeaf; }
       else if (k.startsWith('pine')) { geo = TPL.pine[+k.slice(4)]; mat = matPine; }
       else if (k.startsWith('shrub')) { geo = TPL.shrub[+k.slice(5)]; mat = matShrub; }
-      else if (k[0] === 'K') { const [kit, vi] = k.slice(1).split('|'); geo = (KIT_TPL[kit] || TPL.canopy)[+vi]; mat = PINEKITS[kit] ? matPine : kit === 'gorse' || kit === 'shrub' ? matShrub : PALMS[kit] ? matPalm : matLeaf; }   // round 18
+      else if (k[0] === 'K') { const [kit, vi] = k.slice(1).split('|'); geo = (KIT_TPL[kit] || TPL.canopy)[+vi]; mat = PINEKITS[kit] ? matPine : kit === 'azalea' ? matLeaf : kit === 'gorse' || kit === 'shrub' ? matShrub : PALMS[kit] ? matPalm : matLeaf; }   // round 18
       else if (k === 'Xbloom') { geo = KIT_EXTRA.bloom; mat = matLeaf; }
+      else if (k.startsWith('Xaz')) { geo = KIT_EXTRA[k[3] === 'A' ? 'azBloomA' : 'azBloomB'][+k.slice(5)]; mat = matLeaf; }   // round 33: azalea blossoms (same sway as their mound)
       else if (k === 'Xmoss') { geo = KIT_EXTRA.moss; mat = matLeaf; }
       else if (k === 'trunkPalm') { geo = KIT_EXTRA.trunkPalm; mat = matWood; }
       else if (k === 'cactus') { geo = TPL.cactus; mat = matWood; }
