@@ -8478,14 +8478,28 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       vary: 0.025,
       // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
       // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
-      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3 },
+      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6 },   // round 30: partners: the playing partners' claps with no gallery
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
       land: { fairway: 0.4, green: 0.3, sand: 0.4, under: 0.2, swish: 0.16, min: 0.15 },   // soft; under + swish: the rough
       canopy: { gain: 0.3, min: 0.4 }, trunk: { gain: 0.35, min: 0.45 }, cup: { gain: 0.4, min: 0.35 }, rattle: { gain: 0.14, min: 0.3 },
       pin: { gain: 0.25, min: 0.3 }, lip: { gain: 0.25, min: 1 }, water: { gain: 0.5, min: 1 },
-      birds: 0.12, breeze: { base: 0.08, perWind: 0.03, max: 0.3 },   // the background, always quiet
+      // round 30 (F-046): the course's background (part 11's ambience, SoundKit's regions). birds: a song's level at `near` m (x the
+      // species' gain), down to `far` of it far off, with wet0..wet1 of it into the outdoor space (space: that space's level);
+      // bed: the old birds recording in random stretches (eastern US courses only, x the region's bed); breeze: the breeze recording
+      // (in stretches) by wind; gust: the wind's own band of noise; surf: the sea's far roar and each wave's peak (x the region's
+      // surf); menu: all of it behind the clubhouse menu; variants: songs made per species; geese: the geese going over
+      amb: { birds: 0.11, near: 25, far: 0.15, wet0: 0.12, wet1: 0.5, space: 0.3, bed: 0.1, menu: 0.35, variants: 4, geese: 0.4,
+        breeze: { base: 0.07, perWind: 0.025, max: 0.26 }, gust: { base: 0.035, perWind: 0.012 }, surf: { roar: 0.05, wave: 0.13 } },
+      eq: { db: 3, f0: 700, f1: 5000 },                    // round 30: each hit through a random +-db peak between f0 and f1 Hz (no two alike)
+      ui: { tick: 0.26, chime: 0.22, fanfare: 0.24, sad: 0.11 },   // round 30: the menus' tap and mallets
+      roll: { green: 0.05, fairway: 0.02, vFull: 3 },      // round 30: the rolling ball's hiss at vFull m/s and up
+      // round 30 (F-047): the drop into the cup (Snd.cupDrop): the real recording (sounds.js 'drop', AGFX, CC BY 4.0) from the first knock on
+      // the bottom, at gain x (soft + (1 - soft) x firmness); its rattle runs tail0 s on a slow drop up to tail1 s on a firm one; wall
+      // knocks before it (over wallMin m/s, gap s apart) are the old cup take x wall; the flagstick's clank x pole. on: false = the
+      // round 8 sounds per contact, as before (it stays off until Taylor OKs the recording)
+      cupDrop: { on: false, gain: 0.55, soft: 0.6, tail0: 0.7, tail1: 1.65, wall: 0.6, wallMin: 0.25, wallFull: 0.9, gap: 0.05, pole: 1.1, vRef: 1.4 },   // wallFull: a knock on the wall at this m/s plays the drop firmly
       // whoosh gain = gain * power * min(1, club speed / vRef)^2; its bandpass slides f0 -> f1 with speed; tau = smoothing (s)
       whoosh: { gain: 0.22, vRef: 3000, f0: 250, f1: 1600, q: 1.1, tau: 0.008, fall: 0.12 },   // fall: fade time after contact (s)
       treeGap: 0.25, treeVRef: 45,                         // at most one tree sound per treeGap s; hit speed (m/s) for full level
@@ -9404,22 +9418,17 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* =================== audio =================== */
   const Snd = (function () {
-    let ctx = null, master = null, noise = null, windG = null, birdG = null, on = save.settings.sound;
+    let ctx = null, master = null, noise = null, on = save.settings.sound, initErr = null;
     function init() {
       if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
       try {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         master = ctx.createGain(); master.gain.value = on ? 0.8 : 0; master.connect(ctx.destination);
         noise = makeNoise(ctx);
-        const loop = (name) => {   // the background: a recording that runs into itself
-          const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
-          ready.then(() => { const b = recs[name] && recs[name][0]; if (!b) return; const q = ctx.createBufferSource(), L = GolfSounds[name + 'Loop']; q.buffer = b.buf; q.loop = true; q.loopStart = L[0]; q.loopEnd = L[1]; q.connect(g); q.start(0, L[0]); });
-          return g;
-        };
-        windG = loop('breeze'); birdG = loop('birds');
         warm();
         crowdSynth(); crowdReady();   // round 17
-      } catch (e) { ctx = null; }
+        try { kitInit(); } catch (e) { initErr = String(e && e.stack || e); }   // round 30: the course's sounds (birds by region, wind, sea), the menus' sounds, the roll
+      } catch (e) { ctx = null; initErr = String(e && e.stack || e); }
     }
     // the recordings, decoded once at load. at: where the hit starts (MP3 decoders add a few ms in front, and not all the same)
     const recs = {}, last = {};
@@ -9438,17 +9447,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const L = recs[name]; if (!L || !L.length || gain <= 0) return;
       let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === last[name]) i = (i + 1) % L.length; last[name] = i;   // never the same take twice running
       const q = c.createBufferSource(), g = c.createGain(); if (!L[i]) return;
-      q.buffer = L[i].buf; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * FEEL.sound.vary; g.gain.value = gain; q.connect(g); g.connect(out); q.start(t, L[i].at);
-    }
-    function env(g, t, a, peak, dec) {
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
-    }
-    function tone(t, f0, f1, dur, peak, type) {
-      const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t);
-      if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      const g = ctx.createGain(); o.connect(g); g.connect(master); env(g, t, 0.004, peak, dur);
-      o.start(t); o.stop(t + dur + 0.05);
+      q.buffer = L[i].buf; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * FEEL.sound.vary; g.gain.value = gain;
+      // round 30: no two hits quite alike: each take through a gentle peak or dip somewhere in its body (+-eq dB)
+      const E2 = FEEL.sound.eq; if (E2 && E2.db > 0) { const f = c.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = E2.f0 * Math.pow(E2.f1 / E2.f0, Math.random()); f.Q.value = 1.1; f.gain.value = (Math.random() * 2 - 1) * E2.db; q.connect(f); f.connect(g); } else q.connect(g);
+      g.connect(out); q.start(t, L[i].at);
     }
     function play(name, amt) {
       if (!ctx || !on) return;
@@ -9456,15 +9458,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const t = ctx.currentTime;
       switch (name) {
         case 'rattle': case 'cup': case 'canopy': case 'trunk': case 'pin': case 'lip': case 'water': fxVoice(ctx, master, t, name, amt); break;
-        case 'chime': [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.09, f, 0, 0.35, 0.14, 'sine')); break;
-        case 'fanfare': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t + i * 0.08, f, 0, 0.55, 0.13, 'triangle')); break;
-        case 'sad': [392, 330, 262].forEach((f, i) => tone(t + i * 0.14, f, 0, 0.3, 0.09, 'sine')); break;
-        case 'tick': tone(t, 1900, 0, 0.025, 0.04, 'sine'); break;
-        case 'honk': for (let k = 0; k < 4; k++) {   // round 18: Canada geese taking off: short nasal honks
-          const tt = t + k * 0.21 + Math.random() * 0.06, f = 330 + Math.random() * 70, o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, tt); o.frequency.exponentialRampToValueAtTime(f * 0.8, tt + 0.15);
-          bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 2.2; o.connect(bp); bp.connect(g); g.connect(master); env(g, tt, 0.012, 0.055 * amt, 0.16); o.start(tt); o.stop(tt + 0.25);
-        } break;
+        // round 30: the menus' sounds are mallets and a soft tap, not beeps (F-046); on the course nothing musical plays
+        case 'chime': case 'fanfare': case 'sad': if (KIT.ui[name]) kitPlay(KIT.ui[name], master, FEEL.sound.ui[name], 0, 1); break;
+        case 'tick': if (KIT.ui.tick) kitPlay(pick(KIT.ui.tick, 'tick'), master, FEEL.sound.ui.tick, 0, 1 + (Math.random() * 2 - 1) * 0.03); break;
+        case 'honk': if (KIT.geese) kitPlay(pick(KIT.geese, 'geese'), AMB.dry || master, FEEL.sound.amb.geese * amt, (Math.random() * 2 - 1) * 0.6, 1, AMB.wet, 0.25); break;   // a few geese going over
       }
     }
     function landInto(c, out, t, surf, amt) {
@@ -9475,10 +9472,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       else if (surf !== S.WATER) rec(c, out, t, 'fairway', L.fairway * a);
     }
     function land(surf, amt) { if (ctx && on) landInto(ctx, master, ctx.currentTime, surf, amt); }
-    function setWind(w) {
-      if (!windG || !ctx) return; const B = FEEL.sound.breeze, t = ctx.currentTime;
-      windG.gain.setTargetAtTime(Math.min(B.max, B.base + w * B.perWind), t, 0.6); birdG.gain.setTargetAtTime(FEEL.sound.birds, t, 0.6);
-    }
+    function setWind(w, key) { AMB.wind = w || 0; if (key) AMB.key = key; if (ctx) ambRegion(key); }   // key: tests and the preview choose a course
     function setOn(v) { on = v; if (master) master.gain.value = v ? 0.8 : 0; }
 
     function makeNoise(c) { const len = Math.floor(c.sampleRate * 2), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), r = E.mulberry32(0x5eed); for (let i = 0; i < len; i++) d[i] = r() * 2 - 1; return b; }
@@ -9609,6 +9603,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         () => make('groan', norm(room(voices(1.9, 26, [570, 840], [500, 760], (u) => 1.05 - 0.3 * u, 0.3)), 0.8)),
         () => make('aww', norm(room(voices(1.6, 26, [730, 1090], [570, 840], (u) => 1.3 - 0.45 * u, 0.28)), 0.85)),
         () => make('ooh', norm(room(voices(1.9, 28, [380, 940], [300, 870], (u) => 0.95 + 0.4 * u, 0.22)), 0.85)),
+        () => make('clap2', norm(room(claps(3.0, 22, 3.9, 0.2, 1.1)), 0.9)),   // round 30: a second take of the common ones
+        () => make('applause2', norm(room(claps(5.0, 64, 4.8, 0.2, 1.8)), 0.9)),
+        () => make('aww2', norm(room(voices(1.7, 24, [700, 1080], [560, 830], (u) => 1.25 - 0.4 * u, 0.3)), 0.85)),
+        () => make('ooh2', norm(room(voices(2.0, 26, [400, 960], [310, 880], (u) => 0.9 + 0.45 * u, 0.24)), 0.85)),
         () => make('aah', norm(room(voices(1.7, 24, [700, 1150], [690, 1100], (u) => 1.2 - 0.25 * u, 0.3)), 0.8)),
         () => make('gasp', norm(room(voices(0.8, 22, [650, 1250], [700, 1100], (u) => 1.3 + 0.2 * u, 0.7)), 0.8)),
         () => {   // the murmur: many people talking low (short vowel blips), a 10 s loop crossfaded into itself
@@ -9639,13 +9637,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       if (!crowdBufs.murmur) return;
       crowdG = ctx.createGain(); crowdG.gain.value = 1; crowdG.connect(master);
       crowdBedG = ctx.createGain(); crowdBedG.gain.value = 0; crowdBedG.connect(crowdG);
-      const q = ctx.createBufferSource(); q.buffer = crowdBufs.murmur; q.loop = true; q.connect(crowdBedG); q.start(0, Math.random() * 8);
     }
     // a crowd clip: gain 0..1, lp: a low-pass in Hz (far away), rise: s to ramp up over (the "ooh" that follows the ball)
     function crowd(name, gain, lp, rise) {
       if (!ctx || !on || !crowdG || !crowdBufs[name] || !(gain > 0)) return null;
       const t = ctx.currentTime, q = ctx.createBufferSource(), g = ctx.createGain();
-      q.buffer = crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
+      q.buffer = crowdBufs[name + '2'] && Math.random() < 0.5 ? crowdBufs[name + '2'] : crowdBufs[name]; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.04;
       if (rise) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + rise); } else g.gain.value = gain;
       let tail = g;
       if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); tail = f; }
@@ -9653,8 +9650,580 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       return { stop: (s) => { const t1 = ctx.currentTime; g.gain.setTargetAtTime(0.0001, t1, s || 0.15); q.stop(t1 + (s || 0.15) * 6); } };
     }
     function crowdBed(gain, tau) { if (crowdBedG && ctx) crowdBedG.gain.setTargetAtTime(Math.max(0, gain), ctx.currentTime, tau || 0.4); }
-    return { recs, ready, init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, crowd, crowdBed, crowdSynth, crowdBufs, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
+
+    // ======== round 30: the course's sounds (F-046: "the noises of the birds get way too repetitive... a whole noise upgrade")
+    // Before: one 24 s recording of New Jersey birds, looped on every course; one 20 s breeze loop. Now each course has its region's
+    // birds (SoundKit.REGIONS), made by the game: individual birds at their own place left or right and near or far, each singing
+    // a bout of songs and then going quiet, others arriving; gulls, crows and hawks crossing the sky; a soft outdoor space round
+    // the far ones; the sea on the coast; gusts that follow the hole's wind; and the old recordings played in random stretches
+    // (never the same 24 s twice). All of it is quiet during the swing's start and stops in the menus.
+    const KIT = { ui: {}, geese: null, partners: null }, AMB = { key: null, reg: null, bank: {}, building: 0, st: {}, wind: 0, dry: null, wet: null, bus: null, lvl: 0, count: {}, force: null };
+    const KSR = 24000, pick = (L, k) => { let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === last['kit' + k]) i = (i + 1) % L.length; last['kit' + k] = i; return L[i]; };
+    const toBuf = (d, sr) => { const b = ctx.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); return b; };
+    // play a kit buffer: gain, pan (-1..1), rate; wet: a send to the outdoor space at share `w`; lp: a low-pass (Hz, far away); sweep: pan moves by this over the sound
+    function kitPlay(buf, out, gain, pan, rate, wet, w, lp, sweep, at) {
+      if (!ctx || !buf || !(gain > 0)) return;
+      const t = at || ctx.currentTime, q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = buf; q.playbackRate.value = rate || 1; g.gain.value = gain;
+      let n = q; if (lp && lp < 11000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.5; n.connect(f); n = f; }
+      n.connect(g); let tail = g;
+      if (ctx.createStereoPanner && (pan || sweep)) { const p = ctx.createStereoPanner(); p.pan.setValueAtTime(clamp(pan || 0, -1, 1), t); if (sweep) p.pan.linearRampToValueAtTime(clamp((pan || 0) + sweep, -1, 1), t + buf.duration / (rate || 1)); g.connect(p); tail = p; }
+      tail.connect(out); if (wet && w > 0) { const s2 = ctx.createGain(); s2.gain.value = w; tail.connect(s2); s2.connect(wet); }
+      q.start(t);
+    }
+    function kitInit() {
+      const K = SoundKit, A = AMB;
+      for (const n of ['chime', 'fanfare', 'sad']) KIT.ui[n] = toBuf(K.ui(n, KSR, 30), KSR);
+      KIT.ui.tick = [1, 2, 3].map((i) => toBuf(K.ui('tick', 44100, 40 + i), 44100));
+      setTimeout(() => { if (!ctx) return; KIT.geese = [1, 2, 3].map((i) => toBuf(K.geese(KSR, 50 + i), KSR)); KIT.partners = [1, 2, 3].map((i) => toBuf(K.partners(22050, 60 + i), 22050)); }, 400);
+      A.bus = ctx.createGain(); A.bus.gain.value = 0; A.bus.connect(master);
+      A.dry = ctx.createGain(); A.dry.connect(A.bus);
+      const ir = K.airIR(ctx.sampleRate, K.rng(77)), ib = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);   // a convolver's buffer must be at the context's rate
+      ib.getChannelData(0).set(ir[0]); ib.getChannelData(1).set(ir[1]);
+      A.wet = ctx.createConvolver(); A.wet.normalize = false; A.wet.buffer = ib; const wg = ctx.createGain(); wg.gain.value = FEEL.sound.amb.space; A.wet.connect(wg); wg.connect(A.bus);
+      A.bedG = ctx.createGain(); A.bedG.gain.value = 0; A.bedG.connect(A.bus);
+      A.windG = ctx.createGain(); A.windG.gain.value = 0; A.windG.connect(A.bus);
+      // the sea: two swells left and right over a steady far roar; gusts: noise through a band that wanders
+      const chain = (type, f, q, pan) => { const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = A.pink; src.loop = true; src.playbackRate.value = 0.9 + Math.random() * 0.2; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; src.connect(fl); fl.connect(g); let t2 = g; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); t2 = p; } t2.connect(A.bus); src.start(0, Math.random() * 5); return { fl, g }; };
+      A.pink = (() => { const n = ctx.sampleRate * 7, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), r = E.mulberry32(0x5ea); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n; i++) { const w = r() * 2 - 1; b0 = 0.997 * b0 + w * 0.03; b1 = 0.985 * b1 + w * 0.05; b2 = 0.9 * b2 + w * 0.1; d[i] = (b0 + b1 + b2) * 0.9; } const X = ctx.sampleRate; for (let i = 0; i < X; i++) { const u = i / X; d[i] = d[i] * u + d[n - X + i] * (1 - u); } return b; })();
+      A.waves = [chain('lowpass', 400, 0.4, -0.45), chain('lowpass', 400, 0.4, 0.5)]; A.roar = chain('lowpass', 320, 0.3, 0); A.gust = chain('bandpass', 450, 0.7, 0.15);
+      A.waveT = [0, 0]; A.gustT = 0; A.set = {}; A.grain = { bed: 0, wind: 0, murmur: 0 };
+      setInterval(ambTick, 200);
+      ambRegion();
+    }
+    // a new course: its region's birds (made a species at a time in small jobs), its sea, its wind
+    function ambRegion(force) {
+      const A = AMB; if (!ctx || !A.bus) return;
+      const key = force || (typeof G !== 'undefined' && G.hole && G.hole.courseKey) || A.key; if (!key) return;
+      const name = SoundKit.regionName(key), reg = SoundKit.region(key);
+      if (name !== A.name) {
+        A.name = name; A.reg = reg; A.st = {}; A.bank = {}; const job = ++A.building, todo = reg.birds.map((b) => b.n), V = FEEL.sound.amb.variants;
+        const seed = (n) => (n.length * 7919 + n.charCodeAt(0) * 131 + (Math.random() * 1e6 | 0)) >>> 0;
+        const W = birdWorker();
+        if (W) for (const n of todo) W.postMessage({ job, n, sr: KSR, seed: seed(n), count: V });
+        else {   // no worker: one song at a time on the main thread, never while a swing or a shot is under way
+          let n = null, R = null, k = 0, got = [];
+          const next = () => { if (job !== A.building) return;
+            const m = typeof G !== 'undefined' ? G.mode : 'menu'; if (m === 'swing' || m === 'impact' || m === 'flight') { setTimeout(next, 300); return; }
+            if (!n) { if (!todo.length) return; n = todo.shift(); R = SoundKit.rng(seed(n)); k = 0; got = []; }
+            try { got.push(toBuf(n === 'woodpecker' ? SoundKit.birds(n, KSR, (R() * 1e9) >>> 0, 1)[0] : SoundKit.song(KSR, SoundKit.SP[n](R), R), KSR)); } catch (e) { /* that song stays unsung */ }
+            if (++k >= V) { A.bank[n] = got; n = null; } setTimeout(next, 40); };
+          setTimeout(next, 40);
+        }
+      }
+      A.key = key;
+    }
+    // the birds' songs are made in a Web Worker (SoundKitMake's own source), so a new course never stalls a frame
+    function birdWorker() {
+      const A = AMB; if (A.worker !== undefined) return A.worker;
+      try {
+        const src = 'const K = (' + SoundKitMake.toString() + ')();\nonmessage = (e) => { const d = e.data; let L = []; try { L = K.birds(d.n, d.sr, d.seed, d.count); } catch (x) { /* none */ } postMessage({ job: d.job, n: d.n, sr: d.sr, L }, L.map((x) => x.buffer)); };';
+        const W = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+        W.onmessage = (e) => { const d = e.data; if (d.job === A.building && ctx && d.L.length) A.bank[d.n] = d.L.map((x) => toBuf(x, d.sr)); };
+        W.onerror = () => { A.worker = null; if (A.name) { A.name = null; ambRegion(); } };   // workers refused: make them here instead
+        A.worker = W;
+      } catch (e) { A.worker = null; }
+      return A.worker;
+    }
+    // the next stretch of a recording: a random place in it, faded in and out, a touch of pan and pitch, overlapping the last
+    function grain(kind, buf, out, seg0, seg1, xf, from, to) {
+      const A = AMB, t = ctx.currentTime; if (A.grain[kind] > t + 0.4 || !buf) return;
+      const at = Math.max(t + 0.05, A.grain[kind]), seg = seg0 + (seg1 - seg0) * Math.random(), q = ctx.createBufferSource(), g = ctx.createGain();
+      const lo = from || 0.2, hi = (to || buf.duration - 0.2) - seg; if (hi <= lo) return;
+      q.buffer = buf; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.025;
+      g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(1, at + xf); g.gain.setValueAtTime(1, at + seg - xf); g.gain.linearRampToValueAtTime(0.0001, at + seg);
+      q.connect(g); let tail = g; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = (Math.random() * 2 - 1) * 0.35; g.connect(p); tail = p; }
+      tail.connect(out); q.start(at, lo + Math.random() * (hi - lo)); q.stop(at + seg + 0.05);
+      A.grain[kind] = at + seg - xf;
+    }
+    function ambTick() {
+      const A = AMB; if (!ctx || !A.bus) return;
+      const t = ctx.currentTime, M = FEEL.sound.amb, mode = typeof G !== 'undefined' ? G.mode : 'menu', reg = A.reg;
+      const live = on && !!reg && !document.hidden && !(typeof G !== 'undefined' && G.paused);
+      const lvl = A.force != null ? A.force : !live ? 0 : mode === 'menu' ? M.menu : mode === 'card' || mode === 'cut' ? 0.7 : 1;
+      if (Math.abs(lvl - A.lvl) > 0.01) { A.bus.gain.setTargetAtTime(lvl, t, lvl > A.lvl ? 1.2 : 0.4); A.lvl = lvl; }
+      if (rollN && rollN.v && (!live || (typeof G !== 'undefined' && G.mode !== 'flight'))) roll(0, 0);   // no roll left hissing under a pause or a hidden page
+      if (!live) return;
+      if (crowdBedG && crowdBufs.murmur && crowdBedG.gain.value > 0.001) grain('murmur', crowdBufs.murmur, crowdBedG, 2.5, 5, 0.8);   // the gallery's murmur, never the same 10 s twice
+      const w = A.wind, R0 = recs.breeze && recs.breeze[0], RB = recs.birds && recs.birds[0];
+      const set = (k, p, v, tau) => { if (A.set[k] === v) return; A.set[k] = v; p.setTargetAtTime(v, t, tau); };   // only on a change
+      set('wind', A.windG.gain, Math.min(M.breeze.max, M.breeze.base + w * M.breeze.perWind) * reg.gust, 0.8);
+      if (R0) grain('wind', R0.buf, A.windG, 5, 9, 1.8);
+      set('bed', A.bedG.gain, M.bed * reg.bed, 0.8);
+      if (RB && reg.bed) grain('bed', RB.buf, A.bedG, 3, 7, 1.2);
+      // gusts: the band wanders, and the level swells now and then with the wind
+      if (t > A.gustT) { const W = M.gust, k = W.base + w * W.perWind; A.gustT = t + 1.5 + Math.random() * 4; A.gust.g.gain.setTargetAtTime(k * reg.gust * (0.4 + Math.random() * (Math.random() < 0.25 ? 1.6 : 0.8)), t, 1.2); A.gust.fl.frequency.setTargetAtTime(250 + Math.random() * 500, t, 1.5); }
+      // the sea: each side's next wave builds, breaks and washes out
+      set('roar', A.roar.g.gain, M.surf.roar * reg.surf, 1);
+      if (!reg.surf) for (let i = 0; i < 2; i++) if (A.set['wave' + i] !== 0) { const g = A.waves[i].g.gain; A.set['wave' + i] = 0; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t, 0.8); }   // inland: the last coast's waves die away (their own ramps cancelled first)
+      else for (let i = 0; i < 2; i++) A.set['wave' + i] = null;
+      for (let i = 0; i < 2 && reg.surf; i++) if (t > A.waveT[i]) {
+        const S2 = M.surf, up = 1.4 + Math.random() * 1.4, down = 2.5 + Math.random() * 3, pk = S2.wave * reg.surf * (0.6 + Math.random() * 0.5), fl = A.waves[i].fl.frequency, g = A.waves[i].g.gain;
+        g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(pk, t + up); g.exponentialRampToValueAtTime(pk * 0.12, t + up + down);
+        fl.cancelScheduledValues(t); fl.setValueAtTime(Math.max(200, fl.value), t); fl.linearRampToValueAtTime(900 + Math.random() * 700, t + up); fl.exponentialRampToValueAtTime(320, t + up + down);
+        A.waveT[i] = t + up + down * (0.6 + Math.random() * 0.5) + Math.random() * 3;
+      }
+      // the birds: plan the next half second; nobody starts singing as the swing starts
+      const bank = A.bank, quiet = mode === 'swing' || mode === 'impact';
+      const ev = SoundKit.plan(reg, A.st, t + 0.1, t + 0.5, Math.random, (n, v) => (bank[n] && bank[n][v] ? bank[n][v].duration : 2.5), (n) => (bank[n] ? bank[n].length : 1));
+      for (const e of ev) {
+        const L = bank[e.name]; if (!L || !L[e.v] || quiet) continue;
+        const near = clamp(M.near / Math.max(e.dist, 1), M.far, 1), lp = 14000 * Math.pow(25 / Math.max(e.dist, 25), 0.7);
+        A.count[e.name] = (A.count[e.name] || 0) + 1;
+        kitPlay(L[e.v], A.dry, M.birds * e.gain * near, e.pan, e.rate, A.wet, M.wet0 + M.wet1 * clamp(e.dist / 150, 0, 1), lp, e.sweep, e.t);
+      }
+    }
+    // ---- the ball rolling: a soft grassy hiss under a putt (and a little on the fairway), louder and brighter as it runs
+    let rollN = null;
+    function roll(speed, surf) {
+      if (!ctx || !on) return;
+      if (!rollN) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = 900; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); rollN = { f, g, v: 0 }; }
+      const RL = FEEL.sound.roll, k = surf === S.GREEN || surf === S.FRINGE ? RL.green : surf === S.FAIRWAY || surf === S.TEE ? RL.fairway : 0;
+      const u = clamp(speed / RL.vFull, 0, 1), v = k * Math.pow(u, 1.4), t = ctx.currentTime;
+      if (Math.abs(v - rollN.v) > 0.0005) { rollN.g.gain.setTargetAtTime(v, t, 0.05); rollN.v = v; }
+      if (v > 0) rollN.f.frequency.setTargetAtTime((surf === S.GREEN || surf === S.FRINGE ? 600 : 1500) + 900 * u, t, 0.08);
+    }
+
+    // ---- round 30 (F-047): the ball into the cup. Taylor: the synthesized drop "sounds like silverware... it just needs to be a ball
+    // falling into a cup". So it is a real one: AGFX's recording of a ball dropped into a cup (freesound 20428, CC BY 4.0, SOUNDS.md),
+    // the whole drop and its rattle as one take, its first knock placed on the audio clock at the moment the ball meets the bottom
+    // (part 14 works the drop out in advance: hits [[ms after now, 'wall' | 'bottom' | 'pole', speed m/s]]).
+    // A slow drop (straight down, no knock on the wall) plays it softer and lets the rattle die sooner; a firm one plays it all. Knocks on the wall before the bottom (a
+    // firm putt into the back of the cup) are the old cup take, at most one per gap; the flagstick keeps its own clank.
+    // Returns false when it isn't used (switched off, no recording, no sound): the caller then plays the old sounds per contact.
+    function cupDrop(hits) {
+      const C = FEEL.sound.cupDrop, L = recs.drop;
+      if (!ctx || !on || !C.on || !L || !L[0] || !hits || !hits.length) return false;
+      const t0 = ctx.currentTime + 0.01, bi = hits.findIndex((h) => h[1] === 'bottom'), first = bi >= 0 ? hits[bi] : hits.find((h) => h[1] !== 'pole');
+      let lastT = -1, wallV = 0;   // wallV: the hardest knock before the bottom (wall or flagstick)
+      for (let i = 0; i < hits.length; i++) {
+        const [ms, kind, v] = hits[i], t = t0 + ms / 1000;
+        if (kind === 'pole') { rec(ctx, master, t, 'pin', FEEL.sound.pin.gain * C.pole * clamp(v / 1.2, 0.3, 1)); if (bi < 0 || i < bi) wallV = Math.max(wallV, v); continue; }
+        if (bi >= 0 && i >= bi) continue;
+        wallV = Math.max(wallV, v);
+        if (kind === 'wall' && v > C.wallMin && t - lastT >= C.gap) { rec(ctx, master, t, 'cup', FEEL.sound.cup.gain * C.wall * clamp(v / C.vRef, 0.3, 1)); lastT = t; }
+      }
+      if (!first) return true;
+      // every drop meets the bottom at ~1.4 m/s; how hard it came in shows at the wall
+      const firm = bi >= 0 ? clamp(wallV / C.wallFull, 0, 1) : clamp(first[2] / C.vRef, 0, 1), soft = C.soft + (1 - C.soft) * firm, t = t0 + first[0] / 1000;
+      const b = L[0], q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = b.buf; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.03;
+      const len = (C.tail0 + (C.tail1 - C.tail0) * firm) / q.playbackRate.value, at = Math.max(ctx.currentTime, t - 0.002);
+      g.gain.setValueAtTime(C.gain * soft, at); g.gain.setValueAtTime(C.gain * soft, at + len); g.gain.setTargetAtTime(0.0001, at + len, 0.12);
+      q.connect(g); g.connect(master); q.start(at, b.at); q.stop(at + len + 0.8);
+      return true;
+    }
+    // the playing partners clapping (a holed putt with no gallery round the green)
+    function partners(gain) { if (ctx && on && KIT.partners) kitPlay(pick(KIT.partners, 'partners'), master, FEEL.sound.crowd.partners * (gain == null ? 1 : gain), (Math.random() * 2 - 1) * 0.3, 1 + (Math.random() * 2 - 1) * 0.04, AMB.wet, 0.3); }
+    return { recs, ready, init, play, land, setWind, setOn, impact, renderInto, whooshStart, whooshSet, whooshStop, warm, crowd, crowdBed, crowdSynth, crowdBufs, roll, partners, cupDrop, amb: AMB, kit: KIT, ctx: () => ctx, out: () => master, err: () => initErr, whoosh: () => (wh ? { gain: wh.gain, speed: wh.speed, power: wh.power } : null) };
   })();
+
+  /* =================== round 30: the sound kit =================== */
+  // Everything here is made by the game itself (no recordings, nothing downloaded): birds by species, the sea, gusts, the menus'
+  // taps and chimes, geese, the partners' claps. Pure functions over Float32Arrays (no audio context, no game state), so the round's
+  // sound preview page runs this same code. Snd (part 11) turns the arrays into buffers and plays them.
+  // The birds are drawn from real songs (rhythm, pitch range, how each note bends); a variant is one song of one bird.
+  // SoundKitMake is kept as a function so part 11 can also run it in a Web Worker (the birds are made there, off the main thread)
+  const SoundKitMake = function () {
+    const TAU = Math.PI * 2;
+    function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const lerp = (a, b, u) => a + (b - a) * u, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+    function norm(x, peak) { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); const k = m > 0 ? peak / m : 0; for (let i = 0; i < x.length; i++) x[i] *= k; return x; }
+
+    // ---- one syllable into out at s.t: a pitch contour s.f(u) (u 0..1 through the note), harmonics s.h, a smooth envelope,
+    // rasp (s.rough: amplitude flutter at s.rr Hz, what makes a crow a crow), breath (s.noise: noise in a band round the pitch),
+    // vibrato / trill (s.fm [rate Hz, depth share]), an amplitude shape s.ac(u), formants s.form [[Hz, width Hz, gain]...]
+    function syl(out, sr, s, R) {
+      const n = Math.floor(s.d * sr), i0 = Math.floor(s.t * sr), h = s.h || [1], att = s.att || 0.12, rel = s.rel || 0.25, amp = s.amp == null ? 1 : s.amp;
+      let ph = R() * TAU, nz = 0, n1 = 0, n2 = 0, jit = 0; const rr = s.rr || 70 + R() * 50, fm = s.fm, form = s.form, bw = s.bw || 0.08;
+      const nlp = Math.min(1, (s.nbw || 400) * TAU / sr);
+      for (let i = 0; i < n && i0 + i < out.length; i++) {
+        const u = i / n, t = i / sr;
+        jit += ((R() * 2 - 1) * (s.jit || 0) - jit) * 0.02;
+        let f = s.f(u) * (1 + jit); if (fm) f *= 1 + fm[1] * Math.sin(TAU * fm[0] * t);
+        ph += TAU * f / sr;
+        let v = 0;
+        for (let k = 0; k < h.length; k++) {
+          if (!h[k]) continue; const fk = f * (k + 1); if (fk > sr * 0.45) break;
+          let w = h[k];
+          if (form) { let g = 0.08; for (const q of form) { const d = (fk - q[0]) / q[1]; g += q[2] * Math.exp(-d * d); } w *= g; }
+          v += w * Math.sin(ph * (k + 1));
+        }
+        if (s.noise) { n1 += ((R() * 2 - 1) - n1) * nlp; n2 += (n1 - n2) * nlp; nz += (n2 - nz) * nlp; v = v * (1 - s.noise) + nz * 9 * s.noise * Math.sin(ph * (s.nk || 1)); }   // three poles: a band, not a hiss
+        if (s.rough) v *= 1 - s.rough * (0.5 + 0.5 * Math.sin(TAU * rr * t + jit * 40));
+        const e = Math.sin(Math.PI / 2 * Math.min(1, u / att)) * Math.sin(Math.PI / 2 * Math.min(1, (1 - u) / rel)) * (s.ac ? s.ac(u) : 1);
+        out[i0 + i] += v * e * amp;
+      }
+    }
+    // a song: syllables laid end to end. Returns the array, peak 0.9, with 40 ms of quiet after
+    function song(sr, syls, R) {
+      let end = 0; for (const s of syls) end = Math.max(end, s.t + s.d);
+      const out = new Float32Array(Math.ceil((end + 0.04) * sr));
+      for (const s of syls) syl(out, sr, s, R);
+      return norm(out, 0.9);
+    }
+    // pitch contours: straight, a bend (power curve), up-then-down, down-then-up
+    const lin = (a, b, p) => (u) => a + (b - a) * (p ? Math.pow(u, p) : u);
+    const hump = (a, b, c, at) => (u) => u < (at || 0.5) ? lerp(a, b, Math.sin(Math.PI / 2 * u / (at || 0.5))) : lerp(b, c, (u - (at || 0.5)) / (1 - (at || 0.5)));
+    const rr = (R, a, b) => a + (b - a) * R(), ri = (R, a, b) => Math.floor(rr(R, a, b + 1));
+    const WH = [1, 0.06, 0.02];   // a whistle: almost pure
+    const HARSH = [1, 0.85, 0.75, 0.6, 0.5, 0.42, 0.33, 0.25, 0.18, 0.12, 0.08];
+
+    // ---- the species. Each: (R) => syllables for one song. Pitches and timings from field guides' sonograms, roughly
+    const SP = {
+      // eastern US
+      cardinal(R) {   // "cheer cheer cheer" downslurs, then often quick "birdy birdy" upslurs
+        const S = [], k = rr(R, 0.9, 1.1); let t = 0;
+        const n1 = ri(R, 3, 6), d1 = rr(R, 0.14, 0.2);
+        for (let i = 0; i < n1; i++) { S.push({ t, d: d1, f: lin(3900 * k, 1900 * k, 0.6), h: WH, att: 0.05, rel: 0.4, amp: 1 - i * 0.04 }); t += d1 + rr(R, 0.07, 0.12); }
+        if (R() < 0.7) { const n2 = ri(R, 4, 9), d2 = rr(R, 0.06, 0.08); t += 0.05; for (let i = 0; i < n2; i++) { S.push({ t, d: d2, f: lin(1800 * k, 3700 * k, 1.3), h: WH, att: 0.2, rel: 0.3, amp: 0.85 }); t += d2 + 0.045; } }
+        return S;
+      },
+      wren(R) {   // Carolina wren: "tea-kettle tea-kettle", loud, rolling
+        const S = [], k = rr(R, 0.92, 1.08), n = ri(R, 4, 6), P = rr(R, 0.24, 0.3); let t = 0;
+        for (let i = 0; i < n; i++) {
+          S.push({ t, d: 0.06, f: lin(2700 * k, 4600 * k), h: [1, 0.12], att: 0.2, rel: 0.2 });
+          S.push({ t: t + 0.065, d: 0.085, f: lin(4800 * k, 2300 * k, 0.8), h: [1, 0.12], att: 0.1, rel: 0.3 });
+          S.push({ t: t + 0.16, d: 0.06, f: lin(3300 * k, 2600 * k), h: [1, 0.1], att: 0.15, rel: 0.3, amp: 0.8 });
+          t += P;
+        }
+        return S;
+      },
+      robin(R) {   // "cheerily, cheer-up, cheerio": short rich carolled phrases
+        const S = [], k = rr(R, 0.9, 1.1); let t = 0;
+        for (let p = 0, P = ri(R, 3, 5); p < P; p++) {
+          for (let j = 0, J = ri(R, 2, 3); j < J; j++) {
+            const a = rr(R, 1900, 2500) * k, b = rr(R, 2400, 3100) * k, c = rr(R, 1800, 2600) * k, d = rr(R, 0.1, 0.17);
+            S.push({ t, d, f: hump(a, b, c, rr(R, 0.3, 0.6)), h: [1, 0.25, 0.08], fm: [rr(R, 30, 45), 0.015], att: 0.15, rel: 0.3 }); t += d + rr(R, 0.03, 0.06);
+          }
+          t += rr(R, 0.3, 0.55);
+        }
+        return S;
+      },
+      dove(R) {   // mourning dove: "oo-WOO-oo, oo, oo", low and breathy
+        const k = rr(R, 0.94, 1.06), b = { h: [1, 0.22, 0.05], noise: 0.25, nbw: 250, att: 0.3, rel: 0.4 };
+        return [
+          Object.assign({ t: 0, d: 0.22, f: lin(470 * k, 540 * k) }, b),
+          Object.assign({ t: 0.2, d: 0.42, f: hump(560 * k, 640 * k, 470 * k, 0.25), amp: 1.1 }, b),
+          Object.assign({ t: 0.66, d: 0.3, f: lin(520 * k, 480 * k) }, b),
+          Object.assign({ t: 1.2, d: 0.5, f: lin(490 * k, 470 * k), amp: 0.85 }, b),
+          Object.assign({ t: 1.95, d: 0.5, f: lin(480 * k, 460 * k), amp: 0.75 }, b),
+        ];
+      },
+      chickadee(R) {   // Carolina chickadee: "fee-bee, fee-bay", four clear whistles
+        const k = rr(R, 0.94, 1.06), F = [4300, 3300, 4050, 3000];
+        return F.slice(0, R() < 0.35 ? 2 : 4).map((f, i) => ({ t: i * 0.33, d: 0.24, f: lin(f * k, f * k * 0.97), h: [1, 0.03], att: 0.2, rel: 0.35 }));
+      },
+      titmouse(R) {   // tufted titmouse: "peter peter peter"
+        const S = [], k = rr(R, 0.93, 1.07), n = ri(R, 4, 7); let t = 0;
+        for (let i = 0; i < n; i++) { S.push({ t, d: 0.1, f: lin(3100 * k, 2700 * k), h: [1, 0.08], att: 0.15, rel: 0.3 }); S.push({ t: t + 0.12, d: 0.12, f: lin(2350 * k, 2250 * k), h: [1, 0.08], att: 0.15, rel: 0.3, amp: 0.85 }); t += rr(R, 0.3, 0.34); }
+        return S;
+      },
+      jay(R) {   // blue jay: harsh "jeer jeer"
+        const S = [], k = rr(R, 0.9, 1.1), n = ri(R, 2, 4); let t = 0;
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.22, 0.3); S.push({ t, d, f: hump(900 * k, 1150 * k, 820 * k, 0.3), h: HARSH, form: [[2600, 900, 1], [4200, 900, 0.5]], rough: 0.35, rr: 90, noise: 0.3, nbw: 900, jit: 0.02, att: 0.1, rel: 0.35 }); t += d + rr(R, 0.15, 0.25); }
+        return S;
+      },
+      crow(R) {   // American crow: "caw caw caw"
+        const S = [], k = rr(R, 0.88, 1.1), n = ri(R, 2, 5); let t = 0;
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.28, 0.4); S.push({ t, d, f: hump(520 * k, 610 * k, 450 * k, 0.35), h: HARSH, form: [[1300, 500, 1], [2300, 700, 0.6]], rough: 0.55, rr: rr(R, 60, 90), noise: 0.35, nbw: 700, jit: 0.03, att: 0.08, rel: 0.4 }); t += d + rr(R, 0.25, 0.45); }
+        return S;
+      },
+      towhee(R) {   // eastern towhee: "drink your teeee"
+        const k = rr(R, 0.94, 1.06);
+        return [
+          { t: 0, d: 0.12, f: lin(3000 * k, 2750 * k), h: [1, 0.1], att: 0.15, rel: 0.3 },
+          { t: 0.17, d: 0.1, f: lin(1900 * k, 1800 * k), h: [1, 0.15], att: 0.2, rel: 0.3, amp: 0.8 },
+          { t: 0.33, d: rr(R, 0.5, 0.7), f: (u) => 4100 * k - 300 * k * u, fm: [rr(R, 22, 28), 0.12], h: [1, 0.1], ac: (u) => 0.6 + 0.4 * Math.abs(Math.sin(Math.PI * 25 * u * 0.6)), att: 0.08, rel: 0.4 },
+        ];
+      },
+      mocker(R) {   // northern mockingbird: one phrase after another, each said two to four times
+        const S = []; let t = 0;
+        for (let p = 0, P = ri(R, 3, 5); p < P; p++) {
+          const typ = ri(R, 0, 4), rep = ri(R, 2, 4), base = rr(R, 1800, 3800);
+          for (let r = 0; r < rep; r++) {
+            if (typ === 0) { S.push({ t, d: 0.12, f: lin(base, base * 1.6), h: WH, att: 0.2, rel: 0.3 }); t += 0.17; }
+            else if (typ === 1) { S.push({ t, d: 0.14, f: lin(base * 1.5, base * 0.8, 0.6), h: [1, 0.1], att: 0.1, rel: 0.3 }); t += 0.2; }
+            else if (typ === 2) { S.push({ t, d: 0.22, f: () => base * 1.2, fm: [rr(R, 30, 45), 0.18], h: [1, 0.2], att: 0.1, rel: 0.2 }); t += 0.28; }
+            else if (typ === 3) { S.push({ t, d: 0.1, f: lin(base, base * 0.95), h: [1, 0.5, 0.3, 0.2], rough: 0.5, rr: 140, noise: 0.25, nbw: 1200, att: 0.1, rel: 0.3 }); t += 0.15; }
+            else { S.push({ t, d: 0.07, f: lin(base * 1.3, base * 1.1), h: WH, att: 0.2, rel: 0.3 }); S.push({ t: t + 0.09, d: 0.09, f: lin(base * 0.9, base * 0.75), h: WH, att: 0.2, rel: 0.3 }); t += 0.24; }
+          }
+          t += rr(R, 0.15, 0.35);
+        }
+        return S;
+      },
+      hawkRS(R) {   // red-shouldered hawk: "kee-ah kee-ah"
+        const S = [], k = rr(R, 0.92, 1.08), n = ri(R, 3, 6); let t = 0;
+        for (let i = 0; i < n; i++) { S.push({ t, d: 0.36, f: hump(2000 * k, 2350 * k, 1500 * k, 0.2), h: [1, 0.35, 0.15, 0.06], rough: 0.15, noise: 0.15, nbw: 500, jit: 0.01, att: 0.08, rel: 0.4 }); t += rr(R, 0.55, 0.75); }
+        return S;
+      },
+      osprey(R) {   // osprey: a run of short rising whistles
+        const S = [], k = rr(R, 0.93, 1.07), n = ri(R, 6, 11); let t = 0;
+        for (let i = 0; i < n; i++) { S.push({ t, d: 0.08, f: lin(2350 * k, 3050 * k), h: [1, 0.15, 0.05], att: 0.2, rel: 0.3, amp: 0.7 + 0.3 * Math.sin(Math.PI * i / n) }); t += rr(R, 0.13, 0.17); }
+        return S;
+      },
+      fishcrow(R) {   // fish crow: nasal "uh-uh"
+        const k = rr(R, 0.9, 1.1), b = { h: HARSH, form: [[1450, 400, 1], [2500, 600, 0.4]], rough: 0.35, rr: 75, noise: 0.25, nbw: 500, att: 0.1, rel: 0.35 };
+        return [Object.assign({ t: 0, d: 0.15, f: lin(720 * k, 690 * k) }, b), Object.assign({ t: 0.26, d: 0.15, f: lin(640 * k, 610 * k), amp: 0.85 }, b)];
+      },
+      // the sea and the cliffs
+      gull(R) {   // western / herring gull: a long "kyow" or two, then laughing "ha-ha-ha"s
+        const S = [], k = rr(R, 0.88, 1.12); let t = 0, n = ri(R, 1, 2);
+        const b = { h: HARSH, form: [[1900, 700, 1], [3200, 900, 0.5]], rough: 0.2, rr: 110, noise: 0.25, nbw: 700, jit: 0.015 };
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.35, 0.5); S.push(Object.assign({ t, d, f: hump(780 * k, 1250 * k, 700 * k, 0.3), att: 0.12, rel: 0.4 }, b)); t += d + rr(R, 0.12, 0.2); }
+        if (R() < 0.75) for (let i = 0, N = ri(R, 4, 9); i < N; i++) { const d = rr(R, 0.1, 0.13); S.push(Object.assign({ t, d, f: hump(950 * k, 1100 * k - i * 25, 850 * k - i * 20, 0.3), att: 0.15, rel: 0.35, amp: 0.85 }, b)); t += d + rr(R, 0.05, 0.08); }
+        return S;
+      },
+      sealion(R) {   // California sea lions on the rocks: barks, heard from a way off
+        const S = [], k = rr(R, 0.85, 1.15), n = ri(R, 3, 7); let t = 0;
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.15, 0.22); S.push({ t, d, f: hump(300 * k, 360 * k, 270 * k, 0.3), h: HARSH, form: [[750, 250, 1], [1400, 400, 0.5]], rough: 0.45, rr: 55, noise: 0.4, nbw: 400, jit: 0.04, att: 0.06, rel: 0.4 }); t += d + rr(R, 0.12, 0.28); }
+        return S;
+      },
+      wcsparrow(R) {   // white-crowned sparrow: a clear whistle, a higher one, a buzz, two notes
+        const k = rr(R, 0.94, 1.06);
+        return [
+          { t: 0, d: rr(R, 0.4, 0.55), f: lin(4200 * k, 4050 * k), h: [1, 0.04], att: 0.2, rel: 0.25 },
+          { t: 0.6, d: 0.22, f: lin(5000 * k, 4500 * k), h: [1, 0.04], att: 0.2, rel: 0.3, amp: 0.85 },
+          { t: 0.88, d: 0.35, f: lin(4400 * k, 4200 * k), h: [1, 0.2], rough: 0.7, rr: 62, noise: 0.25, nbw: 1500, att: 0.1, rel: 0.2, amp: 0.8 },
+          { t: 1.3, d: 0.08, f: lin(3600 * k, 3400 * k), h: [1, 0.05], att: 0.2, rel: 0.3, amp: 0.75 },
+          { t: 1.44, d: 0.08, f: lin(3200 * k, 3000 * k), h: [1, 0.05], att: 0.2, rel: 0.3, amp: 0.7 },
+        ];
+      },
+      raven(R) {   // common raven: deep "kraa", gurgled
+        const S = [], k = rr(R, 0.85, 1.1), n = ri(R, 1, 3); let t = 0;
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.3, 0.42); S.push({ t, d, f: hump(380 * k, 430 * k, 340 * k, 0.3), h: HARSH, form: [[1000, 400, 1], [1900, 600, 0.6]], rough: 0.6, rr: rr(R, 45, 60), noise: 0.35, nbw: 500, jit: 0.04, att: 0.08, rel: 0.4 }); t += d + rr(R, 0.35, 0.6); }
+        return S;
+      },
+      finch(R) {   // house finch: a long bright jumble, often ending in a buzzy downslur
+        const S = []; let t = 0;
+        for (let i = 0, n = ri(R, 14, 24); i < n; i++) { const d = rr(R, 0.04, 0.09), a = rr(R, 2500, 5200), b = a * rr(R, 0.7, 1.35); S.push({ t, d, f: lin(a, b), h: [1, 0.12], att: 0.2, rel: 0.3, amp: rr(R, 0.6, 1) }); t += d + rr(R, 0.01, 0.04); }
+        if (R() < 0.6) S.push({ t: t + 0.03, d: 0.2, f: lin(4200, 2400), h: [1, 0.3, 0.1], rough: 0.5, rr: 110, att: 0.1, rel: 0.4, amp: 0.8 });
+        return S;
+      },
+      // southern California scrub
+      quail(R) {   // California quail: "chi-CA-go"
+        const k = rr(R, 0.94, 1.06), b = { h: [1, 0.3, 0.12], rough: 0.12, att: 0.15, rel: 0.35 };
+        return [Object.assign({ t: 0, d: 0.08, f: lin(1750 * k, 2050 * k), amp: 0.7 }, b), Object.assign({ t: 0.12, d: 0.16, f: hump(2500 * k, 3050 * k, 2700 * k, 0.4), amp: 1 }, b), Object.assign({ t: 0.33, d: 0.13, f: lin(2250 * k, 1800 * k), amp: 0.8 }, b)];
+      },
+      wrentit(R) {   // wrentit: notes like a bouncing ball, quicker and quicker
+        const S = [], k = rr(R, 0.94, 1.06), n = ri(R, 10, 17); let t = 0, gap = 0.13;
+        for (let i = 0; i < n; i++) { S.push({ t, d: 0.03, f: lin(2700 * k, 2450 * k), h: [1, 0.15], att: 0.2, rel: 0.4, amp: 1 - i * 0.02 }); t += gap; gap = Math.max(0.04, gap * 0.88); }
+        return S;
+      },
+      hawkRT(R) {   // red-tailed hawk: the hoarse, falling scream, from high up
+        const k = rr(R, 0.92, 1.08);
+        return [{ t: 0, d: rr(R, 1.6, 2.2), f: hump(2700 * k, 3000 * k, 1700 * k, 0.15), h: [1, 0.55, 0.35, 0.2, 0.1], noise: 0.55, nbw: 900, rough: 0.3, rr: 85, jit: 0.02, att: 0.05, rel: 0.6 }];
+      },
+      // Scottish links
+      skylark(R) {   // skylark: the long, high, never-stopping song from far overhead
+        const S = []; let t = 0;
+        const end = rr(R, 7, 11);
+        while (t < end) {
+          const m = R();
+          if (m < 0.45) { const d = rr(R, 0.03, 0.07), a = rr(R, 2800, 6200); S.push({ t, d, f: lin(a, a * rr(R, 0.75, 1.3)), h: [1, 0.1], att: 0.2, rel: 0.3, amp: rr(R, 0.6, 1) }); t += d + rr(R, 0.01, 0.03); }
+          else if (m < 0.75) { const d = rr(R, 0.15, 0.35), a = rr(R, 3200, 5500); S.push({ t, d, f: () => a, fm: [rr(R, 25, 45), rr(R, 0.06, 0.15)], h: [1, 0.1], att: 0.1, rel: 0.2, amp: rr(R, 0.6, 0.9) }); t += d + 0.02; }
+          else { const d = rr(R, 0.06, 0.12), a = rr(R, 2400, 4000); S.push({ t, d, f: hump(a, a * 1.35, a * 0.9, 0.4), h: [1, 0.15], att: 0.2, rel: 0.3 }); t += d + rr(R, 0.02, 0.05); }
+        }
+        return S;
+      },
+      oyster(R) {   // oystercatcher: loud piping "kleep! kleep!", often running into a trill
+        const S = [], k = rr(R, 0.94, 1.06), n = ri(R, 4, 10); let t = 0, gap = rr(R, 0.2, 0.26);
+        for (let i = 0; i < n; i++) { S.push({ t, d: 0.1, f: hump(3000 * k, 3450 * k, 2850 * k, 0.35), h: [1, 0.35, 0.15], att: 0.1, rel: 0.35 }); t += gap; if (R() < 0.4) gap = Math.max(0.1, gap * 0.85); }
+        return S;
+      },
+      curlew(R) {   // curlew: a rising "cour-lee", then the bubbling trill
+        const k = rr(R, 0.95, 1.05), S = [{ t: 0, d: 0.55, f: lin(1800 * k, 2550 * k, 1.4), h: [1, 0.1], att: 0.2, rel: 0.25 }];
+        if (R() < 0.7) S.push({ t: 0.65, d: rr(R, 1.2, 1.7), f: lin(2000 * k, 3200 * k, 0.8), fm: [24, 0.04], ac: (u) => 0.55 + 0.45 * Math.abs(Math.sin(Math.PI * 24 * u)), h: [1, 0.15], att: 0.15, rel: 0.35 });
+        return S;
+      },
+      jackdaw(R) {   // jackdaw: short "tchak"
+        const S = [], k = rr(R, 0.9, 1.1), n = ri(R, 2, 4); let t = 0;
+        for (let i = 0; i < n; i++) { S.push({ t, d: 0.1, f: lin(1150 * k, 1000 * k), h: HARSH, form: [[2100, 700, 1], [3500, 900, 0.5]], rough: 0.3, rr: 120, noise: 0.25, nbw: 900, att: 0.1, rel: 0.35 }); t += rr(R, 0.25, 0.45); }
+        return S;
+      },
+      // Melbourne's sandbelt
+      magpie(R) {   // Australian magpie: the flutey, gargling carol, often two birds at once
+        const S = [], k = rr(R, 0.92, 1.08); let t = 0;
+        const line = (t0, lo, hi, n) => { let t1 = t0; for (let i = 0; i < n; i++) { const d = rr(R, 0.07, 0.25), a = rr(R, lo, hi), b = rr(R, lo, hi); S.push({ t: t1, d, f: R() < 0.5 ? lin(a * k, b * k) : hump(a * k, b * k, a * 0.9 * k, 0.5), h: [1, 0.4, 0.15], fm: R() < 0.3 ? [rr(R, 20, 35), 0.05] : null, att: 0.15, rel: 0.3, amp: rr(R, 0.6, 1) }); t1 += d + rr(R, 0, 0.05); } return t1; };
+        t = line(0, 900, 3200, ri(R, 10, 18));
+        if (R() < 0.5) line(rr(R, 0.3, 0.8), 1300, 3500, ri(R, 6, 12));
+        return S;
+      },
+      kookaburra(R) {   // laughing kookaburra: low chuckles rising into "koo-koo-koo-ka-ka-ka" and down again
+        const S = [], k = rr(R, 0.9, 1.1), dur = rr(R, 3, 4.5); let t = 0;
+        while (t < dur) {
+          const u = t / dur, f0 = (650 + 650 * Math.sin(Math.PI * Math.min(1, u * 1.3))) * k * rr(R, 0.9, 1.1), d = (0.09 + 0.05 * (1 - u)) * rr(R, 0.75, 1.3);
+          S.push({ t, d, f: hump(f0 * 0.85, f0 * 1.15, f0 * 0.8, 0.3), h: HARSH, form: [[1500, 700, 1], [2700, 900, 0.6]], rough: 0.3, rr: 95, noise: 0.35, nbw: 800, jit: 0.02, att: 0.1, rel: 0.3, amp: 0.4 + 0.6 * Math.sin(Math.PI * Math.min(1, u * 1.15)) });
+          t += d + (0.025 + 0.04 * (1 - Math.sin(Math.PI * u))) * rr(R, 0.5, 1.8);
+        }
+        return S;
+      },
+      wattlebird(R) {   // little wattlebird: harsh coughs
+        const S = [], k = rr(R, 0.9, 1.1), n = ri(R, 2, 5); let t = 0;
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.1, 0.16); S.push({ t, d, f: lin(850 * k, 700 * k), h: HARSH, form: [[1700, 600, 1], [3000, 900, 0.6]], rough: 0.5, rr: 100, noise: 0.5, nbw: 1200, att: 0.05, rel: 0.4 }); t += d + rr(R, 0.12, 0.3); }
+        return S;
+      },
+      cockatoo(R) {   // sulphur-crested cockatoo: the raucous screech
+        const S = [], k = rr(R, 0.9, 1.1), n = ri(R, 1, 3); let t = 0;
+        for (let i = 0; i < n; i++) { const d = rr(R, 0.55, 0.85); S.push({ t, d, f: hump(620 * k, 720 * k, 560 * k, 0.3), h: HARSH, form: [[2200, 900, 1], [3600, 1100, 0.7]], rough: 0.55, rr: 70, noise: 0.55, nbw: 1600, jit: 0.06, att: 0.05, rel: 0.4 }); t += d + rr(R, 0.3, 0.7); }
+        return S;
+      },
+      lorikeet(R) {   // rainbow lorikeets: shrill chatter going over
+        const S = []; let t = 0;
+        for (let i = 0, n = ri(R, 14, 26); i < n; i++) { const d = rr(R, 0.03, 0.07), a = rr(R, 3200, 6000); S.push({ t, d, f: lin(a, a * rr(R, 0.8, 1.2)), h: [1, 0.4, 0.2], rough: 0.4, rr: 160, noise: 0.35, nbw: 1500, att: 0.1, rel: 0.3, amp: rr(R, 0.5, 1) }); t += d + rr(R, 0.02, 0.09); }
+        return S;
+      },
+      bellminer(R) {   // bell miners: clear "tink"s, here and there
+        const S = []; let t = 0;
+        for (let i = 0, n = ri(R, 2, 5); i < n; i++) { const f = rr(R, 2500, 2900); S.push({ t, d: 0.11, f: lin(f, f * 0.99), h: [1, 0.02], att: 0.03, rel: 0.85, ac: (u) => Math.exp(-u * 3) }); t += rr(R, 0.3, 0.9); }
+        return S;
+      },
+      ravenAU(R) {   // Australian raven: "aah-aah-aaaaah", the last one drawn out and falling
+        const S = [], k = rr(R, 0.9, 1.1), n = ri(R, 2, 4); let t = 0;
+        const b = { h: HARSH, form: [[1150, 400, 1], [2100, 600, 0.6]], rough: 0.5, rr: 50, noise: 0.3, nbw: 500, jit: 0.03, att: 0.08, rel: 0.35 };
+        for (let i = 0; i < n; i++) { const last = i === n - 1, d = last ? rr(R, 0.7, 1) : rr(R, 0.28, 0.36); S.push(Object.assign({ t, d, f: last ? lin(440 * k, 330 * k) : hump(420 * k, 460 * k, 400 * k, 0.4) }, b)); t += d + rr(R, 0.12, 0.2); }
+        return S;
+      },
+    };
+    // woodpecker drumming: a burst of knocks on hollow wood (not a voice, so its own maker)
+    function drum(sr, R) {
+      const n = ri(R, 14, 24), rate = rr(R, 15, 20), f = rr(R, 900, 1500), out = new Float32Array(Math.ceil((n / rate + 0.12) * sr));
+      for (let i = 0; i < n; i++) {
+        const i0 = Math.floor(i / rate * sr), a = Math.sin(Math.PI * (i + 1) / (n + 1)) ** 0.6 * rr(R, 0.8, 1);
+        for (let j = 0; j < sr * 0.04 && i0 + j < out.length; j++) { const t = j / sr; out[i0 + j] += a * (Math.exp(-t / 0.006) * Math.sin(TAU * f * t) + 0.5 * Math.exp(-t / 0.0015) * (R() * 2 - 1)); }
+      }
+      return norm(out, 0.9);
+    }
+    // a species' songs: count variants, each a different bird or a different song of one
+    function birds(name, sr, seed, count) {
+      const R = rng(seed), L = [];
+      for (let v = 0; v < count; v++) L.push(name === 'woodpecker' ? drum(sr, R) : song(sr, SP[name](R), R));
+      return L;
+    }
+
+    // ---- where: each course's region and its birds. [species, weight, metres away (near, far), songs in a row (min, max),
+    // seconds between songs (min, max), gain, how: 'fly' (crosses the sky) | 'high' (overhead, centred)]
+    const REGION_OF = {
+      'little-course': 'tn', 'legends-north': 'tn', 'legends-south': 'tn', 'franklin-bridge': 'tn', meadow: 'tn', autumn: 'tn',
+      'sage-valley': 'south', augusta: 'south',
+      'grey-oaks-palm': 'florida', 'sawgrass-stadium': 'florida',
+      'pebble-beach': 'monterey', 'cypress-point': 'monterey', 'torrey-south': 'torrey', 'torrey-north': 'torrey',
+      santaluz: 'scrub', desert: 'scrub', 'old-course': 'links', links: 'links',
+      'royal-melbourne-west': 'sandbelt', 'royal-melbourne-composite': 'sandbelt',
+    };
+    const B = (n, w, near, far, r0, r1, g0, g1, gain, how) => ({ n, w, near, far, rep: [r0, r1], gap: [g0, g1], gain, how });
+    const EAST = [B('cardinal', 2.4, 15, 70, 3, 6, 2.5, 6, 1), B('wren', 2, 15, 60, 2, 5, 3, 7, 1), B('robin', 2, 20, 80, 3, 6, 1.5, 3.5, 0.8), B('dove', 1.4, 25, 90, 2, 5, 8, 14, 0.7),
+      B('chickadee', 1.2, 15, 60, 2, 5, 3, 7, 0.75), B('titmouse', 1.2, 20, 70, 3, 7, 2.5, 5, 0.85), B('jay', 0.6, 30, 110, 1, 3, 4, 9, 0.8), B('crow', 0.8, 60, 200, 1, 3, 4, 10, 0.9, 'fly'),
+      B('woodpecker', 0.5, 40, 140, 1, 3, 6, 14, 0.7)];
+    const REGIONS = {
+      tn: { bed: 0.6, singers: 3, surf: 0, gust: 1, birds: EAST },
+      south: { bed: 0.6, singers: 3, surf: 0, gust: 0.9, birds: EAST.concat([B('towhee', 1.5, 20, 80, 3, 7, 3, 6, 0.8), B('mocker', 0.8, 20, 70, 1, 2, 1, 2, 0.8)]) },
+      florida: { bed: 0, singers: 3, surf: 0.12, gust: 1, birds: [B('mocker', 3, 15, 60, 1, 3, 0.6, 1.5, 0.9), B('cardinal', 2, 20, 70, 4, 9, 2, 5, 1), B('dove', 1.5, 25, 90, 2, 5, 8, 14, 0.7),
+        B('hawkRS', 0.8, 60, 200, 1, 2, 8, 15, 0.8, 'fly'), B('osprey', 0.7, 60, 200, 1, 2, 8, 15, 0.7, 'fly'), B('fishcrow', 1, 40, 150, 2, 4, 3, 7, 0.8), B('wren', 1, 20, 60, 3, 6, 3, 6, 0.9)] },
+      monterey: { bed: 0, singers: 2, surf: 1, gust: 1.2, birds: [B('gull', 3, 30, 160, 1, 3, 5, 12, 0.9, 'fly'), B('wcsparrow', 2, 15, 60, 2, 4, 4, 9, 0.85), B('raven', 0.9, 50, 180, 1, 3, 5, 12, 0.85, 'fly'),
+        B('finch', 1, 20, 70, 2, 4, 3, 7, 0.75), B('sealion', 0.5, 250, 500, 1, 2, 5, 12, 0.6)] },
+      torrey: { bed: 0, singers: 2, surf: 0.65, gust: 1.1, birds: [B('gull', 2.5, 40, 200, 1, 3, 5, 12, 0.85, 'fly'), B('finch', 1.6, 20, 70, 2, 4, 3, 7, 0.8), B('wcsparrow', 1, 20, 70, 3, 6, 4, 8, 0.8),
+        B('raven', 1, 50, 180, 1, 3, 5, 12, 0.85, 'fly'), B('quail', 0.5, 30, 100, 2, 5, 3, 6, 0.7), B('wrentit', 0.6, 25, 80, 2, 5, 5, 10, 0.7)] },
+      scrub: { bed: 0, singers: 3, surf: 0, gust: 0.9, birds: [B('quail', 3, 25, 100, 2, 5, 2.5, 6, 0.85), B('wrentit', 2, 20, 70, 2, 6, 4, 9, 0.8), B('finch', 2, 20, 70, 2, 5, 3, 7, 0.8),
+        B('dove', 1.5, 25, 90, 2, 5, 8, 14, 0.7), B('hawkRT', 0.35, 120, 300, 1, 1, 10, 20, 0.8, 'high'), B('raven', 0.7, 60, 200, 1, 2, 6, 12, 0.8, 'fly')] },
+      links: { bed: 0, singers: 3, surf: 0.45, gust: 1.5, birds: [B('skylark', 4, 50, 120, 1, 2, 2, 6, 0.6, 'high'), B('gull', 2, 40, 200, 1, 3, 5, 12, 0.85, 'fly'), B('oyster', 1.5, 40, 150, 1, 3, 4, 9, 0.85, 'fly'),
+        B('curlew', 0.7, 80, 250, 1, 2, 6, 14, 0.8), B('jackdaw', 1, 30, 120, 1, 3, 3, 8, 0.75)] },
+      sandbelt: { bed: 0, singers: 3, surf: 0, gust: 1, birds: [B('magpie', 3, 20, 90, 1, 3, 3, 8, 0.9), B('bellminer', 1.5, 30, 100, 3, 8, 1, 3, 0.55), B('wattlebird', 1.5, 15, 60, 2, 5, 3, 7, 0.85),
+        B('lorikeet', 1, 30, 120, 1, 2, 4, 10, 0.8, 'fly'), B('kookaburra', 0.45, 60, 200, 1, 1, 10, 20, 0.85), B('cockatoo', 0.35, 80, 250, 1, 2, 8, 15, 0.8, 'fly'), B('ravenAU', 0.8, 50, 180, 1, 3, 5, 12, 0.85)] },
+    };
+    const region = (key) => REGIONS[REGION_OF[key] || 'tn'];
+    const regionName = (key) => REGION_OF[key] || 'tn';
+
+    // ---- the birds' plan: individuals, each a species at a place (pan, distance), singing a bout of songs then leaving;
+    // a new one arrives after a while. state persists between calls, so plan(t0, t1) can be asked a window at a time.
+    // dur(name, v): a song's length (s). Returns [{ t, name, v, pan, dist, gain, sweep }] for songs starting in [t0, t1)
+    function plan(reg, state, t0, t1, R, dur, nVar) {
+      const ev = [];
+      state.birds = state.birds || []; state.next = state.next == null ? t0 + rr(R, 0.3, 2) : state.next;
+      state.want = state.want || reg.singers;
+      if (t0 > (state.wantT || 0)) { state.wantT = t0 + rr(R, 20, 45); state.want = cl(Math.round(reg.singers + rr(R, -1.4, 1.2)), 1, reg.singers + 1); }
+      while (state.birds.length < state.want && state.next < t1) {   // someone new
+        // a species already singing is rarely joined by a second; one that just finished rests a while (the rare ones a long while)
+        const busy = state.birds.map((b) => b.sp.n), cool = state.cool || (state.cool = {}), wt = (s) => (busy.indexOf(s.n) >= 0 ? s.w * 0.05 : s.w) * (cool[s.n] > state.next ? 0.02 : 1);
+        const tot = reg.birds.reduce((a, s) => a + wt(s), 0);
+        let x = R() * tot, sp = reg.birds[0];
+        for (const s of reg.birds) { x -= wt(s); if (x <= 0) { sp = s; break; } }
+        const n = nVar(sp.n), v0 = Math.floor(R() * n);
+        state.birds.push({ sp, pan: rr(R, -0.85, 0.85), dist: sp.near + (sp.far - sp.near) * R() ** 1.3, left: ri(R, sp.rep[0], sp.rep[1]), rate: 1 + rr(R, -0.04, 0.04), at: state.next, vs: [v0, (v0 + 1 + Math.floor(R() * Math.max(1, n - 1))) % n] });
+        state.next += rr(R, 1.5, 6);
+      }
+      for (let i = state.birds.length - 1; i >= 0; i--) {
+        const b = state.birds[i];
+        while (b.left > 0 && b.at < t1) {
+          if (b.at >= t0 - 0.05) {
+            const v = R() < 0.55 ? b.vs[0] : b.vs[1], fly = b.sp.how === 'fly', high = b.sp.how === 'high';
+            ev.push({ t: Math.max(b.at, t0), name: b.sp.n, v, pan: high ? b.pan * 0.25 : b.pan, dist: b.dist, gain: b.sp.gain * rr(R, 0.85, 1.1), sweep: fly ? rr(R, -0.5, 0.5) : 0, rate: b.rate * (1 + rr(R, -0.012, 0.012)) });
+            if (fly) { b.pan = cl(b.pan + rr(R, -0.5, 0.5), -0.9, 0.9); b.dist = cl(b.dist * rr(R, 0.8, 1.3), b.sp.near, b.sp.far); }
+          }
+          b.at += dur(b.sp.n, b.vs[0]) + rr(R, b.sp.gap[0], b.sp.gap[1]); b.left--;
+        }
+        if (b.left <= 0 && b.at < t1) { state.birds.splice(i, 1); state.next = Math.max(state.next, b.at + rr(R, 1, 8)); (state.cool = state.cool || {})[b.sp.n] = b.at + (b.sp.w < 0.9 ? rr(R, 90, 180) : rr(R, 15, 40)); }
+      }
+      return ev.sort((a, b) => a.t - b.t);
+    }
+
+    // ---- an outdoor space: a short, soft, darkening tail (stereo), for the distant birds and the gallery
+    function airIR(sr, R) {
+      const n = Math.floor(sr * 1.3), L = new Float32Array(n), Rt = new Float32Array(n);
+      let yl = 0, yr = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr, k = Math.exp(-t / 0.32) * (t < 0.012 ? t / 0.012 : 1), lp = 0.6 * Math.exp(-t / 0.4) + 0.05; yl += ((R() * 2 - 1) - yl) * lp; yr += ((R() * 2 - 1) - yr) * lp; L[i] = yl * k; Rt[i] = yr * k; }
+      norm(L, 0.5); norm(Rt, 0.5); return [L, Rt];
+    }
+
+    // ---- the menus: a soft tap, a wooden two-note chime, a warm chord, a low two-note "not this time" (mallets, not beeps)
+    function mallet(out, sr, t, f, amp, decay, R) {   // a marimba-like bar: 1x and ~4x partials, the high one dying fast, a little felt
+      const i0 = Math.floor(t * sr);
+      for (let i = 0; i + i0 < out.length; i++) {
+        const s = i / sr, e = Math.exp(-s / decay), e2 = Math.exp(-s / (decay * 0.18)), a = Math.min(1, s / 0.002);
+        if (e < 0.0005) break;
+        out[i0 + i] += amp * a * (e * Math.sin(TAU * f * s) + 0.25 * e2 * Math.sin(TAU * f * 3.98 * s) + 0.06 * e2 * Math.sin(TAU * f * 9.1 * s)) + (s < 0.004 ? amp * 0.08 * (R() * 2 - 1) * (1 - s / 0.004) : 0);
+      }
+    }
+    function ui(name, sr, seed) {
+      const R = rng(seed);
+      if (name === 'tick') {   // a soft tap: a tiny felt click with a little wooden body
+        const o = new Float32Array(Math.floor(sr * 0.05)), f = rr(R, 1050, 1250); let y = 0;
+        for (let i = 0; i < o.length; i++) { const s = i / sr; y += ((R() * 2 - 1) - y) * 0.35; o[i] = y * Math.exp(-s / 0.0012) * 0.8 + Math.exp(-s / 0.008) * Math.sin(TAU * f * s) * 0.5; }
+        return norm(o, 0.5);
+      }
+      const o = new Float32Array(Math.floor(sr * (name === 'fanfare' ? 2.6 : 1.3)));
+      if (name === 'chime') { mallet(o, sr, 0, 784, 0.8, 0.45, R); mallet(o, sr, 0.11, 1175, 0.7, 0.55, R); }
+      else if (name === 'fanfare') { [523.3, 659.3, 784, 987.8, 1318.5].forEach((f, i) => mallet(o, sr, i * 0.055, f, 0.6 - i * 0.05, 1.1, R)); }
+      else if (name === 'sad') { mallet(o, sr, 0, 392, 0.7, 0.5, R); mallet(o, sr, 0.17, 329.6, 0.65, 0.6, R); }
+      return norm(o, name === 'fanfare' ? 0.8 : 0.7);
+    }
+
+    // ---- geese going over: a few birds, each its own pitch, honking out of step
+    function geese(sr, seed) {
+      const R = rng(seed), S = [], nb = ri(R, 3, 6);
+      for (let b = 0; b < nb; b++) {
+        const f0 = rr(R, 300, 420); let t = rr(R, 0, 0.4);
+        for (let k = 0, K = ri(R, 2, 5); k < K; k++) { const d = rr(R, 0.12, 0.18); S.push({ t, d, f: hump(f0, f0 * 1.08, f0 * 0.78, 0.3), h: HARSH, form: [[1150, 350, 1], [2300, 600, 0.6]], rough: 0.25, rr: 60, noise: 0.3, nbw: 500, att: 0.08, rel: 0.4, amp: rr(R, 0.6, 1) }); t += d + rr(R, 0.12, 0.35); }
+      }
+      return song(sr, S, R);
+    }
+
+    // ---- the playing partners: three or four people clapping (a quiet round with no gallery)
+    function partners(sr, seed) {
+      const R = rng(seed), sec = rr(R, 1.6, 2.2), o = new Float32Array(Math.floor(sec * sr));
+      for (let p = 0, P = ri(R, 2, 4); p < P; p++) {
+        const f = rr(R, 1000, 2200), per = 1 / rr(R, 3.5, 5), amp = rr(R, 0.6, 1), w = 2 * Math.PI * f / sr, q = rr(R, 1.5, 2.5), a = Math.sin(w) / (2 * q), b0 = a / (1 + a), a1 = -2 * Math.cos(w) / (1 + a), a2 = (1 - a) / (1 + a);
+        let t = rr(R, 0, 0.25); const stop = sec - rr(R, 0.2, 0.5);
+        while (t < stop) {
+          const i0 = Math.floor(t * sr), e = Math.min(1, (stop - t) / 0.5); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+          for (let i = 0; i < sr * 0.03 && i0 + i < o.length; i++) { const x = (R() * 2 - 1) * Math.exp(-i / (0.004 * sr)), y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; o[i0 + i] += y * amp * e; }
+          t += per * rr(R, 0.85, 1.15);
+        }
+      }
+      return norm(o, 0.8);
+    }
+
+    return { rng, SP, birds, REGIONS, REGION_OF, region, regionName, plan, airIR, ui, geese, partners, song };
+  };
+  const SoundKit = SoundKitMake();
 
   /* =================== game state =================== */
   const G = {
@@ -10116,8 +10685,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // round 13.1: a full shot out of bounds gets the cart-ride line, with the rule under it
       if (!shot.putt && shot.calls.indexOf('yank') < 0) showToast(callout('wild'), 'Out of bounds · penalty stroke · replay from the last spot', 2000);
       else showToast('OUT OF BOUNDS', 'Penalty stroke · replay from the last spot', 1800);
-      Snd.play('sad');
-      crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17
+      crowdShotEnd(lie); Bub.shotEnd(lie);   // round 17 (round 30: no falling tones; the gallery groans)
       G.mode = 'settle'; G.timer = 1.7; return;
     }
     G.pending = null;
@@ -10269,15 +10837,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // career round: money is dollars and only tour rounds pay, for the shot (birdie $10, eagle $40, albatross $100, ace $250,
     // a chip-in $15, a putt from 30 ft $10); Quick Play pays nothing
     const BN = CAR.BONUS, pay = [];
-    let word, kind = '', sound = 'chime';
-    if (picked) { word = 'PICKED UP'; kind = 'over'; sound = 'sad'; }
-    else if (score === 1) { word = 'HOLE IN ONE'; pay.push(['Hole in one', BN.hio]); kind = 'under'; sound = 'fanfare'; save.stats.hio++; }
+    let word, kind = '';   // round 30: no sound picked here any more (no musical sting on the course)
+    if (picked) { word = 'PICKED UP'; kind = 'over'; }
+    else if (score === 1) { word = 'HOLE IN ONE'; pay.push(['Hole in one', BN.hio]); kind = 'under'; save.stats.hio++; }
     else {
       word = NAMES[rel] || ('+' + rel);
-      if (rel <= -2) { pay.push(rel <= -3 ? ['Albatross', BN.albatross] : ['Eagles', BN.eagle]); kind = 'under'; sound = 'fanfare'; save.stats.eagles++; }
+      if (rel <= -2) { pay.push(rel <= -3 ? ['Albatross', BN.albatross] : ['Eagles', BN.eagle]); kind = 'under'; save.stats.eagles++; }
       else if (rel === -1) { pay.push(['Birdies', BN.birdie]); kind = 'under'; save.stats.birdies++; }
-      else if (rel === 1) { kind = 'over'; sound = null; }
-      else if (rel > 1) { kind = 'over'; sound = 'sad'; }
+      else if (rel === 1) kind = 'over';
+      else if (rel > 1) kind = 'over';
     }
     const sh = G.shot;
     if (!picked && sh && score > 1) {
@@ -10287,7 +10855,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     let got = 0; for (const p of pay) got += payBonus(p[0], p[1]);
     save.round = { def: G.def, scores: G.scores.slice(), eq: save.round && save.round.eq, bonus: (G.bonus || []).slice() };
     persist();
-    if (sound) setTimeout(() => Snd.play(sound), 250);
+    // round 30 (F-046, "I don't like the arcadey sound when the ball goes into the hole"): no musical sting on the course any more.
+    // The cup's own rattle and the gallery say it; with no gallery round the green, the playing partners clap a par or better
+    if (!picked && rel <= 0 && !(CR && CR.drawN)) setTimeout(() => Snd.partners(score === 1 || rel <= -2 ? 1.3 : rel < 0 ? 1 : 0.7), 450);
     // round 12: a hole-out from off the green, or a putt from holedFrom m or more, gets a line before the money
     const holedLine = !picked && sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= FEEL.callout.holedFrom) ? callout('holed') : '';
     const sub = got ? '+' + money(got) : (picked ? 'Max score is par + 5' : '');
@@ -10503,6 +11073,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const show = G.mode !== 'menu';
     // resting in the rough the lie decal stands in for the ball's contact shadow (one draw instead of two)
     ballMesh.visible = show; shadowMesh.visible = show && b.state !== 'holed' && !((G.lieRough || G.lieSand) && b.state === 'rest');
+    { const rl = show && G.mode === 'flight' && b.state === 'roll' && !G.sinkS; Snd.roll(rl ? Math.hypot(b.vx, b.vz) : 0, rl ? h.surface(b.x, b.z) : 0); }   // round 30: the roll's hiss
     if (!show) return;
     // rolling: turn the ball by the distance it travelled; in the air, show (capped) spin
     const p = G.bprev;
@@ -10621,13 +11192,20 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     { const e = E.CUP_R - Math.hypot(x - h.pin.x, z - h.pin.z); if (Math.abs(e) < rd) y = Math.max(y, rimY + Math.sqrt(rd * rd - e * e)); }   // no overlap with the rim's edge at the start
     G.sinkS = { x, y, z, vx, vy, vz, px: x, pz: z, t: 0, t0, tt: 0, holedSeen: false, rimY, rd, yb: rimY - H.depth + rd,
       first: true, lastHitT: -1, rattles: 0, hits: [], still: false, log: G.sinkLog ? [[0, x - h.pin.x, y - rimY, z - h.pin.z]] : null };
+    // round 30 (F-047): work the drop out now (it is deterministic: the same steps it will take on screen) and hand its contacts to
+    // the sound in one go, so the cup's knocks land on the audio clock, not on whichever frame they fall in
+    const real = G.sinkS, dry = Object.assign({}, real, { hits: [], log: null, dry: true });
+    G.sinkS = dry; try { stepSink(3); } finally { G.sinkS = real; }
+    real.planned = Snd.cupDrop(dry.hits);
   }
   function sinkHit(q, kind, v) {
     const H = FEEL.holeOut;
     q.hits.push([+(q.t * 1000).toFixed(1), kind, +v.toFixed(3)]);
-    if (kind === 'pole') Snd.play('pin', clamp(v / 2, 0, 1));   // round 8: the flagstick has its own sound
-    if (q.first) { q.first = false; q.lastHitT = q.t; Snd.play('cup', clamp(v / 1.5, 0, 1)); return; }
-    if (v >= H.rattleMin && q.t - q.lastHitT >= H.rattleGap) { q.lastHitT = q.t; q.rattles++; Snd.play('rattle', clamp(v / 0.8, 0, 1)); }
+    if (q.dry) return;   // round 30: working the drop out in advance (no sound, no counts)
+    const mute = q.planned;   // round 30: the drop's sound was scheduled whole (Snd.cupDrop)
+    if (kind === 'pole' && !mute) Snd.play('pin', clamp(v / 2, 0, 1));   // round 8: the flagstick has its own sound
+    if (q.first) { q.first = false; q.lastHitT = q.t; if (!mute) Snd.play('cup', clamp(v / 1.5, 0, 1)); return; }
+    if (v >= H.rattleMin && q.t - q.lastHitT >= H.rattleGap) { q.lastHitT = q.t; q.rattles++; if (!mute) Snd.play('rattle', clamp(v / 0.8, 0, 1)); }
   }
   // advance the drop to animation time `to` (s from its start) in fixed steps
   function stepSink(to) {
