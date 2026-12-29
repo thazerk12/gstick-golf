@@ -332,7 +332,8 @@
     walkLine(P, 3, (e, n) => {
       if (ground(e, n) >= lvl) { pts.push([e, n]); return; }
       let best = null, bd = 1e9;
-      for (let r = 1.5; r <= 40 && !best; r += 1.5) for (let k = 0, m = Math.ceil(r * 4.2); k < m; k++) { const a = k / m * 6.2832, x = e + Math.cos(a) * r, y = n + Math.sin(a) * r; if (ground(x, y) >= lvl) { const d = r; if (d < bd) { bd = d; best = [x, y]; } } }
+      const shore = (x, y) => { let k = 0; for (let q = 0; q < 8; q++) if (ground(x + Math.cos(q * 0.785) * 5, y + Math.sin(q * 0.785) * 5) >= lvl) k++; return k >= 3; };   // the mainland's edge, not a rock
+      for (let r = 1.5; r <= 40 && !best; r += 1.5) for (let k = 0, m = Math.ceil(r * 4.2); k < m; k++) { const a = k / m * 6.2832, x = e + Math.cos(a) * r, y = n + Math.sin(a) * r; if (ground(x, y) >= lvl && shore(x, y)) { const d = r; if (d < bd) { bd = d; best = [x, y]; } } }
       if (best) pts.push(best);
     });
     let Q = pts;
@@ -349,11 +350,12 @@
     // in runs: broken where a step is long or its middle is in the sea (a cove's mouth the line used to cut across)
     const runs = []; let cur = [];
     for (let i = 0; i < Q.length; i++) {
-      if (i > 0) { const a = Q[i - 1], b = Q[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 8 || ground((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < lvl - 0.4) { if (cur.length >= 4) runs.push(cur); cur = []; } }
+      if (i > 0) { const a = Q[i - 1], b = Q[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 10 || ground((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < lvl - 1.4) { runs.push(cur); cur = []; } }
       cur.push(Q[i][0], Q[i][1]);
     }
-    if (cur.length >= 4) runs.push(cur);
-    return runs;
+    runs.push(cur);
+    const len = (r) => { let L = 0; for (let i = 2; i < r.length; i += 2) L += Math.hypot(r[i] - r[i - 2], r[i + 1] - r[i - 1]); return L; };
+    return runs.filter((r) => r.length >= 4 && len(r) >= 8);   // no stubs
   }
   function wallStruct(B, s, ground) {
     const P = s.p; if (!P || P.length < 4) return;

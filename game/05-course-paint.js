@@ -411,7 +411,9 @@
     if (seaAt) {   // the ground round the course: sea at the sea's height, land a little under the lowest ground of the hole
       const NA = 96, RR = [0, 200, 400, 600, 800, 1000, 1300, 1700, R + 400], pos = [], cols = [], idx = [], cS = new THREE.Color(th.far), cL = new THREE.Color(th.land || th.far);
       const ylAt = (r, x, z) => (r < 600 ? farY + 2 : Math.max(farY + 2, hole.height(x, z) - 3));
-      landAt = (x, z) => {
+      // round 29: only without a scenery file. With one this ring is never drawn (the far land is), and the trees past the course
+      // stood on it, 5 to 10 m above the far land on the coasts (Torrey's flyover opening: crowns hanging in the air)
+      if (!S18) landAt = (x, z) => {
         const r = Math.hypot(x - cx, z - cz), a = Math.atan2(z - cz, x - cx); let j = 0; while (j < RR.length - 2 && RR[j + 1] < r) j++;
         const t = clamp((r - RR[j]) / (RR[j + 1] - RR[j]), 0, 1), y0 = ylAt(RR[j], cx + Math.cos(a) * RR[j], cz + Math.sin(a) * RR[j]), y1 = ylAt(RR[j + 1], cx + Math.cos(a) * RR[j + 1], cz + Math.sin(a) * RR[j + 1]);
         return lerp(y0, y1, t);
