@@ -1685,7 +1685,10 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // CUP: how much of that ball must have dropped below the rim, as a share of GREEN_R, when it gets back to the cup's edge:
   // nothing at `gentle` m/s or slower (it topples in), rising to `need` at `firm` m/s; faster than `max` it always rides out
   const BALL_GREEN_K = 1.25, GREEN_R = BALL_R * BALL_GREEN_K;
-  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05 };
+  // Beta 1 gate (Taylor, Dec 29: "if ball is center cup and not going toooo fast it should drop"): a ball whose track crosses the
+  // cup within centre x the cup's radius of its middle, at centreV m/s or slower when it gets there, drops; lip-outs are left to edge
+  // hits and fast balls
+  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05, centre: 0.75, centreV: 1.85 };
   // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
   // the nudge (m/s) it topples in with
   const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
@@ -2942,6 +2945,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const pdx = this.x - hole.pin.x, pdz = this.z - hole.pin.z;
     const pd = Math.sqrt(pdx * pdx + pdz * pdz);
     if (pd < CUP_R) {
+      if (!(this.cupT > 0)) {   // Beta 1 gate: where its track crosses the cup (share of the radius off the middle) and how fast
+        const v = Math.hypot(this.vx, this.vz) || 1e-9; this.cupV = v; this.cupF = Math.abs(pdx * this.vz - pdz * this.vx) / v / CUP_R;
+      }
       this.cupT += dt;
       this.drop = 0.5 * G * this.cupT * this.cupT;
       if (this.drop > GREEN_R) { this.holeOut(hole, ev); return; }   // round 8: the ball as drawn
@@ -2951,6 +2957,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       // round 8: a gentle ball topples in however little of the cup it caught; a firm one has to have dropped far enough to hit
       // the back wall below its equator (CUP)
       if (spd < CUP.max && sev >= CUP.need * clamp((spd - CUP.gentle) / (CUP.firm - CUP.gentle), 0, 1)) { this.holeOut(hole, ev); return; }
+      if (this.cupF <= CUP.centre && this.cupV <= CUP.centreV) { this.holeOut(hole, ev); return; }   // Beta 1 gate: centre of the cup
       // otherwise it rides the lip
       const nx = pdx / (pd || 1), nz = pdz / (pd || 1);
       // deflect away from cup center, lose speed
