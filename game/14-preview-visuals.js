@@ -204,6 +204,7 @@
     const show = G.mode !== 'menu';
     // resting in the rough the lie decal stands in for the ball's contact shadow (one draw instead of two)
     ballMesh.visible = show; shadowMesh.visible = show && b.state !== 'holed' && !((G.lieRough || G.lieSand) && b.state === 'rest');
+    { const rl = show && G.mode === 'flight' && b.state === 'roll' && !G.sinkS; Snd.roll(rl ? Math.hypot(b.vx, b.vz) : 0, rl ? h.surface(b.x, b.z) : 0); }   // round 30: the roll's hiss
     if (!show) return;
     // rolling: turn the ball by the distance it travelled; in the air, show (capped) spin
     const p = G.bprev;
@@ -322,13 +323,20 @@
     { const e = E.CUP_R - Math.hypot(x - h.pin.x, z - h.pin.z); if (Math.abs(e) < rd) y = Math.max(y, rimY + Math.sqrt(rd * rd - e * e)); }   // no overlap with the rim's edge at the start
     G.sinkS = { x, y, z, vx, vy, vz, px: x, pz: z, t: 0, t0, tt: 0, holedSeen: false, rimY, rd, yb: rimY - H.depth + rd,
       first: true, lastHitT: -1, rattles: 0, hits: [], still: false, log: G.sinkLog ? [[0, x - h.pin.x, y - rimY, z - h.pin.z]] : null };
+    // round 30 (F-047): work the drop out now (it is deterministic: the same steps it will take on screen) and hand its contacts to
+    // the sound in one go, so the cup's knocks land on the audio clock, not on whichever frame they fall in
+    const real = G.sinkS, dry = Object.assign({}, real, { hits: [], log: null, dry: true });
+    G.sinkS = dry; try { stepSink(3); } finally { G.sinkS = real; }
+    real.planned = Snd.cupDrop(dry.hits);
   }
   function sinkHit(q, kind, v) {
     const H = FEEL.holeOut;
     q.hits.push([+(q.t * 1000).toFixed(1), kind, +v.toFixed(3)]);
-    if (kind === 'pole') Snd.play('pin', clamp(v / 2, 0, 1));   // round 8: the flagstick has its own sound
-    if (q.first) { q.first = false; q.lastHitT = q.t; Snd.play('cup', clamp(v / 1.5, 0, 1)); return; }
-    if (v >= H.rattleMin && q.t - q.lastHitT >= H.rattleGap) { q.lastHitT = q.t; q.rattles++; Snd.play('rattle', clamp(v / 0.8, 0, 1)); }
+    if (q.dry) return;   // round 30: working the drop out in advance (no sound, no counts)
+    const mute = q.planned;   // round 30: the drop's sound was scheduled whole (Snd.cupDrop)
+    if (kind === 'pole' && !mute) Snd.play('pin', clamp(v / 2, 0, 1));   // round 8: the flagstick has its own sound
+    if (q.first) { q.first = false; q.lastHitT = q.t; if (!mute) Snd.play('cup', clamp(v / 1.5, 0, 1)); return; }
+    if (v >= H.rattleMin && q.t - q.lastHitT >= H.rattleGap) { q.lastHitT = q.t; q.rattles++; if (!mute) Snd.play('rattle', clamp(v / 0.8, 0, 1)); }
   }
   // advance the drop to animation time `to` (s from its start) in fixed steps
   function stepSink(to) {

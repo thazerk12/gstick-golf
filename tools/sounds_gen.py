@@ -1,4 +1,5 @@
-"""Cuts sounds.js (the game's recordings) and SOUNDS.md (their sources) from the CC0 originals. usage: python3 tools/sounds_gen.py DIR
+"""Round 30: rerunning this drops the clips added after it by tools/sounds_add.py (the cup drop): run the line in SOUNDS.md again after.
+Cuts sounds.js (the game's recordings) and SOUNDS.md (their sources) from the CC0 originals. usage: python3 tools/sounds_gen.py DIR
 DIR holds each freesound sound's preview file as <id>.mp3 and meta.json (user, title, licence, link as read from its page). Needs ffmpeg, numpy.
 """
 import sys, json, base64, subprocess, numpy as np
@@ -60,5 +61,5 @@ md = '# Sound sources\n\nEvery recording in `sounds.js`. All are from freesound.
 for i, u in used.items():
     m = M[i]; assert m['lic'] == 'creativecommons.org/publicdomain/zero/1.0', (i, m['lic'])
     t = m['title'].replace('Freesound - ', '').rsplit(' by ', 1)[0]; md += f"| {'; '.join(dict.fromkeys(u))} | {t} | {m['user']} | https://freesound.org/s/{i}/ |\n"
-md += '\nThe swing\'s whoosh and the menu and result chimes are still made by the game: they were not on the list of sounds to replace.\n'
+md += '\n' + open('tools/sounds_tail.md').read()   # round 30: what the game makes itself (kept in its own file)
 open('SOUNDS.md', 'w').write(md)

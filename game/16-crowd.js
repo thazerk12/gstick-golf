@@ -685,9 +685,11 @@
     if (CR.ooh) { CR.ooh = null; }
     if (!CR.drawN || picked) return;
     const sh = G.shot, h = G.hole, long = sh && (!sh.putt || Math.hypot(sh.sx - h.pin.x, sh.sz - h.pin.z) >= 6);
-    if (score === 1 || rel <= -2) crowdReact('cheer', h.pin.x, h.pin.z, { r: 400, fade: 500, min: 1, snd: 'cheer', gain: 1.15, then: 'applaud' });
-    else if (long) crowdReact('cheer', h.pin.x, h.pin.z, { r: 24, fade: 60, min: 0.35, snd: 'cheer', gain: 0.9, then: 'applaud' });
-    else if (rel === -1) crowdReact('applaud', h.pin.x, h.pin.z, { r: 20, fade: 50, min: 0.3, snd: 'applause', gain: 0.75 });
+    // round 30: the round's last hole gets a bigger hand (FEEL.sound.crowd.lastHole), and a par there is applause, not a polite clap
+    const fin = !!(G.round && G.round.holes && G.scores.length >= G.round.holes.length), k = fin ? FEEL.sound.crowd.lastHole : 1;
+    if (score === 1 || rel <= -2) crowdReact('cheer', h.pin.x, h.pin.z, { r: 400, fade: 500, min: 1, snd: 'cheer', gain: 1.15 * k, then: 'applaud' });
+    else if (long) crowdReact('cheer', h.pin.x, h.pin.z, { r: 24, fade: 60, min: 0.35, snd: 'cheer', gain: 0.9 * k, then: 'applaud' });
+    else if (rel === -1 || (fin && rel === 0)) crowdReact('applaud', h.pin.x, h.pin.z, { r: 20, fade: 50, min: 0.3, snd: 'applause', gain: (rel === -1 ? 0.75 : 0.6) * k });
     else if (rel === 0) crowdReact('clap', h.pin.x, h.pin.z, { r: 18, fade: 45, min: 0.25, snd: 'clap', gain: 0.55 });
   }
 
