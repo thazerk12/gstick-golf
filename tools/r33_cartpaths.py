@@ -55,11 +55,14 @@ OUT_DIR = None   # --out=DIR: also write each course's result as DIR/<key>.json
 
 CFG = {
     'default': dict(mode='route', maxTransfer=400.0, attract=0.35, attract2=0.6, carts=3, fw=7.0, lop=10.0, lopR=25.0,
-                    wrongSide=30.0, fillet=10.0),
+                    wrongSide=30.0, fillet=10.0, fwWall=150.0),
     'old-course': dict(mode='links', carts=1, attract=0.25, maxTransfer=260.0),
     'royal-melbourne-west': dict(mode='links', carts=1, attract=0.25, maxTransfer=260.0),
     'royal-melbourne-composite': dict(mode='links', carts=1, attract=0.25, maxTransfer=260.0),
     'little-course': dict(mode='little', carts=0),
+    # gate round 2 (R2-5): Legends North's routes wove between this course's own (a tangle); keep the neighbour's paths only
+    # well clear of this course's holes and paths
+    'legends-south': dict(sisterHole=55.0, sisterGap=45.0),
 }
 SISTERS = {
     'little-course': ['legends-north', 'legends-south'],
@@ -330,6 +333,9 @@ class Course:
         wet = water & ~dry
         cost = np.where(dilate(water, 1) & ~water & ~dry, cost + 20, cost)   # keep the path's edge off the shore
         cost = np.where(wet, 400.0, cost)
+        # gate round 2 (R2-1): no path across a fairway (Augusta has none; carts cross the grass, not a path). A fairway costs
+        # a fortune, real path or not, so a route goes round it and crosses one only where nothing else reaches.
+        cost = np.where(fair, cost + cf['fwWall'], cost)
         # walls of the grid
         # room for the path's half-width too; a real path through a waste bunker (Grey Oaks, Sage Valley) is kept
         block = dilate(green, 3) | dilate(tee, 2) | (dilate(bunk, 2) & ~src1) | dilate(foot, 2)
@@ -852,6 +858,33 @@ class Finisher:
         if cur: out.append(np.array(cur))
         return [rdp(Q, 0.08) for Q in out if poly_len(Q.ravel().tolist()) >= 8]
 
+    def cut_fairways(self, P, minrun=3.0, pad=1.5):
+        """gate round 2 (R2-1): split polyline P where it runs across a fairway (a run of 3 m or more, plus 1.5 m each side for
+        the path's edge), so a crossing the cost grid could not avoid becomes a gap: carts cross the grass, no path is drawn"""
+        D = densify(P, 0.5); px, py = D[:, 0], D[:, 1]; on = np.zeros(len(D), bool)
+        for F in self.co.D['fair']:
+            if len(F) < 3: continue
+            if px.max() < F[:, 0].min() or px.min() > F[:, 0].max() or py.max() < F[:, 1].min() or py.min() > F[:, 1].max(): continue
+            on |= pip_many(px, py, F)
+        if not on.any(): return [P]
+        cut = np.zeros(len(D), bool); k = 0; padn = int(round(pad / 0.5)); runn = int(round(minrun / 0.5))
+        while k < len(D):
+            if on[k]:
+                j = k
+                while j + 1 < len(D) and on[j + 1]: j += 1
+                if j - k + 1 >= runn: cut[max(0, k - padn):min(len(D), j + 1 + padn)] = True
+                k = j + 1
+            else: k += 1
+        if not cut.any(): return [P]
+        out = []; cur = []
+        for k in range(len(D)):
+            if cut[k]:
+                if len(cur) >= 2: out.append(np.array(cur))
+                cur = []
+            else: cur.append(D[k])
+        if len(cur) >= 2: out.append(np.array(cur))
+        return [rdp(Q, 0.08) for Q in out if poly_len(Q.ravel().tolist()) >= 8]
+
 
 def to_flat(P):
     return [round(float(v), 1) for xy in P for v in xy]
@@ -870,7 +903,7 @@ def compute_own(key, verbose=True):
         stats['badPts'] += [[round(float(x), 1), round(float(y), 1)] for x, y in fin.bad_pts[::3]]
         stats['wet'] = stats.get('wet', 0) + len(fin.wet_pts) * 0.6
         if len(fin.wet_pts): stats.setdefault('wetAt', []).append([round(float(v), 1) for v in fin.wet_pts.mean(axis=0)])
-        for R in fin.cut_roads(Q):
+        for R in [F for Q2 in fin.cut_roads(Q) for F in fin.cut_fairways(Q2)]:
             if poly_len(R.ravel().tolist()) < 8: continue
             out.append(R); r, at = min_radius(R, True); stats['minR'] = min(stats['minR'], r); stats['kinks'] += at
     return co, routes, out, stats
@@ -897,10 +930,11 @@ def sister_paths(co, own, sisters):
             dl = np.full(len(D), INF)
             for L in co.holes:
                 d, _, _ = line_frame(L, px, py); dl = np.minimum(dl, d)
-            ok &= dl > 32
+            ok &= dl > co.cfg.get('sisterHole', 32)
+            gap = co.cfg.get('sisterGap', 6)
             if len(ownD):
                 for k in range(0, len(D)):
-                    if ok[k] and np.min(np.hypot(ownD[:, 0] - px[k], ownD[:, 1] - py[k])) < 6: ok[k] = False
+                    if ok[k] and np.min(np.hypot(ownD[:, 0] - px[k], ownD[:, 1] - py[k])) < gap: ok[k] = False
             cur = []
             for k in range(len(D)):
                 if ok[k]: cur.append(D[k])
