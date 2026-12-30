@@ -47,7 +47,7 @@ const cerr = []; console.error = (...a) => { cerr.push(a.map((x) => (x && x.stac
   const rv = $('resRival'), bd = $('resBoard').innerHTML;
   // round 31: the development stops' rivals are the Bryan brothers (Rickie is the rival on the tour stops)
   ok('round 31: Grey Oaks at -18: the results show a Bryan noticed (first meeting, you beat him)', !rv.hidden && /(Wesley|George) Bryan/.test(rv.innerHTML) && /You beat a Bryan your first week up/.test(rv.innerHTML) && /Head to head: you 1, (Wesley|George) 0/.test(rv.innerHTML), rv.innerHTML);
-  ok('the board tags both brothers RIVAL and shows them even outside the top 10', /Wesley Bryan<span class="rv">RIVAL<\/span>/.test(bd) && /George Bryan<span class="rv">RIVAL<\/span>/.test(bd) && !/Rickie Fowler<span class="rv">/.test(bd), bd.length);
+  ok('the board tags both brothers RIVAL and shows them even outside the top 10', /Wesley Bryan(<\/span>)? ?<span class="rv">RIVAL<\/span>/.test(bd) && /George Bryan(<\/span>)? ?<span class="rv">RIVAL<\/span>/.test(bd) && !/Rickie Fowler(<\/span>)? ?<span class="rv">/.test(bd), bd.length);
   ok('the save keeps the head-to-head for each rival', S.career.rivals && S.career.rivals['Wesley Bryan'].met === 1 && S.career.rivals['George Bryan'].wins === 1);
   { const lc = T.E.COURSES.findIndex((c) => c.key === 'little-course'); T.startRound(T.quickDef(lc)); await wait(300); run(12); tickS(2);
     for (let k = 0; k < G.round.holes.length; k++) { T.startHole(k); G.strokes = 2; G.shot = null; T.finishHole(G.round.holes[k].par, false); }

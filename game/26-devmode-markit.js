@@ -1,5 +1,5 @@
   /* =================== round 23: Developer mode ===================
-     The switch (menu gear > Developer mode) asks once, flips DEV_KEY and reloads, so the game boots on the test save (on) or the
+     The switch (menu gear > Settings > Developer, the only way in; gate fix: "Only Taylor should turn this on") asks once, flips DEV_KEY and reloads, so the game boots on the test save (on) or the
      real save (off). Turning it on also copies the real save's settings (sound, units, camera...) into the test save; that is the
      only thing ever read across, and nothing is ever written to the real save while it's on. The test tools show only while on. */
   // round 31: no swing speed any more (clubs set the distance), so the test tools' speed picker is gone; its button stays in the
@@ -22,7 +22,7 @@
   $('tDev').addEventListener('click', () => {
     Snd.init(); Snd.play('tick');
     const msg = DEV ? 'Turn off Developer mode? The game restarts on your real career, exactly as you left it.'
-      : 'Turn on Developer mode? The game restarts on a separate test save with every course open, $1,000,000 and every ball. Your real career is put away and not changed.';
+      : 'Only Taylor should turn this on.\n\nTurn on Developer mode? The game restarts on a separate test save with every course open, $1,000,000 and every ball. Your real career is put away and not changed.';
     if (!confirm(msg)) return;
     try {
       if (DEV) localStorage.removeItem(DEV_KEY);

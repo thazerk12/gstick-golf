@@ -27,6 +27,7 @@
     $('cardSub').textContent = roundTitle(G.def);
     const last = G.scores.length >= G.round.holes.length;
     $('cardNext').textContent = last ? 'Finish round' : 'Hole ' + holeNo(G.scores.length) + ' · Par ' + G.round.holes[G.scores.length].par;
+    G.cardSeen = last ? G.round : null;   // gate fix 11: the results screen won't show this card a second time
     // career round: the leaderboard pops up after every hole of a tour round, the field through the same hole as you
     const cb = $('cardBoard'), ev = save.career.ev;
     if (G.def.kind === 'career' && !G.def.playoff && ev && ev.stop === G.def.stop && (ev.pars || CAR.STOPS[ev.stop].level === 'masters')) {
@@ -42,7 +43,27 @@
     else { hideScreens(); startHole(G.scores.length); }
   });
 
+  // gate fix 11: the results screen's card. After the last hole's scorecard (Finish round) it folds behind "Your scorecard" rather
+  // than showing the same card again; a round finished without that card (a resumed round) shows it open
+  function resCard() {
+    cardTable($('resTable'), G.scores.length);
+    const seen = !!G.round && G.cardSeen === G.round, b = $('resCardBtn'), w = $('resCardWrap');
+    G.cardSeen = null;
+    b.hidden = !seen; w.hidden = seen; b.setAttribute('aria-expanded', String(!seen));
+  }
+  $('resCardBtn').addEventListener('click', () => {
+    Snd.play('tick'); const w = $('resCardWrap'); w.hidden = !w.hidden; $('resCardBtn').setAttribute('aria-expanded', String(!w.hidden));
+    if (!w.hidden) requestAnimationFrame(() => { try { w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } });
+  });
+  // the money rows (gate fix 11): each line earned, then the wallet as it stands now (bold, the last row)
+  function earnRows(earn, extra) {
+    const paid = earn.some((e) => e[1] > 0);
+    return earn.map((e) => '<div' + (e[1] > 0 ? ' class="gain"' : '') + '><span>' + esc(e[0]) + (e[2] > 1 ? ' ×' + e[2] : '') + '</span><b>' + (e[1] ? '+' + money(e[1]) : '') + '</b></div>').join('') +
+      (extra || '') + '<div class="bal"><span>' + (paid ? 'Wallet now' : 'Wallet') + '</span><b>' + money(save.coins) + '</b></div>';
+  }
+
   function finishRound() {
+    hideTransients();   // gate fix R2-7: no hole's callout (DOUBLE BOGEY) carries into the walk-off or the results
     const def = G.def, R = G.round;
     const total = G.scores.reduce((a, b) => a + b, 0), rel = total - R.par;
     save.stats.rounds++;
@@ -87,9 +108,8 @@
     const vEl = $('resVerdict'); vEl.textContent = verdict; vEl.className = 'verdict ' + (ok ? 'ok' : 'no');
     $('resStars').innerHTML = stars >= 0 ? '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span>' : '';
     $('resStars').hidden = stars < 0;
-    cardTable($('resTable'), G.scores.length);
-    $('resEarn').innerHTML = earn.map((e) => '<div><span>' + e[0] + '</span><b>+' + money(e[1]) + '</b></div>').join('') + '<div><span>Wallet</span><b>' + money(save.coins) + '</b></div>' +
-      (gain > 0 ? '<div><span>Your swing grew</span><b>driver ' + Math.round(yd() ? B.driverYd(save.eq.ss) : B.driverYd(save.eq.ss) / E.M2YD) + (yd() ? ' yd' : ' m') + '</b></div>' : '');   // career round: dollars, and no mph
+    resCard();
+    $('resEarn').innerHTML = earnRows(earn, gain > 0 ? '<div><span>Your swing grew</span><b>driver ' + Math.round(yd() ? B.driverYd(save.eq.ss) : B.driverYd(save.eq.ss) / E.M2YD) + (yd() ? ' yd' : ' m') + '</b></div>' : '');   // career round: dollars, and no mph
     showHUD(false);
     showScreen('scrResults');
     Snd.play(ok ? 'fanfare' : 'sad');

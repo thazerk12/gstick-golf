@@ -193,6 +193,8 @@ button:focus-visible, .mbtn:focus-visible { outline: 2px solid var(--flag); outl
   opacity: 0; transition: opacity 0.25s, transform 0.25s; width: min(90vw, 460px);
 }
 #banner.show { opacity: 1; transform: translate(-50%, 0); }
+/* gate fix R2-9: nothing of a round (the HOLE 1 / PAR banner, a toast) shows through the menu window's sky, not even while it fades */
+body:has(#scrMenu:not([hidden])) #banner, body:has(#scrMenu:not([hidden])) #toast, body:has(#scrMenu:not([hidden])) #flyCap { visibility: hidden; transition: none; }
 #banner .tcard { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 18px 10px; max-width: 100%; }
 #banner .q { font-size: 34px; line-height: 1.05; letter-spacing: 0.01em; }
 #banner .q.under .lab { text-decoration: underline var(--yellow) 4px; text-underline-offset: 6px; }
@@ -434,16 +436,18 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 #scrCard table.sc td:first-child, #scrCard table.sc th:first-child, #scrResults table.sc td:first-child, #scrResults table.sc th:first-child { width: 50px; font-size: 10px; letter-spacing: 0.06em; color: var(--green2); font-weight: 800; }
 #scrCard table.sc th:last-child, #scrResults table.sc th:last-child { width: 40px; }
 #scrCard table.sc .tot, #scrResults table.sc .tot { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 22px; color: var(--green); }
-/* score cells: under par a yellow chip (an inner green ring for eagle or better), par plain, over par cream2 with warn text
-   (an inner warn ring for double or worse). Numbers in the brand face at 20px */
-#scrCard .mk, #scrResults .mk { width: 28px; height: 28px; border-radius: 7px; border: 0; box-shadow: none; color: var(--green);
+/* gate fix 11: real scorecard marks. Par plain; birdie a circle, eagle or better a double circle (red ink, as a card is marked);
+   bogey a square, double bogey or worse a double square (green ink). The second ring sits inside the first (inset), so a mark
+   never grows past its cell on a narrow phone. Numbers in the brand face */
+#scrCard .mk, #scrResults .mk { box-sizing: border-box; width: 28px; height: 28px; border-radius: 0; border: 0; box-shadow: none; background: none; color: var(--k-ink, #13221a);
   font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 20px; line-height: 1; }
-#scrCard .mk.b1, #scrResults .mk.b1 { background: var(--yellow); color: var(--green); }
-#scrCard .mk.b2, #scrResults .mk.b2 { background: var(--yellow); color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
-#scrCard .mk.o1, #scrResults .mk.o1 { background: var(--cream2); color: var(--warn); }
-#scrCard .mk.o2, #scrResults .mk.o2 { background: var(--cream2); color: var(--warn); box-shadow: inset 0 0 0 2px var(--warn); }
+#scrCard .mk.b1, #scrResults .mk.b1 { border: 2px solid var(--k-red, #B94529); border-radius: 50%; color: var(--k-red, #B94529); }
+#scrCard .mk.b2, #scrResults .mk.b2 { border: 2px solid var(--k-red, #B94529); border-radius: 50%; color: var(--k-red, #B94529); box-shadow: inset 0 0 0 1.5px var(--cream), inset 0 0 0 3.5px var(--k-red, #B94529); }
+#scrCard .mk.o1, #scrResults .mk.o1 { border: 2px solid var(--green); border-radius: 1px; color: var(--green); }
+#scrCard .mk.o2, #scrResults .mk.o2 { border: 2px solid var(--green); border-radius: 1px; color: var(--green); box-shadow: inset 0 0 0 1.5px var(--cream), inset 0 0 0 3.5px var(--green); }
 /* round 8: an 18-hole card in nines */
-#scrCard table.nine .mk, #scrResults table.nine .mk { width: 23px; height: 25px; font-size: 14px; }
+#scrCard table.nine .mk, #scrResults table.nine .mk { width: 23px; height: 23px; font-size: 14.5px; }
+#scrCard table.nine .mk.b2, #scrResults table.nine .mk.b2, #scrCard table.nine .mk.o2, #scrResults table.nine .mk.o2 { box-shadow: inset 0 0 0 1px var(--cream), inset 0 0 0 3px currentColor; }
 #scrCard table.nine tr:nth-child(4) th, #scrResults table.nine tr:nth-child(4) th { padding-top: 14px; }
 #scrCard .mk.cur, #scrResults .mk.cur { color: var(--green2); }
 #scrCard .ctarow .cta, #scrResults .ctarow .cta {
@@ -472,6 +476,21 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 #scrResults .earn { color: var(--green2); font-size: 13px; font-weight: 600; }
 #scrResults .earn div { border-bottom: 1px dashed var(--cream2); }
 #scrResults .earn b { color: var(--green); }
+/* gate fix 11: the money comes straight under the verdict (prize, bonuses, sponsor checks, then the wallet as it stands now, the
+   one bold row); the card you just closed folds behind a button instead of showing a second time */
+#scrResults .earn div:last-child, #scrResults .earn div.bal { border-bottom: 0; }
+#scrResults .earn div.bal { margin-top: 2px; padding-top: 7px; border-top: 2px solid var(--green); color: var(--green); font-weight: 800; font-size: 14px; }
+#scrResults .earn div.bal b { font-family: var(--f-brand); font-style: italic; font-weight: 900; font-variation-settings: 'opsz' 9, 'SOFT' 50, 'WONK' 1; font-size: 22px; line-height: 1; }
+#scrResults .earn div.gain b { color: var(--k-on, #3f7a45); }
+/* gate fix R2-7: after an event that paid no prize, one plain line on what's next */
+#scrResults .res-next { margin: 8px 0 0; font: 700 13.5px/1.35 var(--f-body); color: var(--green); text-align: left; }
+.res-cardbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; box-sizing: border-box;
+  border: 2px solid var(--green); border-radius: 10px; background: var(--cream); color: var(--green); font: 800 15px/1.1 var(--k-f-body, var(--f-body)); cursor: pointer;
+  box-shadow: 0 3px 0 var(--green); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.res-cardbtn::after { content: ''; flex: none; width: 8px; height: 8px; border-right: 2.5px solid var(--green); border-bottom: 2.5px solid var(--green); transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.15s; }
+.res-cardbtn[aria-expanded="true"]::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.res-cardbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--green); }
+.res-cardbtn[hidden], #resCardWrap[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   .stack { flex-direction: row; width: auto; }
   .stack .card.info { width: 170px; }
@@ -736,10 +755,18 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .lb .nm { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb td.u { color: #b8282c; }
 .lb .rv { display: inline-block; margin-left: 5px; padding: 1px 4px; border-radius: 4px; background: #F07A1E; color: #fff; font: 800 8.5px var(--f-body); letter-spacing: 0.06em; vertical-align: 1px; }
+/* gate fix 11: fixed columns (.fx) so a long name shortens with an ellipsis and the RIVAL badge keeps its own space */
+.lb.fx { table-layout: fixed; }
+.lb.fx col.c-pos { width: 38px; } .lb.fx col.c-n { width: 50px; } .lb.fx col.c-m { width: 90px; }
+.lb.fx td.nm { max-width: none; }
+.lb .nmx { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.lb .nmx .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb .nmx .rv { flex: none; margin-left: 0; line-height: 1.25; }
 /* round 27: your rival's line on the results screen */
 .res-rival { margin: 10px 0 2px; padding: 9px 12px 10px; background: #fffdf6; color: #13221a; border: 3px solid #13221a; border-radius: 12px; box-shadow: 0 4px 0 #13221a; font-family: var(--f-body); text-align: left; }
 .res-rival .rv-h { display: flex; align-items: center; gap: 7px; font: 800 13px var(--f-body); }
-.res-rival .rv-tag { padding: 2px 6px; border-radius: 5px; background: #F07A1E; color: #fff; font: 800 10px var(--f-body); letter-spacing: 0.08em; }
+.res-rival .rv-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res-rival .rv-tag { flex: none; padding: 2px 6px; border-radius: 5px; background: #F07A1E; color: #fff; font: 800 10px var(--f-body); letter-spacing: 0.08em; }
 .res-rival .rv-l { margin-top: 5px; font: 700 15px var(--f-body); line-height: 1.3; overflow-wrap: anywhere; }
 .res-rival .rv-s { margin-top: 5px; font: 700 11.5px var(--f-body); color: #4a5a50; }
 .lb tr.you td { background: #f5dd8a; font-weight: 900; }
@@ -820,8 +847,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .cm-btn.primary { min-height: 74px; background: #E3B93F; font-size: 25px; }
 .cm-btn.primary .ic { width: 48px; height: 48px; background: var(--g1); }
 .cm-btn.primary small { color: #3b2f0c; font-size: 13px; }
-#mTour { width: 94%; } #mQuick { width: 86%; } #mTour.primary { width: 100%; }
-#mRange { width: 86%; }   /* round 29: the driving range, its own entry under Quick Play (as wide as Quick Play; its title stays on one line) */
+/* gate fix R2-9: every menu card the same width, so the chevrons line up (they were stepped 100/94/86%) */
+#mContinue, #mTour, #mQuick, #mRange { width: 100%; }   /* round 29: the driving range, its own entry under Quick Play; its title stays on one line */
 #mRange .tx { white-space: nowrap; font-size: clamp(15px, 4.6vw, 18px); } #mRange .tx small { white-space: normal; }
 .cm-row { display: flex; gap: 12px; }
 .cm-row .cm-btn { flex: 1; min-height: 64px; padding: 6px 10px; gap: 9px; font-size: 16px; }
@@ -949,6 +976,13 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 @media (prefers-reduced-motion: reduce) { .th-node.next .dot { animation: none; } }
 .th-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 11px var(--f-body); color: #c9d6c2; }
 .th-legend span { display: inline-flex; align-items: center; gap: 5px; }
+/* gate fix: the career's stages (Amateur, Korn Ferry Tour, PGA Tour): the stops each covers, a stage final's badge, a locked stop's reason */
+.th-stages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font: 600 11px var(--f-body); color: #c9d6c2; }
+.th-stages b { color: var(--cr); font-weight: 800; }
+.tr-final { display: inline-block; margin: 3px 0 1px; padding: 2px 7px; border: 2px solid var(--ink); border-radius: 7px; background: var(--gold); color: var(--ink); font: 800 10px/1.3 var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.th-fin { display: block; margin: 8px 12px 0; text-align: center; }
+.th-node .pip.fin { background: var(--cr); }
+.tr-stop .sb.why, .tr-panel .sb.why { white-space: normal; color: var(--ink); font-weight: 700; }
 .th-legend .k { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
 .th-legend .k.won { background: var(--gold); } .th-legend .k.played { background: var(--cr); } .th-legend .k.maj { background: var(--cr); outline: 2px solid var(--gold); outline-offset: 1px; }
 .th-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -964,6 +998,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 .th-rival { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 10px; background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 12px; }
 .th-rival svg { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid #F07A1E; box-sizing: border-box; }
 .th-rival .nm { display: flex; align-items: center; gap: 6px; font: 800 14.5px var(--f-body); }
+.th-rival .nm .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .th-rival .nm i { flex: none; } .th-rival .tx { min-width: 0; }
 .th-rival .sb { font: 600 11.5px/1.3 var(--f-body); color: var(--sub); margin-top: 2px; }
 .th-rival .h2h { text-align: center; font: 700 10px var(--f-body); color: var(--sub); }
 .th-rival .h2h b { display: block; font: 900 22px/1.05 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -1186,7 +1221,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       </div>
       <div class="cm-grain" id="mGrain"></div>
     </div>
-    <div id="verLabel">Round 28</div>
+    <div id="verLabel">Beta 1</div>
   </div>
 
   <!-- TOUR -->
@@ -1332,10 +1367,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       <div class="bigscore"><div class="v num" id="resRel">E</div><div class="k num" id="resK"></div></div>
       <div class="verdict" id="resVerdict"></div>
       <div class="starrow" id="resStars"></div>
-      <div class="cardwrap"><table class="sc" id="resTable"></table></div>
-      <div class="lbwrap" id="resBoard" hidden></div>
-      <div class="res-rival" id="resRival" hidden></div>
       <div class="earn" id="resEarn"></div>
+      <div class="res-rival" id="resRival" hidden></div>
+      <div class="lbwrap" id="resBoard" hidden></div>
+      <button class="res-cardbtn" id="resCardBtn" type="button" aria-expanded="false" hidden>Your scorecard</button>
+      <div class="cardwrap" id="resCardWrap"><table class="sc" id="resTable"></table></div>
       <div class="ctarow">
         <button class="cta gold" id="resLetter" hidden>Read your letter</button>
         <button class="cta" id="resNext">Next event</button>

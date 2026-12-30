@@ -112,7 +112,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 </script>
 '''
 manifest = {
-    'id': './', 'name': 'G$tick Golf', 'short_name': 'G$tick Golf', 'description': 'Pull back, flick through. A physics golf game.',
+    'id': './', 'name': 'G$tick Golf', 'short_name': 'G$tick Golf', 'description': 'Pull down, flick up. A physics golf game.',
     'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#1F3A2A', 'theme_color': '#1F3A2A',
     'icons': [
         {'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},

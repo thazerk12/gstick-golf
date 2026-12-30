@@ -20,7 +20,7 @@ const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEve
     ok('new player: notice shown, kids bag, 300 coins, 75 mph', vis(w, 'scrNotice') && S.eq.ss === 75 && S.coins === 300 && d.getElementById('nKids').hidden, d.getElementById('nText').textContent.slice(0, 60));
     click(d.getElementById('nKeep'));
     ok('menu: Bag button says 7 clubs, 75 mph, U.S. Kids', vis(w, 'scrMenu') && /7 clubs · 75 mph · U\.S\. Kids/.test(d.getElementById('mBagSub').textContent), d.getElementById('mBagSub').textContent);
-    ok('menu: version label Round 14 or later', /^Round 1[4-9]/.test(d.getElementById('verLabel').textContent));
+    ok('menu: version label (Beta 1 on the release; was Round 14 or later)', /^(Round (1[4-9]|[2-9][0-9])|Beta [0-9])/.test(d.getElementById('verLabel').textContent));
     // the shop (round 16.3: "The Rack": maker tabs, category chips, cards; a card opens the club's page)
     click(d.getElementById('mShop'));
     const cats = () => [...d.querySelectorAll('#shopCats .rk-chip')], makers = () => [...d.querySelectorAll('#shopMakers .rk-tab')];

@@ -4,7 +4,7 @@
      mostly funny, some good. Taylor picks Keep or Cut on the "Loading screen quotes" page: a cut line gets on: false here.
      w is how often it comes up against the others (Grant Hays’s line: a quarter more often, Taylor’s ask). ctx is a few words
      of context in our own words, shown under the name. Dec 29 picks: Taylor kept 9 of 35 (on: true) and cut 26. LOAD_TAGLINE: the line under the logo (Keep or Cut on the same page). */
-  const LOAD_TAGLINE = 'Pull back · Flick through';
+  const LOAD_TAGLINE = 'Pull down · Flick up';   // gate fix R2-8: the in-round hint's words (the tagline was kept by default, not picked)
   const LOAD_QUOTES = [
     { id: "gh", on: true, w: 1.25, who: "Grant Hays", text: "It’s not about how you start, it’s about how you feeeenish.", ctx: "" },
     { id: "q01", on: false, w: 1, who: "Lee Trevino", text: "Grab a 1-iron and hold it high over your head; not even God can hit a 1-iron.", ctx: "His advice if you’re caught in a lightning storm" },
