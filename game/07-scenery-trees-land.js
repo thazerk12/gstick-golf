@@ -139,7 +139,9 @@
     T['pine-tall'] = [0, 1, 2].map((i) => lobes(1021 + i, ringLobes(1025 + i, 3, 0.5, -0.2, 0.3, 0.38, 0.52, 0.62, [[0, 0.1, 0, 0.5, 0.6]])));
     T['monterey-pine'] = [0, 1].map((i) => lobes(1041 + i, ringLobes(1045 + i, 5, 0.55, -0.35, 0.45, 0.34, 0.5, 0.7, [[0, 0.2, 0, 0.6, 0.7]]), (x, y, z, nx, ny, nz, f) => (0.58 + 0.42 * E.smoothstep(-0.9, 0.7, y)) * (0.84 + 0.3 * hash2(f * 2.3, 1041 + i))));
     T['cypress-windswept'] = [0, 1].map((i) => { const r = E.mulberry32(1061 + i), L = []; for (let k = 0; k < 5; k++) { const t = k / 4; L.push([lerp(-0.45, 0.4, t) + (r() - 0.5) * 0.3, lerp(-0.55, 0.65, t) + (r() - 0.5) * 0.1, (r() - 0.5) * 0.5, lerp(0.62, 0.42, t) * (0.85 + r() * 0.3), 0.32]); } L.push([0.1, 0.72, 0, 0.7, 0.22]); return lobes(1065 + i, L); });
-    T['torrey-pine'] = [0, 1].map((i) => { const r = E.mulberry32(1081 + i), L = []; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + r(), d = 0.45 + r() * 0.4; L.push([Math.cos(a) * d, -0.2 + r() * 0.65, Math.sin(a) * d, 0.26 + r() * 0.14, 0.6]); }
+    // gate fix (Beta 1): a Torrey pine's open, clumpy crown (tufts at the ends of upturned limbs, at many heights, gaps between them),
+    // not a flat ring of lobes (that read as an acacia). Same crown size: the engine's crown ball is unchanged
+    T['torrey-pine'] = [0, 1].map((i) => { const r = E.mulberry32(1081 + i), L = []; for (let k = 0; k < 8; k++) { const a = k * 2.4 + r() * 0.8, t = k / 7, d = lerp(0.72, 0.2, t) + (r() - 0.5) * 0.2, y = lerp(-0.45, 0.62, t) + (r() - 0.5) * 0.18; L.push([Math.cos(a) * d, y, Math.sin(a) * d, 0.2 + r() * 0.12, 0.95]); }
       return withPart(lobes(1085 + i, L), limbs(L, 0.07), 0.42); });
     T['live-oak'] = [0, 1, 2].map((i) => lobes(1101 + i, ringLobes(1105 + i, 5, 0.62, -0.3, 0.25, 0.36, 0.5, 0.55, [[0, 0.1, 0, 0.6, 0.55]])));
     T.eucalyptus = [0, 1].map((i) => { const r = E.mulberry32(1121 + i), L = []; for (let k = 0; k < 6; k++) { const a = k * 2.4 + r(), d = 0.35 + r() * 0.45; L.push([Math.cos(a) * d, lerp(-0.6, 0.7, k / 5), Math.sin(a) * d, 0.28 + r() * 0.16, 1.1]); }
@@ -271,7 +273,7 @@
           case 'building': case 'clubhouse': buildingStruct(B, s, ground); break;
           case 'footprint': footprintStruct(B, s, ground); break;
           case 'bridge': bridgeStruct(B, s, ground, s.p ? waterY((s.p[0] + s.p[s.p.length - 2]) / 2, (s.p[1] + s.p[s.p.length - 1]) / 2) : null); break;
-          case 'wall': if (co && co.h != null && s.p && s.p.length >= 4) { for (const p of coastSnap(s.p, ground, co.h + 0.4)) wallStruct(B, Object.assign({}, s, { p }), ground); } else wallStruct(B, s, ground); break;   // round 29: on the coast, not in the sea
+          case 'wall': if (co && co.h != null && s.p && s.p.length >= 4) { const R = coastSnap(s.p, ground, co.h + 0.4), wet = !(R.length === 1 && R[0] === s.p); for (const p of R) wallStruct(B, Object.assign({}, s, { p }, wet ? { top: co.h + 1.6, t: Math.min(s.t || 0.5, 0.8) } : null), ground); } else wallStruct(B, s, ground); break;   // round 29: on the coast, not in the sea; gate fix: one moved onto the shore stays low at the bluff's foot (top at most 1.6 m over the sea, about 1.2 m over the shore it stands on, 0.8 m thick), never a row of blocks up in the tee view (Pebble 18)
           case 'hedge': wallStruct(B, Object.assign({ style: 'hedge' }, s), ground); break;
           case 'net': netStruct(B, NB, s, ground); break;
           case 'grandstand': standStruct(B, s, ground); break;
@@ -467,6 +469,23 @@
       const bw = Math.max(16, (S.native.from || 40) * 1.4); g.strokeStyle = css(th.rough); g.lineWidth = bw;
       g.stroke(mapPath(D.fair, 0.1)); g.stroke(mapPath(D.greens.concat(D.tees), 0.1)); g.fillStyle = css(th.rough); g.fill(mapPath(D.fair, 0.1));
     } else { g.strokeStyle = css(th.rough); for (const [w, a] of [[80, 0.35], [60, 1]]) { g.globalAlpha = a; g.lineWidth = 2 * w; g.stroke(feat); } g.globalAlpha = 1; }
+    // gate fix (Beta 1): bare bluffs and canyon walls (scenery `bluffs`: Torrey Pines North): the survey's steep ground, past the
+    // holes' rough band, painted as the theme's sandstone (th.rock, light to dark by a noise), fading in from `slope` (rise over run);
+    // the grass ran down every cliff to the Pacific, so the mesa read as inland savanna. Paint only: the ground is the survey's
+    if (S.bluffs) {
+      const BL = S.bluffs, NB = 384, bs = size / NB, bc = document.createElement('canvas'); bc.width = bc.height = NB; const bg = bc.getContext('2d'), bd = bg.createImageData(NB, NB);
+      const RK = (BL.colours || th.rock || ['#dccaa6', '#c9a77a', '#a8683f']).map((c) => new THREE.Color(typeof c === 'string' ? hexN(c) : c)), s0 = BL.slope || 0.55, nzB = E.makeNoise(E.mulberry32(0xb1f5)), cB = new THREE.Color();
+      for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) {
+        const e = (i + 0.5) * bs, nn = size - (j + 0.5) * bs, y = ground(e, nn); if (y < (co && co.y != null ? co.y : 0) + 1.5) continue;
+        const sl = Math.hypot(ground(e + bs, nn) - ground(e - bs, nn), ground(e, nn + bs) - ground(e, nn - bs)) / (2 * bs), a = E.smoothstep(s0, s0 + 0.4, sl); if (a <= 0) continue;
+        const v = clamp(0.5 + 0.9 * nzB(e * 0.02, nn * 0.02), 0, 1); if (v < 0.5) cB.copy(RK[0]).lerp(RK[1], v * 2); else cB.copy(RK[1]).lerp(RK[2], (v - 0.5) * 1.2);
+        const o = (j * NB + i) * 4; bd.data[o] = cB.r * 255; bd.data[o + 1] = cB.g * 255; bd.data[o + 2] = cB.b * 255; bd.data[o + 3] = 255 * a * (BL.a || 0.9);
+      }
+      bg.putImageData(bd, 0, 0);
+      bg.setTransform(NB / size, 0, 0, NB / size, 0, NB); bg.globalCompositeOperation = 'destination-out'; bg.lineJoin = bg.lineCap = 'round';   // clear of the holes and their rough band
+      bg.lineWidth = 2 * ((S.native && S.native.from ? S.native.from * 1.4 : 40) + 8); bg.stroke(feat); bg.fill(feat);
+      g.imageSmoothingEnabled = true; g.drawImage(bc, 0, -size, size, size); bc.width = bc.height = 0;
+    }
     g.fillStyle = css(th.straw); g.fill(mapPath(D.woods, 0.1));
     // round 29: the sea's own outlines (at the coast's level) only where the mesh is under the water too (dryMask, above)
     const seaW = (w) => dryMask && w.lev && w.lev.length && Math.abs(w.lev[0][2] - co.y) < 0.4;
@@ -580,7 +599,8 @@
   function farLandBuild(holder, S, th, size, GR, co) {
     const F = S.far, c = F ? F.c : [size / 2, size / 2], ground = GR.ground, eye = ground(c[0], c[1]) + 25;
     const RR = [0, 90, 180, 280, 400, 550, 720, 920, 1150, 1450, 1800, 2250, 2800, 3400, 4000, 5000, 6500, 8000, 10000, 13000, 16500, 20000], NA = 144;
-    const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water);
+    const fogC = new THREE.Color(th.fog), cLand = new THREE.Color(th.deep || th.rough).lerp(new THREE.Color(th.land || th.far), 0.35), cHill = new THREE.Color(th.hill).multiplyScalar(0.85), cRough = new THREE.Color(th.rough).multiplyScalar(0.92), cSea = new THREE.Color(co ? th.far : th.water), seaHz = co && co.haze != null;   // gate fix: a coast with `haze` (Torrey North) has the far sea as sea, not as far land
+    if (seaHz) cSea.setHex(th.waterDeep || th.water).lerp(new THREE.Color(th.water), 0.5).lerp(new THREE.Color(th.fog), 0.25);
     const nz = E.makeNoise(E.mulberry32(77)), L = S.light || {}, fN = L.fogNear || 450, fF = (L.fogFar || 2300) * 1.6, WT = woodsTint(S, th);
     const pos = [], posR = [], col = [], cc = new THREE.Color(), seaY = co ? co.y - 0.6 : 0, ins = [], FH = new Float32Array(RR.length * NA);
     for (let j = 0; j < RR.length; j++) for (let k = 0; k < NA; k++) {
@@ -593,7 +613,7 @@
       if (d > 4000) { dd = 4000 + (d - 4000) * 0.045; yy = eye + (y - eye) * dd / d; }
       pos.push(c[0] + Math.sin(b) * dd, yy, -(c[1] + Math.cos(b) * dd)); posR.push(e, y, -n);
       if (isSea) cc.copy(cSea); else { const v = nz(e * 0.0016 + 3, n * 0.0016 - 7), w = nz(e * 0.006 - 2, n * 0.006 + 5); cc.copy(cLand).lerp(cRough, clamp(0.3 + 0.5 * v, 0, 0.7)).lerp(cHill, clamp(0.2 + 0.4 * w, 0, 0.5)).lerp(WT.c, WT.k); }   // round 20: toward the woods
-      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, FAR_HAZE)); col.push(cc.r, cc.g, cc.b);
+      cc.lerp(fogC, clamp((d - fN) / (fF - fN), 0, FAR_HAZE) * (isSea && seaHz ? co.haze * 1.4 : 1)); col.push(cc.r, cc.g, cc.b);
     }
     // no triangle wholly inside the survey (a long one would cut through the course's valleys)
     const idx = [], tri = (a, b2, c) => { if (!(ins[a] && ins[b2] && ins[c])) idx.push(a, b2, c); };
@@ -692,7 +712,8 @@
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
-    const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'torrey-pine': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
+    if (kit === 'torrey-pine') return { cr: Math.min(r, h * 0.42, 8), ey: 0.85, cy: h - Math.min(r, h * 0.42, 8) * 0.85, trunk: h - Math.min(r, h * 0.42, 8) * 0.85 * 1.4, tr: 0.3 };   // gate fix: a far Torrey pine is a deep, rounded crown, not a flat plate on a tall bare trunk (that read as an acacia)
+    const flat = { 'live-oak': 1, 'cypress-windswept': 1, 'tea-tree': 1 }[kit], palm = /^palm/.test(kit), low = kit === 'gorse' || kit === 'shrub';
     const cr = low ? Math.min(r, Math.max(1, Math.min(h, 4.5) * 0.9)) : palm ? Math.min(r, 3.2, h * 0.28) : kit === 'pine-tall' ? Math.min(r, h * 0.24, 5) : flat ? Math.min(r * 1.05, h * 0.75, 11) : Math.min(r, h * 0.6, 12);
     const ey = low ? 0.6 : palm ? 0.5 : flat ? 0.55 : kit === 'pine-tall' ? 0.75 : kit === 'eucalyptus' ? 0.95 : kit === 'monterey-pine' ? 0.8 : clamp(h * 0.35 / Math.max(0.5, cr), 0.7, 1.45);
     return { cr, ey, cy: low ? cr * ey * 0.85 : h - cr * ey, trunk: low ? 0 : h - cr * ey * 1.4, tr: palm ? 0.22 : 0.3 };   // round 29: a low crown's blob (0.85 of it under its centre) sits on the ground

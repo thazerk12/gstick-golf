@@ -68,7 +68,7 @@
     backTrees: { n: 800, pine: 0.55, h: [6, 13], clump: -0.05 },
     flag: { bg: 0xffffff, ink: 0x1f3a2a, name: 'Torrey Pines South' },
   });
-  THEMES['torrey-north'] = Object.assign({}, THEMES['torrey-south'], { coast: { lines: [{ e: 130, n: 450, brg: 268 }], y: 0 }, flag: { bg: 0xffffff, ink: 0x1f3a2a, name: 'Torrey Pines North' } });
+  THEMES['torrey-north'] = Object.assign({}, THEMES['torrey-south'], { coast: { lines: [{ e: 130, n: 450, brg: 268 }], y: 0, haze: 0.4 }, flag: { bg: 0xffffff, ink: 0x1f3a2a, name: 'Torrey Pines North' } });
   THEMES['sawgrass-stadium'] = Object.assign({}, THEMES.meadow, {
     skyTop: 0x58a6dc, fog: 0xe0ecef, hemiGround: 0x6f9550,
     fairway: 0x92cf55, fairway2: 0x88c64c, first: 0x7dba46, rough: 0x679f3f, rough2: 0x71a945, deep: 0x557f35,

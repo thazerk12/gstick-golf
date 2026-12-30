@@ -200,6 +200,12 @@
       if (s.windows !== false && !light) windowsOn(B, fr, u, v, ww, dd, y, hh - 0.3, Math.max(1, Math.round((s.floors || Math.round(h / 3.4)) * hh / h)), cWin, cTrim, s.shutters ? col3(s.shutters) : null, ww * dd < 1400, 0);
     };
     for (const W of s.wings || []) part(W.dx || 0, W.dz || 0, W.w || 8, W.d || 8, W.h || h * 0.8, W.roof || s.roof, W.roofH);
+    // gate fix (Beta 1): `bays` {n, w, d, gap, h, roofH}: gabled bays standing out d m from the front, their gable ends to the front,
+    // so a big clubhouse reads as a building with form, not a box with a grid of windows (Torrey, the R&A, Royal Melbourne)
+    if (s.bays) {
+      const BY = s.bays, nb = BY.n || 2, bw = BY.w || 6, bd = BY.d || 2, Dp = Math.max(bw + 1, bd + 2), gap = BY.gap || w / nb;
+      for (let k = 0; k < nb; k++) part((k - (nb - 1) / 2) * gap, d / 2 + bd - Dp / 2, bw, Dp, BY.h || h, 'gable', BY.roofH != null ? BY.roofH : Math.max(roofH, bw * 0.45));
+    }
     B.boxF(fr, 0, 0, y - 1.2, w, d, h + 1.2, cWall, cWall, true);
     B.boxF(fr, 0, 0, y + h - 0.35, w + 0.2, d + 0.2, 0.35, cTrim, cTrim, true);
     roofOn(B, fr, 0, 0, w, d, y + h, s.roof || 'hip', roofH, cRoof);
@@ -256,7 +262,7 @@
     if (s.roof === 'hip' && n <= 24) {
       // a hipped roof: the outline raised to a smaller copy of itself round its centre, then a cap
       let mn = 1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n; mn = Math.min(mn, Math.hypot(P[2 * i] - ce, P[2 * i + 1] - cn)); }
-      const rH = s.roofH != null ? s.roofH : Math.min(4, mn * 0.55), k = clamp(1 - rH * 1.3 / Math.max(1, mn), 0.12, 0.85), top = y1 + rH;
+      const rH = s.roofH != null ? s.roofH : Math.min(4, mn * 0.55), k = s.pitch != null ? clamp(s.pitch, 0.08, 0.85) : clamp(1 - rH * 1.3 / Math.max(1, mn), 0.12, 0.85), top = y1 + rH;   // gate fix: `pitch` (the cap's share of the outline) for a roof that rises to near a ridge, not a flat-topped box
       const T = (i) => [ce + (P[2 * idx[i]] - ce) * k, top, -(cn + (P[2 * idx[i] + 1] - cn) * k)];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; B.quad(V(i, y1), V(j, y1), T(j), T(i), (i & 1) ? cRoof : shadeC(cRoof, 0.9)); }
       for (const [a, b, c] of tri) B.tri([ce + (P[2 * a] - ce) * k, top, -(cn + (P[2 * a + 1] - cn) * k)], [ce + (P[2 * b] - ce) * k, top, -(cn + (P[2 * b + 1] - cn) * k)], [ce + (P[2 * c] - ce) * k, top, -(cn + (P[2 * c + 1] - cn) * k)], cRoof);
@@ -371,7 +377,9 @@
     const bulk = st === 'bulkhead' || st === 'timber';
     walkLine(P, 4, (e, n, ue, un, len) => {
       const y = ground(e, n), y0 = bulk ? y - 1.6 : y - 0.4;
-      segBox(B, e, n, ue, un, len + (st === 'hedge' ? 0.4 : 0.05), y0, (bulk ? Math.max(h, 0.5) + 1.6 : h + 0.4) + (st === 'hedge' ? (hash2(e, n) - 0.5) * 0.25 : 0), t, st === 'hedge' ? shadeC(col, 0.92 + hash2(n, e) * 0.16) : col, st === 'stone' ? shadeC(col, 1.08) : null);
+      let H = (bulk ? Math.max(h, 0.5) + 1.6 : h + 0.4) + (st === 'hedge' ? (hash2(e, n) - 0.5) * 0.25 : 0);
+      if (s.top != null) { if (y > s.top - 0.3) return; H = Math.min(H, s.top - y0); }
+      segBox(B, e, n, ue, un, len + (st === 'hedge' ? 0.4 : 0.05), y0, H, t, st === 'hedge' ? shadeC(col, 0.92 + hash2(n, e) * 0.16) : col, st === 'stone' ? shadeC(col, 1.08) : null);
     });
   }
   function netStruct(B, NB, s, ground) {

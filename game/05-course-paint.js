@@ -451,7 +451,8 @@
         for (const v of v2) pos2.push(v.x, co.y - 0.02 * li, v.y);
         for (const [a, b2, c] of tri) { const A = v2[a], B = v2[b2], C = v2[c]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) idx2.push(a, c, b2); else idx2.push(a, b2, c); }
         const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); sg.setIndex(idx2);
-        const sm = new THREE.Mesh(sg, matWater); sm.renderOrder = 2; group.add(sm);
+        if (co.haze != null) matSea.uniforms.uFogK.value = co.haze;   // gate fix: a sea that reads to the horizon (matSea)
+        const sm = new THREE.Mesh(sg, co.haze != null ? matSea : matWater); sm.renderOrder = 2; group.add(sm);
       }
     } else if (!S18) {
       const N = 64, pos = [cx, farY + 2, cz], cols = [];
