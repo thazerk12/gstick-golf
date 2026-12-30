@@ -13456,6 +13456,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const L = hole.len, pin = hole.pin, gx = hole.green.x, gz = hole.green.z;
     const app = hole.pointAtS(Math.max(0, L - 30)), ax = app.x - gx, az = app.z - gz, aang = Math.atan2(ax, az);   // toward the fairway
     const teeDir = Math.atan2(hole.pts[Math.min(3, hole.pts.length - 1)].x, hole.pts[Math.min(3, hole.pts.length - 1)].z);
+    const landP = hole.pointAtS(Math.min(L * 0.9, 230)), landDir = Math.atan2(landP.x, landP.z);   // gate fix: the tee shot's line (rope zone)
     const nWalk = !local && N >= 24 ? Math.min(40, Math.round(N * 0.08)) : 0, NS = N - nWalk;   // the walkers are part of the gallery's size
     const shares = local ? { green: 1, land: 0, tee: 0, rope: 0 } : hole.par >= 4 ? { green: 0.38, land: 0.25, tee: 0.11, rope: 0.26 } : { green: 0.5, land: 0, tee: 0.14, rope: 0.36 };
     const want = (z) => Math.round(NS * shares[z]);
@@ -13490,6 +13491,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
           const off = ropeOff(hole, s) + 0.6 + (front ? rnd() * 0.3 : 1.1 + rnd() * 5.5);   // round 20: the rope's own line (ropeOff)
           if (front) { max = Math.min(max, 2); socK = 0.55; }
           x = p.x + p.nx * off * side; z = p.z + p.nz * off * side; fx = p.x; fz = p.z;
+          // gate fix (Beta 1, Old Course 5): nobody stands in the tee shot's line: within 150 m of the tee, not within 22 deg of the
+          // way the tee faces or of the way to the landing area (a line that bends near the tee put the rope's front row in front of it)
+          if (Math.hypot(x, z) < 150) { const a = Math.atan2(x, z); if (Math.abs(wrapA(a - teeDir)) < 22 * D2R || Math.abs(wrapA(a - landDir)) < 22 * D2R) continue; }
         } else {
           const ang = teeDir + Math.PI + (rnd() * 2 - 1) * (Math.PI - 70 * D2R), r = 8 + rnd() * 8;
           x = Math.sin(ang) * r; z = Math.cos(ang) * r; fx = 0; fz = 0;
