@@ -1683,6 +1683,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
         <button class="tog" id="pScen">Scenery <i id="pScenV">Full</i></button>
         <button class="tog" id="pGfx">Graphics <i id="pGfxV">Balanced</i></button>
         <button class="tog" id="pFly">Course flyover <i id="pFlyV">On</i></button>
+        <button class="tog" id="pDots">Break dots <i id="pDotsV">Charcoal</i></button>
         <button class="tog dev-tog on" id="pMarks" hidden>Mark it notes <i id="pMarksV">0</i></button>
       </div>
       <pre class="sizeinfo num" id="sizeInfo" hidden></pre>
@@ -1734,7 +1735,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // Beta 1 gate (Taylor, Dec 29: "if ball is center cup and not going toooo fast it should drop"): a ball whose track crosses the
   // cup within centre x the cup's radius of its middle, at centreV m/s or slower when it gets there, drops; lip-outs are left to edge
   // hits and fast balls
-  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05, centre: 0.75, centreV: 1.85 };
+  // Beta 1.2 (Taylor: "some putts that are dead on are still lipping out when they don't need to"): centre 0.75 -> 0.85, centreV 1.85 -> 2.2
+  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05, centre: 0.85, centreV: 2.2 };
   // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
   // the nudge (m/s) it topples in with
   const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
@@ -1762,7 +1764,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     { e: 0.34, mu: 0.55, turf: 0.45, roll: 0.125, grip: 1.3, ls: 1.00, lsp: 1.00, ld: 0.00 }, // fairway (round 16.2: mu 0.42 -> 0.55: part-swing wedges ran 10-17 m)
     { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.30, rollV: 0.035, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // rough (round 16.2: long grass drags harder the faster the ball goes: 0.30 + 0.035 per m/s, was a flat 0.42)
     { e: 0.04, mu: 0.90, turf: 0.92, roll: 1.80, grip: 0.1, ls: 0.62, lsp: 0.55, ld: 0.20 }, // sand
-    { e: 0.38, mu: 0.90, turf: 0.45, roll: 0.050, grip: 1.45, ls: 1.00, lsp: 1.00, ld: 0.00 }, // green (round 4: more bounce, less grab)
+    { e: 0.30, mu: 0.90, turf: 0.52, roll: 0.050, grip: 1.75, ls: 1.00, lsp: 1.00, ld: 0.00 }, // green (round 4: more bounce, less grab; Beta 1.2, Taylor: "if I hit an approach shot, it's hard to keep it on the green": e 0.38 -> 0.30, turf 0.45 -> 0.52, grip 1.45 -> 1.75, a struck iron checks sooner)
     { e: 0.24, mu: 0.80, turf: 0.45, roll: 0.15, grip: 1.2, ls: 0.97, lsp: 0.90, ld: 0.02 }, // fringe (round 16.2: 0.17 -> 0.15, a collar about stimp 7)
     { e: 0, mu: 1, turf: 1, roll: 5, grip: 0, ls: 0.5, lsp: 0.5, ld: 0.3 }, // water
     { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.30, rollV: 0.035, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // ob
@@ -1885,6 +1887,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
   /* ---------- hole generation ---------- */
   const GREEN_K = 0.7;   // round 8: greens 30% smaller across
+  // Beta 1.2 (Taylor, Dec 29: "Greens also roll really fast across the board"): the real courses' green speed was 11 everywhere.
+  // Now about 1.5 slower on average and rising through the tour, from 7.5 at the Little Course to 10.8 at Augusta (links a little slower)
+  const REAL_STIMP = { 'little-course': 7.5, 'franklin-bridge': 8, 'legends-north': 8.3, 'legends-south': 8.3, 'grey-oaks-palm': 8.6, santaluz: 8.8,
+    'sage-valley': 9.2, 'torrey-north': 9.5, 'torrey-south': 9.6, 'royal-melbourne-west': 9.8, 'royal-melbourne-composite': 9.9, 'sawgrass-stadium': 10.2,
+    'old-course': 9.4, 'pebble-beach': 10.2, 'cypress-point': 10.2, augusta: 10.8 };
   function buildHole(cfg) {
     if (isReal(cfg.course)) return realHole(cfg);
     const rand = mulberry32(cfg.seed);
@@ -2228,7 +2235,9 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     const windMax = Math.min(1.5 + tf * 5.5 + rand() * 1.2, 7);
     const windSpd = RG ? 0 : rand() * windMax;   // driving range: calm, so the numbers are the club's
     const windDir = rand() * Math.PI * 2;
-    const stimp = clamp(9 + tf * 3 + (rand() - 0.5) * 0.6, 8.5, 12.2);
+    // Beta 1.2 (Taylor: "Greens also roll really fast across the board"): about 1.5 slower everywhere, still rising through the career
+    // (was 9 + tf x 3, 8.5-12.2)
+    const stimp = clamp(7.5 + tf * 3.2 + (rand() - 0.5) * 0.6, 7.2, 10.9);
     const greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
 
     // bounds for mesh
@@ -2717,7 +2726,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const P = { p, x0, x1, z0, z1 }; if (inView(P)) blds.push(P);
     }
     const inBuilding = (x, z) => { for (let i = 0; i < blds.length; i++) if (sdPoly(blds[i], x, z, 0) < 0) return true; return false; };
-    const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
+    const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = REAL_STIMP[COURSES[cfg.course].key] || 9.5, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     // gate R2-5: what the lie card calls a rough lie painted as the scenery file's native band or woods floor (`native.name`,
     // `woodsName`: Augusta's pine straw), so the card and the ground agree. The lie plays as rough either way
     const SCn = scenery(COURSES[cfg.course].key) || {}, natN = SCn.native && SCn.native.name, woodN = SCn.woodsName, ciL = { d: 0, s: 0, side: 1 };
@@ -6119,6 +6128,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (settings) localStorage.setItem(REAL_KEY, JSON.stringify({ settings }));
     localStorage.setItem(WIPE_KEY, new Date().toISOString());
   } catch (e) { /* storage unavailable */ } })();
+  // Beta 1.2 (Taylor, Dec 29: "When this next update comes out, though, I want it to reset all my settings and start from scratch"):
+  // once per device, everything goes back to a new player: the real save with its settings this time (progress, money, gear, unlocks,
+  // trophies, stats, a round in progress), the test save, Developer mode (off), the old-save backup and Beta 1's kept copy of the old
+  // saves. The feedback notes, Mark it notes and shot logs stay
+  const WIPE2_KEY = 'gstick-beta12-wiped';
+  (() => { try {
+    if (localStorage.getItem(WIPE2_KEY)) return;
+    for (const k of [REAL_KEY, REAL_KEY + '-backup', DEV_SAVE, DEV_KEY, WIPE_KEY + '-old']) localStorage.removeItem(k);
+    localStorage.setItem(WIPE2_KEY, new Date().toISOString());
+  } catch (e) { /* storage unavailable */ } })();
   const DEV = (() => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
   // the first time on (or after Reset test save): the test save starts as a copy of the real save, minus any round or tour event in
   // progress, so the bag, settings and name feel the same. Only the copy is ever changed
@@ -6130,7 +6149,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     return {
       coins: 0, upg: { power: 0, control: 0, spin: 0 }, events: {}, daily: {},
       stats: { rounds: 0, hio: 0, eagles: 0, birdies: 0, longest: 0 },
-      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam', scenery: 'full', flyover: true }, round: null, seenHow: false,
+      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam', scenery: 'full', flyover: true, dots: 'charcoal' }, round: null, seenHow: false,
       crowdSeen: [],   // round 17: the last 120 patron lines shown, skipped next round
       eq: null,   // round 14: the bag (bag.js); migratedV2 is set once the old upgrades have become coins
     };
@@ -6874,6 +6893,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     return new THREE.CanvasTexture(c);
   })();
+
+  // Beta 1.2 (Taylor, Dec 29: break dots White or Charcoal, both slightly translucent; Charcoal to start, it reads on the lighter greens)
+  function dotLook() {
+    const P = world.dots; if (!P) return; const w = save.settings.dots === 'white';
+    P.material.color.setHex(w ? 0xffffff : 0x2a2d2f); P.material.opacity = w ? 0.72 : 0.7; P.material.needsUpdate = true;
+  }
 
   /* ---- plants: engine trees (they have collision) plus framing tree lines, shrubs and rocks ---- */
   function makePlants(hole, th) {
@@ -9559,7 +9584,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, map: dotTex, alphaTest: 0.2, transparent: true, opacity: 0.8, depthWrite: false });
     const P = new THREE.Points(geo, mat); P.frustumCulled = false; P.renderOrder = 4; P.visible = false;
     group.add(P);
-    world.dots = P; world.dotData = dat;
+    world.dots = P; world.dotData = dat; dotLook();
     // slope grid (round 5): on the drawn surface, as screen-space ribbons (see matGrid)
     const L = [], GS = FEEL.green.gridGap, seg = 0.3, Rg = Math.max(hole.grx, hole.grz) + 0.5;
     const line = (fx) => {
@@ -10064,7 +10089,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // bed: the old birds recording in random stretches (eastern US courses only, x the region's bed); breeze: the breeze recording
       // (in stretches) by wind; gust: the wind's own band of noise; surf: the sea's far roar and each wave's peak (x the region's
       // surf); menu: all of it behind the clubhouse menu; variants: songs made per species; geese: the geese going over
-      amb: { birds: 0.11, near: 25, far: 0.15, wet0: 0.12, wet1: 0.5, space: 0.3, bed: 0.1, menu: 0.35, variants: 4, geese: 0.4,
+      amb: { spread: { gapK: 1.8, arrive: [5, 14], fewer: 1 },   // Beta 1.2 (Taylor, Dec 29: "the bird noises, at least at Little Course, are intrusive"): birds 0.11 -> 0.06 (-5 dB), bed 0.1 -> 0.06, calls spaced out (SoundKit.plan)
+        birds: 0.06, near: 25, far: 0.15, wet0: 0.12, wet1: 0.5, space: 0.3, bed: 0.06, menu: 0.35, variants: 4, geese: 0.4,
         breeze: { base: 0.07, perWind: 0.025, max: 0.26 }, gust: { base: 0.035, perWind: 0.012 }, surf: { roar: 0.05, wave: 0.13 } },
       eq: { db: 3, f0: 700, f1: 5000 },                    // round 30: each hit through a random +-db peak between f0 and f1 Hz (no two alike)
       ui: { tick: 0.26, chime: 0.22, fanfare: 0.24, sad: 0.11 },   // round 30: the menus' tap and mallets
@@ -10098,11 +10124,15 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
     // round 15 (Taylor: chips and putts too easy to overhit): the pull for full power is longer on the short clubs (`clubK`: x1 woods,
     // irons to x1.15 at the PW, wedges x1.3, putter x1.5, capped at capMax px, the rounds 7-12 length), and the wedges' power curve is
-    // gentler at the low end (power.wedgeExp), so a small pull is a small chip
-    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233, clubK: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.11, 1.15, 1.3, 1.3, 1.3, 1.5], capMax: 332.8 },   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
+    // gentler at the low end (power.wedge since Beta 1.2), so a small pull is a small chip
+    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233, clubK: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.11, 1.15, 1.3, 1.3, 1.3, 1.65], capMax: 332.8 },   // Beta 1.2 (Taylor: "the putting swing also just needs to go slower"): putter 1.5 -> 1.65, 10% more stroke for the same roll   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
     // round 7: power from the pull fraction f = pull / swingLen on full swings: f^exp up to 1 (exp 1 = linear, as round 6), then
     // linear to the same 1.12 cap at the same full-overswing pull (f 1.12). Putts keep power = f (their roll is dMax x f^2)
-    power: { exp: 1.25, wedgeExp: 1.55 },
+    // Beta 1.2 (Taylor, Dec 29: "It feels very 0-46-100 percent"; "Chipping is also goes so far... it's hard to like keep it short"):
+    // woods and irons are now linear (exp 1.25 -> 1), so the club's backswing, the % and the carry agree. PW and wedges follow `wedge`,
+    // a smooth curve through [pull, power] points (was pull^1.55): a small pull is a shorter chip than before, and 60-80% come
+    // at a 60-80% pull (it took 72-87%). Full pull still 100%
+    power: { exp: 1, wedge: [[0, 0], [0.2, 0.05], [0.3, 0.1], [0.45, 0.22], [0.6, 0.45], [0.8, 0.76], [1, 1]] },
     // tempo (lift to the start line, full swings): at most `slow` s is OK; past it the shot loses perS per s, to at least `min`.
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.
@@ -11428,7 +11458,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       }
       // the birds: plan the next half second; nobody starts singing as the swing starts
       const bank = A.bank, quiet = mode === 'swing' || mode === 'impact';
-      const ev = SoundKit.plan(reg, A.st, t + 0.1, t + 0.5, Math.random, (n, v) => (bank[n] && bank[n][v] ? bank[n][v].duration : 2.5), (n) => (bank[n] ? bank[n].length : 1));
+      const ev = SoundKit.plan(reg, A.st, t + 0.1, t + 0.5, Math.random, (n, v) => (bank[n] && bank[n][v] ? bank[n][v].duration : 2.5), (n) => (bank[n] ? bank[n].length : 1), M.spread);
       for (const e of ev) {
         const L = bank[e.name]; if (!L || !L[e.v] || quiet) continue;
         const near = clamp(M.near / Math.max(e.dist, 1), M.far, 1), lp = 14000 * Math.pow(25 / Math.max(e.dist, 25), 0.7);
@@ -11799,11 +11829,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // ---- the birds' plan: individuals, each a species at a place (pan, distance), singing a bout of songs then leaving;
     // a new one arrives after a while. state persists between calls, so plan(t0, t1) can be asked a window at a time.
     // dur(name, v): a song's length (s). Returns [{ t, name, v, pan, dist, gain, sweep }] for songs starting in [t0, t1)
-    function plan(reg, state, t0, t1, R, dur, nVar) {
-      const ev = [];
+    // Beta 1.2 (Taylor: the birds are "intrusive"): sp spaces them out: gapK x the seconds between songs, a new bird every arrive[0..1] s
+    // (was 1.5-6), and `fewer` singers at once (at least 1). Without sp the old plan
+    function plan(reg, state, t0, t1, R, dur, nVar, sp) {
+      const ev = [], gk = sp ? sp.gapK : 1, ar = sp ? sp.arrive : [1.5, 6], fw = sp ? sp.fewer : 0;
       state.birds = state.birds || []; state.next = state.next == null ? t0 + rr(R, 0.3, 2) : state.next;
-      state.want = state.want || reg.singers;
-      if (t0 > (state.wantT || 0)) { state.wantT = t0 + rr(R, 20, 45); state.want = cl(Math.round(reg.singers + rr(R, -1.4, 1.2)), 1, reg.singers + 1); }
+      state.want = state.want || Math.max(1, reg.singers - fw);
+      if (t0 > (state.wantT || 0)) { state.wantT = t0 + rr(R, 20, 45); state.want = cl(Math.round(reg.singers - fw + rr(R, -1.4, 1.2)), 1, Math.max(1, reg.singers + 1 - fw)); }
       while (state.birds.length < state.want && state.next < t1) {   // someone new
         // a species already singing is rarely joined by a second; one that just finished rests a while (the rare ones a long while)
         const busy = state.birds.map((b) => b.sp.n), cool = state.cool || (state.cool = {}), wt = (s) => (busy.indexOf(s.n) >= 0 ? s.w * 0.05 : s.w) * (cool[s.n] > state.next ? 0.02 : 1);
@@ -11812,7 +11844,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         for (const s of reg.birds) { x -= wt(s); if (x <= 0) { sp = s; break; } }
         const n = nVar(sp.n), v0 = Math.floor(R() * n);
         state.birds.push({ sp, pan: rr(R, -0.85, 0.85), dist: sp.near + (sp.far - sp.near) * R() ** 1.3, left: ri(R, sp.rep[0], sp.rep[1]), rate: 1 + rr(R, -0.04, 0.04), at: state.next, vs: [v0, (v0 + 1 + Math.floor(R() * Math.max(1, n - 1))) % n] });
-        state.next += rr(R, 1.5, 6);
+        state.next += rr(R, ar[0], ar[1]);
       }
       for (let i = state.birds.length - 1; i >= 0; i--) {
         const b = state.birds[i];
@@ -11822,9 +11854,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
             ev.push({ t: Math.max(b.at, t0), name: b.sp.n, v, pan: high ? b.pan * 0.25 : b.pan, dist: b.dist, gain: b.sp.gain * rr(R, 0.85, 1.1), sweep: fly ? rr(R, -0.5, 0.5) : 0, rate: b.rate * (1 + rr(R, -0.012, 0.012)) });
             if (fly) { b.pan = cl(b.pan + rr(R, -0.5, 0.5), -0.9, 0.9); b.dist = cl(b.dist * rr(R, 0.8, 1.3), b.sp.near, b.sp.far); }
           }
-          b.at += dur(b.sp.n, b.vs[0]) + rr(R, b.sp.gap[0], b.sp.gap[1]); b.left--;
+          b.at += dur(b.sp.n, b.vs[0]) + rr(R, b.sp.gap[0], b.sp.gap[1]) * gk; b.left--;
         }
-        if (b.left <= 0 && b.at < t1) { state.birds.splice(i, 1); state.next = Math.max(state.next, b.at + rr(R, 1, 8)); (state.cool = state.cool || {})[b.sp.n] = b.at + (b.sp.w < 0.9 ? rr(R, 90, 180) : rr(R, 15, 40)); }
+        if (b.left <= 0 && b.at < t1) { state.birds.splice(i, 1); state.next = Math.max(state.next, b.at + rr(R, 1, 8) * gk); (state.cool = state.cool || {})[b.sp.n] = b.at + (b.sp.w < 0.9 ? rr(R, 90, 180) : rr(R, 15, 40)); }
       }
       return ev.sort((a, b) => a.t - b.t);
     }
@@ -15625,7 +15657,16 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // Beta 1.1 (Taylor, Dec 29: "you should be able to swing the club further back so it can be like a longer swing on putting"):
   // a putt's pull runs to FEEL.putt.cap (full swings keep 1.12). Same roll curve below 1.12, so short and medium putts are unchanged
   function pullCap() { return isPutter() ? FEEL.putt.cap : 1.12; }
-  function pullPower(f) { f = clamp(f, 0, pullCap()); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
+  function pullPower(f) { f = clamp(f, 0, pullCap()); return isPutter() ? f : G.club >= 8 ? powerCurve(FEEL.power.wedge, Math.min(f, 1)) : Math.pow(Math.min(f, 1), FEEL.power.exp); }
+  // Beta 1.2: a smooth, always-rising curve through [x, y] points (monotone cubic, Fritsch-Carlson), for the wedges' pull -> power
+  function powerCurve(P, x) {
+    const n = P.length; if (x <= P[0][0]) return P[0][1]; if (x >= P[n - 1][0]) return P[n - 1][1];
+    let i = 0; while (x > P[i + 1][0]) i++;
+    const sl = (k) => (P[k + 1][1] - P[k][1]) / (P[k + 1][0] - P[k][0]);
+    const tan = (k) => { if (k === 0) return sl(0); if (k === n - 1) return sl(n - 2); const a = sl(k - 1), b = sl(k); return a * b <= 0 ? 0 : 2 / (1 / a + 1 / b); };
+    const h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * P[i][1] + (t3 - 2 * t2 + t) * h * tan(i) + (-2 * t3 + 3 * t2) * P[i + 1][1] + (t3 - t2) * h * tan(i + 1);
+  }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
   // the carry the card and the ring show for a full-swing power (lie and upgrades, no wind)
   function pullCarry(pw) { const c = E.CLUBS[G.club]; return E.carryFor(c, pw) * lieMul(c, G.lie); }
   // finger trail for the swing overlay, kept in fixed arrays so moving the finger allocates nothing
@@ -18776,6 +18817,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     if (k === 'flyover') save.settings.flyover = save.settings.flyover === false;
     if (k === 'gfx') { const c = GFX_ORDER.indexOf(save.settings.gfx || 'balanced'); save.settings.gfx = GFX_ORDER[(c + 1) % GFX_ORDER.length]; DPR = -1; SHARP.on = false; SHARP.off = false; SHARP.n = SHARP.slow = 0; resize(); }   // round 26: Graphics
     if (k === 'chatter') { const o = ['cam', 'bubbles', 'off'], c = Bub.mode(); save.settings.chatter = o[(o.indexOf(c) + 1) % 3]; if (save.settings.chatter === 'off') Bub.camEnd(); }   // round 17.2: Crowd cam / Bubbles / Off
+    if (k === 'dots') { save.settings.dots = save.settings.dots === 'white' ? 'charcoal' : 'white'; dotLook(); }   // Beta 1.2
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
   $('tSound').addEventListener('click', () => toggleSetting('sound'));
@@ -19085,6 +19127,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   $('pChat').addEventListener('click', () => toggleSetting('chatter'));
   $('pScen').addEventListener('click', () => toggleSetting('scenery'));   // round 18
   $('pFly').addEventListener('click', () => toggleSetting('flyover'));
+  $('pDots').addEventListener('click', () => toggleSetting('dots'));   // Beta 1.2
   for (const id of ['pGfx', 'tGfx']) { const b = $(id); if (b) b.addEventListener('click', () => { Snd.play('tick'); toggleSetting('gfx'); }); }   // round 26
 
   // pause
@@ -19097,6 +19140,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
     $('pScenV').textContent = save.settings.scenery === 'light' ? 'Light' : 'Full'; $('pFlyV').textContent = save.settings.flyover === false ? 'Off' : 'On';   // round 18
     $('pGfxV').textContent = gfxLabel();   // round 26
+    $('pDotsV').textContent = save.settings.dots === 'white' ? 'White' : 'Charcoal';   // Beta 1.2
     sizeInfoDirty();
     try { markCounts(); } catch (e) { /* round 24 */ }
   }
@@ -19226,6 +19270,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     scenery: { get: () => (save.settings.scenery === 'light' ? 'light' : 'full'), opts: [['full', 'Full'], ['light', 'Light']] },
     crowd: { get: () => save.settings.crowd || 'full', opts: [['full', 'Full'], ['light', 'Light'], ['off', 'Off']] },
     chatter: { get: () => Bub.mode(), opts: [['cam', 'Crowd cam'], ['bubbles', 'Bubbles'], ['off', 'Off']] },
+    dots: { get: () => (save.settings.dots === 'white' ? 'white' : 'charcoal'), opts: [['charcoal', 'Charcoal'], ['white', 'White']] },   // Beta 1.2
   };
   const SET_SWITCH = {
     sound: () => !!save.settings.sound, guide: () => !!save.settings.guide, flyover: () => save.settings.flyover !== false,
@@ -19288,7 +19333,8 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const how = ukEl('button', 'ck-row'); how.type = 'button'; how.id = 'tHowK';
     how.addEventListener('click', () => { Snd.play('tick'); box.hidden = true; if (!$('scrPause').hidden) $('pHow').click(); else $('mHow').click(); });
     sec('Play', [ukRow('tUnits', 'Distances in', null, 'choice', 'units'), ukRow('tGuide', 'Landing guide', 'The ring where a full shot lands, with no wind', 'switch', 'guide'),
-      ukRow('pFly', 'Course flyover', 'A flight over the course before a new round', 'switch', 'flyover')]);
+      ukRow('pFly', 'Course flyover', 'A flight over the course before a new round', 'switch', 'flyover'),
+      ukRow('pDots', 'Break dots', 'The dots that show the slope on the green', 'choice', 'dots')]);   // Beta 1.2 (Taylor: White or Charcoal)
     sec('Sound', [ukRow('tSound', 'Sound', 'Swings, the ball, the crowd and the course', 'switch', 'sound')], [credit]);
     sec('Graphics', [ukRow('tGfx', 'Graphics', 'Smooth saves battery. Sharp is the crispest picture', 'choice', 'gfx'),
       ukRow('pScen', 'Scenery', 'Light leaves out far buildings and trees', 'choice', 'scenery'),
