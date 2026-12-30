@@ -98,7 +98,7 @@
   function effCarry(c) { return c.fullCarry * lieMul(c, G.lie); }
   function isPutter() { return E.CLUBS[G.club].putter; }
   // round 6 putting: flat roll (m) for a pull p (share of swingLen, to the 1.12 cap); and the pull for a flat roll
-  function puttRoll(p) { const q = clamp(p, 0, 1.12); return FEEL.putt.dMax * q * q; }
+  function puttRoll(p) { const q = clamp(p, 0, FEEL.putt.cap); return FEEL.putt.dMax * q * q; }
   function puttPull(d) { return Math.sqrt(Math.max(0, d) / FEEL.putt.dMax); }
   // whole feet (metric: 0.1 m) for putt distances in the round 6 cards, toast and label
   function fmtFt(m) { return yd() ? Math.round(m * 3.2808) + ' ft' : (m < 10 ? m.toFixed(1) : Math.round(m)) + ' m'; }

@@ -74,8 +74,10 @@
         // round 5: the green mesh is drawn with its relief exaggerated; the tint works from the physical height
         // gate fix (Beta 1): the high side used to be the colour x (1 + tint), which pushed a light green's green channel past 255,
         // so the green by the camera went flat neon lime and lost its mowing; now it lifts part of the way, then toward a pale sunlit
-        // green, which stays under 255 (about two thirds of the old lift in brightness, no hue shift). The low side is as it was
-        tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  float tk = uTintA * vTintW * (te - 1.0) / (te + 1.0);\n  diffuseColor.rgb = tk > 0.0 ? mix(diffuseColor.rgb * (1.0 + tk * 0.45), vec3(0.93, 0.96, 0.80), tk * 0.75) : diffuseColor.rgb * (1.0 + tk);' : '',
+        // green, which stays under 255 (about two thirds of the old lift in brightness, no hue shift). The low side is as it was.
+        // Beta 1.1 (Taylor: "You just really can't see the breaks. The greens are so light"): the pale wash flattened the slopes. Back
+        // to the colour x (1 + tint), scaled down as a whole where a channel would pass 0.95, so no neon and no washed-out green
+        tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  float tk = uTintA * vTintW * (te - 1.0) / (te + 1.0);\n  vec3 tc = diffuseColor.rgb * (1.0 + tk); float tm = max(tc.r, max(tc.g, tc.b));\n  diffuseColor.rgb = tm > 0.95 ? tc * (0.95 / tm) : tc;' : '',
       ].join('\n'));
     };
     mat.customProgramCacheKey = () => 'detail' + amt + (tint ? 't' : '');
@@ -126,7 +128,7 @@
       '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +
       '  vec2 e = other.xz - position.xz; float el = length(e); e = el > 1e-6 ? e / el : vec2(1.0, 0.0);\n' +
       '  vec4 c = projectionMatrix * modelViewMatrix * vec4(position + vec3(-e.y, 0.0, e.x) * uGap, 1.0);\n' +
-      '  vFade = (a.w > 0.0 && c.w > 0.0) ? smoothstep(uW * 1.8, uW * 4.0, length((c.xy / c.w - a.xy / a.w) * uRes * 0.5)) : 1.0;\n' +
+      '  vFade = (a.w > 0.0 && c.w > 0.0) ? smoothstep(uW * 1.0, uW * 2.2, length((c.xy / c.w - a.xy / a.w) * uRes * 0.5)) : 1.0;\n' +
       '  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d); d = l > 1e-6 ? d / l : vec2(1.0, 0.0);\n' +
       '  a.xy += vec2(-d.y, d.x) * side * uW / uRes * a.w; gl_Position = a; }',
     fragmentShader: 'uniform vec3 uColor; uniform float uA; uniform vec4 uCup; varying vec2 vXZ; varying float vFade;\n' +
@@ -287,7 +289,7 @@
     const c = document.createElement('canvas'); c.width = c.height = 32;
     // gate fix (Beta 1): a soft pale-green dot, not a hard white disc (on a still frame the drifting slope dots read as white specks
     // all over the green); alphaTest 0.2 trims it to about 10 px of the 32
-    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(238,248,214,0.75)'); gr.addColorStop(0.45, 'rgba(232,246,206,0.45)'); gr.addColorStop(1, 'rgba(232,246,206,0)');
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 14); gr.addColorStop(0, 'rgba(250,252,240,1)'); gr.addColorStop(0.7, 'rgba(250,252,240,0.95)'); gr.addColorStop(1, 'rgba(250,252,240,0)');   // Beta 1.1: near the old white disc again (the faint dots hid the slope's direction), only its edge soft
     g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     return new THREE.CanvasTexture(c);
   })();

@@ -6655,8 +6655,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
         // round 5: the green mesh is drawn with its relief exaggerated; the tint works from the physical height
         // gate fix (Beta 1): the high side used to be the colour x (1 + tint), which pushed a light green's green channel past 255,
         // so the green by the camera went flat neon lime and lost its mowing; now it lifts part of the way, then toward a pale sunlit
-        // green, which stays under 255 (about two thirds of the old lift in brightness, no hue shift). The low side is as it was
-        tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  float tk = uTintA * vTintW * (te - 1.0) / (te + 1.0);\n  diffuseColor.rgb = tk > 0.0 ? mix(diffuseColor.rgb * (1.0 + tk * 0.45), vec3(0.93, 0.96, 0.80), tk * 0.75) : diffuseColor.rgb * (1.0 + tk);' : '',
+        // green, which stays under 255 (about two thirds of the old lift in brightness, no hue shift). The low side is as it was.
+        // Beta 1.1 (Taylor: "You just really can't see the breaks. The greens are so light"): the pale wash flattened the slopes. Back
+        // to the colour x (1 + tint), scaled down as a whole where a channel would pass 0.95, so no neon and no washed-out green
+        tint ? '  float tz = clamp((vWPos.y - uPinY) / (1.0 + (uRelief - 1.0) * vTintW) / uTintH, -8.0, 8.0); float te = exp(2.0 * tz);\n  float tk = uTintA * vTintW * (te - 1.0) / (te + 1.0);\n  vec3 tc = diffuseColor.rgb * (1.0 + tk); float tm = max(tc.r, max(tc.g, tc.b));\n  diffuseColor.rgb = tm > 0.95 ? tc * (0.95 / tm) : tc;' : '',
       ].join('\n'));
     };
     mat.customProgramCacheKey = () => 'detail' + amt + (tint ? 't' : '');
@@ -6707,7 +6709,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       '  vXZ = (modelMatrix * vec4(position, 1.0)).xz;\n' +
       '  vec2 e = other.xz - position.xz; float el = length(e); e = el > 1e-6 ? e / el : vec2(1.0, 0.0);\n' +
       '  vec4 c = projectionMatrix * modelViewMatrix * vec4(position + vec3(-e.y, 0.0, e.x) * uGap, 1.0);\n' +
-      '  vFade = (a.w > 0.0 && c.w > 0.0) ? smoothstep(uW * 1.8, uW * 4.0, length((c.xy / c.w - a.xy / a.w) * uRes * 0.5)) : 1.0;\n' +
+      '  vFade = (a.w > 0.0 && c.w > 0.0) ? smoothstep(uW * 1.0, uW * 2.2, length((c.xy / c.w - a.xy / a.w) * uRes * 0.5)) : 1.0;\n' +
       '  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d); d = l > 1e-6 ? d / l : vec2(1.0, 0.0);\n' +
       '  a.xy += vec2(-d.y, d.x) * side * uW / uRes * a.w; gl_Position = a; }',
     fragmentShader: 'uniform vec3 uColor; uniform float uA; uniform vec4 uCup; varying vec2 vXZ; varying float vFade;\n' +
@@ -6868,7 +6870,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const c = document.createElement('canvas'); c.width = c.height = 32;
     // gate fix (Beta 1): a soft pale-green dot, not a hard white disc (on a still frame the drifting slope dots read as white specks
     // all over the green); alphaTest 0.2 trims it to about 10 px of the 32
-    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(238,248,214,0.75)'); gr.addColorStop(0.45, 'rgba(232,246,206,0.45)'); gr.addColorStop(1, 'rgba(232,246,206,0)');
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 14); gr.addColorStop(0, 'rgba(250,252,240,1)'); gr.addColorStop(0.7, 'rgba(250,252,240,0.95)'); gr.addColorStop(1, 'rgba(250,252,240,0)');   // Beta 1.1: near the old white disc again (the faint dots hid the slope's direction), only its edge soft
     g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     return new THREE.CanvasTexture(c);
   })();
@@ -10141,7 +10143,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     hint: { chev: 9, bob: 3, below: 0.05, fitPad: 8, fitK: 1.12, textShots: 3 },   // round 7: the chevron sits where a fitK x swingLen pull fits
     // putting (round 6): one curve. Flat roll = dMax x p^2 m, p = pull / swingLen (to the 1.12 cap); E.puttSpeed turns it into
     // the ball speed for this green's stimp. No tempo penalty on putts
-    putt: { dMax: 24 },
+    putt: { dMax: 24, cap: 1.4 },   // Beta 1.1: cap, the longest putting pull (x swingLen; was 1.12, 30 m flat): a longer backstroke now reaches 47 m
     // round 25 (Taylor, Dec 28: "a little more feel based and less just like looking at the numbers"): putts by feel. No roll or
     // "plays" numbers on the pull, no putt target dashes, the green read in words; the putter has weight like round 22's clubs: the
     // head trails the thumb on a slower spring (omega, zeta; tops 120-280 ms after the thumb parks), swings through on a slower
@@ -11045,7 +11047,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // follow-through for the rest of the frame (subRem: club time left in this frame after the current substep)
     CV.hit = false;
     // round 9: the backswing's target glides from where it was to the finger's latest pull over this frame
-    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, 1.12) * CV.spec.aTop * stepHold(G.swing, dt); if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
+    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, CV.spec.type === 'putter' ? FEEL.putt.cap : 1.12) * CV.spec.aTop * stepHold(G.swing, dt); if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
     let rem = dt; const tEnd = performance.now() / 1000;
     while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); blurPush(CV.tSub); rem -= h; }
     // the whoosh follows the club's speed
@@ -11987,7 +11989,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function effCarry(c) { return c.fullCarry * lieMul(c, G.lie); }
   function isPutter() { return E.CLUBS[G.club].putter; }
   // round 6 putting: flat roll (m) for a pull p (share of swingLen, to the 1.12 cap); and the pull for a flat roll
-  function puttRoll(p) { const q = clamp(p, 0, 1.12); return FEEL.putt.dMax * q * q; }
+  function puttRoll(p) { const q = clamp(p, 0, FEEL.putt.cap); return FEEL.putt.dMax * q * q; }
   function puttPull(d) { return Math.sqrt(Math.max(0, d) / FEEL.putt.dMax); }
   // whole feet (metric: 0.1 m) for putt distances in the round 6 cards, toast and label
   function fmtFt(m) { return yd() ? Math.round(m * 3.2808) + ' ft' : (m < 10 ? m.toFixed(1) : Math.round(m)) + ' m'; }
@@ -13036,10 +13038,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     // Beta 1 gate (FAILS item 9): on short putts the flag stood up behind the HUD cards. The putting camera backs off along its own
     // line from the ball (the ball keeps its place on screen) until the flag's top (top m above the cup) sits pad CSS px under the
     // lowest HUD card, at most kMax x as far
-    puttFlag: { top: 2.35, pad: 8, kMax: 2.4 },
+    puttFlag: { top: 2.35, pad: 8, kMax: 1 },   // Beta 1.1: kMax 2.4 -> 1 (off): backing off for the flag put the putting view far back, where the break can't be read (Taylor: "putting is so zoomed out")
     ridge: { y: 0.3, maxDeg: 12, minDep: 3, far: 100 } };   // Beta 1 gate (round 2 item 5): addrLift   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
-  function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
+  // Beta 1.1 (Taylor, Dec 29: "if you change the camera setting on putting, you have to reset it every single time"): putts keep their
+  // own preset (save.settings.camPutt), so the camera button on the green no longer changes the full-swing view and back. New
+  // players start putts on Standard (the low view); High stays a choice
+  function camPreset() { const k = isPutter() ? 'camPutt' : 'cam'; return CAM_PRESETS.includes(save.settings[k]) ? save.settings[k] : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
   // the address camera for club ci in a preset (default: the saved one)
   const _addr = { back: 0, up: 0, down: 0, fov: 0 };
@@ -15617,7 +15622,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   const touch = $('touch');
   function swingLen() { const Z = FEEL.swingZone, k = Z.clubK[G.club] || 1; return Math.min(Z.capMax, clamp(VH * Z.len, Z.lenMin, Z.lenMax) * k); }
   // round 7: power for a pull fraction f (FEEL.power): full swings f^exp up to 1 (round 13.1: and no further; it was linear to a 1.12 cap); putts f
-  function pullPower(f) { f = clamp(f, 0, 1.12); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
+  // Beta 1.1 (Taylor, Dec 29: "you should be able to swing the club further back so it can be like a longer swing on putting"):
+  // a putt's pull runs to FEEL.putt.cap (full swings keep 1.12). Same roll curve below 1.12, so short and medium putts are unchanged
+  function pullCap() { return isPutter() ? FEEL.putt.cap : 1.12; }
+  function pullPower(f) { f = clamp(f, 0, pullCap()); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
   // the carry the card and the ring show for a full-swing power (lie and upgrades, no wind)
   function pullCarry(pw) { const c = E.CLUBS[G.club]; return E.carryFor(c, pw) * lieMul(c, G.lie); }
   // finger trail for the swing overlay, kept in fixed arrays so moving the finger allocates nothing
@@ -15696,9 +15704,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // so the first sample that has risen is credited at most one frame (17 ms) of travel
       if (s.maxDy - dy <= FEEL.tempoLift) { s.tLift = now; s.lifted = false; }
       else if (!s.lifted) { s.lifted = true; s.tLift = Math.max(s.tLift, now - 17); }
-      s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1);
+      s.pull = clamp(s.maxDy / L, 0, pullCap()); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1);
       if (s.maxDy > 10 && dy < s.maxDy - Math.max(14, s.maxDy * 0.12)) { s.phase = 'down'; s.tDown = s.tLift; }
-    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
+    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, pullCap()); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
     // club reversal (how the club moves only; the shot's threshold above is unchanged): the first sample revPx above the
     // lowest point starts the club down, and finger progress u (0 at the lowest point, 1 at the start line) drives it
     const rise = s.maxDy - dy;
@@ -15898,7 +15906,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // round 6: the camera preset (Close, Standard, High) cycles from the bottom bar and is saved; it applies at address and on putts
   function cycleCam() {
     if (G.mode !== 'aim' || G.look) return;
-    const i = CAM_PRESETS.indexOf(camPreset()); save.settings.cam = CAM_PRESETS[(i + 1) % CAM_PRESETS.length]; persist();
+    const i = CAM_PRESETS.indexOf(camPreset()); save.settings[isPutter() ? 'camPutt' : 'cam'] = CAM_PRESETS[(i + 1) % CAM_PRESETS.length]; persist();   // Beta 1.1: putts have their own
     Snd.play('tick'); updateHUD(true);
   }
   $('clubPrev').addEventListener('click', () => { if (G.mode === 'aim' && !G.look) changeClub(-1); });

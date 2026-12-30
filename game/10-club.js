@@ -204,7 +204,7 @@
     hint: { chev: 9, bob: 3, below: 0.05, fitPad: 8, fitK: 1.12, textShots: 3 },   // round 7: the chevron sits where a fitK x swingLen pull fits
     // putting (round 6): one curve. Flat roll = dMax x p^2 m, p = pull / swingLen (to the 1.12 cap); E.puttSpeed turns it into
     // the ball speed for this green's stimp. No tempo penalty on putts
-    putt: { dMax: 24 },
+    putt: { dMax: 24, cap: 1.4 },   // Beta 1.1: cap, the longest putting pull (x swingLen; was 1.12, 30 m flat): a longer backstroke now reaches 47 m
     // round 25 (Taylor, Dec 28: "a little more feel based and less just like looking at the numbers"): putts by feel. No roll or
     // "plays" numbers on the pull, no putt target dashes, the green read in words; the putter has weight like round 22's clubs: the
     // head trails the thumb on a slower spring (omega, zeta; tops 120-280 ms after the thumb parks), swings through on a slower
@@ -1108,7 +1108,7 @@
     // follow-through for the rest of the frame (subRem: club time left in this frame after the current substep)
     CV.hit = false;
     // round 9: the backswing's target glides from where it was to the finger's latest pull over this frame
-    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, 1.12) * CV.spec.aTop * stepHold(G.swing, dt); if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
+    if (G.swing && dt > 0) { const to = Math.min(G.swing.pull, CV.spec.type === 'putter' ? FEEL.putt.cap : 1.12) * CV.spec.aTop * stepHold(G.swing, dt); if (CV.phase === 'address') { CV.tg = Math.max(0, CV.a); CV.tgV2 = 0; } CV.tgV = (to - CV.tg) / dt; } else CV.tgV = 0;
     let rem = dt; const tEnd = performance.now() / 1000;
     while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); CV.tSub = tEnd - (rem - h); CV.subRem = rem - h; stepClub(h); stepFlex(h); blurPush(CV.tSub); rem -= h; }
     // the whoosh follows the club's speed

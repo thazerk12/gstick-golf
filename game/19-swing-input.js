@@ -2,7 +2,10 @@
   const touch = $('touch');
   function swingLen() { const Z = FEEL.swingZone, k = Z.clubK[G.club] || 1; return Math.min(Z.capMax, clamp(VH * Z.len, Z.lenMin, Z.lenMax) * k); }
   // round 7: power for a pull fraction f (FEEL.power): full swings f^exp up to 1 (round 13.1: and no further; it was linear to a 1.12 cap); putts f
-  function pullPower(f) { f = clamp(f, 0, 1.12); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
+  // Beta 1.1 (Taylor, Dec 29: "you should be able to swing the club further back so it can be like a longer swing on putting"):
+  // a putt's pull runs to FEEL.putt.cap (full swings keep 1.12). Same roll curve below 1.12, so short and medium putts are unchanged
+  function pullCap() { return isPutter() ? FEEL.putt.cap : 1.12; }
+  function pullPower(f) { f = clamp(f, 0, pullCap()); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
   // the carry the card and the ring show for a full-swing power (lie and upgrades, no wind)
   function pullCarry(pw) { const c = E.CLUBS[G.club]; return E.carryFor(c, pw) * lieMul(c, G.lie); }
   // finger trail for the swing overlay, kept in fixed arrays so moving the finger allocates nothing
@@ -81,9 +84,9 @@
       // so the first sample that has risen is credited at most one frame (17 ms) of travel
       if (s.maxDy - dy <= FEEL.tempoLift) { s.tLift = now; s.lifted = false; }
       else if (!s.lifted) { s.lifted = true; s.tLift = Math.max(s.tLift, now - 17); }
-      s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1);
+      s.pull = clamp(s.maxDy / L, 0, pullCap()); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1);
       if (s.maxDy > 10 && dy < s.maxDy - Math.max(14, s.maxDy * 0.12)) { s.phase = 'down'; s.tDown = s.tLift; }
-    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, 1.12); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
+    } else if (dy > s.maxDy) { s.phase = 'back'; s.maxDy = dy; s.tBottom = now; s.tLift = now; s.lifted = false; s.pull = clamp(s.maxDy / L, 0, pullCap()); s.pullRaw = s.maxDy / L; s.power = pullPower(s.pull) * (s.leak || 1); s.xLow = s.x; s.yLow = s.y; }
     // club reversal (how the club moves only; the shot's threshold above is unchanged): the first sample revPx above the
     // lowest point starts the club down, and finger progress u (0 at the lowest point, 1 at the start line) drives it
     const rise = s.maxDy - dy;
@@ -283,7 +286,7 @@
   // round 6: the camera preset (Close, Standard, High) cycles from the bottom bar and is saved; it applies at address and on putts
   function cycleCam() {
     if (G.mode !== 'aim' || G.look) return;
-    const i = CAM_PRESETS.indexOf(camPreset()); save.settings.cam = CAM_PRESETS[(i + 1) % CAM_PRESETS.length]; persist();
+    const i = CAM_PRESETS.indexOf(camPreset()); save.settings[isPutter() ? 'camPutt' : 'cam'] = CAM_PRESETS[(i + 1) % CAM_PRESETS.length]; persist();   // Beta 1.1: putts have their own
     Snd.play('tick'); updateHUD(true);
   }
   $('clubPrev').addEventListener('click', () => { if (G.mode === 'aim' && !G.look) changeClub(-1); });

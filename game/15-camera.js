@@ -35,10 +35,13 @@
     // Beta 1 gate (FAILS item 9): on short putts the flag stood up behind the HUD cards. The putting camera backs off along its own
     // line from the ball (the ball keeps its place on screen) until the flag's top (top m above the cup) sits pad CSS px under the
     // lowest HUD card, at most kMax x as far
-    puttFlag: { top: 2.35, pad: 8, kMax: 2.4 },
+    puttFlag: { top: 2.35, pad: 8, kMax: 1 },   // Beta 1.1: kMax 2.4 -> 1 (off): backing off for the flag put the putting view far back, where the break can't be read (Taylor: "putting is so zoomed out")
     ridge: { y: 0.3, maxDeg: 12, minDep: 3, far: 100 } };   // Beta 1 gate (round 2 item 5): addrLift   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
-  function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
+  // Beta 1.1 (Taylor, Dec 29: "if you change the camera setting on putting, you have to reset it every single time"): putts keep their
+  // own preset (save.settings.camPutt), so the camera button on the green no longer changes the full-swing view and back. New
+  // players start putts on Standard (the low view); High stays a choice
+  function camPreset() { const k = isPutter() ? 'camPutt' : 'cam'; return CAM_PRESETS.includes(save.settings[k]) ? save.settings[k] : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
   // the address camera for club ci in a preset (default: the saved one)
   const _addr = { back: 0, up: 0, down: 0, fov: 0 };
