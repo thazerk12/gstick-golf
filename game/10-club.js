@@ -125,7 +125,8 @@
       // bed: the old birds recording in random stretches (eastern US courses only, x the region's bed); breeze: the breeze recording
       // (in stretches) by wind; gust: the wind's own band of noise; surf: the sea's far roar and each wave's peak (x the region's
       // surf); menu: all of it behind the clubhouse menu; variants: songs made per species; geese: the geese going over
-      amb: { birds: 0.11, near: 25, far: 0.15, wet0: 0.12, wet1: 0.5, space: 0.3, bed: 0.1, menu: 0.35, variants: 4, geese: 0.4,
+      amb: { spread: { gapK: 1.8, arrive: [5, 14], fewer: 1 },   // Beta 1.2 (Taylor, Dec 29: "the bird noises, at least at Little Course, are intrusive"): birds 0.11 -> 0.06 (-5 dB), bed 0.1 -> 0.06, calls spaced out (SoundKit.plan)
+        birds: 0.06, near: 25, far: 0.15, wet0: 0.12, wet1: 0.5, space: 0.3, bed: 0.06, menu: 0.35, variants: 4, geese: 0.4,
         breeze: { base: 0.07, perWind: 0.025, max: 0.26 }, gust: { base: 0.035, perWind: 0.012 }, surf: { roar: 0.05, wave: 0.13 } },
       eq: { db: 3, f0: 700, f1: 5000 },                    // round 30: each hit through a random +-db peak between f0 and f1 Hz (no two alike)
       ui: { tick: 0.26, chime: 0.22, fanfare: 0.24, sad: 0.11 },   // round 30: the menus' tap and mallets
@@ -159,11 +160,15 @@
     // Round 7: a longer pull for full power, 25% -> 32% of the height (lenMin / lenMax x 1.28 too: 140 / 260 px in round 6)
     // round 15 (Taylor: chips and putts too easy to overhit): the pull for full power is longer on the short clubs (`clubK`: x1 woods,
     // irons to x1.15 at the PW, wedges x1.3, putter x1.5, capped at capMax px, the rounds 7-12 length), and the wedges' power curve is
-    // gentler at the low end (power.wedgeExp), so a small pull is a small chip
-    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233, clubK: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.11, 1.15, 1.3, 1.3, 1.3, 1.5], capMax: 332.8 },   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
+    // gentler at the low end (power.wedge since Beta 1.2), so a small pull is a small chip
+    swingZone: { len: 0.224, lenMin: 125.4, lenMax: 233, clubK: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.11, 1.15, 1.3, 1.3, 1.3, 1.65], capMax: 332.8 },   // Beta 1.2 (Taylor: "the putting swing also just needs to go slower"): putter 1.5 -> 1.65, 10% more stroke for the same roll   // round 13.1: 30% shorter (0.32, 179.2 / 332.8 px in rounds 7-12.2) so a comfortable thumb pull reaches full
     // round 7: power from the pull fraction f = pull / swingLen on full swings: f^exp up to 1 (exp 1 = linear, as round 6), then
     // linear to the same 1.12 cap at the same full-overswing pull (f 1.12). Putts keep power = f (their roll is dMax x f^2)
-    power: { exp: 1.25, wedgeExp: 1.55 },
+    // Beta 1.2 (Taylor, Dec 29: "It feels very 0-46-100 percent"; "Chipping is also goes so far... it's hard to like keep it short"):
+    // woods and irons are now linear (exp 1.25 -> 1), so the club's backswing, the % and the carry agree. PW and wedges follow `wedge`,
+    // a smooth curve through [pull, power] points (was pull^1.55): a small pull is a shorter chip than before, and 60-80% come
+    // at a 60-80% pull (it took 72-87%). Full pull still 100%
+    power: { exp: 1, wedge: [[0, 0], [0.2, 0.05], [0.3, 0.1], [0.45, 0.22], [0.6, 0.45], [0.8, 0.76], [1, 1]] },
     // tempo (lift to the start line, full swings): at most `slow` s is OK; past it the shot loses perS per s, to at least `min`.
     // Round 7: slow and perS scaled by the pull's 1.28 so the same thumb speed scores the same (round 6: 0.34 s, 0.75 /s)
     // round 10: overswing exaggerates the swipe you made (x(1 + gain (power - 1))) with a little looseness either way; it has no side of its own.

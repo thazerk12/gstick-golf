@@ -317,11 +317,13 @@
     // ---- the birds' plan: individuals, each a species at a place (pan, distance), singing a bout of songs then leaving;
     // a new one arrives after a while. state persists between calls, so plan(t0, t1) can be asked a window at a time.
     // dur(name, v): a song's length (s). Returns [{ t, name, v, pan, dist, gain, sweep }] for songs starting in [t0, t1)
-    function plan(reg, state, t0, t1, R, dur, nVar) {
-      const ev = [];
+    // Beta 1.2 (Taylor: the birds are "intrusive"): sp spaces them out: gapK x the seconds between songs, a new bird every arrive[0..1] s
+    // (was 1.5-6), and `fewer` singers at once (at least 1). Without sp the old plan
+    function plan(reg, state, t0, t1, R, dur, nVar, sp) {
+      const ev = [], gk = sp ? sp.gapK : 1, ar = sp ? sp.arrive : [1.5, 6], fw = sp ? sp.fewer : 0;
       state.birds = state.birds || []; state.next = state.next == null ? t0 + rr(R, 0.3, 2) : state.next;
-      state.want = state.want || reg.singers;
-      if (t0 > (state.wantT || 0)) { state.wantT = t0 + rr(R, 20, 45); state.want = cl(Math.round(reg.singers + rr(R, -1.4, 1.2)), 1, reg.singers + 1); }
+      state.want = state.want || Math.max(1, reg.singers - fw);
+      if (t0 > (state.wantT || 0)) { state.wantT = t0 + rr(R, 20, 45); state.want = cl(Math.round(reg.singers - fw + rr(R, -1.4, 1.2)), 1, Math.max(1, reg.singers + 1 - fw)); }
       while (state.birds.length < state.want && state.next < t1) {   // someone new
         // a species already singing is rarely joined by a second; one that just finished rests a while (the rare ones a long while)
         const busy = state.birds.map((b) => b.sp.n), cool = state.cool || (state.cool = {}), wt = (s) => (busy.indexOf(s.n) >= 0 ? s.w * 0.05 : s.w) * (cool[s.n] > state.next ? 0.02 : 1);
@@ -330,7 +332,7 @@
         for (const s of reg.birds) { x -= wt(s); if (x <= 0) { sp = s; break; } }
         const n = nVar(sp.n), v0 = Math.floor(R() * n);
         state.birds.push({ sp, pan: rr(R, -0.85, 0.85), dist: sp.near + (sp.far - sp.near) * R() ** 1.3, left: ri(R, sp.rep[0], sp.rep[1]), rate: 1 + rr(R, -0.04, 0.04), at: state.next, vs: [v0, (v0 + 1 + Math.floor(R() * Math.max(1, n - 1))) % n] });
-        state.next += rr(R, 1.5, 6);
+        state.next += rr(R, ar[0], ar[1]);
       }
       for (let i = state.birds.length - 1; i >= 0; i--) {
         const b = state.birds[i];
@@ -340,9 +342,9 @@
             ev.push({ t: Math.max(b.at, t0), name: b.sp.n, v, pan: high ? b.pan * 0.25 : b.pan, dist: b.dist, gain: b.sp.gain * rr(R, 0.85, 1.1), sweep: fly ? rr(R, -0.5, 0.5) : 0, rate: b.rate * (1 + rr(R, -0.012, 0.012)) });
             if (fly) { b.pan = cl(b.pan + rr(R, -0.5, 0.5), -0.9, 0.9); b.dist = cl(b.dist * rr(R, 0.8, 1.3), b.sp.near, b.sp.far); }
           }
-          b.at += dur(b.sp.n, b.vs[0]) + rr(R, b.sp.gap[0], b.sp.gap[1]); b.left--;
+          b.at += dur(b.sp.n, b.vs[0]) + rr(R, b.sp.gap[0], b.sp.gap[1]) * gk; b.left--;
         }
-        if (b.left <= 0 && b.at < t1) { state.birds.splice(i, 1); state.next = Math.max(state.next, b.at + rr(R, 1, 8)); (state.cool = state.cool || {})[b.sp.n] = b.at + (b.sp.w < 0.9 ? rr(R, 90, 180) : rr(R, 15, 40)); }
+        if (b.left <= 0 && b.at < t1) { state.birds.splice(i, 1); state.next = Math.max(state.next, b.at + rr(R, 1, 8) * gk); (state.cool = state.cool || {})[b.sp.n] = b.at + (b.sp.w < 0.9 ? rr(R, 90, 180) : rr(R, 15, 40)); }
       }
       return ev.sort((a, b) => a.t - b.t);
     }

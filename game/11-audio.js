@@ -347,7 +347,7 @@
       }
       // the birds: plan the next half second; nobody starts singing as the swing starts
       const bank = A.bank, quiet = mode === 'swing' || mode === 'impact';
-      const ev = SoundKit.plan(reg, A.st, t + 0.1, t + 0.5, Math.random, (n, v) => (bank[n] && bank[n][v] ? bank[n][v].duration : 2.5), (n) => (bank[n] ? bank[n].length : 1));
+      const ev = SoundKit.plan(reg, A.st, t + 0.1, t + 0.5, Math.random, (n, v) => (bank[n] && bank[n][v] ? bank[n][v].duration : 2.5), (n) => (bank[n] ? bank[n].length : 1), M.spread);
       for (const e of ev) {
         const L = bank[e.name]; if (!L || !L[e.v] || quiet) continue;
         const near = clamp(M.near / Math.max(e.dist, 1), M.far, 1), lp = 14000 * Math.pow(25 / Math.max(e.dist, 25), 0.7);

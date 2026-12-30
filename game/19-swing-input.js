@@ -5,7 +5,16 @@
   // Beta 1.1 (Taylor, Dec 29: "you should be able to swing the club further back so it can be like a longer swing on putting"):
   // a putt's pull runs to FEEL.putt.cap (full swings keep 1.12). Same roll curve below 1.12, so short and medium putts are unchanged
   function pullCap() { return isPutter() ? FEEL.putt.cap : 1.12; }
-  function pullPower(f) { f = clamp(f, 0, pullCap()); return isPutter() ? f : Math.pow(Math.min(f, 1), G.club >= 8 ? FEEL.power.wedgeExp : FEEL.power.exp); }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
+  function pullPower(f) { f = clamp(f, 0, pullCap()); return isPutter() ? f : G.club >= 8 ? powerCurve(FEEL.power.wedge, Math.min(f, 1)) : Math.pow(Math.min(f, 1), FEEL.power.exp); }
+  // Beta 1.2: a smooth, always-rising curve through [x, y] points (monotone cubic, Fritsch-Carlson), for the wedges' pull -> power
+  function powerCurve(P, x) {
+    const n = P.length; if (x <= P[0][0]) return P[0][1]; if (x >= P[n - 1][0]) return P[n - 1][1];
+    let i = 0; while (x > P[i + 1][0]) i++;
+    const sl = (k) => (P[k + 1][1] - P[k][1]) / (P[k + 1][0] - P[k][0]);
+    const tan = (k) => { if (k === 0) return sl(0); if (k === n - 1) return sl(n - 2); const a = sl(k - 1), b = sl(k); return a * b <= 0 ? 0 : 2 / (1 / a + 1 / b); };
+    const h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * P[i][1] + (t3 - 2 * t2 + t) * h * tan(i) + (-2 * t3 + 3 * t2) * P[i + 1][1] + (t3 - t2) * h * tan(i + 1);
+  }   // round 15: PW and wedges gentler at the low end   // round 13.1: full swings stop at 100%; pulling past it only adds error (overswing)
   // the carry the card and the ring show for a full-swing power (lie and upgrades, no wind)
   function pullCarry(pw) { const c = E.CLUBS[G.club]; return E.carryFor(c, pw) * lieMul(c, G.lie); }
   // finger trail for the swing overlay, kept in fixed arrays so moving the finger allocates nothing
