@@ -663,7 +663,7 @@
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
-      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, 1]);   // round 33: [5] = placed by hand (never cleared below)
+      for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, h === 'canopy' ? 0 : 1]);   // round 33: [5] = placed by hand (never cleared below); gate R2-2: the canopy fill's trees are not, so the way off the tee is cleared of them again (Augusta 11, RM West 15)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
     }
     const blds = [];
@@ -991,8 +991,17 @@
     }
     const inBuilding = (x, z) => { for (let i = 0; i < blds.length; i++) if (sdPoly(blds[i], x, z, 0) < 0) return true; return false; };
     const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
+    // gate R2-5: what the lie card calls a rough lie painted as the scenery file's native band or woods floor (`native.name`,
+    // `woodsName`: Augusta's pine straw), so the card and the ground agree. The lie plays as rough either way
+    const SCn = scenery(COURSES[cfg.course].key) || {}, natN = SCn.native && SCn.native.name, woodN = SCn.woodsName, ciL = { d: 0, s: 0, side: 1 };
+    const lieName = (natN || woodN) ? (x, z) => {
+      if (surface(x, z) !== S.ROUGH) return null;
+      if (woodN && inAny(woods, x, z)) return woodN;
+      if (natN) { centerInfo(x, z, ciL); if (ciL.d >= (SCn.native.from || 40) && ciL.s > -60 && ciL.s < Ls + 70) return natN; }
+      return null;
+    } : null;
     return {
-      cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD),
+      cfg, par, tier, course: cfg.course, courseKey: COURSES[cfg.course].key, len: Ls, yards: Math.round(Ls * M2YD), lieName,
       real: { green: GP, fair, fairHoles, tees, sand, woods, others, water, levelAt, cleared, toMap, frame: { oE, oN, fE, fN }, blds }, inBuilding, offCourse,   // round 18: frame, the map frame to hole frame transform   // round 11: toMap (hole frame to the data's map frame) for the coastline
       pts, green, grx: gR, grz: gR, grx0: gR, grz0: gR, footEdge: 1, grot: 0, gc: 1, gs: 0, fringeW, pin, tee: { x: 0, z: 0, y: teeH, rot: teeRot },
       bunkers: [], ponds: [], trees, bounds, W, obDist, fwStart,
@@ -1711,11 +1720,35 @@
   //    round 13.1: Pebble Beach 3)
   // Returns { aim, why: 'putt' | 'pin' | 'flag-layup' | 'layup' | 'layup-tree' }
   const NEAR_PIN = 60, LAY_SIDE = 6;
+  // gate R2-12: a full swing at aim `a` lands (or ends) in water or out of bounds
+  // (or 4 degrees either side of it: a real swing's miss)
+  const WET_MARGIN = 4 * Math.PI / 180;
+  // `short`: count only a ball that comes down short of that many metres (a flag shot that flies the green is played at less power)
+  function shortWet(hole, x, y, z, club, lie, a, short) {
+    const fly = flyFull(hole, x, y, z, club, lie, null, true), wet = (sf) => sf === S.WATER || sf === S.OB;
+    for (const d of [0, -WET_MARGIN, WET_MARGIN]) {
+      const f = fly(a + d); if (f.tree || short && Math.hypot(f.x - x, f.z - z) > short - 2) continue;
+      if (wet(f.surf) || (f.rest && wet(f.rest.surf))) return true;
+    }
+    return false;
+  }
+  // the aim nearest a0 (1-degree steps out to maxDeg either side) whose full swing clears the trees and lands and stops dry; null if none
+  function dryAim(hole, x, y, z, club, lie, a0, maxDeg) {
+    const fly = flyFull(hole, x, y, z, club, lie, null, true), wet = (sf) => sf === S.WATER || sf === S.OB;
+    for (let k = 1; k <= (maxDeg || 25); k++) for (const sd of [1, -1]) {
+      const a = a0 + sd * k * Math.PI / 180;
+      if ([0, -WET_MARGIN, WET_MARGIN].every((d) => { const r = fly(a + d); return !r.tree && !wet(r.surf) && !(r.rest && wet(r.rest.surf)); })) return a;
+    }
+    return null;
+  }
   function autoAim(hole, x, y, z, club, lie, carry, maxDeg) {
     const dx = hole.pin.x - x, dz = hole.pin.z - z, dist = Math.hypot(dx, dz), pin = Math.atan2(dx, dz);
     if (club.putter) return { aim: pin, why: 'putt' };
     const reach = carry * 1.05;
-    if (dist <= reach + 12 || dist <= NEAR_PIN) return { aim: pin, why: 'pin' };
+    // gate R2-12: a flag in (or just past) the club's reach is aimed at only if the full swing at it doesn't come down short in water
+    // or out of bounds (Legends North 2: from the drop by the lake a 3-wood or 5-iron from the rough flies ~8% shorter than the
+    // carry rule says, every shot found the lake and the player picked up); otherwise the lay-up below
+    if (dist <= NEAR_PIN || dist <= reach + 12 && !shortWet(hole, x, y, z, club, lie, pin, dist)) return { aim: pin, why: 'pin' };
     const fly = flyFull(hole, x, y, z, club, lie, null, true), f = fly(pin);
     const ci = hole.centerInfo(x, z, {});
     if (!f.tree && f.surf !== S.WATER && f.surf !== S.OB) {
@@ -1728,6 +1761,8 @@
     }
     const p = hole.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, hole.len));
     const aim = Math.atan2(p.x - x, p.z - z), a2 = clearAim(hole, x, y, z, club, lie, null, aim, maxDeg);
+    // gate R2-12: a lay-up whose full swing finds water turns to the nearest line that stays dry
+    if (shortWet(hole, x, y, z, club, lie, a2)) { const a3 = dryAim(hole, x, y, z, club, lie, a2, maxDeg); if (a3 != null) return { aim: a3, why: 'layup-water' }; }
     return { aim: a2, why: a2 !== aim ? 'layup-tree' : 'layup' };
   }
 
@@ -1737,7 +1772,7 @@
     realCourse: (idx) => (isReal(idx) && realReady(idx) ? sceneryApply(realLoad(idx), COURSES[idx].key) : null),
     realGround: (idx) => { const R = realLoad(idx); terrainApply(R, scenery(COURSES[idx].key)); return (e, n) => splineH(R.g, e, n); }, KITS, sdPoly, mapPoly,
     mulberry32, hashStr, makeNoise, clamp, lerp, smoothstep,
-    ROLL, TREE, SHAPE, OFF, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, reliefSpot, simCarry, FLAT, clearAim, autoAim,
+    ROLL, TREE, SHAPE, OFF, shapeBend, makeRound, buildHole, Ball, calibrate, calibrateBag, tempoKeep, lieKeep, BASE, carryFor, powerFor, speedFrac, shotParams, puttSpeed, puttSpeedLine, puttPlays, puttRead, rollRes, puttMax, findDrop, shortWet, dryAim, reliefSpot, simCarry, FLAT, clearAim, autoAim,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

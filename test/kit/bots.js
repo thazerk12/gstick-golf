@@ -72,8 +72,13 @@ function autoAim(h, x, y, z, club, lie) {
   const dx = h.pin.x - x, dz = h.pin.z - z, dist = Math.hypot(dx, dz); let aim = Math.atan2(dx, dz);
   const c = E.CLUBS[club]; if (c.putter) return aim;
   const reach = c.fullCarry * lieMul(c, lie) * 1.05;
-  if (dist > reach + 12) { h.centerInfo(x, z, ci); const p = h.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, h.len)); aim = Math.atan2(p.x - x, p.z - z); }
-  return E.clearAim(h, x, y, z, c, lie, null, aim, 25);
+  // gate R2-12: as the engine's autoAim, a flag in reach is laid up short of when the full swing at it comes down short in water
+  const lay = dist > reach + 12 || dist > 60 && E.shortWet && E.shortWet(h, x, y, z, c, lie, aim, dist);
+  if (lay) { h.centerInfo(x, z, ci); const p = h.pointAtS(Math.min(Math.max(ci.s, 0) + reach * 0.95, h.len)); aim = Math.atan2(p.x - x, p.z - z); }
+  const a2 = E.clearAim(h, x, y, z, c, lie, null, aim, 25);
+  // gate R2-12: as the engine's autoAim, a lay-up whose full swing finds water turns to the nearest dry line
+  if (lay && E.dryAim && E.shortWet(h, x, y, z, c, lie, a2)) { const a3 = E.dryAim(h, x, y, z, c, lie, a2, 25); if (a3 != null) return a3; }
+  return a2;
 }
 
 // buildings of a real course in the hole's frame (the scenery file's building / shelter / grandstand boxes and footprints)
@@ -243,7 +248,7 @@ for (const c of list) {
   });
   cs.seconds = Math.round((Date.now() - tc) / 1000);
   // per-player round score vs par
-  for (const name in PLAYERS) { if (ONLY_PLAYERS && !ONLY_PLAYERS.includes(name)) continue; let st = 0, par = 0, cap = 0, n = 0; for (const row of cs.holes) { const p = row.plays[name]; st += p.st / p.n; par += row.par; cap += p.capped; n += p.n; } cs.players[name] = { score: K.r1(st), par, over: K.r1(st - par), cappedPct: K.r1(cap / n * 100) }; }
+  for (const name in PLAYERS) { if (ONLY_PLAYERS && !ONLY_PLAYERS.includes(name)) continue; let st = 0, par = 0, cap = 0, n = 0; for (const row of cs.holes) { if (!row) continue; const p = row.plays[name]; st += p.st / p.n; par += row.par; cap += p.capped; n += p.n; } cs.players[name] = { score: K.r1(st), par, over: K.r1(st - par), cappedPct: K.r1(cap / n * 100) }; }
   fs.writeFileSync(path.join(o.out, 'partial-' + c.key + '.json'), JSON.stringify({ course: cs, problems: Object.fromEntries(Object.entries(probs).map(([k, p]) => [k, { n: p.n, where: Object.fromEntries(Object.entries(p.where).filter(([w]) => w.startsWith(c.name + ' '))) }])) }));
   console.log(c.name, 'shots', cs.shots, 'aim', JSON.stringify(cs.players.aim), 'problems', Object.values(cs.problems).reduce((a, b) => a + b, 0), cs.seconds + ' s');
   function addP(id, sev, what, ctx) {
@@ -258,7 +263,7 @@ for (const p of Object.values(probs)) {
 }
 // holes the main player can't finish
 for (const [key, cs] of Object.entries(out.courses)) for (const row of cs.holes) {
-  const p = row.plays.aim; if (!p) continue; const cap = p.capped / p.n;
+  if (!row) continue; const p = row.plays.aim; if (!p) continue; const cap = p.capped / p.n;
   if (cap > 0.02) rep.find(cap > 0.1 ? 'high' : 'med', 'cant-finish', 'The main bot picked up (' + CAP + '+ strokes) in ' + p.capped + ' of ' + p.n + ' plays.', { where: cs.name + ' ' + row.n, course: key, hole: row.n, score: cap });
   else if (p.st / p.n - row.par > 2.5) rep.find('low', 'bot-hard', 'The main bot averages ' + K.r1(p.st / p.n) + ' on this par ' + row.par + '.', { where: cs.name + ' ' + row.n, course: key, hole: row.n, score: p.st / p.n - row.par });
 }

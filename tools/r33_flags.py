@@ -21,11 +21,11 @@ FLAGS = {
     'legends-south': {'bg': '#f2cc0f', 'ink': '#111111', 'name': 'Legends South', 'font': 'serif', 'upper': True},
     # green and white checks, big squares (4 by 3), no emblem on the course flag
     'cypress-point': {'bg': '#1f6b3a', 'bg2': '#ffffff', 'pattern': 'checker', 'cells': [4, 3], 'ink': '#1f6b3a', 'name': 'Cypress Point', 'font': 'serif'},
-    # white, warm brown serif title case under a tree; the club's pine logo replaced by a simple windswept pine of our own
-    'torrey-south': {'bg': '#ffffff', 'ink': '#6b4a2b', 'name': 'Torrey Pines', 'sub': 'SOUTH', 'font': 'serif', 'emblem': 'pine', 'emblemInk': '#2e6b34'},
-    'torrey-north': {'bg': '#ffffff', 'ink': '#6b4a2b', 'name': 'Torrey Pines', 'sub': 'NORTH', 'font': 'serif', 'emblem': 'pine', 'emblemInk': '#2e6b34'},
-    # off-white with a dark green border, gold serif; the club's monogram replaced by a plain wheat sprig
-    'sage-valley': {'bg': '#f4f1e8', 'border': GREEN, 'ink': '#a98a3e', 'name': 'Sage Valley', 'font': 'serif', 'upper': True, 'emblem': 'wheat'},
+    # white, warm brown serif title case; the club's pine logo left out (gate round 2: Taylor's standard, no club emblems, D-014)
+    'torrey-south': {'bg': '#ffffff', 'ink': '#6b4a2b', 'name': 'Torrey Pines', 'sub': 'SOUTH', 'font': 'serif'},
+    'torrey-north': {'bg': '#ffffff', 'ink': '#6b4a2b', 'name': 'Torrey Pines', 'sub': 'NORTH', 'font': 'serif'},
+    # off-white with a dark green border, gold serif; the club's monogram left out (gate round 2, as above)
+    'sage-valley': {'bg': '#f4f1e8', 'border': GREEN, 'ink': '#a98a3e', 'name': 'Sage Valley', 'font': 'serif', 'upper': True},
     # white, navy sans capitals TPC SAWGRASS over a small spaced line; the TPC shield left out
     'sawgrass-stadium': {'bg': '#ffffff', 'ink': '#1c2b4f', 'name': 'TPC Sawgrass', 'sub': 'HOME OF THE PLAYERS', 'font': 'sans', 'upper': True},
     # white out (1-9) and on 18, red in (10-17); serif capitals
