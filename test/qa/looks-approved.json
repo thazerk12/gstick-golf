@@ -2,7 +2,7 @@
  "note": "Approved course looks (test/qa/looks.js). approved: the fingerprints of the looks Taylor last approved; history: older fingerprints each one replaced (a build matching one of them has gone back to an old look).",
  "approved": {
   "label": "Dec 30 clean-up",
-  "at": "2026-12-30T07:55:50.423Z",
+  "at": "2026-12-30T08:35:18.133Z",
   "items": {
    "augusta:key": "d29df5138f9d",
    "augusta:geo": "4cca36159f55",
@@ -244,7 +244,7 @@
    "little-course:intro": "34a57813a380",
    "little-course:far": "6e0dbe98a292",
    "little-course:woodsMask": "8f263446f1cd",
-   "little-course:terrain": "4b2a5893b61d",
+   "little-course:terrain": "ef3a0cac987b",
    "little-course:tees": "7937be2b6adc",
    "old-course:key": "c237660fdaf6",
    "old-course:geo": "cfe7662be1ad",
@@ -962,7 +962,8 @@
   "little-course:terrain": [
    "c84317d95847",
    "6a5bb69bf559",
-   "f18fab26e752"
+   "f18fab26e752",
+   "4b2a5893b61d"
   ],
   "little-course:holeEdits:6": [
    "650533c496ed",

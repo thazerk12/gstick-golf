@@ -9,6 +9,7 @@ Started from `scenery/little-course.js` as it was at 1f95f62 (before Beta 1.2's 
 - Hole 7: its own raised tee beside hole 2's (hole 2's tee unchanged), a 14 m flat fairway falling evenly to the green, 10 m clear of the 6th green.
 - Hole 8: the drive to the Golf House stops 25 m in from Franklin Road (it crossed holes 2, 3, 7, 8 and 9); the cart path across hole 7's shot ends short of it.
 - Hole 9: no bunker.
+- Hole 2: its tee 0.4 m lower so it plays uphill as his Mark it note says.
 - Holes 2, 3, 4, 5, 8: fairways smoothed to under 1 ft, each keeping its own fall (Mark it uphill/downhill notes kept); every tee pad nearby kept level at its own height.
 - Engine: scenery `grade` edits (set the ground to a line of play's heights, level across), `holeEdits.green`, `replaceFair`, `fair`, `removeBunkers` (scenery/FORMAT.md).
 
@@ -28,7 +29,8 @@ The fan whir: the gallery's murmur bed, 18 synthesized voices on fixed pitches, 
 - courselook: Little Course 0 blocking (9 listed: lines of play next to another hole's tee by a tee or green, and shared fairway outlines). Other courses listed, not blocking (dec30-lc/courselook-all-courses.md).
 - looks: 0 reverts. hum: 0 flags (before the fix: the murmur flagged).
 - Independent reviewer on the player-eye views: merge OK, no blockers (dec30-lc/REVIEW.md).
-- Round checks: see run log in the merge note.
+- Taylor's Mark it slope notes (qa/marks-expect.json): all 5 match now (hole 2 was 0.8 m uphill in the original too, 1 m wanted; its tee is 0.4 m lower, now 1.2 m).
+- Round checks (`run.js --round`, 31 min): flight, simtour, kit course and physics, looks, hum, courselook: no blockers. holes: only the changes above (Little Course 2, 3, 5, 6, 7; Augusta's maps without carts), each from his notes. cliffs: 22 balls that can stop off the built ground on Pebble, Cypress, Torrey North, Legends, Sage Valley and Royal Melbourne; the same on main before this round (checked on 46d71db), not from it, so they go to the next Courses & Visuals round (ROADMAP).
 
 ## For Taylor
 - The Little Course's routing crosses itself in places (1 over 3's green complex, 2 near 3's and 5's tee, 8 across 7's fairway). That's the survey's layout; re-routing is his call.
