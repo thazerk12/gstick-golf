@@ -15278,8 +15278,9 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
     const h = G.hole, pin = h.pin, axis = Math.atan2(pin.x, pin.z);
-    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [-0.9, -1.7]], [[3.6, 1.0], [2.8, 0.5]]);
-    const fr = cutFrame(pin.x, pin.z, ang), you = cutFigure(CUT_YOU, { jacket: true }), tig = cutFigure(CUT_PRO.tiger), cad = cutFigure(CUT_CADDIE), ev = [];
+    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, -2.2], [0, -1.2], [-0.6, -1.9], [-0.9, -3.9]], [[3.6, -1.2], [2.8, -1.7]]);
+    // Beta 1 gate: you stand 2 m to the side of the cup (the flagstick stood up through you), the flag in the shot
+    const fr0 = cutFrame(pin.x, pin.z, ang), o0 = cutW(fr0, 0, -2.2), fr = cutFrame(o0[0], o0[1], ang), you = cutFigure(CUT_YOU, { jacket: true }), tig = cutFigure(CUT_PRO.tiger), cad = cutFigure(CUT_CADDIE), ev = [];
     const held = cutHeldJacket(), figs = [you, tig, cad], fwd = cutYaw(fr, 1, 0);
     you.keys = [{ t: 0, f: 0, s: 0, yaw: fwd }, { t: 5.5, f: 0, s: 0, yaw: fwd }, { t: 5.9, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.0, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.4, f: 0, s: 0, yaw: fwd }];
     tig.keys = [{ t: 0, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 1.5, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 3.0, f: -0.62, s: 0.2, yaw: fwd }, { t: 4.4, f: -0.62, s: 0.2, yaw: fwd }, { t: 5.5, f: 0, s: 0.78, yaw: cutYaw(fr, 0, -1) }, { t: 7.0, f: 0, s: 0.78, yaw: cutYaw(fr, 0, -1) }, { t: 7.4, f: 0.05, s: 0.82, yaw: cutYaw(fr, 1, -0.4) }];
