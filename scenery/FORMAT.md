@@ -137,3 +137,5 @@ landmarks (clubhouse, bridges, the signature holes, the sea) and finish near hol
 
 `{ "4": { addTrees: [[e, n, h, r, base]], addBunkers: [[e, n, e, n, ...]], removeTrees: [[e, n, r]] } }` (m). Changes the
 hole's play: the new tree has collision, the new bunker plays as sand.
+Also `addWater: [{ p: [e, n, ...], lev }]` (a pond; lev defaults to the lowest ground round its edge less 0.4 m) and, from Beta 1.2,
+`addFair: [[e, n, ...]]` (fairway drawn and played as fairway, counted as the hole's own).
