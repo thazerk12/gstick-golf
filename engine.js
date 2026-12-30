@@ -670,6 +670,13 @@
       const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
       D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
     }
+    // Beta 1.2: fairway a scenery file adds to a hole (Taylor: Little Course 6 "a pretty wide open fairway"): `holeEdits[h].addFair`
+    // [[e, n, ...], ...] (m), drawn and played as fairway and counted as that hole's own; dropped again if the file changes
+    if (!D.fair1) { D.fair1 = D.fair.slice(); D.holes.forEach((H) => { H.fair1 = H.fair.slice(); }); }
+    D.fair = D.fair1.slice(); D.holes.forEach((H) => { H.fair = H.fair1.slice(); });
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const F of SC.holeEdits[h].addFair || []) {
+      D.fair.push(F.map((v) => Math.round(v * 10))); const H = D.holes[+h - 1]; if (H) H.fair.push(D.fair.length - 1);
+    }
     let trees = R.trees.slice(); const bunkers = D.bunkers.slice();
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const H = SC.holeEdits[h];
