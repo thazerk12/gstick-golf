@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), path = require('path'), OUT = proces
   const open = async (save, w) => {
     const pg = await (await br.newContext({ viewport: { width: w || 393, height: 852 }, hasTouch: true })).newPage(); pg.errs = []; pg.on('pageerror', (e) => pg.errs.push(e.message));
     await pg.route(/^https?:/, (r) => /three\.min/.test(r.request().url()) ? r.fulfill({ path: path.join(__dirname, '../three.min.js'), contentType: 'application/javascript' }) : r.abort());
-    if (save) await pg.addInitScript((s) => { for (const k of s.keys) localStorage.setItem(k, JSON.stringify(s.v)); }, save);
+    if (save) await pg.addInitScript((s) => { localStorage.setItem('gstick-beta1-wiped', 'test'); for (const k of s.keys) localStorage.setItem(k, JSON.stringify(s.v)); }, save);
     await pg.goto('file://' + path.join(__dirname, '../tempo-golf.html')); await pg.waitForFunction(() => window.__tempo && window.__tempo.G.mode === 'menu', null, { timeout: 60000 }); return pg;
   };
   const K = [require('fs').readFileSync(path.join(__dirname, '../game.js'), 'utf8').match(/SAVE_KEY = '([^']+)'/)[1]];

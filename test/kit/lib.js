@@ -84,7 +84,7 @@ async function openGame(site, opts) {
   const own = !opts.br, br = opts.br || await chromium.launch({ executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await br.newContext({ viewport: { width: opts.W || 393, height: opts.H || 852 }, deviceScaleFactor: opts.dpr || 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   if (opts.sim) await ctx.addInitScript(() => { const real = performance.now.bind(performance); window.__sim = { on: false, t: 0 }; performance.now = () => window.__sim.on ? window.__sim.t : real(); });
-  if (opts.store) await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tempo-golf-v1', v); sessionStorage.setItem('seeded', '1'); } }, opts.store);
+  if (opts.store) await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gstick-beta1-wiped', 'test'); localStorage.setItem('tempo-golf-v1', v); sessionStorage.setItem('seeded', '1'); } }, opts.store);
   if (opts.init) await ctx.addInitScript(opts.init);
   const pg = await ctx.newPage(), errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));

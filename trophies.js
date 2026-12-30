@@ -387,9 +387,9 @@
     { id: 'tn-junior-pga', name: 'Tennessee Junior PGA Championship' },
     { id: 'sned', name: "Sned's Tour Championship" },
     { id: 'legends-junior', name: 'Legends Junior Invitational' },
-    { id: 'grey-oaks', name: 'Grey Oaks Invitational' },
-    { id: 'santaluz', name: 'Santaluz Invitational' },
-    { id: 'sage-valley', name: 'Sage Valley Invitational' },
+    { id: 'grey-oaks', name: 'Grey Oaks Classic' },
+    { id: 'santaluz', name: 'Santaluz Championship' },
+    { id: 'sage-valley', name: 'Sage Valley Championship' },
     { id: 'melbourne', name: 'Royal Melbourne Invitational' },
     { id: 'cypress', name: 'Cypress Point Invitational' }
   ];

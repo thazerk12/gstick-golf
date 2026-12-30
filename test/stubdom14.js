@@ -19,7 +19,7 @@ function makeCtx2d() {
 
 function boot(opts = {}) {
   const W = opts.w || 393, H = opts.h || 852, errs = [], byId = {}, store = {};
-  if (opts.store) store['tempo-golf-v1'] = opts.store;
+  if (opts.store) { store['tempo-golf-v1'] = opts.store; store['gstick-beta1-wiped'] = 'test'; }   // Beta 1: a seeded save is a device that has already had its Beta 1 wipe
   if (opts.storage) Object.assign(store, opts.storage);
   class ClassList { constructor() { this.s = new Set(); } add(...c) { c.forEach((x) => this.s.add(x)); } remove(...c) { c.forEach((x) => this.s.delete(x)); } contains(c) { return this.s.has(c); } toggle(c, f) { const on = f == null ? !this.s.has(c) : !!f; if (on) this.s.add(c); else this.s.delete(c); return on; } }
   class El {
