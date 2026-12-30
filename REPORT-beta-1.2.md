@@ -27,3 +27,6 @@ From Taylor's Beta 1 playtest and shot log (Dec 29, 22:25-22:55 CT). Lean round:
 ## Not done (ROADMAP)
 - Darker greens and fairways (needs before/after renders).
 - Restart tour keeping trophies.
+
+## Follow-up: darker grass
+`game/06-scenery-structures.js` `grassTone`: on every course (theme and scenery palettes), greens, second cut and collar x(0.86, 0.87, 0.91) per channel (13% darker, a touch cooler, no more vivid), fairways, first cut and tees x0.94. Checked as colour swatches before/after (project folder `beta12-grass-before-after.png`); no in-game render here (no browser).

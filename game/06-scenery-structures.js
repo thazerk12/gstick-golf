@@ -17,7 +17,21 @@
   const nativeC = (S, th) => new THREE.Color(hexN(S.native.colour)).lerp(new THREE.Color(th.rough), S.native.tone != null ? S.native.tone : 0.4).getHex();   // round 20: `tone` (scenery file), how far it leans to the rough
   // round 18: the course's theme: THEMES[key] with the scenery file's palette and flag on top
   const THEME18 = {};
-  function themeFor(hole) {
+  // Beta 1.2 (Taylor, Dec 29: "greens overall should be a bit darker across the board... Maybe even same for fairways" / "I don't
+  // want it to not look real"): on every course, greens and their collar 13% darker and a touch cooler, fairways and tees 6% darker.
+  // Each course keeps its own hue; nothing gains saturation
+  // (each channel scaled, so the colour gets darker without getting more vivid; blue kept a little more for the cooler green)
+  const TONE = { green: [0.86, 0.87, 0.91], fair: [0.94, 0.94, 0.95] }, TONED = new Map();
+  function grassTone(th) {
+    if (TONED.has(th)) return TONED.get(th);
+    const o = Object.assign({}, th);
+    const adj = (k, m) => { const v = o[k]; if (typeof v !== 'number') return; o[k] = (Math.round(((v >> 16) & 255) * m[0]) << 16) | (Math.round(((v >> 8) & 255) * m[1]) << 8) | Math.round((v & 255) * m[2]); };
+    for (const k of ['green', 'green2', 'fringe']) adj(k, TONE.green);
+    for (const k of ['fairway', 'fairway2', 'first', 'tee']) adj(k, TONE.fair);
+    TONED.set(th, o); return o;
+  }
+  function themeFor(hole) { return grassTone(themeFor0(hole)); }
+  function themeFor0(hole) {
     const base = THEMES[hole.courseKey] || THEMES.meadow, S = sceneryOf(hole);
     if (!S) return base;
     if (THEME18[hole.courseKey] && THEME18[hole.courseKey].src === S) return THEME18[hole.courseKey].th;
