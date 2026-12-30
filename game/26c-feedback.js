@@ -2,9 +2,9 @@
      send to me"): Settings > Help > Feedback. Notes stay on this phone under their own key (the Beta 1 wipe leaves them alone),
      each stamped with the date and where you were. Share opens the phone's share sheet (Messages); Copy puts them on the clipboard.
      Nothing is sent anywhere by itself: the game is a static site with no server. ---- */
-  const FB_KEY = 'gstick-feedback-v1';
-  function fbAll() { try { const a = JSON.parse(localStorage.getItem(FB_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  function fbPut(L) { try { localStorage.setItem(FB_KEY, JSON.stringify(L)); return true; } catch (e) { return false; } }
+  // the key is written out in fbAll / fbPut: Settings is built (26b's ukInit) before this part's top-level lines run
+  function fbAll() { try { const a = JSON.parse(localStorage.getItem('gstick-feedback-v1') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function fbPut(L) { try { localStorage.setItem('gstick-feedback-v1', JSON.stringify(L)); return true; } catch (e) { return false; } }
   function fbWhere() {
     try { if (G.round && G.hole) { const h = G.hole, c = (E.COURSES[h.course] || {}).name || ''; return (c ? c + ' · ' : '') + 'hole ' + holeNo(G.holeIdx); } } catch (e) { /* not in a round */ }
     return 'Menu';

@@ -149,9 +149,9 @@
     const p = elx('div', 'tr-panel');
     const sg = stageInfo(i);   // gate fix: the stage, its final, and why it's locked
     p.appendChild(elx('div', '', '<h3>' + esc(St.event) + '</h3>' + (stageFinal(i) ? '<p class="tr-final">' + FINAL_BADGE + '</p>' : '') + (st === 'lock' ? '<p class="sb why">' + esc(lockWhy(i)) + '</p>' : '') + '<p class="sb">' + esc(C.name + ' · ' + (sg ? sg.name : CAR.LEVEL[St.level]) + ' · ' + (St.rounds > 1 ? St.rounds + ' rounds, cut after 2' : C.par === 27 ? '9 holes' : '18 holes')) + '</p>'));
-    const tgt = St.target == null ? 'Win it' : relStr(St.target * St.rounds) + ' or better';
+    const fin = stageFinal(i), tgt = St.target == null || fin ? 'Win it' : relStr(St.target * St.rounds) + ' or better';   // gate fix: a stage final opens the next stage only with a win
     p.appendChild(elx('div', 'tr-facts', '<div><b>' + money(St.win) + '</b>to the winner</div><div><b>' + tgt + '</b>' + (St.target == null ? 'to beat the game' : i < CS.length - 1 ? 'opens ' + esc(CS[i + 1].event) : '') + '</div>' +
-      '<div><b>' + money(Math.round(St.win * 0.3)) + '</b>for 2nd</div><div><b>' + (best ? (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) : '–') + '</b>your best here</div>'));
+      '<div><b>' + money(Math.round(St.win * (typeof CAR.SHARE === 'function' ? CAR.SHARE(2) : 0.5))) + '</b>for 2nd</div><div><b>' + (best ? (best.pos ? ordinal(best.pos) + ' · ' : '') + relStr(best.rel) : '–') + '</b>your best here</div>'));
     if (St.fact) p.appendChild(elx('div', 'tr-note', esc(St.fact)));
     p.appendChild(elx('div', 'tr-note', esc(fieldPreview(i))));
     if (St.prize && B.BALL[St.prize]) p.appendChild(elx('div', 'tr-note', St.prize === 'tl-prov1x' ? 'Win it for the green jacket and the green-jacket Pro V1x.' : 'Win it for the ' + esc(B.BALL[St.prize].name) + ' 4 ball.'));
@@ -489,7 +489,7 @@
       rows = res.board;
       verdict = (res.won ? 'You won ' + theEvent(St.event) + '!' : !res.pos ? verdict || 'Missed the cut.' : 'You finished ' + ordinal(res.pos) + (res.tie > 1 ? ' (tied)' : '') + ' at ' + relStr(res.rel) + '.');
       if (St.target != null && res.pos) verdict += res.passed ? (rec.opened != null ? ' You beat the target: ' + CS[rec.opened].event + ' is open.' : '') : ' The target was ' + relStr(res.target) + '.';
-      ok = res.passed || res.won;
+      ok = res.final && res.advance != null ? res.advance : (res.passed || res.won);   // gate fix: at a stage final only a win goes on
       if (rec.opened != null) next = { label: 'Next: ' + CS[rec.opened].event, go: () => { TR.all = false; TR.open = rec.opened; renderTour(); showScreen('scrTour'); } };
       // gate fix R2-7: no prize says so plainly (shot bonuses are still yours), then what's next by the unlock rule: the next stop if
       // it's already open (you can go on), else play it again and beat the target, or win the stage final
