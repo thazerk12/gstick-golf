@@ -10,7 +10,8 @@
   // Beta 1 gate (Taylor, Dec 29: "if ball is center cup and not going toooo fast it should drop"): a ball whose track crosses the
   // cup within centre x the cup's radius of its middle, at centreV m/s or slower when it gets there, drops; lip-outs are left to edge
   // hits and fast balls
-  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05, centre: 0.75, centreV: 1.85 };
+  // Beta 1.2 (Taylor: "some putts that are dead on are still lipping out when they don't need to"): centre 0.75 -> 0.85, centreV 1.85 -> 2.2
+  const CUP = { gentle: 1.0, firm: 1.6, need: 0.7, max: 2.05, centre: 0.85, centreV: 2.2 };
   // round 20: the ball at the lip: the wait t0..t1 s (real golf allows ~10 s), the drop chance k x the share of the ball over the cup,
   // the nudge (m/s) it topples in with
   const LIP = { t0: 0.5, t1: 1.5, k: 1, nudge: 0.08 };
@@ -38,7 +39,7 @@
     { e: 0.34, mu: 0.55, turf: 0.45, roll: 0.125, grip: 1.3, ls: 1.00, lsp: 1.00, ld: 0.00 }, // fairway (round 16.2: mu 0.42 -> 0.55: part-swing wedges ran 10-17 m)
     { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.30, rollV: 0.035, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // rough (round 16.2: long grass drags harder the faster the ball goes: 0.30 + 0.035 per m/s, was a flat 0.42)
     { e: 0.04, mu: 0.90, turf: 0.92, roll: 1.80, grip: 0.1, ls: 0.62, lsp: 0.55, ld: 0.20 }, // sand
-    { e: 0.38, mu: 0.90, turf: 0.45, roll: 0.050, grip: 1.45, ls: 1.00, lsp: 1.00, ld: 0.00 }, // green (round 4: more bounce, less grab)
+    { e: 0.30, mu: 0.90, turf: 0.52, roll: 0.050, grip: 1.75, ls: 1.00, lsp: 1.00, ld: 0.00 }, // green (round 4: more bounce, less grab; Beta 1.2, Taylor: "if I hit an approach shot, it's hard to keep it on the green": e 0.38 -> 0.30, turf 0.45 -> 0.52, grip 1.45 -> 1.75, a struck iron checks sooner)
     { e: 0.24, mu: 0.80, turf: 0.45, roll: 0.15, grip: 1.2, ls: 0.97, lsp: 0.90, ld: 0.02 }, // fringe (round 16.2: 0.17 -> 0.15, a collar about stimp 7)
     { e: 0, mu: 1, turf: 1, roll: 5, grip: 0, ls: 0.5, lsp: 0.5, ld: 0.3 }, // water
     { e: 0.18, mu: 0.60, turf: 0.62, roll: 0.30, rollV: 0.035, grip: 0.3, ls: 0.84, lsp: 0.50, ld: 0.13 }, // ob
@@ -161,6 +162,11 @@
 
   /* ---------- hole generation ---------- */
   const GREEN_K = 0.7;   // round 8: greens 30% smaller across
+  // Beta 1.2 (Taylor, Dec 29: "Greens also roll really fast across the board"): the real courses' green speed was 11 everywhere.
+  // Now about 1.5 slower on average and rising through the tour, from 7.5 at the Little Course to 10.8 at Augusta (links a little slower)
+  const REAL_STIMP = { 'little-course': 7.5, 'franklin-bridge': 8, 'legends-north': 8.3, 'legends-south': 8.3, 'grey-oaks-palm': 8.6, santaluz: 8.8,
+    'sage-valley': 9.2, 'torrey-north': 9.5, 'torrey-south': 9.6, 'royal-melbourne-west': 9.8, 'royal-melbourne-composite': 9.9, 'sawgrass-stadium': 10.2,
+    'old-course': 9.4, 'pebble-beach': 10.2, 'cypress-point': 10.2, augusta: 10.8 };
   function buildHole(cfg) {
     if (isReal(cfg.course)) return realHole(cfg);
     const rand = mulberry32(cfg.seed);
@@ -504,7 +510,9 @@
     const windMax = Math.min(1.5 + tf * 5.5 + rand() * 1.2, 7);
     const windSpd = RG ? 0 : rand() * windMax;   // driving range: calm, so the numbers are the club's
     const windDir = rand() * Math.PI * 2;
-    const stimp = clamp(9 + tf * 3 + (rand() - 0.5) * 0.6, 8.5, 12.2);
+    // Beta 1.2 (Taylor: "Greens also roll really fast across the board"): about 1.5 slower everywhere, still rising through the career
+    // (was 9 + tf x 3, 8.5-12.2)
+    const stimp = clamp(7.5 + tf * 3.2 + (rand() - 0.5) * 0.6, 7.2, 10.9);
     const greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
 
     // bounds for mesh
@@ -993,7 +1001,7 @@
       const P = { p, x0, x1, z0, z1 }; if (inView(P)) blds.push(P);
     }
     const inBuilding = (x, z) => { for (let i = 0; i < blds.length; i++) if (sdPoly(blds[i], x, z, 0) < 0) return true; return false; };
-    const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = 11, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
+    const windSpd = rand() * 4, windDir = rand() * Math.PI * 2, stimp = REAL_STIMP[COURSES[cfg.course].key] || 9.5, greenRoll = (1.83 * 1.83) / (2 * stimp * 0.3048) / G;
     // gate R2-5: what the lie card calls a rough lie painted as the scenery file's native band or woods floor (`native.name`,
     // `woodsName`: Augusta's pine straw), so the card and the ground agree. The lie plays as rough either way
     const SCn = scenery(COURSES[cfg.course].key) || {}, natN = SCn.native && SCn.native.name, woodN = SCn.woodsName, ciL = { d: 0, s: 0, side: 1 };

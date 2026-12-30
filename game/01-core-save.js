@@ -28,6 +28,16 @@
     if (settings) localStorage.setItem(REAL_KEY, JSON.stringify({ settings }));
     localStorage.setItem(WIPE_KEY, new Date().toISOString());
   } catch (e) { /* storage unavailable */ } })();
+  // Beta 1.2 (Taylor, Dec 29: "When this next update comes out, though, I want it to reset all my settings and start from scratch"):
+  // once per device, everything goes back to a new player: the real save with its settings this time (progress, money, gear, unlocks,
+  // trophies, stats, a round in progress), the test save, Developer mode (off), the old-save backup and Beta 1's kept copy of the old
+  // saves. The feedback notes, Mark it notes and shot logs stay
+  const WIPE2_KEY = 'gstick-beta12-wiped';
+  (() => { try {
+    if (localStorage.getItem(WIPE2_KEY)) return;
+    for (const k of [REAL_KEY, REAL_KEY + '-backup', DEV_SAVE, DEV_KEY, WIPE_KEY + '-old']) localStorage.removeItem(k);
+    localStorage.setItem(WIPE2_KEY, new Date().toISOString());
+  } catch (e) { /* storage unavailable */ } })();
   const DEV = (() => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
   // the first time on (or after Reset test save): the test save starts as a copy of the real save, minus any round or tour event in
   // progress, so the bag, settings and name feel the same. Only the copy is ever changed
