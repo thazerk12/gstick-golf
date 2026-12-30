@@ -26,6 +26,9 @@ node test/qa/run.js --report test/qa/out/<run> [--digest DIGEST.md] [--usage "..
 | `holes.js` | Node + browser | Course integrity: every hole's numbers (par, yards, tee-to-green rise, green position, bunkers, ponds, trees by the line) and pictures (tee view, hole map) against the last release; before/after pairs; Taylor's measurable Mark it notes (`qa/marks-expect.json`) |
 | `flight.js` | Node | Every club's full shot against TrackMan tour averages, as shapes: land angle, apex as a share of carry, hang time, roll, gapping, spin order, half wedges |
 | `simtour.js` | Node | 1,000 careers per skill (casual, average, good, great) through the whole tour: winning scores and cut lines against the real events, playoffs, walls and free passes, money and gear pace, jackets |
+| `courselook.js` | Node | Dec 30: what a golfer sees on every hole: fairway bumps over 1 ft, trees / bunkers / water / roads / paths / carts / buildings in play, holes on top of each other. Blocking for the courses in `course-rules.json` "clean" |
+| `looks.js` | Node | Dec 30: each course's scenery and the drawing code against the approved looks (`looks-approved.json`); anything back on a replaced version blocks. `--accept "<release>"` when a release goes live |
+| `hum.js` | browser | Dec 30: the loops under a hole as the game plays them; a steady hum or fan-like band of noise blocks, and a gallery too loud for a bed |
 | kit `course`, `physics`, `saves`, `bots` | Node / browser | The round 19 checks: hole build, carries and putts, old saves, thousands of bot shots |
 
 ## The review step

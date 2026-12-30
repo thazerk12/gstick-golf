@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Beta 1.2: Taylor's Little Course notes for holes 1 and 6 (Dec 29, 2026), applied to scenery/little-course.js.
+"""DO NOT RERUN (Dec 30): the studio started the Little Course over from before this tool (tools/dec30_little.js). Kept for history.
+
+Beta 1.2: Taylor's Little Course notes for holes 1 and 6 (Dec 29, 2026), applied to scenery/little-course.js.
 
   "The first hole at the little course also is not really that uphill. It's pretty flat."
   "Hole 6 should be downhill with a pond to the left, a bunker to the right, and a pretty wide open fairway with trees running up

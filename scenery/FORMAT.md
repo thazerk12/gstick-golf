@@ -139,3 +139,8 @@ landmarks (clubhouse, bridges, the signature holes, the sea) and finish near hol
 hole's play: the new tree has collision, the new bunker plays as sand.
 Also `addWater: [{ p: [e, n, ...], lev }]` (a pond; lev defaults to the lowest ground round its edge less 0.4 m) and, from Beta 1.2,
 `addFair: [[e, n, ...]]` (fairway drawn and played as fairway, counted as the hole's own).
+Dec 30: `removeBunkers: [[e, n, r]]` (drops a bunker whose middle is within r m), `green: { p: [e, n, ...], at: [e, n] }` (the hole's green
+redrawn, its middle the line's end), `replaceFair: { index: [e, n, ...] }` (a survey fairway outline redrawn in place) and `fair: [index, ...]`
+(which fairways are the hole's own). And `terrain` entries with `grade: [e, n, h, ...]` (absolute heights along a line, level across within
+`w`/2, easing back over `fall` m, `keep` outlines faded out): the ground set, not raised. Little Course: tools/dec30_little.js writes them.
+

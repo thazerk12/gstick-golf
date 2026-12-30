@@ -202,9 +202,24 @@
       const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
       P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
     }
-    const c = kit === 'flowering' && Q.bloom && rnd() < 0.55 ? hexN(Q.bloom) : pickF();
+    // Dec 30 (Taylor, Augusta: "the pink space trees are back"): a flowering tree in bloom was a lumpy canopy painted the bloom's
+    // pink with round 18's big pink lumps over it, the "space rock with pink fungus" look round 33 took off the azaleas but never off
+    // these. Now it is drawn as round 33 draws an azalea, up on its trunk: a soft billowing crown of the rule's green leaves with
+    // small six-petalled blossoms in clumps over it, in the bloom's colour and a shade lighter or deeper
+    if (kit === 'flowering' && Q.bloom) {
+      const ai = Math.floor(t.rnd * 89) % AZ_KIT.length;
+      const b = new THREE.Color(hexN(Q.bloom)), hsl = {}; b.getHSL(hsl);
+      const b2 = rnd() < 0.5 ? new THREE.Color().setHSL(hsl.h, hsl.s * 0.92, Math.min(0.93, hsl.l + 0.1)) : b.clone().lerp(new THREE.Color(0xc93a7c), 0.3);
+      const fy = t.y + cy, sy = cr * ey * 0.9, wob = 0.94 + rnd() * 0.12;
+      P.push({ g: 'Kazalea|' + ai, x: t.x + top.x, y: fy, z: t.z + top.z, ry, sx: cr * wob, sy, sz: cr * (2 - wob), c: pickF(), v: 0.1 });
+      P.push({ g: 'XazA|' + ai, x: t.x + top.x, y: fy, z: t.z + top.z, ry, sx: cr * wob, sy, sz: cr * (2 - wob), c: b.getHex(), v: 0.06 });
+      P.push({ g: 'XazB|' + ai, x: t.x + top.x, y: fy, z: t.z + top.z, ry, sx: cr * wob, sy, sz: cr * (2 - wob), c: b2.getHex(), v: 0.06 });
+      SH.push({ x: t.x + top.x * 0.5, z: t.z + top.z * 0.5, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: t.trunkR });
+      return;
+    }
+    const c = pickF();
     P.push({ g: 'K' + kit + '|' + vi, x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr, sy: cr * ey, sz: cr, c, v: 0.12 });
-    if (Q.bloom && (kit === 'flowering' || kit === 'gorse' || kit === 'magnolia')) P.push({ g: 'Xbloom', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr * 1.02, sy: cr * ey * 1.02, sz: cr * 1.02, c: hexN(Q.bloom), v: 0.08 });
+    if (Q.bloom && (kit === 'gorse' || kit === 'magnolia')) P.push({ g: 'Xbloom', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr * 1.02, sy: cr * ey * 1.02, sz: cr * 1.02, c: hexN(Q.bloom), v: 0.08 });
     if (Q.moss && kit === 'live-oak') P.push({ g: 'Xmoss', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr, sy: cr * ey * 1.4, sz: cr, c: 0x9aa58a, v: 0.08 });
     SH.push({ x: t.x + top.x * 0.5, z: t.z + top.z * 0.5, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: t.trunkR });
   }
@@ -679,7 +694,7 @@
       const y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: on the ground as drawn (was the survey's, 0.3 under it)
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
       else if (Q.r20 === 'azalea' || Q.azalea) L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, Q.bloom && i % 5 < 2 ? farAzalea(AZ_LEAF[i % AZ_LEAF.length], hexN(Q.bloom)) : AZ_LEAF[i % AZ_LEAF.length]]);   // round 33: green mounds and pink ones, not the rules' brown
-      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
+      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
     }
     // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
     const FT = (C.fill && C.fill.trees) || [], fc = [];
@@ -704,11 +719,14 @@
   matFarTree.customProgramCacheKey = () => 'fartree20';
   // round 20: a flowering tree seen from afar: its leaves toned toward the bloom, not a blob of the bloom colour alone (Augusta's
   // pink and magenta dogwoods and redbuds read as flat hot-pink ovals)
-  const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.55).getHex();
+  // Dec 30 (Taylor: "the pink space trees are back"): a far crown is one faceted blob, so a flowering tree's (0.55 of the bloom, on
+  // every other one) read as a pink space rock up in the trees. Now every one is its leaves with a touch of the bloom (0.22), a green
+  // crown in flower from afar; the near ones carry the blossoms. (Far azaleas stay round 33's: low pink and green mounds)
+  const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.22).getHex();
   // round 29: every far crown that clears the ground gets a trunk up into it (a short or flat crown had none and hung in the air);
   // the blob (an icosahedron) reaches 0.85 of its height under its centre
   const farStick = (t) => { const under = t.cy - t.cr * t.ey * 0.85; return under > 0.2 ? Math.max(t.trunk, under + t.cr * t.ey * 0.35) : 0; };
-  const farAzalea = (leaf, bloom) => new THREE.Color(bloom).lerp(new THREE.Color(leaf), 0.3).getHex();   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)
+  const farAzalea = (leaf, bloom) => new THREE.Color(bloom).lerp(new THREE.Color(leaf), 0.3).getHex();   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };

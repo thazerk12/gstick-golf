@@ -111,9 +111,13 @@
       // plays (the clubs, trees and cup at the level of the synthesized sounds they replace). min: share left on the softest hit.
       // Hits play at up to +-vary of their pitch, so no two are identical
       vary: 0.025,
+      // Dec 30 (Taylor: "I'm hearing like a fan whirring noise ... especially at Augusta, but it's awful"): the murmur bed was 18
+      // synthesized voices on fixed pitches, a steady band of noise round 470 Hz (test/qa/hum.js: level moves 3.5 dB, 81% of it in
+      // two octaves), loudest at Augusta. It is off (0, was 0.05) until a real recording replaces it; the gallery's claps, cheers,
+      // oohs and groans are unchanged
       // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
       // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
-      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6, clapFt: 15, lastHole: 1.25 },   // round 30: partners: the playing partners' claps with no gallery (a putt from clapFt ft+, a hole-out from off the green, a birdie or better); lastHole: the gallery's reaction on a round's last hole x this
+      crowd: { gain: 0.55, murmur: 0, distMin: 0.3, partners: 0.6, clapFt: 15, lastHole: 1.25 },   // round 30: partners: the playing partners' claps with no gallery (a putt from clapFt ft+, a hole-out from off the green, a birdie or better); lastHole: the gallery's reaction on a round's last hole x this
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike

@@ -1,0 +1,34 @@
+{
+ "_": "Course look rules for test/qa/courselook.js. clean: courses held to zero findings for the checks named (bumps, objects, overlap, carts, or all); their findings block a merge. Add a course here once a round has cleaned it. courses.<key>.allow: hazards Taylor asked for (kind tree|bunker|water|road|path|structure, hole, near [e, n], r m, why). noBunkers: holes Taylor wants without any bunker. noCarts: why a course has no golf carts.",
+ "clean": {
+  "little-course": [
+   "all"
+  ],
+  "augusta": [
+   "carts"
+  ]
+ },
+ "courses": {
+  "augusta": {
+   "noCarts": "Taylor, Dec 29: \"There should be no carts on Augusta\""
+  },
+  "little-course": {
+   "allow": [
+    {
+     "hole": 8,
+     "kind": "bunker",
+     "near": [
+      306,
+      347
+     ],
+     "r": 8,
+     "why": "Taylor, Mark it 9 (Dec 28): \"There should be a bunker near here\""
+    }
+   ],
+   "noBunkers": [
+    9
+   ],
+   "noBunkersWhy": "Taylor, Dec 29: \"There is no bunker on hole 9.\""
+  }
+ }
+}

@@ -648,9 +648,31 @@
     if (!D.water0) D.water0 = own.map((w) => w.lev.map((v) => v.slice()));
     own.forEach((w, i) => { if (D.water0[i]) w.lev = D.water0[i].map((v) => v.slice()); });
     R.terrFor = want; if (!want) return;
-    const f = terrainDelta(want);
+    const rel = want.filter((q) => !q.grade), f = rel.length ? terrainDelta(rel) : () => 0;
     for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const d = f(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (d) G.h[j * G.nx + i] += d; }
     for (const w of own) for (const v of w.lev) v[2] += f(v[0], v[1]);
+    // Dec 30 (Taylor: Little Course 6 "It's downhill, but it's not flat enough. I see a mound"): `grade` edits set the ground itself,
+    // not a raise. grade [e, n, h, e, n, h, ...] (m; h absolute) is a line of play with the height wanted at each point (linear
+    // between them, level across); everything within w/2 of it is that height, easing back to the ground over `fall` m. `keep`
+    // outlines fade it out (6 m) round a neighbour's green or tee. Applied after the raises, in order
+    for (const q of want.filter((q2) => q2.grade)) {
+      const P = q.grade, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 8), keep = (q.keep || []).map((k) => mapPoly(k, 1));
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); }
+      const reach = hw + fall; x0 -= reach; x1 += reach; z0 -= reach; z1 += reach;
+      const at = (e, n) => {   // [weight, target]
+        if (e < x0 || e > x1 || n < z0 || n > z1) return null;
+        let bd = 1e18, bh = 0;
+        if (P.length === 3) { bd = Math.hypot(e - P[0], n - P[1]); bh = P[2]; }
+        else for (let i = 0; i + 5 < P.length; i += 3) {
+          const ax = P[i], az = P[i + 1], dx = P[i + 3] - ax, dz = P[i + 4] - az, l2 = dx * dx + dz * dz || 1; const t = clamp(((e - ax) * dx + (n - az) * dz) / l2, 0, 1);
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bh = lerp(P[i + 2], P[i + 5], t); }
+        }
+        let k = 1 - smoothstep(hw, hw + fall, bd); if (k <= 0) return null;
+        for (const K of keep) { const d = sdPoly(K, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
+        return k > 0 ? [k, bh] : null;
+      };
+      for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const r = at(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (r) G.h[j * G.nx + i] = lerp(G.h[j * G.nx + i], r[1], r[0]); }
+    }
   }
   function sceneryApply(R, key) {
     const SC = scenery(key);
@@ -676,15 +698,25 @@
     // Beta 1.2: a hole's tee moved back by a scenery file (Taylor: Little Course 6 "a decent bit longer"): `holeEdits[h].tee` [e, n]
     // replaces the line of play's first point (`card` its scorecard yards); `addTees` [[e, n, ...]] adds tee pads (m). Reset first
     D.holes.forEach((H) => { if (!H.line1) { H.line1 = H.line.slice(); H.card1 = H.card; } H.line = H.line1.slice(); H.card = H.card1; });
+    if (!D.greens1) D.greens1 = D.greens.slice(); D.greens = D.greens1.slice();
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const X = SC.holeEdits[h], H = D.holes[+h - 1]; if (!H) continue;
       if (X.tee) { H.line[0] = X.tee[0]; H.line[1] = X.tee[1]; } if (X.card) H.card = X.card;
+      // Dec 30: `green` { p: [e, n, ...] (m), at: [e, n] }: the hole's green redrawn (Little Course 6's ran 80 m), its middle the line's end
+      if (X.green) { D.greens[+h - 1] = X.green.p.map((v) => Math.round(v * 10)); if (X.green.at) { H.line[H.line.length - 2] = X.green.at[0]; H.line[H.line.length - 1] = X.green.at[1]; } }
       for (const P of X.addTees || []) D.tees.push(P.map((v) => Math.round(v * 10)));
     }
     // Beta 1.2: fairway a scenery file adds to a hole (Taylor: Little Course 6 "a pretty wide open fairway"): `holeEdits[h].addFair`
     // [[e, n, ...], ...] (m), drawn and played as fairway and counted as that hole's own; dropped again if the file changes
     if (!D.fair1) { D.fair1 = D.fair.slice(); D.holes.forEach((H) => { H.fair1 = H.fair.slice(); }); }
     D.fair = D.fair1.slice(); D.holes.forEach((H) => { H.fair = H.fair1.slice(); });
+    // Dec 30 (Little Course 6 and 7): `holeEdits[h].replaceFair` { index: [e, n, ...] (m) } redraws a survey fairway outline (the
+    // index into the data's fairways stays, so every hole that lists it keeps it); `fair` [index, ...] sets which are the hole's own
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
+      const X = SC.holeEdits[h], H = D.holes[+h - 1];
+      for (const i in X.replaceFair || {}) D.fair[+i] = X.replaceFair[i].map((v) => Math.round(v * 10));
+      if (H && X.fair) H.fair = X.fair.slice();
+    }
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const F of SC.holeEdits[h].addFair || []) {
       D.fair.push(F.map((v) => Math.round(v * 10))); const H = D.holes[+h - 1]; if (H) H.fair.push(D.fair.length - 1);
     }
@@ -694,6 +726,11 @@
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
       for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, h === 'canopy' ? 0 : 1]);   // round 33: [5] = placed by hand (never cleared below); gate R2-2: the canopy fill's trees are not, so the way off the tee is cleared of them again (Augusta 11, RM West 15)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
+    }
+    // Dec 30 (Taylor: "There is no bunker on hole 9"): `holeEdits[h].removeBunkers` [[e, n, r]] drops a bunker whose middle is within r m
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const q of SC.holeEdits[h].removeBunkers || []) for (let i = bunkers.length - 1; i >= 0; i--) {
+      const b = bunkers[i]; let e = 0, n = 0; for (let k = 0; k < b.length; k += 2) { e += b[k]; n += b[k + 1]; } e /= b.length * 5; n /= b.length * 5;
+      if (Math.hypot(e - q[0], n - q[1]) < (q[2] || 3)) bunkers.splice(i, 1);
     }
     const blds = [];
     if (SC) for (const s of SC.structures || []) {

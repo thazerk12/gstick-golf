@@ -39,7 +39,10 @@ function build() {
   build(); fs.mkdirSync(OUT, { recursive: true });
   const t0 = Date.now();
   // cheap, every round: ball flight, the simulated tour, every hole's numbers and pictures against the last release
-  const cheap = [T('flight', 'flight.js'), T('simtour', 'simtour.js'), T('cliffs', 'cliffs.js'), K('course', ['--quick']), K('physics', ['--quick', '--no-browser'])];
+  // Dec 30: what a golfer sees and hears: bumps, things in play and holes on top of each other on every course (courselook),
+  // looks that went back to a replaced version (looks), loops that hum or whir (hum). Blocking where course-rules.json says
+  const cheap = [T('flight', 'flight.js'), T('simtour', 'simtour.js'), T('cliffs', 'cliffs.js'), K('course', ['--quick']), K('physics', ['--quick', '--no-browser']),
+    T('courselook', 'courselook.js'), T('looks', 'looks.js'), T('hum', 'hum.js')];
   const holes = [0, 1, 2].map((i) => T('holes-' + i, 'holes.js', ['--shard', i + '/3'].concat(has('--accept-baseline') ? ['--accept'] : [])));
   if (has('--round')) { await pool(cheap, 3); await pool(holes, 3); }
   else {

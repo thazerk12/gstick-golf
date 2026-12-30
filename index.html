@@ -1721,7 +1721,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=a3753c5e0d", "franklin-bridge": "courses/franklin-bridge.js?v=fb4deb9fda", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=e85c693e85", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=cdf303fda7", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=6f09671591", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=8f8e1a4adb", "torrey-south": "courses/torrey-south.js?v=2ef5564397"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=22b42c8d82", "cypress-point": "scenery/cypress-point.js?v=9dd44cb3d0", "franklin-bridge": "scenery/franklin-bridge.js?v=4b30cd80ac", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=aaf1c9c118", "legends-north": "scenery/legends-north.js?v=db8f1f175e", "legends-south": "scenery/legends-south.js?v=34dcd5fd52", "little-course": "scenery/little-course.js?v=b1389cd64f", "old-course": "scenery/old-course.js?v=f744997766", "pebble-beach": "scenery/pebble-beach.js?v=280429ba87", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=4b655a738a", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=8a9426505c", "sage-valley": "scenery/sage-valley.js?v=3e3c4389de", "santaluz": "scenery/santaluz.js?v=547e35512b", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=63e8fbf6fb", "torrey-north": "scenery/torrey-north.js?v=028aabe3da", "torrey-south": "scenery/torrey-south.js?v=fb48bb20e3"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=a3753c5e0d", "franklin-bridge": "courses/franklin-bridge.js?v=fb4deb9fda", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=e85c693e85", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=cdf303fda7", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=6f09671591", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=8f8e1a4adb", "torrey-south": "courses/torrey-south.js?v=2ef5564397"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=1398c5dfbb", "cypress-point": "scenery/cypress-point.js?v=9dd44cb3d0", "franklin-bridge": "scenery/franklin-bridge.js?v=4b30cd80ac", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=aaf1c9c118", "legends-north": "scenery/legends-north.js?v=db8f1f175e", "legends-south": "scenery/legends-south.js?v=34dcd5fd52", "little-course": "scenery/little-course.js?v=e6bcc8df9d", "old-course": "scenery/old-course.js?v=f744997766", "pebble-beach": "scenery/pebble-beach.js?v=280429ba87", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=4b655a738a", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=8a9426505c", "sage-valley": "scenery/sage-valley.js?v=3e3c4389de", "santaluz": "scenery/santaluz.js?v=547e35512b", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=63e8fbf6fb", "torrey-north": "scenery/torrey-north.js?v=028aabe3da", "torrey-south": "scenery/torrey-south.js?v=fb48bb20e3"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -2373,9 +2373,31 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     if (!D.water0) D.water0 = own.map((w) => w.lev.map((v) => v.slice()));
     own.forEach((w, i) => { if (D.water0[i]) w.lev = D.water0[i].map((v) => v.slice()); });
     R.terrFor = want; if (!want) return;
-    const f = terrainDelta(want);
+    const rel = want.filter((q) => !q.grade), f = rel.length ? terrainDelta(rel) : () => 0;
     for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const d = f(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (d) G.h[j * G.nx + i] += d; }
     for (const w of own) for (const v of w.lev) v[2] += f(v[0], v[1]);
+    // Dec 30 (Taylor: Little Course 6 "It's downhill, but it's not flat enough. I see a mound"): `grade` edits set the ground itself,
+    // not a raise. grade [e, n, h, e, n, h, ...] (m; h absolute) is a line of play with the height wanted at each point (linear
+    // between them, level across); everything within w/2 of it is that height, easing back to the ground over `fall` m. `keep`
+    // outlines fade it out (6 m) round a neighbour's green or tee. Applied after the raises, in order
+    for (const q of want.filter((q2) => q2.grade)) {
+      const P = q.grade, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 8), keep = (q.keep || []).map((k) => mapPoly(k, 1));
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); }
+      const reach = hw + fall; x0 -= reach; x1 += reach; z0 -= reach; z1 += reach;
+      const at = (e, n) => {   // [weight, target]
+        if (e < x0 || e > x1 || n < z0 || n > z1) return null;
+        let bd = 1e18, bh = 0;
+        if (P.length === 3) { bd = Math.hypot(e - P[0], n - P[1]); bh = P[2]; }
+        else for (let i = 0; i + 5 < P.length; i += 3) {
+          const ax = P[i], az = P[i + 1], dx = P[i + 3] - ax, dz = P[i + 4] - az, l2 = dx * dx + dz * dz || 1; const t = clamp(((e - ax) * dx + (n - az) * dz) / l2, 0, 1);
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bh = lerp(P[i + 2], P[i + 5], t); }
+        }
+        let k = 1 - smoothstep(hw, hw + fall, bd); if (k <= 0) return null;
+        for (const K of keep) { const d = sdPoly(K, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
+        return k > 0 ? [k, bh] : null;
+      };
+      for (const G of grids) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const r = at(G.x + (i + 0.5) * G.cell, G.y + (j + 0.5) * G.cell); if (r) G.h[j * G.nx + i] = lerp(G.h[j * G.nx + i], r[1], r[0]); }
+    }
   }
   function sceneryApply(R, key) {
     const SC = scenery(key);
@@ -2401,15 +2423,25 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     // Beta 1.2: a hole's tee moved back by a scenery file (Taylor: Little Course 6 "a decent bit longer"): `holeEdits[h].tee` [e, n]
     // replaces the line of play's first point (`card` its scorecard yards); `addTees` [[e, n, ...]] adds tee pads (m). Reset first
     D.holes.forEach((H) => { if (!H.line1) { H.line1 = H.line.slice(); H.card1 = H.card; } H.line = H.line1.slice(); H.card = H.card1; });
+    if (!D.greens1) D.greens1 = D.greens.slice(); D.greens = D.greens1.slice();
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
       const X = SC.holeEdits[h], H = D.holes[+h - 1]; if (!H) continue;
       if (X.tee) { H.line[0] = X.tee[0]; H.line[1] = X.tee[1]; } if (X.card) H.card = X.card;
+      // Dec 30: `green` { p: [e, n, ...] (m), at: [e, n] }: the hole's green redrawn (Little Course 6's ran 80 m), its middle the line's end
+      if (X.green) { D.greens[+h - 1] = X.green.p.map((v) => Math.round(v * 10)); if (X.green.at) { H.line[H.line.length - 2] = X.green.at[0]; H.line[H.line.length - 1] = X.green.at[1]; } }
       for (const P of X.addTees || []) D.tees.push(P.map((v) => Math.round(v * 10)));
     }
     // Beta 1.2: fairway a scenery file adds to a hole (Taylor: Little Course 6 "a pretty wide open fairway"): `holeEdits[h].addFair`
     // [[e, n, ...], ...] (m), drawn and played as fairway and counted as that hole's own; dropped again if the file changes
     if (!D.fair1) { D.fair1 = D.fair.slice(); D.holes.forEach((H) => { H.fair1 = H.fair.slice(); }); }
     D.fair = D.fair1.slice(); D.holes.forEach((H) => { H.fair = H.fair1.slice(); });
+    // Dec 30 (Little Course 6 and 7): `holeEdits[h].replaceFair` { index: [e, n, ...] (m) } redraws a survey fairway outline (the
+    // index into the data's fairways stays, so every hole that lists it keeps it); `fair` [index, ...] sets which are the hole's own
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
+      const X = SC.holeEdits[h], H = D.holes[+h - 1];
+      for (const i in X.replaceFair || {}) D.fair[+i] = X.replaceFair[i].map((v) => Math.round(v * 10));
+      if (H && X.fair) H.fair = X.fair.slice();
+    }
     if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const F of SC.holeEdits[h].addFair || []) {
       D.fair.push(F.map((v) => Math.round(v * 10))); const H = D.holes[+h - 1]; if (H) H.fair.push(D.fair.length - 1);
     }
@@ -2419,6 +2451,11 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       for (const q of H.removeTrees || []) trees = trees.filter((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > (q[2] || 1.5));
       for (const t of H.addTrees || []) trees.push([t[0], t[1], t[2], t[3], t[4] != null ? t[4] : t[2] * 0.2, h === 'canopy' ? 0 : 1]);   // round 33: [5] = placed by hand (never cleared below); gate R2-2: the canopy fill's trees are not, so the way off the tee is cleared of them again (Augusta 11, RM West 15)
       for (const b of H.addBunkers || []) bunkers.push(b.map((v) => Math.round(v * 10)));   // the data's outlines are in dm
+    }
+    // Dec 30 (Taylor: "There is no bunker on hole 9"): `holeEdits[h].removeBunkers` [[e, n, r]] drops a bunker whose middle is within r m
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) for (const q of SC.holeEdits[h].removeBunkers || []) for (let i = bunkers.length - 1; i >= 0; i--) {
+      const b = bunkers[i]; let e = 0, n = 0; for (let k = 0; k < b.length; k += 2) { e += b[k]; n += b[k + 1]; } e /= b.length * 5; n /= b.length * 5;
+      if (Math.hypot(e - q[0], n - q[1]) < (q[2] || 3)) bunkers.splice(i, 1);
     }
     const blds = [];
     if (SC) for (const s of SC.structures || []) {
@@ -8499,9 +8536,24 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const tk = PALMS[kit] ? 'trunkPalm' : 'trunk';
       P.push({ g: tk, x: t.x, y: t.y - 0.3, z: t.z, ry, sx: t.trunkR, sy: cy + 0.3 - (PALMS[kit] ? cr * ey * 0.2 : cr * ey * 0.25), sz: t.trunkR, c: trunkC, v: 0.1, tx: lx * Math.sin(lean), tz: lz * Math.sin(lean) });
     }
-    const c = kit === 'flowering' && Q.bloom && rnd() < 0.55 ? hexN(Q.bloom) : pickF();
+    // Dec 30 (Taylor, Augusta: "the pink space trees are back"): a flowering tree in bloom was a lumpy canopy painted the bloom's
+    // pink with round 18's big pink lumps over it, the "space rock with pink fungus" look round 33 took off the azaleas but never off
+    // these. Now it is drawn as round 33 draws an azalea, up on its trunk: a soft billowing crown of the rule's green leaves with
+    // small six-petalled blossoms in clumps over it, in the bloom's colour and a shade lighter or deeper
+    if (kit === 'flowering' && Q.bloom) {
+      const ai = Math.floor(t.rnd * 89) % AZ_KIT.length;
+      const b = new THREE.Color(hexN(Q.bloom)), hsl = {}; b.getHSL(hsl);
+      const b2 = rnd() < 0.5 ? new THREE.Color().setHSL(hsl.h, hsl.s * 0.92, Math.min(0.93, hsl.l + 0.1)) : b.clone().lerp(new THREE.Color(0xc93a7c), 0.3);
+      const fy = t.y + cy, sy = cr * ey * 0.9, wob = 0.94 + rnd() * 0.12;
+      P.push({ g: 'Kazalea|' + ai, x: t.x + top.x, y: fy, z: t.z + top.z, ry, sx: cr * wob, sy, sz: cr * (2 - wob), c: pickF(), v: 0.1 });
+      P.push({ g: 'XazA|' + ai, x: t.x + top.x, y: fy, z: t.z + top.z, ry, sx: cr * wob, sy, sz: cr * (2 - wob), c: b.getHex(), v: 0.06 });
+      P.push({ g: 'XazB|' + ai, x: t.x + top.x, y: fy, z: t.z + top.z, ry, sx: cr * wob, sy, sz: cr * (2 - wob), c: b2.getHex(), v: 0.06 });
+      SH.push({ x: t.x + top.x * 0.5, z: t.z + top.z * 0.5, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: t.trunkR });
+      return;
+    }
+    const c = pickF();
     P.push({ g: 'K' + kit + '|' + vi, x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr, sy: cr * ey, sz: cr, c, v: 0.12 });
-    if (Q.bloom && (kit === 'flowering' || kit === 'gorse' || kit === 'magnolia')) P.push({ g: 'Xbloom', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr * 1.02, sy: cr * ey * 1.02, sz: cr * 1.02, c: hexN(Q.bloom), v: 0.08 });
+    if (Q.bloom && (kit === 'gorse' || kit === 'magnolia')) P.push({ g: 'Xbloom', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr * 1.02, sy: cr * ey * 1.02, sz: cr * 1.02, c: hexN(Q.bloom), v: 0.08 });
     if (Q.moss && kit === 'live-oak') P.push({ g: 'Xmoss', x: t.x + top.x, y: t.y + cy, z: t.z + top.z, ry, sx: cr, sy: cr * ey * 1.4, sz: cr, c: 0x9aa58a, v: 0.08 });
     SH.push({ x: t.x + top.x * 0.5, z: t.z + top.z * 0.5, h: cy, r: cr * 0.95, e: cr * ey * 0.9, t: t.trunkR });
   }
@@ -8976,7 +9028,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       const y = C.ground(e, n) + drawnOff(hole, e, n) - 0.15;   // round 29: on the ground as drawn (was the survey's, 0.3 under it)
       if (t.cone) L.cone.push([q.x, y + t.base, q.z, t.cr, t.ch, fol]);
       else if (Q.r20 === 'azalea' || Q.azalea) L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, Q.bloom && i % 5 < 2 ? farAzalea(AZ_LEAF[i % AZ_LEAF.length], hexN(Q.bloom)) : AZ_LEAF[i % AZ_LEAF.length]]);   // round 33: green mounds and pink ones, not the rules' brown
-      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom && (i % 2) ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
+      else { L.blob.push([q.x, y + t.cy, q.z, t.cr, t.cr * t.ey, kit === 'flowering' && Q.bloom ? farBloom(fol, hexN(Q.bloom)) : fol]); const tk = farStick(t); if (tk) L.stick.push([q.x, y, q.z, t.tr, tk, hexN(Q.trunk, th.trunk)]); }
     }
     // round 20: the nearest of the filled-in trees round the course (surroundBuild), the same simple shapes
     const FT = (C.fill && C.fill.trees) || [], fc = [];
@@ -9001,11 +9053,14 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   matFarTree.customProgramCacheKey = () => 'fartree20';
   // round 20: a flowering tree seen from afar: its leaves toned toward the bloom, not a blob of the bloom colour alone (Augusta's
   // pink and magenta dogwoods and redbuds read as flat hot-pink ovals)
-  const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.55).getHex();
+  // Dec 30 (Taylor: "the pink space trees are back"): a far crown is one faceted blob, so a flowering tree's (0.55 of the bloom, on
+  // every other one) read as a pink space rock up in the trees. Now every one is its leaves with a touch of the bloom (0.22), a green
+  // crown in flower from afar; the near ones carry the blossoms. (Far azaleas stay round 33's: low pink and green mounds)
+  const farBloom = (fol, bloom) => new THREE.Color(fol).lerp(new THREE.Color(bloom), 0.22).getHex();
   // round 29: every far crown that clears the ground gets a trunk up into it (a short or flat crown had none and hung in the air);
   // the blob (an icosahedron) reaches 0.85 of its height under its centre
   const farStick = (t) => { const under = t.cy - t.cr * t.ey * 0.85; return under > 0.2 ? Math.max(t.trunk, under + t.cr * t.ey * 0.35) : 0; };
-  const farAzalea = (leaf, bloom) => new THREE.Color(bloom).lerp(new THREE.Color(leaf), 0.3).getHex();   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)
+  const farAzalea = (leaf, bloom) => new THREE.Color(bloom).lerp(new THREE.Color(leaf), 0.3).getHex();   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)   // round 33: a mound seen in flower (an even mix of the two reads as a brown blob)
   function kitShapeFar(kit, h, r) {   // the far tree's simple shape, from the same rule as the engine's kitShape
     if (kit === 'cedar-column') return { cone: true, cr: Math.min(r, h * 0.2 + 0.6, 3.2), ch: h * 0.95, base: h * 0.05 };
     if (kit === 'pine-cone') return { cone: true, cr: Math.min(r, 5, h * 0.34), ch: h * 0.85, base: h * 0.15 };
@@ -10111,9 +10166,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       // plays (the clubs, trees and cup at the level of the synthesized sounds they replace). min: share left on the softest hit.
       // Hits play at up to +-vary of their pitch, so no two are identical
       vary: 0.025,
+      // Dec 30 (Taylor: "I'm hearing like a fan whirring noise ... especially at Augusta, but it's awful"): the murmur bed was 18
+      // synthesized voices on fixed pitches, a steady band of noise round 470 Hz (test/qa/hum.js: level moves 3.5 dB, 81% of it in
+      // two octaves), loudest at Augusta. It is off (0, was 0.05) until a real recording replaces it; the gallery's claps, cheers,
+      // oohs and groans are unchanged
       // round 17: the crowd (synthesized at load). gain: every clip; murmur: the bed at a big gallery (Augusta x1.6), ducked to 15%
       // at address; distMin: the quietest share far away (gain x clamp(25 m / distance, distMin, 1), low-passed past 120 m)
-      crowd: { gain: 0.55, murmur: 0.05, distMin: 0.3, partners: 0.6, clapFt: 15, lastHole: 1.25 },   // round 30: partners: the playing partners' claps with no gallery (a putt from clapFt ft+, a hole-out from off the green, a birdie or better); lastHole: the gallery's reaction on a round's last hole x this
+      crowd: { gain: 0.55, murmur: 0, distMin: 0.3, partners: 0.6, clapFt: 15, lastHole: 1.25 },   // round 30: partners: the playing partners' claps with no gallery (a putt from clapFt ft+, a hole-out from off the green, a birdie or better); lastHole: the gallery's reaction on a round's last hole x this
       driver: { gain: 1.2, min: 0.35 }, wood: { gain: 1.0, min: 0.35 }, iron: { gain: 0.7, min: 0.35 }, wedge: { gain: 0.5, min: 0.35 },
       putt: { gain: 0.4, min: 0.15, vFull: 4.5 },          // vFull: ball speed (m/s) for full volume
       rough: { club: 0.75, swish: 0.3 }, bunker: { club: 0.12, sand: 0.6 },   // the lie's own sound with the strike
