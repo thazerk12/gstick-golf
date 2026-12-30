@@ -29,6 +29,18 @@ def ellipse(cx, cy, a, b, rot=0, k=20, wob=0.0):
     return out
 
 
+def survey_line(terrain, P):
+    """the ground (m) at each point of P with these terrain edits on and nothing else (the engine's own terrainApply)"""
+    js = r'''
+const K=require(process.argv[1]+'/test/kit/lib.js');const E=K.engine(process.argv[1]);
+const S=globalThis.CourseScenery['little-course'];S.terrain=JSON.parse(require('fs').readFileSync(0,'utf8'));
+const idx=E.COURSES.findIndex(c=>c.key==='little-course');const G=E.realGround(idx);const P=JSON.parse(process.argv[3]);
+const out=[];for(let i=0;i<P.length;i+=2)out.push(G(P[i],P[i+1]));console.log(JSON.stringify(out));'''
+    import subprocess
+    out = subprocess.run(['node', '-e', js, REPO, '', json.dumps(P)], input=json.dumps(terrain), capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
 def build():
     D = course(KEY); f = os.path.join(REPO, 'scenery', KEY + '.js'); t, _, _, S = load_js(f)
     H = lambda n: D['holes'][n - 1]['line']; G = lambda n: D['greens'][n - 1]
@@ -55,20 +67,37 @@ def build():
     terrain = [q for q in S.get('terrain', []) if not str(q.get('note', '')).startswith(TAG)]
     he = json.loads(json.dumps(S.get('holeEdits', {})))
 
-    # ---- hole 1: "not really that uphill. It's pretty flat." Survey: tee 213.5 m, green 211.3 m (2.2 m down). The green end is
-    # raised 5.0 m on a plateau (about 2.8 m up from the tee). The ramp starts 72 m out, past where hole 3's line crosses, so hole
-    # 3's approach keeps its ground; the green's plateau eases out over 16 m (nothing else within 40 m of it)
-    keep, greens_k = keeps(1); n = 1; dh = 5.0
-    (fx, fy) = min(((G(n)[i], G(n)[i + 1]) for i in range(0, len(G(n)), 2)), key=lambda q: math.hypot(q[0] - H(n)[0], q[1] - H(n)[1]))
-    terrain.append({'note': TAG + ' Little Course 1 clearly uphill', 'group': 'b12-1', 'p': pt(n, 72) + [round(fx, 1), round(fy, 1)], 'dh': 0, 'dh1': dh, 'w': 16, 'fall': 14, 'keep': keep})
-    terrain.append({'note': TAG + ' Little Course 1 clearly uphill (green)', 'group': 'b12-1', 'poly': G(n), 'dh': dh, 'w': 5, 'fall': 16, 'keep': greens_k})
+    # ---- hole 1: first "not really that uphill. It's pretty flat." (Dec 29 22:10 CT), so the green was raised 5 m; then (23:23 CT)
+    # "needs to just be pretty flat. There are 2 hills... It's a disaster." Now: the raised green is gone, and the line of play from
+    # the tee to the green's front is levelled to an even plane between the tee's and the green's own heights (the survey's 2 m
+    # hump mid-hole and the dip before it taken out), 24 m wide, easing back over 10 m. The green, the other greens and tees keep
+    # their ground. Heights along the line come from the ground with every other edit on (survey_line, below)
+    keep, _ = keeps(1)
+    n = 1; L1 = H(1)
+    (fx, fy) = min(((G(n)[i], G(n)[i + 1]) for i in range(0, len(G(n)), 2)), key=lambda q: math.hypot(q[0] - L1[0], q[1] - L1[1]))
+    Lf = math.hypot(fx - L1[0], fy - L1[1]); k = max(2, round(Lf / 5))
+    P1 = [round(v, 1) for i in range(k + 1) for v in (L1[0] + (fx - L1[0]) * i / k, L1[1] + (fy - L1[1]) * i / k)]
+    hs = survey_line(terrain, P1)
+    dhs = [round(hs[0] + (hs[-1] - hs[0]) * i / k - hs[i], 2) for i in range(k + 1)]
+    flat_keep = [g for i, g in enumerate(D['greens'])] + D['others'] + D['water'] + [p for p in D['tees'] if not inside((L1[0], L1[1]), p)]
+    terrain.append({'note': TAG + ' Little Course 1 pretty flat', 'group': 'b12-1', 'p': P1, 'dhs': dhs, 'dh': 0, 'w': 24, 'fall': 10, 'keep': flat_keep})
 
-    # ---- hole 6: "should be downhill". Survey: tee 209.0 m, green 211.2 m (2.2 m up). The tee is raised 4.5 m (an elevated tee,
-    # as the course's research lists), easing down the line of play to nothing 55 m out, so it plays about 2.3 m downhill
-    keep, _ = keeps(6); n = 6; dh = 4.5
-    tee6 = next(p for p in D['tees'] if inside((H(6)[0], H(6)[1]), p))
-    terrain.append({'note': TAG + ' Little Course 6 downhill (elevated tee)', 'group': 'b12-6', 'poly': tee6, 'dh': dh, 'w': 0, 'fall': 12, 'keep': keep})
-    terrain.append({'note': TAG + ' Little Course 6 downhill', 'group': 'b12-6', 'p': pt(n, 0) + pt(n, 55), 'dh': dh, 'dh1': 0, 'w': 24, 'fall': 12, 'keep': keep})
+    # ---- hole 6: "should be downhill" and then (23:25 CT) "needs to be a bit longer, a decent bit longer". The tee moves 24 m back
+    # (113.6 -> 137.6 m to the middle of the double green, card 132 -> 158 yd, par 3 kept) onto a new pad, raised to 213.5 m (the
+    # elevated tee's height), easing down the line of play to nothing 80 m out, so it plays about 2.3 m downhill. The old tee pad
+    # stays as a forward tee, on the slope at the height the ramp gives it there
+    keep, _ = keeps(6); n = 6
+    TEE6 = (440.0, 206.0); L6 = [TEE6[0], TEE6[1]] + H(6)[2:]
+    PAD6 = [433.0, 201.0, 447.0, 201.0, 447.0, 211.0, 433.0, 211.0]
+    h_tee = survey_line([q for q in terrain if q.get('group') != 'b12-6'], list(TEE6))[0]
+    dh = round(213.5 - h_tee, 2); ramp = 80.0
+    tee_old = next(p for p in D['tees'] if inside((H(6)[0], H(6)[1]), p))
+    s_old = math.hypot(H(6)[0] - TEE6[0], H(6)[1] - TEE6[1]); dh_old = round(4.5 * 1.0, 2)
+    (ux, uy) = ((L6[2] - L6[0]) / length(L6), (L6[3] - L6[1]) / length(L6))
+    end = [round(TEE6[0] + ux * ramp, 1), round(TEE6[1] + uy * ramp, 1)]
+    terrain.append({'note': TAG + ' Little Course 6 downhill (new back tee)', 'group': 'b12-6', 'poly': PAD6, 'dh': dh, 'w': 0, 'fall': 12, 'keep': keep})
+    terrain.append({'note': TAG + ' Little Course 6 downhill (forward tee)', 'group': 'b12-6', 'poly': tee_old, 'dh': round(dh_old * (1 - s_old / ramp) + 0.0, 2), 'w': 0, 'fall': 10, 'keep': keep})
+    terrain.append({'note': TAG + ' Little Course 6 downhill', 'group': 'b12-6', 'p': list(TEE6) + end, 'dh': dh, 'dh1': 0, 'w': 24, 'fall': 12, 'keep': keep})
 
     h6 = he.setdefault('6', {})
     # "a pretty big pond to the left. Not huge": about 27 x 18 m, left of the green's front half, 5 m off the green's edge, on the
@@ -81,6 +110,9 @@ def build():
     from r33_marks import poly_d
     for T in trees:
         if poly_d((T[0], T[1]), POND6) < 1.5: rm.append([round(T[0], 1), round(T[1], 1), 1.0])
+    # the new back tee: the tree 7 m in front of it and the two whose crowns would fill the camera behind it come out
+    for T in trees:
+        if any(math.hypot(T[0] - q[0], T[1] - q[1]) < 0.6 for q in ((437.5, 213.5), (433.5, 199.5), (448.5, 198.5))): rm.append([round(T[0], 1), round(T[1], 1), 1.0])
     h6['removeTrees'] = rm
     # "a tree line. Behind the pond": round its far side as the tee sees it, 4-8 m off its bank: west of it, then along its north
     # side (between it and the clubhouse's wing) to the green, joining the two hardwoods already there
@@ -89,18 +121,25 @@ def build():
     left = [(421.0, 246.5, 12.0, 3.6), (413.0, 251.0, 13.0, 4.0), (418.5, 349.0, 12.5, 3.9), (421.5, 360.0, 13.5, 4.2)]
     h6['addTrees'] = [[e, n_, h, r, round(h * 0.24, 1)] for e, n_, h, r in behind + left]
     # "a bunker to the right": right of the green's front lobe, 3.5 m off its edge
-    h6['addBunkers'] = [ellipse(452.6, 322.0, 3.2, 7.0, rot=0.12, k=16, wob=0.06)]
+    h6['addBunkers'] = [ellipse(450.2, 322.0, 3.2, 7.0, rot=0.12, k=16, wob=0.06)]   # 23:25 CT "move a little bit left": 2.4 m toward the green
+    h6['tee'] = list(TEE6); h6['card'] = 158; h6['addTees'] = [PAD6]
     # "a pretty wide open fairway": 21-26 m wide from below the tee to the green (there was none: rough to the green's fringe)
     h6['addFair'] = [[432.0, 252.0, 430.8, 262.0, 431.8, 272.0, 433.0, 284.0, 431.0, 294.0, 428.5, 301.5, 431.0, 305.0, 437.0, 305.5,
                       443.0, 306.0, 450.0, 303.0, 455.0, 296.0, 457.0, 286.0, 456.0, 272.0, 452.0, 260.0, 446.0, 252.5, 439.0, 249.5]]
-    return f, t, terrain, he
+    # 23:25 CT "take the road out from the back of hole 6 or push it back further": the Golf House drive looped round behind the
+    # clubhouse, along the 6th green's left side and its back and through the pond's spot; it now ends at the clubhouse's front
+    st = json.loads(json.dumps(S['structures']))
+    for s in st:
+        if s.get('name') == 'The drive to the Golf House':
+            p = s['p']; i = next(i for i in range(0, len(p), 2) if abs(p[i] - 395) < 0.5 and abs(p[i + 1] - 382) < 0.5); s['p'] = p[:i + 2]
+    return f, t, terrain, he, st
 
 
 if __name__ == '__main__':
-    f, t, terrain, he = build()
+    f, t, terrain, he, st = build()
     if '--check' in sys.argv:
         print('terrain', [q['note'] for q in terrain if q['note'].startswith(TAG)])
-        print('hole 6', {k: len(v) for k, v in he['6'].items()}, 'removeTrees', he['6']['removeTrees'])
+        print('hole 6', {k: (len(v) if isinstance(v, list) else v) for k, v in he['6'].items()}, 'removeTrees', he['6']['removeTrees'])
     else:
-        t = set_key(t, 'terrain', terrain); t = set_key(t, 'holeEdits', he)
+        t = set_key(t, 'terrain', terrain); t = set_key(t, 'holeEdits', he); t = set_key(t, 'structures', st)
         open(f, 'w', encoding='utf-8').write(t); print('wrote', f)

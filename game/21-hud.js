@@ -95,7 +95,7 @@
     hudSet('hShot', 'text', 'Shot ' + (G.strokes + (G.mode === 'flight' || G.mode === 'settle' ? 0 : 1)));
     if (isRange()) {   // round 29: the range has no pin to play to: this card shows the last ball's carry
       const L = RNG.last; hudSet('pinDist', 'text', L && L.c != null ? fmtD(L.c) : '\u2014'); hudSet('pinSub', 'text', 'last carry');
-    } else { hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d)); hudSet('pinSub', 'text', 'to pin'); }
+    } else { hudSet('pinDist', 'text', onG ? fmtPuttTo(d) : fmtD(d)); hudSet('pinSub', 'text', onG ? 'to hole' : 'to pin'); }   // Beta 1.2 (Taylor): "2 feet to hole" when putting
     // lie: name, any penalty in warn, and the bunker / green detail
     let det = '', pen = '';
     if (G.lie === S.ROUGH) { pen = '−16%'; det = 'distance'; }

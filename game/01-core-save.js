@@ -120,5 +120,9 @@
     if (yd()) { const ft = m * 3.2808; return (ft < 10 ? ft.toFixed(1) : Math.round(ft)) + ' ft'; }
     return (m < 10 ? m.toFixed(1) : Math.round(m)) + ' m';
   }
+  function fmtPuttTo(m) { // Beta 1.2: the distance card on the green, in words ("2 feet", "14 feet")
+    if (yd()) { const ft = m * 3.2808, v = ft < 10 ? Math.round(ft * 10) / 10 : Math.round(ft); return v + (v === 1 ? ' foot' : ' feet'); }
+    return fmtShort(m);
+  }
   function relStr(r) { return r === 0 ? 'E' : (r > 0 ? '+' + r : '−' + Math.abs(r)); }
 

@@ -1721,7 +1721,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 <script src="three.min.js"></script>
 <script src="augusta.js"></script>
 <script src="sounds.js"></script>
-<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=a3753c5e0d", "franklin-bridge": "courses/franklin-bridge.js?v=fb4deb9fda", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=e85c693e85", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=cdf303fda7", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=6f09671591", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=8f8e1a4adb", "torrey-south": "courses/torrey-south.js?v=2ef5564397"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=22b42c8d82", "cypress-point": "scenery/cypress-point.js?v=9dd44cb3d0", "franklin-bridge": "scenery/franklin-bridge.js?v=4b30cd80ac", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=aaf1c9c118", "legends-north": "scenery/legends-north.js?v=db8f1f175e", "legends-south": "scenery/legends-south.js?v=34dcd5fd52", "little-course": "scenery/little-course.js?v=d7f2f39b62", "old-course": "scenery/old-course.js?v=f744997766", "pebble-beach": "scenery/pebble-beach.js?v=280429ba87", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=4b655a738a", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=8a9426505c", "sage-valley": "scenery/sage-valley.js?v=3e3c4389de", "santaluz": "scenery/santaluz.js?v=547e35512b", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=63e8fbf6fb", "torrey-north": "scenery/torrey-north.js?v=028aabe3da", "torrey-south": "scenery/torrey-south.js?v=fb48bb20e3"};</script>
+<script>window.COURSE_FILES = {"cypress-point": "courses/cypress-point.js?v=a3753c5e0d", "franklin-bridge": "courses/franklin-bridge.js?v=fb4deb9fda", "grey-oaks-palm": "courses/grey-oaks-palm.js?v=2c988bd945", "legends-north": "courses/legends-north.js?v=a10c0b7797", "legends-south": "courses/legends-south.js?v=71f77fcf1b", "little-course": "courses/little-course.js?v=e85c693e85", "old-course": "courses/old-course.js?v=d6ffb0e20b", "pebble-beach": "courses/pebble-beach.js?v=cdf303fda7", "royal-melbourne-composite": "courses/royal-melbourne-composite.js?v=7a6a60ef04", "royal-melbourne-west": "courses/royal-melbourne-west.js?v=e1bf2ed6cd", "sage-valley": "courses/sage-valley.js?v=2a715ea4d8", "santaluz": "courses/santaluz.js?v=6f09671591", "sawgrass-stadium": "courses/sawgrass-stadium.js?v=92dfb55d3d", "torrey-north": "courses/torrey-north.js?v=8f8e1a4adb", "torrey-south": "courses/torrey-south.js?v=2ef5564397"};</script><script>window.SCENERY_FILES = {"augusta": "scenery/augusta.js?v=22b42c8d82", "cypress-point": "scenery/cypress-point.js?v=9dd44cb3d0", "franklin-bridge": "scenery/franklin-bridge.js?v=4b30cd80ac", "grey-oaks-palm": "scenery/grey-oaks-palm.js?v=aaf1c9c118", "legends-north": "scenery/legends-north.js?v=db8f1f175e", "legends-south": "scenery/legends-south.js?v=34dcd5fd52", "little-course": "scenery/little-course.js?v=b1389cd64f", "old-course": "scenery/old-course.js?v=f744997766", "pebble-beach": "scenery/pebble-beach.js?v=280429ba87", "royal-melbourne-composite": "scenery/royal-melbourne-composite.js?v=4b655a738a", "royal-melbourne-west": "scenery/royal-melbourne-west.js?v=8a9426505c", "sage-valley": "scenery/sage-valley.js?v=3e3c4389de", "santaluz": "scenery/santaluz.js?v=547e35512b", "sawgrass-stadium": "scenery/sawgrass-stadium.js?v=63e8fbf6fb", "torrey-north": "scenery/torrey-north.js?v=028aabe3da", "torrey-south": "scenery/torrey-south.js?v=fb48bb20e3"};</script>
 <script>
 /* Tempo Golf — engine: course generation + ball physics (no rendering) */
 (function (root) {
@@ -2329,6 +2329,8 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
   // `poly` [e, n, ...] instead of `p`: an outline raised `dh` all over inside (a green on its plateau), easing out from its edge.
   // `keep`: outlines [[e, n, ...], ...] the edit fades out round (6 m), so a neighbouring green keeps its own slopes. Edits with the
   // same `group` don't add up: the larger one wins at each spot (a ramp up to a green and the green's plateau)
+  // Beta 1.2: `dhs` [dh, ...], one per point of `p`, raises each point by its own amount (between points it's linear), so one edit
+  // can level a bumpy line of play (Taylor: Little Course 1 "needs to just be pretty flat")
   function terrainDelta(T) {
     const E = T.map((q, qi) => {
       const p = q.poly || q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
@@ -2337,23 +2339,24 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       const reach = hw + fall; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 0; i < m; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
       const keep = (q.keep || []).map((k) => mapPoly(k, 1));
-      return { p, segs, L, dh0, dh1, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
+      return { p, segs, L, dh0, dh1, dhs: q.dhs || null, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
     });
     const best = new Map();
     return (e, n) => {
       best.clear();
       for (const q of E) {
         if (e < q.x0 || e > q.x1 || n < q.z0 || n > q.z1) continue;
-        let bd = 1e18, bs = 0;
+        let bd = 1e18, bs = 0, bi = 0, bt = 0;
         if (q.closed) { bd = Math.max(0, sdPoly(q.P, e, n, q.hw + q.fall + 1)); }
         else if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
-        else for (const [ax, az, bx, bz, s0, l] of q.segs) {
+        else for (let si = 0, ii = 0; ii < q.segs.length; ii++) { const [ax, az, bx, bz, s0, l] = q.segs[ii];
           const dx = bx - ax, dz = bz - az; let t = ((e - ax) * dx + (n - az) * dz) / (l * l || 1); t = clamp(t, 0, 1);
-          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; }
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; bi = si; bt = t; }
+          si++;
         }
         let k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
         for (const P of q.keep) { const d = sdPoly(P, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
-        const v = k * (q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
+        const v = k * (q.dhs && !q.closed ? lerp(q.dhs[bi], q.dhs[Math.min(bi + 1, q.dhs.length - 1)], bt) : q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
         if (b === undefined || Math.abs(v) > Math.abs(b)) best.set(q.grp, v);
       }
       let sum = 0; for (const v of best.values()) sum += v; return sum;
@@ -2394,6 +2397,14 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
       }
       const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
       D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
+    }
+    // Beta 1.2: a hole's tee moved back by a scenery file (Taylor: Little Course 6 "a decent bit longer"): `holeEdits[h].tee` [e, n]
+    // replaces the line of play's first point (`card` its scorecard yards); `addTees` [[e, n, ...]] adds tee pads (m). Reset first
+    D.holes.forEach((H) => { if (!H.line1) { H.line1 = H.line.slice(); H.card1 = H.card; } H.line = H.line1.slice(); H.card = H.card1; });
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
+      const X = SC.holeEdits[h], H = D.holes[+h - 1]; if (!H) continue;
+      if (X.tee) { H.line[0] = X.tee[0]; H.line[1] = X.tee[1]; } if (X.card) H.card = X.card;
+      for (const P of X.addTees || []) D.tees.push(P.map((v) => Math.round(v * 10)));
     }
     // Beta 1.2: fairway a scenery file adds to a hole (Taylor: Little Course 6 "a pretty wide open fairway"): `holeEdits[h].addFair`
     // [[e, n, ...], ...] (m), drawn and played as fairway and counted as that hole's own; dropped again if the file changes
@@ -6226,6 +6237,10 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   function fmtShort(m) { // for putts
     if (yd()) { const ft = m * 3.2808; return (ft < 10 ? ft.toFixed(1) : Math.round(ft)) + ' ft'; }
     return (m < 10 ? m.toFixed(1) : Math.round(m)) + ' m';
+  }
+  function fmtPuttTo(m) { // Beta 1.2: the distance card on the green, in words ("2 feet", "14 feet")
+    if (yd()) { const ft = m * 3.2808, v = ft < 10 ? Math.round(ft * 10) / 10 : Math.round(ft); return v + (v === 1 ? ' foot' : ' feet'); }
+    return fmtShort(m);
   }
   function relStr(r) { return r === 0 ? 'E' : (r > 0 ? '+' + r : '−' + Math.abs(r)); }
 
@@ -16371,7 +16386,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     hudSet('hShot', 'text', 'Shot ' + (G.strokes + (G.mode === 'flight' || G.mode === 'settle' ? 0 : 1)));
     if (isRange()) {   // round 29: the range has no pin to play to: this card shows the last ball's carry
       const L = RNG.last; hudSet('pinDist', 'text', L && L.c != null ? fmtD(L.c) : '\u2014'); hudSet('pinSub', 'text', 'last carry');
-    } else { hudSet('pinDist', 'text', onG ? fmtShort(d) : fmtD(d)); hudSet('pinSub', 'text', 'to pin'); }
+    } else { hudSet('pinDist', 'text', onG ? fmtPuttTo(d) : fmtD(d)); hudSet('pinSub', 'text', onG ? 'to hole' : 'to pin'); }   // Beta 1.2 (Taylor): "2 feet to hole" when putting
     // lie: name, any penalty in warn, and the bunker / green detail
     let det = '', pen = '';
     if (G.lie === S.ROUGH) { pen = '−16%'; det = 'distance'; }

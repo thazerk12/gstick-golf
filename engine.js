@@ -604,6 +604,8 @@
   // `poly` [e, n, ...] instead of `p`: an outline raised `dh` all over inside (a green on its plateau), easing out from its edge.
   // `keep`: outlines [[e, n, ...], ...] the edit fades out round (6 m), so a neighbouring green keeps its own slopes. Edits with the
   // same `group` don't add up: the larger one wins at each spot (a ramp up to a green and the green's plateau)
+  // Beta 1.2: `dhs` [dh, ...], one per point of `p`, raises each point by its own amount (between points it's linear), so one edit
+  // can level a bumpy line of play (Taylor: Little Course 1 "needs to just be pretty flat")
   function terrainDelta(T) {
     const E = T.map((q, qi) => {
       const p = q.poly || q.p || [q.e, q.n], segs = [], dh0 = q.dh || 0, dh1 = q.dh1 != null ? q.dh1 : dh0, hw = (q.w || 0) / 2, fall = Math.max(1, q.fall || 20);
@@ -612,23 +614,24 @@
       const reach = hw + fall; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 0; i < m; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
       const keep = (q.keep || []).map((k) => mapPoly(k, 1));
-      return { p, segs, L, dh0, dh1, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
+      return { p, segs, L, dh0, dh1, dhs: q.dhs || null, hw, fall, closed, keep, P: closed ? mapPoly(p, 1) : null, grp: q.group != null ? 'g' + q.group : 'i' + qi, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
     });
     const best = new Map();
     return (e, n) => {
       best.clear();
       for (const q of E) {
         if (e < q.x0 || e > q.x1 || n < q.z0 || n > q.z1) continue;
-        let bd = 1e18, bs = 0;
+        let bd = 1e18, bs = 0, bi = 0, bt = 0;
         if (q.closed) { bd = Math.max(0, sdPoly(q.P, e, n, q.hw + q.fall + 1)); }
         else if (!q.segs.length) { bd = Math.hypot(e - q.p[0], n - q.p[1]); }
-        else for (const [ax, az, bx, bz, s0, l] of q.segs) {
+        else for (let si = 0, ii = 0; ii < q.segs.length; ii++) { const [ax, az, bx, bz, s0, l] = q.segs[ii];
           const dx = bx - ax, dz = bz - az; let t = ((e - ax) * dx + (n - az) * dz) / (l * l || 1); t = clamp(t, 0, 1);
-          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; }
+          const d = Math.hypot(e - ax - t * dx, n - az - t * dz); if (d < bd) { bd = d; bs = s0 + t * l; bi = si; bt = t; }
+          si++;
         }
         let k = 1 - smoothstep(q.hw, q.hw + q.fall, bd); if (k <= 0) continue;
         for (const P of q.keep) { const d = sdPoly(P, e, n, 7); if (d < 6) k *= smoothstep(0, 6, d); }
-        const v = k * (q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
+        const v = k * (q.dhs && !q.closed ? lerp(q.dhs[bi], q.dhs[Math.min(bi + 1, q.dhs.length - 1)], bt) : q.closed || !(q.L > 0) ? q.dh0 : lerp(q.dh0, q.dh1, bs / q.L)), b = best.get(q.grp);
         if (b === undefined || Math.abs(v) > Math.abs(b)) best.set(q.grp, v);
       }
       let sum = 0; for (const v of best.values()) sum += v; return sum;
@@ -669,6 +672,14 @@
       }
       const c = [0, 0]; for (let i = 0; i < W.p.length; i += 2) { c[0] += W.p[i]; c[1] += W.p[i + 1]; }
       D.water.push({ p: W.p.map((v) => Math.round(v * 10)), lev: [[c[0] / (W.p.length / 2), c[1] / (W.p.length / 2), lev]], added: true });
+    }
+    // Beta 1.2: a hole's tee moved back by a scenery file (Taylor: Little Course 6 "a decent bit longer"): `holeEdits[h].tee` [e, n]
+    // replaces the line of play's first point (`card` its scorecard yards); `addTees` [[e, n, ...]] adds tee pads (m). Reset first
+    D.holes.forEach((H) => { if (!H.line1) { H.line1 = H.line.slice(); H.card1 = H.card; } H.line = H.line1.slice(); H.card = H.card1; });
+    if (SC && SC.holeEdits) for (const h in SC.holeEdits) {
+      const X = SC.holeEdits[h], H = D.holes[+h - 1]; if (!H) continue;
+      if (X.tee) { H.line[0] = X.tee[0]; H.line[1] = X.tee[1]; } if (X.card) H.card = X.card;
+      for (const P of X.addTees || []) D.tees.push(P.map((v) => Math.round(v * 10)));
     }
     // Beta 1.2: fairway a scenery file adds to a hole (Taylor: Little Course 6 "a pretty wide open fairway"): `holeEdits[h].addFair`
     // [[e, n, ...], ...] (m), drawn and played as fairway and counted as that hole's own; dropped again if the file changes
