@@ -29,6 +29,7 @@
     scenery: { get: () => (save.settings.scenery === 'light' ? 'light' : 'full'), opts: [['full', 'Full'], ['light', 'Light']] },
     crowd: { get: () => save.settings.crowd || 'full', opts: [['full', 'Full'], ['light', 'Light'], ['off', 'Off']] },
     chatter: { get: () => Bub.mode(), opts: [['cam', 'Crowd cam'], ['bubbles', 'Bubbles'], ['off', 'Off']] },
+    dots: { get: () => (save.settings.dots === 'white' ? 'white' : 'charcoal'), opts: [['charcoal', 'Charcoal'], ['white', 'White']] },   // Beta 1.2
   };
   const SET_SWITCH = {
     sound: () => !!save.settings.sound, guide: () => !!save.settings.guide, flyover: () => save.settings.flyover !== false,
@@ -91,7 +92,8 @@
     const how = ukEl('button', 'ck-row'); how.type = 'button'; how.id = 'tHowK';
     how.addEventListener('click', () => { Snd.play('tick'); box.hidden = true; if (!$('scrPause').hidden) $('pHow').click(); else $('mHow').click(); });
     sec('Play', [ukRow('tUnits', 'Distances in', null, 'choice', 'units'), ukRow('tGuide', 'Landing guide', 'The ring where a full shot lands, with no wind', 'switch', 'guide'),
-      ukRow('pFly', 'Course flyover', 'A flight over the course before a new round', 'switch', 'flyover')]);
+      ukRow('pFly', 'Course flyover', 'A flight over the course before a new round', 'switch', 'flyover'),
+      ukRow('pDots', 'Break dots', 'The dots that show the slope on the green', 'choice', 'dots')]);   // Beta 1.2 (Taylor: White or Charcoal)
     sec('Sound', [ukRow('tSound', 'Sound', 'Swings, the ball, the crowd and the course', 'switch', 'sound')], [credit]);
     sec('Graphics', [ukRow('tGfx', 'Graphics', 'Smooth saves battery. Sharp is the crispest picture', 'choice', 'gfx'),
       ukRow('pScen', 'Scenery', 'Light leaves out far buildings and trees', 'choice', 'scenery'),

@@ -155,6 +155,7 @@
     if (k === 'flyover') save.settings.flyover = save.settings.flyover === false;
     if (k === 'gfx') { const c = GFX_ORDER.indexOf(save.settings.gfx || 'balanced'); save.settings.gfx = GFX_ORDER[(c + 1) % GFX_ORDER.length]; DPR = -1; SHARP.on = false; SHARP.off = false; SHARP.n = SHARP.slow = 0; resize(); }   // round 26: Graphics
     if (k === 'chatter') { const o = ['cam', 'bubbles', 'off'], c = Bub.mode(); save.settings.chatter = o[(o.indexOf(c) + 1) % 3]; if (save.settings.chatter === 'off') Bub.camEnd(); }   // round 17.2: Crowd cam / Bubbles / Off
+    if (k === 'dots') { save.settings.dots = save.settings.dots === 'white' ? 'charcoal' : 'white'; dotLook(); }   // Beta 1.2
     persist(); renderMenu(); renderPause(); updateHUD(true);
   }
   $('tSound').addEventListener('click', () => toggleSetting('sound'));

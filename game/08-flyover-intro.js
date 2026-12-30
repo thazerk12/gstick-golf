@@ -511,7 +511,7 @@
     const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, map: dotTex, alphaTest: 0.2, transparent: true, opacity: 0.8, depthWrite: false });
     const P = new THREE.Points(geo, mat); P.frustumCulled = false; P.renderOrder = 4; P.visible = false;
     group.add(P);
-    world.dots = P; world.dotData = dat;
+    world.dots = P; world.dotData = dat; dotLook();
     // slope grid (round 5): on the drawn surface, as screen-space ribbons (see matGrid)
     const L = [], GS = FEEL.green.gridGap, seg = 0.3, Rg = Math.max(hole.grx, hole.grz) + 0.5;
     const line = (fx) => {

@@ -294,6 +294,12 @@
     return new THREE.CanvasTexture(c);
   })();
 
+  // Beta 1.2 (Taylor, Dec 29: break dots White or Charcoal, both slightly translucent; Charcoal to start, it reads on the lighter greens)
+  function dotLook() {
+    const P = world.dots; if (!P) return; const w = save.settings.dots === 'white';
+    P.material.color.setHex(w ? 0xffffff : 0x2a2d2f); P.material.opacity = w ? 0.72 : 0.7; P.material.needsUpdate = true;
+  }
+
   /* ---- plants: engine trees (they have collision) plus framing tree lines, shrubs and rocks ---- */
   function makePlants(hole, th) {
     const P = [], SH = [];

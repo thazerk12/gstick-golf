@@ -300,6 +300,7 @@
   $('pChat').addEventListener('click', () => toggleSetting('chatter'));
   $('pScen').addEventListener('click', () => toggleSetting('scenery'));   // round 18
   $('pFly').addEventListener('click', () => toggleSetting('flyover'));
+  $('pDots').addEventListener('click', () => toggleSetting('dots'));   // Beta 1.2
   for (const id of ['pGfx', 'tGfx']) { const b = $(id); if (b) b.addEventListener('click', () => { Snd.play('tick'); toggleSetting('gfx'); }); }   // round 26
 
   // pause
@@ -312,6 +313,7 @@
     $('pChatV').textContent = { cam: 'Crowd cam', bubbles: 'Bubbles', off: 'Off' }[Bub.mode()];
     $('pScenV').textContent = save.settings.scenery === 'light' ? 'Light' : 'Full'; $('pFlyV').textContent = save.settings.flyover === false ? 'Off' : 'On';   // round 18
     $('pGfxV').textContent = gfxLabel();   // round 26
+    $('pDotsV').textContent = save.settings.dots === 'white' ? 'White' : 'Charcoal';   // Beta 1.2
     sizeInfoDirty();
     try { markCounts(); } catch (e) { /* round 24 */ }
   }

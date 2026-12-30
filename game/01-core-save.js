@@ -49,7 +49,7 @@
     return {
       coins: 0, upg: { power: 0, control: 0, spin: 0 }, events: {}, daily: {},
       stats: { rounds: 0, hio: 0, eagles: 0, birdies: 0, longest: 0 },
-      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam', scenery: 'full', flyover: true }, round: null, seenHow: false,
+      settings: { sound: true, units: 'yd', guide: true, perf: false, cam: 'std', crowd: 'full', chatter: 'cam', scenery: 'full', flyover: true, dots: 'charcoal' }, round: null, seenHow: false,
       crowdSeen: [],   // round 17: the last 120 patron lines shown, skipped next round
       eq: null,   // round 14: the bag (bag.js); migratedV2 is set once the old upgrades have become coins
     };
