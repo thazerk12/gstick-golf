@@ -31,7 +31,12 @@
       SW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 }, LW: { back: 9.61, up: 1.119, down: -1.263, fov: 40 } },
     preset: { close: { k: 1 / 1.4 }, std: { horizonY: 0.42 }, high: { horizonY: 0.335 } }   /* round 9: all three higher (std was 0.505, high 0.375) */, puttHighK: 1.7,
     putt: { back0: 1.9, backK: 0.2, up0: 1.05, upK: 0.095, dMax: 4, look0: 1.2, lookK: 0.75, lookMax: 10, lookDown: 0.2 },
-    puttBall: { gap: 0.1, min: 0.6, max: 0.78 } };   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
+    puttBall: { gap: 0.1, min: 0.6, max: 0.78 },
+    // Beta 1 gate (FAILS item 9): on short putts the flag stood up behind the HUD cards. The putting camera backs off along its own
+    // line from the ball (the ball keeps its place on screen) until the flag's top (top m above the cup) sits pad CSS px under the
+    // lowest HUD card, at most kMax x as far
+    puttFlag: { top: 2.35, pad: 8, kMax: 2.4 },
+    ridge: { y: 0.3, maxDeg: 12, minDep: 3, far: 100 } };   // Beta 1 gate (round 2 item 5): addrLift   // round 13.1: the putting ball at least gap x the height above the club button (share of the height: min..max)
   const CAM_PRESETS = ['close', 'std', 'high'], CAM_NAMES = { close: 'Close', std: 'Standard', high: 'High' };
   function camPreset() { return CAM_PRESETS.includes(save.settings.cam) ? save.settings.cam : 'std'; }
   function solveDown(back, up, fov) { const ab = Math.atan((2 * ADDR.ballY - 1) * Math.tan(fov * D2R / 2)); return (back + ADDR.ahead) * Math.tan(Math.atan2(up, back) - ab) - up; }
@@ -64,7 +69,7 @@
   }
   // the lowest the ball may sit on screen while putting (share of the height): PB.gap x the height above the club button
   function puttBallMaxY() { return clamp((ctlTop() - ADDR.puttBall.gap * VH) / VH, ADDR.puttBall.min, ADDR.puttBall.max); }
-  function puttCam(d) {
+  function puttCam(d, far) {
     const P = ADDR.putt, k = Math.min(d, P.dMax), p = camPreset();
     let back0 = P.back0 + k * P.backK, up0 = P.up0 + k * P.upK, abFix = null;
     const la = Math.min(d, P.lookMax) * P.lookK + P.look0;
@@ -78,8 +83,20 @@
     }
     let back = back0, up = up0;
     if (p === 'close') { back *= ADDR.preset.close.k; up *= ADDR.preset.close.k; } else if (p === 'high') up *= ADDR.puttHighK;
+    if (far > 1) { back *= far; up *= far; }   // Beta 1 gate: backed off along the same line (puttFlagK)
     const ab = abFix != null ? abFix : Math.atan2(up0, back0) - Math.atan2(up0 + P.lookDown, back0 + la);   // the ball's angle below the view's centre
     return { back, up, la, down: (back + la) * Math.tan(Math.atan2(up, back) - ab) - up };
+  }
+  // Beta 1 gate (FAILS item 9): how far (x the putting camera's distance) to back off so the flag's top clears the HUD cards, for a putt
+  // of d m to a cup dh m above the ball. Worked along the line (the cup straight ahead), so it doesn't change while the aim turns
+  function puttFlagK(d, dh) {
+    const F = ADDR.puttFlag, lim = (hudTopBottom() + F.pad) / VH; if (!(lim > 0) || !(d > 0)) return 1;
+    const t = Math.tan(ADDR.fov0 * D2R / 2);
+    const yOf = (k) => { const pc = puttCam(d, k), th = Math.atan2(pc.up + pc.down, pc.back + pc.la), e = Math.atan2(dh + F.top - pc.up, pc.back + d); return 0.5 - Math.tan(e + th) / (2 * t); };
+    if (yOf(1) >= lim) return 1;
+    let lo = 1, hi = F.kMax; if (yOf(hi) < lim) return hi;
+    for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (yOf(m) >= lim) hi = m; else lo = m; }
+    return hi;
   }
   // round 6: the address camera turns round the ball by its own yaw, which springs to the aim (FEEL.aim.camOmega): while the aim
   // is dragged the ball and club stay put on screen and the aim line leans the way you're turning. Once the camera has
@@ -97,17 +114,46 @@
     const by = b.y + visOff(b.x, b.z, 0);   // round 5: the drawn ball on the green's relief
     if (isPutter()) {
       // crouched behind the ball, reading the line
-      const d = distToPin(), P = ADDR.putt, pc = puttCam(d);
+      const d = distToPin(), P = ADDR.putt, K = G.puttK = puttFlagK(d, G.hole.pin.y - by), pc = puttCam(d, K);
       cam.tPos.set(b.x - dx * pc.back, by + pc.up, b.z - dz * pc.back);
       cam.tLook.set(b.x + dx * pc.la, by - pc.down, b.z + dz * pc.la);
       cam.tFov = ADDR.fov0;
-      return 'putt' + camPreset();
+      return 'putt' + camPreset() + (K > 1 ? Math.round(K * 50) : '');
     }
-    const A = addrFor(G.club);
+    const A = addrFor(G.club); addrLift(A, b.x, by, b.z, yaw);
     cam.tPos.set(b.x - dx * A.back, by + A.up, b.z - dz * A.back);
     cam.tLook.set(b.x + dx * ADDR.ahead, by - A.down, b.z + dz * ADDR.ahead);
     cam.tFov = A.fov;
     return [A.back, A.up, A.down, A.fov].join();
+  }
+  // Beta 1 gate (round 2 item 5): a ball at the foot of a rise (Torrey South 13's second shot) had the address view facing the
+  // hillside, its crest near the top of the screen. When the ground within ADDR.ridge.far m ahead stands above ridge.y of the screen,
+  // the camera swings down round the ball (same distance; the ball keeps its place on screen, so the view looks up the rise) until
+  // the crest sits at ridge.y, at most ridge.maxDeg and never under minDep deg above the ball. Worked out once per ball spot, club and degree of aim; A (an addrFor result) is changed in place
+  const _lift = { key: '', deg: 0 };
+  function addrLift(A, bx, by, bz, yaw) {
+    const R = ADDR.ridge, key = [bx.toFixed(2), bz.toFixed(2), Math.round(yaw / D2R), G.club, camPreset(), VW, VH].join();
+    if (_lift.key !== key) {
+      _lift.key = key; _lift.deg = 0;
+      const h = G.hole, dx = Math.sin(yaw), dz = Math.cos(yaw), t = Math.tan(A.fov * D2R / 2), d0 = Math.hypot(A.back, A.up), dep0 = Math.atan2(A.up, A.back);
+      const pts = []; for (let s = 4; s <= R.far; s += s < 40 ? 2 : 5) pts.push([s, h.height(bx + dx * s, bz + dz * s)]);
+      const yOf = (deg) => {
+        const dep = dep0 - deg * D2R, back = d0 * Math.cos(dep), up = d0 * Math.sin(dep), down = solveDown(back, up, A.fov), th = Math.atan2(up + down, back + ADDR.ahead);
+        let e = -1e9; for (const [s, y] of pts) e = Math.max(e, Math.atan2(y - by - up, s + back));
+        return 0.5 - Math.tan(e + th) / (2 * t);
+      };
+      if (yOf(0) < R.y) {
+        let lo = 0, hi = Math.min(R.maxDeg, dep0 / D2R - R.minDep);
+        if (yOf(hi) < R.y) lo = hi; else for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (yOf(m) >= R.y) hi = m; else lo = m; }
+        _lift.deg = Math.ceil(hi * 2) / 2;
+      }
+    }
+    G.addrLiftDeg = _lift.deg;
+    if (_lift.deg > 0) {
+      const d0 = Math.hypot(A.back, A.up), dep = Math.atan2(A.up, A.back) - _lift.deg * D2R;
+      A.back = d0 * Math.cos(dep); A.up = d0 * Math.sin(dep); A.down = solveDown(A.back, A.up, A.fov);
+    }
+    return A;
   }
   // the map (round 6: look only): over the middle of ball and pin, panned and zoomed by G.view
   function mapTarget() {
@@ -124,6 +170,19 @@
     cam.tLook.set(cx, h.height(mx, mz), cz);
     cam.tFov = FEEL.map.fov;
   }
+  // Beta 1 gate: the ball's place in a view from pos looking at look: its bearing (h) and elevation (v) off the view's centre line,
+  // rad, and the look distance L. With clampIn, a ball outside the view counts as just inside its edge (90% of the half angles)
+  function ballOff(pos, look, fov, clampIn) {
+    const b = G.ball, by = b.y + visOff(b.x, b.z, 0), lx = look.x - pos.x, ly = look.y - pos.y, lz = look.z - pos.z;
+    const bx = b.x - pos.x, byv = by - pos.y, bz = b.z - pos.z;
+    let h = Math.atan2(bx, bz) - Math.atan2(lx, lz); h = Math.atan2(Math.sin(h), Math.cos(h));
+    let v = Math.atan2(byv, Math.hypot(bx, bz)) - Math.atan2(ly, Math.hypot(lx, lz));
+    if (clampIn) {
+      const tv = Math.tan(fov * D2R / 2), mv = Math.atan(tv) * 0.9, mh = Math.atan(tv * VW / VH) * 0.9;
+      h = clamp(h, -mh, mh); v = clamp(v, -mv, mv);
+    }
+    return { h, v, L: Math.max(1, Math.hypot(lx, ly, lz)) };
+  }
   function addressCam() {
     const b = G.ball;
     let key;
@@ -137,9 +196,11 @@
       if (!M.pos) {
         M.pos = cam.pos.clone(); M.look = cam.look.clone(); M.fov = cam.fov; M.v = cam.vel.clone(); M.lv = cam.lvel.clone();
         if (O) { const by0 = b.y + visOff(b.x, b.z, 0); O.a0 = Math.atan2(cam.pos.x - b.x, cam.pos.z - b.z); O.r0 = Math.hypot(cam.pos.x - b.x, cam.pos.z - b.z); O.y0 = cam.pos.y - by0; }
+        M.off = ballOff(M.pos, M.look, M.fov, true);   // Beta 1 gate: where the ball sat in the view the move starts from
       }
       M.t += G.lastDt || 0;
       const u = clamp(M.t / M.T, 0, 1), e = u * u * u * (u * (u * 6 - 15) + 10), hv = u * (1 - u) * (1 - u) * (1 - u) * M.T;   // smootherstep: no jolt at either end; hv: the start speed, gone by the end
+      const o1 = M.off ? ballOff(cam.tPos, cam.tLook, cam.tFov, false) : null;   // where the address view puts the ball (before tPos moves)
       if (O) {
         const by = b.y + visOff(b.x, b.z, 0), tx = cam.tPos.x - b.x, tz = cam.tPos.z - b.z, aT = Math.atan2(tx, tz), rT = Math.hypot(tx, tz), yT = cam.tPos.y - by;
         let da = aT - O.a0; da = Math.atan2(Math.sin(da), Math.cos(da));
@@ -147,7 +208,17 @@
         cam.tPos.set(b.x + Math.sin(an) * r, by + lerp(O.y0, yT, e), b.z + Math.cos(an) * r);
       } else cam.tPos.lerpVectors(M.pos, cam.tPos, e);
       cam.tPos.addScaledVector(M.v, hv);
-      cam.tLook.lerpVectors(M.look, cam.tLook, e).addScaledVector(M.lv, hv); cam.tFov = lerp(M.fov, cam.tFov, e);
+      if (M.off) {
+        // Beta 1 gate (FAILS item 2): the look point was blended straight from the old view's to the address's, so while the camera
+        // swung round the ball (a short shot past the pin, a turn of the aim) it looked along a bearing that didn't hold the ball: the
+        // ball and club slid off the edge mid-move. Now the view is aimed from wherever the camera is so that the ball sits at a
+        // blend of where it sat in the view the move started from and where the address puts it, so it stays in the frame
+        const L = lerp(M.off.L, o1.L, e);
+        const bx = b.x - cam.tPos.x, bz = b.z - cam.tPos.z, byv = b.y + visOff(b.x, b.z, 0) - cam.tPos.y;
+        const yaw = Math.atan2(bx, bz) - lerp(M.off.h, o1.h, e), pit = Math.atan2(byv, Math.hypot(bx, bz)) - lerp(M.off.v, o1.v, e);
+        cam.tLook.set(cam.tPos.x + Math.sin(yaw) * Math.cos(pit) * L, cam.tPos.y + Math.sin(pit) * L, cam.tPos.z + Math.cos(yaw) * Math.cos(pit) * L);
+      } else cam.tLook.lerpVectors(M.look, cam.tLook, e).addScaledVector(M.lv, hv);
+      cam.tFov = lerp(M.fov, cam.tFov, e);
       if (u >= 1) { G.backMove = null; G.camOrbit = null; camHardSet(); G.camLock = true; G.camGlide = null; return; }
       G.camGlide = 'on'; G.camLock = false; return;
     }
@@ -170,8 +241,8 @@
   // the address view's horizon, as a share of the height from the top (the look button sits on it)
   function addrHorizonY() {
     let pitch, fov;
-    if (isPutter()) { const pc = puttCam(distToPin()); pitch = Math.atan2(pc.up + pc.down, pc.back + pc.la); fov = ADDR.fov0; }
-    else { const A = addrFor(G.club); pitch = Math.atan2(A.up + A.down, A.back + ADDR.ahead); fov = A.fov; }
+    if (isPutter()) { const pc = puttCam(distToPin(), G.puttK || 1); pitch = Math.atan2(pc.up + pc.down, pc.back + pc.la); fov = ADDR.fov0; }
+    else { const A = addrFor(G.club), b = G.ball; addrLift(A, b.x, b.y + visOff(b.x, b.z, 0), b.z, addrYaw()); pitch = Math.atan2(A.up + A.down, A.back + ADDR.ahead); fov = A.fov; }
     return 0.5 - Math.tan(pitch) / (2 * Math.tan(fov * D2R / 2));
   }
 
@@ -231,7 +302,7 @@
     if (s.putt) {
       const dx = Math.sin(G.aim), dz = Math.cos(G.aim);
       // the putting camera stays where it was at address (round 4: same height, so the stroke doesn't move it)
-      const pc = puttCam(Math.hypot(G.hole.pin.x - s.sx, G.hole.pin.z - s.sz));
+      const pc = puttCam(Math.hypot(G.hole.pin.x - s.sx, G.hole.pin.z - s.sz), G.puttK || 1);   // Beta 1 gate: as far back as at address
       // round 5: from the drawn surface, looking at the drawn ball
       cam.tPos.set(s.sx - dx * pc.back, hVis(s.sx, s.sz) + E.BALL_R + pc.up, s.sz - dz * pc.back);
       cam.tLook.set(bd.x, bd.y + (G.ballVis || 0), bd.z); cam.k = 3; return;
