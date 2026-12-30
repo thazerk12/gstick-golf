@@ -100,7 +100,7 @@
     const you = sec('You', [ukRow('tName', 'Your name', 'On leaderboards and your caddie’s bib', 'value')]);
     if (nameBox) you.appendChild(nameBox);
     sec('Help', [(how.appendChild(ukEl('span', 'ck-lbl', 'How to play')), how.appendChild(ukEl('span', 'ck-chev')), how),
-      ukRow('tLog', 'Send shot log', 'Your last swings, to help tune the feel', 'value')]);
+      ukRow('tLog', 'Send shot log', 'Your last swings, to help tune the feel', 'value'), ...fbSection()]);   // Beta 1: Feedback (26c)
     const dev = sec('Developer', [ukRow('tDev', 'Developer mode', 'Only Taylor should turn this on', 'switch', 'dev'),
       ukRow('pPerf', 'Frame-time readout', 'A small timing panel during play', 'switch', 'perf')]);
     if (devBox) { dev.appendChild(devBox); for (const t of devBox.querySelectorAll('.tog')) { const i = t.querySelector('i'); ukRow(t.id, t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.id, null, 'value'); if (!i) t.querySelector('.ck-val').remove(); } }

@@ -249,3 +249,13 @@
 
 /* round 36: the big gold buttons on the rk- screens (Pro Shop on My Bag, Done in the locker room...) get the kit's brass and lip */
 .rk-big { background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass) 48%, var(--k-brass-lo)); box-shadow: inset 0 2px 0 rgba(255, 246, 210, 0.75), inset 0 -3px 0 rgba(120, 84, 10, 0.22), var(--k-lip); }
+/* Beta 1: Settings > Help > Feedback (game/26c-feedback.js) */
+.ck-fb { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
+.ck-fb[hidden] { display: none; }
+.ck-fb-ta { width: 100%; box-sizing: border-box; font: 500 16px/1.35 var(--f-body); color: var(--k-ink); background: #fffdf6; border: 2px solid var(--k-ink); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 96px; }
+.ck-fb .ck-btn.primary { min-height: 50px; font-size: 17px; }
+.ck-fb-acts { display: flex; gap: 8px; }
+.ck-fb-acts[hidden] { display: none; }
+.ck-fb-acts .ck-btn { flex: 1; min-height: 44px; font-size: 15px; }
+.ck-fb-n { font: 500 15px/1.35 var(--f-body); color: var(--k-ink); padding: 8px 0; border-top: 1px solid rgba(19, 34, 26, 0.14); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ck-fb-n small { display: block; font-size: 12px; color: var(--k-ink3); margin-bottom: 2px; }

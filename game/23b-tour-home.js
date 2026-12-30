@@ -213,7 +213,7 @@
 
   /* ---------- 5. sponsor and gear ---------- */
   // what earns the next deal (career.js tierEarned), in a golfer's words
-  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop\u2019s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Pro debut stop makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major to become a signature player.'];
+  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop\u2019s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Korn Ferry Tour event makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major to become a signature player.'];
   function sponsorCard() {
     const c = save.career, el = elx('div', 'th-card th-spon'), sp = c.sponsor, T = sp && CAR.TIERS[sp.tier];
     if (c.letter) {

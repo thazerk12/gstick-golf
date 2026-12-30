@@ -1340,6 +1340,16 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
 
 /* round 36: the big gold buttons on the rk- screens (Pro Shop on My Bag, Done in the locker room...) get the kit's brass and lip */
 .rk-big { background: linear-gradient(180deg, var(--k-brass-hi), var(--k-brass) 48%, var(--k-brass-lo)); box-shadow: inset 0 2px 0 rgba(255, 246, 210, 0.75), inset 0 -3px 0 rgba(120, 84, 10, 0.22), var(--k-lip); }
+/* Beta 1: Settings > Help > Feedback (game/26c-feedback.js) */
+.ck-fb { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
+.ck-fb[hidden] { display: none; }
+.ck-fb-ta { width: 100%; box-sizing: border-box; font: 500 16px/1.35 var(--f-body); color: var(--k-ink); background: #fffdf6; border: 2px solid var(--k-ink); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 96px; }
+.ck-fb .ck-btn.primary { min-height: 50px; font-size: 17px; }
+.ck-fb-acts { display: flex; gap: 8px; }
+.ck-fb-acts[hidden] { display: none; }
+.ck-fb-acts .ck-btn { flex: 1; min-height: 44px; font-size: 15px; }
+.ck-fb-n { font: 500 15px/1.35 var(--f-body); color: var(--k-ink); padding: 8px 0; border-top: 1px solid rgba(19, 34, 26, 0.14); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ck-fb-n small { display: block; font-size: 12px; color: var(--k-ink3); margin-bottom: 2px; }
 </style>
 
 <div id="app">
@@ -4994,7 +5004,7 @@ table.sc .tot { font-family: var(--f-display); font-size: 20px; font-weight: 900
     { id: 'open', course: 'old-course', event: 'The Open', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'open', ld: 285, fact: 'Cameron Smith won here in 2022 at -20.' },
     { id: 'pga', course: 'pebble-beach', event: 'PGA Championship', level: 'major', rounds: 4, win: 3200, target: 4, field: 50, trophy: 'pga', ld: 285, fact: 'Pebble hosted it in 1977: Lanny Wadkins beat Gene Littler in the first sudden-death playoff in a major.' },
     { id: 'cypress', course: 'cypress-point', event: 'Cypress Point Invitational', level: 'tour', rounds: 1, win: 2400, target: 3, field: 40, trophy: 'cypress', ld: 285, fact: 'A Crosby Pro-Am course until 1990.' },
-    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 6000, target: null, field: 0, trophy: 'masters', ld: 290, prize: 'tl-prov1x', fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
+    { id: 'masters', course: 'augusta', event: 'The Masters', level: 'masters', rounds: 4, win: 10000, target: null, field: 0, trophy: 'masters', ld: 290, prize: 'tl-prov1x', fact: 'April 2019: Tiger Woods, 70-68-67-70, -13. Every player shoots his real card, hole by hole.' },
   ];
   const LEVEL = { local: 'Local', dev: 'Korn Ferry Tour', tour: 'Tour', major: 'Major', masters: 'Major' };
 
@@ -14695,9 +14705,13 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     function prism(n, c0, r0, c1, r1, bone, col, caps, rot, fl) {
       const ring = (c, r) => { const q = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rot || 0); q.push([c[0] + Math.sin(a) * r[0], c[1], c[2] + Math.cos(a) * r[1]]); } return q; };
       const A = ring(c0, r0), Q = ring(c1, r1);
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(A[i], A[j], Q[j], Q[i], bone, col, fl); }
-      if (caps & 1) for (let i = 1; i < n - 1; i++) tri(A[0], A[i + 1], A[i], bone, col, fl);
-      if (caps & 2) for (let i = 1; i < n - 1; i++) tri(Q[0], Q[i], Q[i + 1], bone, col, fl);
+      // Beta 1 gate: wound outward whichever way the prism runs (a prism drawn downward, like every arm and the jacket's
+      // sleeves, came out inside out, so the green sleeves only showed as a rim behind the shirt's arms: "a sleeveless vest")
+      const u = [A[1][0] - A[0][0], A[1][1] - A[0][1], A[1][2] - A[0][2]], v = [Q[1][0] - A[0][0], Q[1][1] - A[0][1], Q[1][2] - A[0][2]];
+      const nx = u[1] * v[2] - u[2] * v[1], nz = u[0] * v[1] - u[1] * v[0], inv = nx * (A[0][0] + A[1][0] - 2 * c0[0]) + nz * (A[0][2] + A[1][2] - 2 * c0[2]) < 0;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (inv) quad(A[j], A[i], Q[i], Q[j], bone, col, fl); else quad(A[i], A[j], Q[j], Q[i], bone, col, fl); }
+      if (caps & 1) for (let i = 1; i < n - 1; i++) { if (inv) tri(A[0], A[i], A[i + 1], bone, col, fl); else tri(A[0], A[i + 1], A[i], bone, col, fl); }
+      if (caps & 2) for (let i = 1; i < n - 1; i++) { if (inv) tri(Q[0], Q[i + 1], Q[i], bone, col, fl); else tri(Q[0], Q[i], Q[i + 1], bone, col, fl); }
     }
     function blob(c, r, segs, rings, bone, col, drop) {
       const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
@@ -15264,12 +15278,12 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
     const h = G.hole, pin = h.pin, axis = Math.atan2(pin.x, pin.z);
-    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [1.9, -1.45]], [[4.2, -2.6], [3.2, -1.2]]);
+    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [-0.9, -1.7]], [[3.6, 1.0], [2.8, 0.5]]);
     const fr = cutFrame(pin.x, pin.z, ang), you = cutFigure(CUT_YOU, { jacket: true }), tig = cutFigure(CUT_PRO.tiger), cad = cutFigure(CUT_CADDIE), ev = [];
     const held = cutHeldJacket(), figs = [you, tig, cad], fwd = cutYaw(fr, 1, 0);
     you.keys = [{ t: 0, f: 0, s: 0, yaw: fwd }, { t: 5.5, f: 0, s: 0, yaw: fwd }, { t: 5.9, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.0, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.4, f: 0, s: 0, yaw: fwd }];
     tig.keys = [{ t: 0, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 1.5, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 3.0, f: -0.62, s: 0.2, yaw: fwd }, { t: 4.4, f: -0.62, s: 0.2, yaw: fwd }, { t: 5.5, f: 0, s: 0.78, yaw: cutYaw(fr, 0, -1) }, { t: 7.0, f: 0, s: 0.78, yaw: cutYaw(fr, 0, -1) }, { t: 7.4, f: 0.05, s: 0.82, yaw: cutYaw(fr, 1, -0.4) }];
-    cad.keys = [{ t: 0, f: 1.9, s: -1.45, yaw: cutYaw(fr, -1.9, 1.45) }];
+    cad.keys = [{ t: 0, f: -0.9, s: -1.7, yaw: cutYaw(fr, 0.9, 1.7) }];   // Beta 1 gate: beside and behind you, out of the shot (his back filled the frame)
     tig.acts = [{ c: 'hold', t0: 0, t1: 4.4, fi: 0.01, to: you }, { c: 'shake', t0: 5.8, t1: 7.0, fi: 0.15, with: you, to: you }, { c: 'applaud', t0: 7.4, t1: 9.2, to: you }];
     you.acts = [{ c: 'back', t0: 3.2, t1: 4.6 }, { c: 'shake', t0: 5.85, t1: 7.0, fi: 0.15, with: tig, to: tig, k: 0.8 }, { c: 'cheer', t0: 7.3, t1: 9.2, to: 'cam' }];
     cad.acts = [{ c: 'applaud', t0: 4.4, t1: 6.6, to: you }]; cad.noFit = true;   // round 38: Tiger 0.78 m from you so the hands meet; the shots look past your caddie
@@ -15288,7 +15302,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
       held.root.rotation.y = tig.root.rotation.y + dy * k;
     };
     // over your caddie's shoulder (the name), in on the jacket going on, then round to you and Tiger
-    const cam = cutFit(fr, (k) => cutKeys([[0, 1.25 + 3.0 * k, -1.9 - 0.8 * k, 1.5, 0, 0.35, 1.3, 44], [3.0, 1.25 + 2.6 * k, -1.9 - 0.6 * k, 1.5, 0, 0.3, 1.3, 42], [5.6, 0.6 + 2.4 * k, -1.0 * k, 1.55, 0, 0.3, 1.3, 38], [9.0, 0.4 + 2.9 * k, 0.4, 1.45, 0, 0.45, 1.25, 38]]), [0, 0.3]);
+    const cam = cutFit(fr, (k) => cutKeys([[0, 1.6 + 2.0 * k, 0.6 + 0.6 * k, 1.5, -0.1, 0.4, 1.3, 40], [3.0, 1.3 + 1.4 * k, 0.2 + 0.3 * k, 1.5, -0.25, 0.1, 1.35, 34], [4.6, 1.3 + 1.4 * k, 0.2 + 0.3 * k, 1.5, -0.2, 0.1, 1.3, 34], [5.6, 1.5 + 1.6 * k, 0.9 + 0.7 * k, 1.5, 0, 0.4, 1.3, 38], [9.0, 1.7 + 2.0 * k, 0.6 + 0.6 * k, 1.45, 0, 0.4, 1.25, 40]]), [0, 0.3]);   // Beta 1 gate (Taylor: "Go with your picks"): close and in front of you the whole way, so the jacket goes on in view
     const said = window.Pros && Pros.line('tiger', 'jacket', 'j');   // round 27
     return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, say: said ? { t0: 5.6, t1: 8.8, who: CUT_PRO.tiger.name, line: said } : null, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
   };
@@ -17237,7 +17251,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
 
   /* ---------- 5. sponsor and gear ---------- */
   // what earns the next deal (career.js tierEarned), in a golfer's words
-  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop\u2019s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Pro debut stop makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major to become a signature player.'];
+  const NEXT_DEAL = ['A top 3 at a local event brings the home pro shop\u2019s offer.', 'Beat the target at the Mason Rudolph or later for a brand deal.', 'A top 5 at a Korn Ferry Tour event makes you a staff player.', 'Win a tour event for a tour staff deal.', 'Win a major to become a signature player.'];
   function sponsorCard() {
     const c = save.career, el = elx('div', 'th-card th-spon'), sp = c.sponsor, T = sp && CAR.TIERS[sp.tier];
     if (c.letter) {
@@ -19274,7 +19288,7 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     const you = sec('You', [ukRow('tName', 'Your name', 'On leaderboards and your caddie’s bib', 'value')]);
     if (nameBox) you.appendChild(nameBox);
     sec('Help', [(how.appendChild(ukEl('span', 'ck-lbl', 'How to play')), how.appendChild(ukEl('span', 'ck-chev')), how),
-      ukRow('tLog', 'Send shot log', 'Your last swings, to help tune the feel', 'value')]);
+      ukRow('tLog', 'Send shot log', 'Your last swings, to help tune the feel', 'value'), ...fbSection()]);   // Beta 1: Feedback (26c)
     const dev = sec('Developer', [ukRow('tDev', 'Developer mode', 'Only Taylor should turn this on', 'switch', 'dev'),
       ukRow('pPerf', 'Frame-time readout', 'A small timing panel during play', 'switch', 'perf')]);
     if (devBox) { dev.appendChild(devBox); for (const t of devBox.querySelectorAll('.tog')) { const i = t.querySelector('i'); ukRow(t.id, t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.id, null, 'value'); if (!i) t.querySelector('.ck-val').remove(); } }
@@ -19404,6 +19418,58 @@ if (typeof module !== 'undefined') module.exports = (typeof window !== 'undefine
     window.addEventListener('resize', ukFitSoon);
   }
   ukInit();
+  /* ---- Beta 1 (Taylor, Dec 29: "a feedback option that my brother can type thoughts out on ... he can at some point hit copy and
+     send to me"): Settings > Help > Feedback. Notes stay on this phone under their own key (the Beta 1 wipe leaves them alone),
+     each stamped with the date and where you were. Share opens the phone's share sheet (Messages); Copy puts them on the clipboard.
+     Nothing is sent anywhere by itself: the game is a static site with no server. ---- */
+  const FB_KEY = 'gstick-feedback-v1';
+  function fbAll() { try { const a = JSON.parse(localStorage.getItem(FB_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function fbPut(L) { try { localStorage.setItem(FB_KEY, JSON.stringify(L)); return true; } catch (e) { return false; } }
+  function fbWhere() {
+    try { if (G.round && G.hole) { const h = G.hole, c = (E.COURSES[h.course] || {}).name || ''; return (c ? c + ' · ' : '') + 'hole ' + holeNo(G.holeIdx); } } catch (e) { /* not in a round */ }
+    return 'Menu';
+  }
+  function fbStamp(t) { const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+  function fbText(L) { return 'G$tick Golf feedback (' + L.length + (L.length === 1 ? ' note' : ' notes') + ')\n\n' + L.map((n) => fbStamp(n.t) + ' · ' + n.where + '\n' + n.text).join('\n\n'); }
+  async function fbCopy(txt) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); return true; } } catch (e) { /* fall back */ }
+    try { const t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, txt.length); const ok = document.execCommand('copy'); t.remove(); return ok; } catch (e) { return false; }
+  }
+  function fbSection() {
+    const row = ukEl('button', 'ck-row'); row.type = 'button'; row.id = 'tFeedback';
+    const L0 = ukEl('span', 'ck-lbl'); L0.appendChild(document.createTextNode('Feedback')); L0.appendChild(ukEl('small', null, 'Notes for Taylor. They stay on this phone until you share them'));
+    const cnt = ukEl('span', 'ck-val'); cnt.id = 'fbCount'; row.appendChild(L0); row.appendChild(cnt); row.appendChild(ukEl('span', 'ck-chev'));
+    const box = ukEl('div', 'ck-fb'); box.id = 'fbBox'; box.hidden = true;
+    const ta = ukEl('textarea', 'ck-fb-ta'); ta.id = 'fbText'; ta.rows = 4; ta.maxLength = 2000; ta.placeholder = 'What did you notice? Something that felt off, or something you liked.';
+    const save = ukEl('button', 'ck-btn primary', 'Save note'); save.type = 'button'; save.id = 'fbSave';
+    const acts = ukEl('div', 'ck-fb-acts');
+    const share = ukEl('button', 'ck-btn', 'Share'); share.type = 'button'; share.id = 'fbShare';
+    const copy = ukEl('button', 'ck-btn', 'Copy'); copy.type = 'button'; copy.id = 'fbCopy';
+    const del = ukEl('button', 'ck-btn', 'Delete'); del.type = 'button'; del.id = 'fbDel';
+    acts.appendChild(share); acts.appendChild(copy); acts.appendChild(del);
+    const list = ukEl('div', 'ck-fb-list'); list.id = 'fbList';
+    box.appendChild(ta); box.appendChild(save); box.appendChild(acts); box.appendChild(list);
+    const render = () => {
+      const L = fbAll(); cnt.textContent = L.length ? String(L.length) : ''; acts.hidden = !L.length; list.textContent = '';
+      for (const n of L.slice().reverse()) { const d = ukEl('div', 'ck-fb-n'); const s = ukEl('small'); s.textContent = fbStamp(n.t) + ' · ' + n.where; const p = ukEl('div'); p.textContent = n.text; d.appendChild(s); d.appendChild(p); list.appendChild(d); }
+    };
+    row.addEventListener('click', () => { Snd.play('tick'); box.hidden = !box.hidden; render(); if (!box.hidden) setTimeout(() => box.scrollIntoView({ block: 'nearest' }), 30); });
+    save.addEventListener('click', () => {
+      const text = ta.value.trim(); if (!text) { showToast('NOTHING TO SAVE', 'Type a note first', 1400); return; }
+      const L = fbAll(); L.push({ t: Date.now(), where: fbWhere(), text });
+      if (!fbPut(L)) { showToast('COULDN\u2019T SAVE', 'The phone\u2019s storage is full', 1800); return; }
+      Snd.play('tick'); ta.value = ''; render(); showToast('NOTE SAVED', L.length + (L.length === 1 ? ' note' : ' notes') + ' · Share sends them to Taylor', 1600);
+    });
+    share.addEventListener('click', async () => {
+      const L = fbAll(); if (!L.length) return; const txt = fbText(L);
+      if (navigator.share) { try { await navigator.share({ title: 'G$tick Golf feedback', text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      showToast((await fbCopy(txt)) ? 'COPIED' : 'COULDN\u2019T COPY', 'Paste it in a text to Taylor', 1600);
+    });
+    copy.addEventListener('click', async () => { const L = fbAll(); if (!L.length) return; showToast((await fbCopy(fbText(L))) ? 'COPIED' : 'COULDN\u2019T COPY', 'Paste it in a text to Taylor', 1600); });
+    del.addEventListener('click', () => { if (!fbAll().length) return; if (!window.confirm('Delete all your feedback notes from this phone?')) return; fbPut([]); render(); });
+    render();
+    return [row, box];
+  }
   /* =================== boot =================== */
   // the brand face (Fraunces italic 900, axes pinned in the font request) is loaded before the first HUD or canvas draw that
   // uses it; if it cannot load (offline), the game starts after FEEL.fontWait s with the Georgia fallback

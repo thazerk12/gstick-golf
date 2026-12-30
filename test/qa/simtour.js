@@ -57,7 +57,7 @@ function play(skill, seed) {
       log.boards.push({ i, winRel: win ? win.rel : null, youWon: !!res.won, cut: out.line != null ? out.line : null, po, passed: !!res.passed, rounds: St.rounds });
       cash += rec.pay || 0; if (res.won) log.wins++;
       while (step < STEPS.length && cash >= STEPS[step][1]) { cash -= STEPS[step][1]; gear += STEPS[step][2]; log.buys.push([STEPS[step][0], i, rounds]); step++; }
-      if (res.passed || i === C.STOPS.length - 1 || tries >= 8) break;
+      if ((res.advance != null ? res.advance : res.passed) || i === C.STOPS.length - 1 || tries >= 8) break;   // Beta 1 gate: a stage's last event must be won
     }
     log.tries.push(tries); log.cash.push(cash);
   }

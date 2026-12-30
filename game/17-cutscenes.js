@@ -83,9 +83,13 @@
     function prism(n, c0, r0, c1, r1, bone, col, caps, rot, fl) {
       const ring = (c, r) => { const q = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rot || 0); q.push([c[0] + Math.sin(a) * r[0], c[1], c[2] + Math.cos(a) * r[1]]); } return q; };
       const A = ring(c0, r0), Q = ring(c1, r1);
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(A[i], A[j], Q[j], Q[i], bone, col, fl); }
-      if (caps & 1) for (let i = 1; i < n - 1; i++) tri(A[0], A[i + 1], A[i], bone, col, fl);
-      if (caps & 2) for (let i = 1; i < n - 1; i++) tri(Q[0], Q[i], Q[i + 1], bone, col, fl);
+      // Beta 1 gate: wound outward whichever way the prism runs (a prism drawn downward, like every arm and the jacket's
+      // sleeves, came out inside out, so the green sleeves only showed as a rim behind the shirt's arms: "a sleeveless vest")
+      const u = [A[1][0] - A[0][0], A[1][1] - A[0][1], A[1][2] - A[0][2]], v = [Q[1][0] - A[0][0], Q[1][1] - A[0][1], Q[1][2] - A[0][2]];
+      const nx = u[1] * v[2] - u[2] * v[1], nz = u[0] * v[1] - u[1] * v[0], inv = nx * (A[0][0] + A[1][0] - 2 * c0[0]) + nz * (A[0][2] + A[1][2] - 2 * c0[2]) < 0;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (inv) quad(A[j], A[i], Q[i], Q[j], bone, col, fl); else quad(A[i], A[j], Q[j], Q[i], bone, col, fl); }
+      if (caps & 1) for (let i = 1; i < n - 1; i++) { if (inv) tri(A[0], A[i], A[i + 1], bone, col, fl); else tri(A[0], A[i + 1], A[i], bone, col, fl); }
+      if (caps & 2) for (let i = 1; i < n - 1; i++) { if (inv) tri(Q[0], Q[i + 1], Q[i], bone, col, fl); else tri(Q[0], Q[i], Q[i + 1], bone, col, fl); }
     }
     function blob(c, r, segs, rings, bone, col, drop) {
       const pt = (i, k) => { const th = (k / rings) * Math.PI, ph = (i / segs) * Math.PI * 2, s = Math.sin(th); return [c[0] + Math.sin(ph) * s * r[0], c[1] + Math.cos(th) * r[1], c[2] + Math.cos(ph) * s * r[2]]; };
@@ -652,12 +656,12 @@
   // the green jacket: Tiger holds it open, you slip it on, a handshake, then you celebrate; your caddie with your name on the back
   CUTSC.jacket = (info) => {
     const h = G.hole, pin = h.pin, axis = Math.atan2(pin.x, pin.z);
-    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [1.9, -1.45]], [[4.2, -2.6], [3.2, -1.2]]);
+    const ang = cutPickDir(pin.x, pin.z, axis + Math.PI, [[0, 0], [0, 1.0], [-0.6, 0.3], [-0.9, -1.7]], [[3.6, 1.0], [2.8, 0.5]]);
     const fr = cutFrame(pin.x, pin.z, ang), you = cutFigure(CUT_YOU, { jacket: true }), tig = cutFigure(CUT_PRO.tiger), cad = cutFigure(CUT_CADDIE), ev = [];
     const held = cutHeldJacket(), figs = [you, tig, cad], fwd = cutYaw(fr, 1, 0);
     you.keys = [{ t: 0, f: 0, s: 0, yaw: fwd }, { t: 5.5, f: 0, s: 0, yaw: fwd }, { t: 5.9, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.0, f: 0, s: 0, yaw: cutYaw(fr, 0, 1) }, { t: 7.4, f: 0, s: 0, yaw: fwd }];
     tig.keys = [{ t: 0, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 1.5, f: 0.1, s: 1.15, yaw: cutYaw(fr, 0.4, -1) }, { t: 3.0, f: -0.62, s: 0.2, yaw: fwd }, { t: 4.4, f: -0.62, s: 0.2, yaw: fwd }, { t: 5.5, f: 0, s: 0.78, yaw: cutYaw(fr, 0, -1) }, { t: 7.0, f: 0, s: 0.78, yaw: cutYaw(fr, 0, -1) }, { t: 7.4, f: 0.05, s: 0.82, yaw: cutYaw(fr, 1, -0.4) }];
-    cad.keys = [{ t: 0, f: 1.9, s: -1.45, yaw: cutYaw(fr, -1.9, 1.45) }];
+    cad.keys = [{ t: 0, f: -0.9, s: -1.7, yaw: cutYaw(fr, 0.9, 1.7) }];   // Beta 1 gate: beside and behind you, out of the shot (his back filled the frame)
     tig.acts = [{ c: 'hold', t0: 0, t1: 4.4, fi: 0.01, to: you }, { c: 'shake', t0: 5.8, t1: 7.0, fi: 0.15, with: you, to: you }, { c: 'applaud', t0: 7.4, t1: 9.2, to: you }];
     you.acts = [{ c: 'back', t0: 3.2, t1: 4.6 }, { c: 'shake', t0: 5.85, t1: 7.0, fi: 0.15, with: tig, to: tig, k: 0.8 }, { c: 'cheer', t0: 7.3, t1: 9.2, to: 'cam' }];
     cad.acts = [{ c: 'applaud', t0: 4.4, t1: 6.6, to: you }]; cad.noFit = true;   // round 38: Tiger 0.78 m from you so the hands meet; the shots look past your caddie
@@ -676,7 +680,7 @@
       held.root.rotation.y = tig.root.rotation.y + dy * k;
     };
     // over your caddie's shoulder (the name), in on the jacket going on, then round to you and Tiger
-    const cam = cutFit(fr, (k) => cutKeys([[0, 1.25 + 3.0 * k, -1.9 - 0.8 * k, 1.5, 0, 0.35, 1.3, 44], [3.0, 1.25 + 2.6 * k, -1.9 - 0.6 * k, 1.5, 0, 0.3, 1.3, 42], [5.6, 0.6 + 2.4 * k, -1.0 * k, 1.55, 0, 0.3, 1.3, 38], [9.0, 0.4 + 2.9 * k, 0.4, 1.45, 0, 0.45, 1.25, 38]]), [0, 0.3]);
+    const cam = cutFit(fr, (k) => cutKeys([[0, 1.6 + 2.0 * k, 0.6 + 0.6 * k, 1.5, -0.1, 0.4, 1.3, 40], [3.0, 1.3 + 1.4 * k, 0.2 + 0.3 * k, 1.5, -0.25, 0.1, 1.35, 34], [4.6, 1.3 + 1.4 * k, 0.2 + 0.3 * k, 1.5, -0.2, 0.1, 1.3, 34], [5.6, 1.5 + 1.6 * k, 0.9 + 0.7 * k, 1.5, 0, 0.4, 1.3, 38], [9.0, 1.7 + 2.0 * k, 0.6 + 0.6 * k, 1.45, 0, 0.4, 1.25, 40]]), [0, 0.3]);   // Beta 1 gate (Taylor: "Go with your picks"): close and in front of you the whole way, so the jacket goes on in view
     const said = window.Pros && Pros.line('tiger', 'jacket', 'j');   // round 27
     return { dur: 9.0, fr, figs, cam, ev, extra: [held], step, say: said ? { t0: 5.6, t1: 8.8, who: CUT_PRO.tiger.name, line: said } : null, cap: { t0: 4.4, t: 'AUGUSTA NATIONAL · APRIL 2019', s: 'The green jacket', n: yourName() + ', Masters champion' } };
   };

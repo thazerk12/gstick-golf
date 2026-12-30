@@ -24,7 +24,7 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
     ok('Scheffler (added) never beats Tiger\'s real 275', sch && (sch.mc || sch.rel > -13), sch && sch.rel); }
   { const ev = C.startEvent(C.MASTERS, 't2', 'normal'), par = M.par, low = par.map((p, i) => p - (i % 3 === 0 ? 1 : 0));   // 6 under a day
     for (let r = 0; r < 4; r++) { const o = C.endRound(ev, low.slice()); if (o.next !== 'round') break; }
-    const res = C.result(ev); ok('Masters at -24: you win, the jacket and the game', res.won && res.money === 6000, res.pos);
+    const res = C.result(ev); ok('Masters at -24: you win, the jacket and the game', res.won && res.money === 10000, res.pos);
     const c = C.newCareer(); c.open = C.MASTERS; const rec = C.record(c, ev, res); ok('recording it: jacket, beaten, a Masters trophy', rec.jacket && c.jacket && c.beaten && c.wins.masters === 1); }
   // the cut: a round-2 total over the line ends a 4-round event
   { const ev = C.startEvent(8, 'cut', 'normal'); ev.pars = M.par.slice(); C.endRound(ev, M.par.map((p) => p + 1)); const o = C.endRound(ev, M.par.map((p) => p + 1));
